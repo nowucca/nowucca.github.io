@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A knowledge graph in Markdown files, and the two-source rule that keeps it small · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R380 · Knowledge for agents › Docs-as-code and project memory</span>
+  <h1>A knowledge graph in Markdown files, and the two-source rule that keeps it small</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-10-20</span><span>Summarized 2026-11-28</span></div>
+  <p><a href="https://www.decodingai.com/p/build-llm-wiki-first-principles" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">knowledge-graphs</span><span class="tag">retrieval</span><span class="tag">provenance</span><span class="tag">docs-as-code</span><span class="tag">practitioner</span></div>
+</header>
+<article class="article"><p><em>Source: Paul Iusztin, "Build an LLM Wiki From First Principles", Decoding AI, published 2026-10-20 (page metadata shows modified 2026-11-05). Free, not paywalled. Code published at <code>decodingai-magazine/llm-wiki-workshop</code> (licence unverified).</em></p>
+<h2 id="what-it-is">What it is</h2>
+<p>A knowledge base an agent navigates, built entirely from Markdown files, Python scripts and LLM calls — no vector store, no graph database. The author's own framing is that it is "a very light GraphRAG technique" and "a knowledge graph represented with Markdown files", with "a huge overlap" with GraphRAG proper.</p>
+<p>The four-step contract is the part worth internalising:</p>
+<ol><li><p>Ingestion copies each item into <code>raw/</code>.</p></li><li><p><strong><code>raw/</code> is immutable and never edited.</strong></p></li><li><p>An LLM turns <code>raw/</code> into pages under <code>wiki/</code>.</p></li><li><p><strong>The agent queries only <code>wiki/</code>.</strong></p></li></ol>
+<p>That separation does the heavy lifting. The original bytes are a durable audit trail that no model ever rewrites; everything an agent reads is derived and regenerable. If a page is wrong, you fix the generator and recompute, rather than patching the artifact and losing track of what produced it.</p>
+<p>The layout, as given:</p>
+<pre><code>wiki-&lt;slug&gt;/
+  log.md                 append-only history
+  raw/&lt;slug&gt;.md          immutable copies, plus assets/
+  wiki/index.md          generated root
+  wiki/overview.md       LLM-written summary of the whole wiki
+  wiki/sources/          one page per raw file
+  wiki/entities/
+  wiki/concepts/</code></pre>
+<p>Ingest order is fixed: collect and deduplicate, copy to <code>raw/</code>, write source pages, count mentions, write entity and concept pages, write the overview, rebuild indexes, append to the log. Deduplication is by slug — the same item ingested twice is skipped.</p>
+<h2 id="the-two-source-rule">The two-source rule</h2>
+<p><strong>An entity or concept gets its own page only when at least two distinct sources extract it.</strong> The author's justification is the sharpest line in the piece: one note mentioning something is a fact about the note; two notes make it a fact about your knowledge.</p>
+<p>This is a promotion threshold, and it is the idea most worth stealing. Extraction pipelines fail by producing a page for every noun that appeared once, and the resulting graph is mostly singletons that dilute every index an agent reads. Requiring corroboration before an entity becomes navigable turns a noise problem into a parameter.</p>
+<p>Mechanics: <code>scripts/count_mentions.py</code> walks every source page's frontmatter and reports which slugs reached the threshold. A promoted page carries a <code>source_count</code> field and a list of wiki links to its sources. A one-source entity gets no page at all — it survives only as a mention in the source page's frontmatter, so nothing is lost, it just is not navigable yet. The worked example: <em>Obsidian</em> appeared in one source and stayed unpromoted; <em>agent memory</em> appeared in two and got <code>wiki/concepts/agent-memory.md</code>.</p>
+<p>Two limits to note. "Distinct source" is never formally defined — in practice each source page, one per raw file, counts as one source, so two articles by the same author quoting the same press release count as corroboration. And the threshold is described as tunable and held in <code>CONVENTIONS.md</code>, but no setting name or location is given. The author is explicit that the threshold trades noise against recall, which is the right way to describe it.</p>
+<h2 id="page-generation-and-the-ontology">Page generation and the ontology</h2>
+<p>Each raw file produces exactly one source page: executive summary, key claims, notable quotes, connections. From that page the LLM extracts <strong>entities</strong> (tools or frameworks — concrete things you can point at) and <strong>concepts</strong> (theoretical ideas). The author calls this pair an ontology and notes it is swappable for people, companies, organisations, locations or tools, depending on the corpus.</p>
+<p>Output is Markdown with YAML frontmatter following Google's Open Knowledge Format: a mandatory <code>type</code> plus <code>name</code> and <code>description</code>, with ontology pages adding graph fields — <code>aliases</code>, <code>sources</code>, <code>related</code>. The <code>agent-memory</code> example carries <code>type: concept</code>, <code>title</code>, <code>description</code>, <code>aliases</code> (unified memory, knowledge graph memory, GraphRAG), <code>sources</code>, <code>related</code>, <code>created</code>, <code>timestamp</code> and <code>source_count: 2</code>, with body sections Definition, Key claims and Relationships.</p>
+<p>Scale from the worked exercise: 5 notes → 5 source pages, 4 entities, 5 concepts. One note alone yielded 3 entities (MCP, Claude Code, FastMCP) and 4 concepts. The author's own book wiki is at 196 raw sources, 7 repos and 399 nodes, at chapter 5 of 12; an earlier snapshot was 135 sources and 120 nodes.</p>
+<p>The prompt text is not published — templates live in a <code>PAGES.md</code> the article links but does not reproduce.</p>
+<h2 id="retrieval-as-progressive-disclosure">Retrieval as progressive disclosure</h2>
+<p>Indexes are built by <strong>Python, not an LLM</strong> (<code>scripts/build_index_md.py</code>): one index per folder, each a bulleted list of wiki links with descriptions. The root <code>wiki/index.md</code> links the three sub-indexes and shows page counts. An LLM then rewrites <code>overview.md</code>, and the event is appended to <code>log.md</code>.</p>
+<p>The agent's navigation order is explicit: root index, then one or two relevant sub-indexes; then one to three pages, preferring entity and concept pages over source pages; then, only if those fall short, the linked source pages, and finally the raw files. It stops as soon as the question is answered.</p>
+<p>The author's own description is the useful one: this is "RAG built from files", where the one-to-three pages are the top-k and link-following is multi-hop traversal used only when needed. A worked query — when to use an MCP server versus a CLI — touched three pages.</p>
+<p>Two design choices deserve credit. Putting index generation in Python rather than in a model makes the one artifact every query reads deterministic and free. And because entity and concept pages are synthesised across sources rather than duplicated, the agent's first substantive read is already the merged view.</p>
+<p>Models used: ingestion on Sonnet 5.5, queries on Opus 5.5, with subagents defaulting to Sonnet — a sensible split, cheap model for the bulk derivation, strong model for the reasoning.</p>
+<h2 id="incremental-recompute">Incremental recompute</h2>
+<p>A new source triggers a recount, and <strong>only the entity and concept pages the new source touches are rewritten.</strong> For a changed note, the skill swaps the raw copy, rewrites that source page, and recomputes just the pages linked to it. There is no full re-ingest, and <code>raw/</code> is never overwritten.</p>
+<p>The gap: the article does not say how changed files are detected, nor exactly how "touched" pages are identified beyond the source page's links. That matters, because a new source can change a <em>promotion decision</em> — pushing a one-source entity to two — for an entity the new source links to only indirectly. A recompute scoped to direct links can miss that.</p>
+<h2 id="scaling-the-ingestion-which-is-the-better-engineered-half">Scaling the ingestion, which is the better-engineered half</h2>
+<p>The second exercise adds a source-adapter contract (<code>SOURCES.md</code> with a routing table), per-role subagent definitions (<code>source_writer</code>, <code>repo_writer</code>, <code>page_writer</code>, <code>overview_writer</code>) and fetchers for articles, repos, YouTube and Reddit. Every adapter normalises to the same raw artifact fields: origin, original path, title, authors, published date, raw path.</p>
+<p>Ingestion runs in parallel with a barrier: fetching in parallel, one source writer per raw file, <strong>a barrier waiting for all source pages</strong>, then one page writer per qualifying slug, then the overview writer. The barrier is not optional — the two-source count is only correct once every source page exists, so promotion cannot begin until the fan-out completes. That is a real dependency in the data, not a scheduling preference, and it is nice to see it drawn as one.</p>
+<p>One more detail worth copying: the skill enters ingest mode only on an explicit verb (ingest, add, build) or dropped paths; otherwise it is in query mode. An ambiguous instruction does not silently rewrite the knowledge base.</p>
+<h2 id="there-is-no-evaluation-and-the-author-says-so">There is no evaluation, and the author says so</h2>
+<p>This is the honest part and it should be stated plainly. <strong>No token counts, no costs, no accuracy measurement, no recall measurement.</strong> The author's own words: the system runs "with just vibes at this point". Precision was checked informally against topics he already knows; recall is unknown; proper RAG-style evaluation is described as the next step.</p>
+<p>So every claim about quality here is a design argument, not a result. The architecture is worth reading on its merits; the two-source rule is worth adopting on its logic. Neither has a number behind it.</p>
+<h2 id="limitations-as-the-author-states-them">Limitations, as the author states them</h2>
+<ul><li><p><strong>Latency.</strong> Multi-file reads are slower than a graph-database neighbour lookup, which returns in one call.</p></li><li><p><strong>Scale.</strong> "Scaling ingestion and search past 1,000 sources can be challenging."</p></li><li><p><strong>Token burn at ingest.</strong> Poor economics for one-off questions over a pile of files.</p></li><li><p><strong>Maintenance.</strong> Hard to maintain next to a real knowledge graph; explicitly the wrong long-term memory for a product serving millions.</p></li><li><p><strong>Repos are an anti-pattern.</strong> Turning a codebase into a wiki means re-syncing on every commit — "the repo is already the graph."</p></li><li><p><strong>Noise calibration is unsolved.</strong> He is still working out when a note should be created from multiple concepts; too many pages make the wiki useless.</p></li><li><p><strong>Ontology breadth.</strong> Too narrow misses things, too broad extracts everything.</p></li><li><p><strong>Hallucination.</strong> Every claim is supposed to cite its page and the agent is supposed to say when the wiki does not know. No measured rate.</p></li></ul>
+<h2 id="review-checklist">Review checklist</h2>
+<ul><li><p><strong>Keep the raw layer immutable and query only the derived layer.</strong> It is the cheapest provenance guarantee available, and it makes every page regenerable.</p></li><li><p><strong>Adopt a promotion threshold.</strong> Two distinct sources before an entity becomes navigable; keep one-source mentions in frontmatter so nothing is lost.</p></li><li><p><strong>Define "distinct source" yourself.</strong> Per-file counting treats two syndicated copies as corroboration.</p></li><li><p><strong>Generate indexes with code, not a model.</strong> The artifact every query reads should be deterministic.</p></li><li><p><strong>Scope recompute by promotion impact, not just by direct links</strong> — a new source can change a threshold decision for an entity it does not directly reference.</p></li><li><p><strong>Barrier before promotion.</strong> Counting is only valid once every source page exists.</p></li><li><p><strong>Gate ingest mode on an explicit verb</strong>, so an ambiguous instruction cannot rewrite the base.</p></li><li><p><strong>Do not carry quality claims from this design into your own.</strong> There is no evaluation behind any of it; measure recall on your own corpus before trusting it.</p></li><li><p><strong>Do not wiki a repository.</strong> The repo is the graph.</p></li></ul>
+<h2 id="related-reading">Related reading</h2>
+<p>Pairs directly with work on extraction-built graphs whose published evaluation shows high precision and low recall — the same failure mode applies here and is unmeasured — and with compiled semantic layers that separate an inspectable build pipeline from a per-question loop. The shared lesson across all three: the expensive artifact should be deterministic and rebuildable, and the model's judgement belongs inside it at named steps rather than spread across it.</p>
+</article>
+<p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
