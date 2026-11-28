@@ -692,7 +692,8 @@
       "R046",
       "R104",
       "R231",
-      "R255"
+      "R255",
+      "R392"
      ],
      "also": [
       {
@@ -1051,6 +1052,10 @@
       {
        "id": "R311",
        "why": "It is about generated code reaching a privileged position on a real machine, which is what shipping agent-built software means in practice."
+      },
+      {
+       "id": "R392",
+       "why": "an 8.9k-star cross-platform GIS whose README states it is primarily model-written under human review, with a documented CI gate and a citable DOI: a rare checkable artefact in the agent-built-software argument"
       }
      ]
     },
@@ -1566,7 +1571,8 @@
       "R378",
       "R381",
       "R387",
-      "R389"
+      "R389",
+      "R391"
      ],
      "also": [
       {
@@ -2400,6 +2406,10 @@
       {
        "id": "R389",
        "why": "planning enforced as an ordered permission ruleset outside the model: last-match-wins, default ask, any-deny-wins across a multi-file patch, and an external_directory default that allows"
+      },
+      {
+       "id": "R391",
+       "why": "the shipped permission policy rather than the documentation: an allow-everything first rule, saved approvals as durable project-scoped allows, and policies as a deny floor a repository cannot loosen"
       }
      ]
     },
@@ -10213,6 +10223,46 @@
    ],
    "summary": "",
    "file": "entries/semantic-layer-or-ontology-two-numbers.html"
+  },
+  {
+   "id": "R391",
+   "slug": "coding-agent-that-starts-at-yes",
+   "title": "A coding agent that starts at yes, and the documented default that never fires",
+   "by": "",
+   "source": "https://rickhigh.substack.com/p/opencode-day-to-day-iv-your-coding",
+   "published": "2026-11-25",
+   "added": "2026-11-28",
+   "artifact": "PFBKodpVAsNk924Dur7FAz",
+   "tags": [
+    "agent-harness",
+    "coding-agents",
+    "harness-tips",
+    "permissions",
+    "scope-boundaries",
+    "documentation"
+   ],
+   "summary": "",
+   "file": "entries/coding-agent-that-starts-at-yes.html"
+  },
+  {
+   "id": "R392",
+   "slug": "offline-edit-outbox-readme-disclaimer",
+   "title": "An offline edit outbox, and the disclaimer at the bottom of the README",
+   "by": "",
+   "source": "https://github.com/opengeos/GeoLibre",
+   "published": "2026-11-28",
+   "added": "2026-11-28",
+   "artifact": "JB7LvAyVyAgPHxVs7sGqYc",
+   "tags": [
+    "local-first",
+    "offline-sync",
+    "conflict-resolution",
+    "geospatial",
+    "open-source",
+    "agent-built-software"
+   ],
+   "summary": "",
+   "file": "entries/offline-edit-outbox-readme-disclaimer.html"
   }
  ],
  "edges": [
@@ -14907,6 +14957,36 @@
    "b": "R383",
    "strength": "strong",
    "why": "a pair about citation drift in the same week. R383 found that the study everyone cites for \"nobody checks AI output\" is a different study; R390 finds that the benchmark everyone cites for \"graphs beat SQL\" concedes in its own text that its two arms were given different context. Both corrections are available in the primary source to anyone who opens it."
+  },
+  {
+   "a": "R391",
+   "b": "R389",
+   "strength": "strong",
+   "why": "the correction pair. R389 took the documentation at its word that an unmatched operation resolves to ask, and called that the right failure direction; R391 reads the shipped base policy and finds an allow-everything rule in front of it, so the fallback never fires and the tool is permissive out of the box. The entry and its summary doc were both fixed. The lesson is narrower than \"read the primary source\": the specification and the default configuration are two different primary sources, and only one of them describes what a new install does."
+  },
+  {
+   "a": "R391",
+   "b": "R345",
+   "strength": "strong",
+   "why": "both are about where an enforcement boundary actually sits. The per-sandbox daemon puts CPU, memory, mount and network policy outside the workload and makes it inspectable; this harness puts action, resource and effect outside the model but ships a policy that permits everything, so the boundary exists and is open. Inspectability without a restrictive default buys nothing."
+  },
+  {
+   "a": "R391",
+   "b": "R370",
+   "strength": "strong",
+   "why": "a guardrail that reads safer than it behaves, twice over. FORK benchmarks as safe what it does not catch; here the documented default and the shipped default disagree, and the one that governs a fresh install is the permissive one."
+  },
+  {
+   "a": "R392",
+   "b": "R231",
+   "strength": "strong",
+   "why": "the same word for two different jobs. R231 measures an outbox that guarantees a message is delivered exactly once from a transactional write; R392's outbox queues human edits that may conflict with a concurrent human edit, and resolves nothing automatically. The shared design instinct is to make the pending work durable and inspectable; the difference is that one problem has a correct answer and the other has a person."
+  },
+  {
+   "a": "R392",
+   "b": "R104",
+   "strength": "strong",
+   "why": "the same practitioner pointing twice at the same architectural preference - put the data in an open, self-describing artefact and do the work on the client. PMTiles moves the map to object storage; this moves a thousand geoprocessing tools into the browser and keeps the edits on the device until they can be written back."
   }
  ]
 }
