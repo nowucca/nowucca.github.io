@@ -139,6 +139,10 @@
       {
        "id": "R381",
        "why": "Compaction replaces a session with a summary, and the documentation never says what it keeps."
+      },
+      {
+       "id": "R393",
+       "why": "a coding agent's session is keyed by working directory, so `--continue` is directory-scoped and a scripted print run can become the session you reopen"
       }
      ]
     },
@@ -1572,7 +1576,8 @@
       "R381",
       "R387",
       "R389",
-      "R391"
+      "R391",
+      "R393"
      ],
      "also": [
       {
@@ -10263,6 +10268,26 @@
    ],
    "summary": "",
    "file": "entries/offline-edit-outbox-readme-disclaimer.html"
+  },
+  {
+   "id": "R393",
+   "slug": "session-is-a-folder-not-a-name",
+   "title": "Why a coding agent's session is a folder, not a name",
+   "by": "",
+   "source": "https://www.youtube.com/watch?v=sIDCc4DOFVk",
+   "published": "2026-11-29",
+   "added": "2026-11-29",
+   "artifact": "R3BWbKdY7zzpji7hfVTFgT",
+   "tags": [
+    "harness-config",
+    "sessions",
+    "memory",
+    "permissions",
+    "developer-infrastructure",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/session-is-a-folder-not-a-name.html"
   }
  ],
  "edges": [
@@ -14987,6 +15012,24 @@
    "b": "R104",
    "strength": "strong",
    "why": "the same practitioner pointing twice at the same architectural preference - put the data in an open, self-describing artefact and do the work on the client. PMTiles moves the map to object storage; this moves a thousand geoprocessing tools into the browser and keeps the edits on the device until they can be written back."
+  },
+  {
+   "a": "R393",
+   "b": "R391",
+   "strength": "strong",
+   "why": "the same tool family keyed on the same working directory - R391 found the shipped permission policy allows everything, R393 finds the trust gate and the project-local server config hang off the directory you start in, so the two defaults compound: a broad allow rule inside a parent folder you did not mean to trust."
+  },
+  {
+   "a": "R393",
+   "b": "R381",
+   "strength": "strong",
+   "why": "both are about state a harness keeps on your behalf and the entry point that quietly breaks it - compaction there, a non-interactive print run that becomes the latest session here. In both cases the remedy is an explicit handle rather than a most-recent heuristic."
+  },
+  {
+   "a": "R393",
+   "b": "R373",
+   "strength": "strong",
+   "why": "two harnesses that store conversation state outside the conversation - a coordinator that cannot read its own threads, and an agent whose sessions are addressable only by path or id. Resume design is a read-path design."
   }
  ]
 }
