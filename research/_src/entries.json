@@ -977,6 +977,10 @@
       {
        "id": "R291",
        "why": "the defensive half: the supply-chain surface a dataset loader exposes"
+      },
+      {
+       "id": "R409",
+       "why": "signing-key rotation read as a signal about what the responder could not rule out; the cost of rotating is what determines whether a vendor can respond that way at all"
       }
      ]
     },
@@ -2798,7 +2802,8 @@
       "R308",
       "R356",
       "R368",
-      "R375"
+      "R375",
+      "R409"
      ],
      "also": [
       {
@@ -10692,6 +10697,25 @@
    ],
    "summary": "",
    "file": "entries/twenty-eight-layers-twice.html"
+  },
+  {
+   "id": "R409",
+   "slug": "what-sap-actually-said",
+   "title": "What SAP actually said, and the three layers between that and what circulates",
+   "by": "",
+   "source": "https://www.securityweek.com/sap-confirms-cyberattack-source-code-reportedly-compromised/",
+   "published": "2026-11-27",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/AnRBbc3V73iXtFFw1L4o4U",
+   "tags": [
+    "security",
+    "developer-infrastructure",
+    "claim-checking",
+    "vendor",
+    "agent-security"
+   ],
+   "summary": "",
+   "file": "entries/what-sap-actually-said.html"
   }
  ],
  "edges": [
@@ -15668,6 +15692,24 @@
    "b": "R197",
    "strength": "strong",
    "why": "the same architecture at two scales and two intents. R197 is an open-weight 26B looped MoE built to run locally; R408 is a closed frontier coding model converted to looping, with no weights, no licence and no paper published. The open release is the one whose claims can be checked."
+  },
+  {
+   "a": "R409",
+   "b": "R195",
+   "strength": "strong",
+   "why": "the same lesson from two sides of one distribution path. R195 had a read-only vendor key and credentials in agent traces end in a tampered build served from a marketplace cache; R409 has stolen bearer tokens end in altered source and rotated signing keys. In both, a credential with no write intent became a distribution-integrity problem, and in both the assurance a customer needed was about artefacts rather than about access."
+  },
+  {
+   "a": "R409",
+   "b": "R275",
+   "strength": "strong",
+   "why": "R275 pulled private model weights with a one-hour read-only token, which is the mechanism R409 shows at organisational scale: a short-lived bearer credential carries no interactive challenge, so expiry and scope are the only controls that bind. R409 adds the response side - what it costs to rotate the trust anchor afterwards."
+  },
+  {
+   "a": "R409",
+   "b": "R152",
+   "strength": "strong",
+   "why": "R152 is the graded ledger R409 belongs in, and R409 is a test of the grading. The AI-involvement claim here is anonymous-source speculation that three outlets state at three different strengths, so an incident ledger that records \"AI-assisted\" without recording who said so will accumulate exactly this kind of entry."
   }
  ]
 }
