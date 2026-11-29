@@ -276,6 +276,10 @@
       {
        "id": "R386",
        "why": "Refines a written policy against feedback instead of training one, and the paper traces how its rules changed."
+      },
+      {
+       "id": "R408",
+       "why": "a shipped loop transformer stabilises its passes with learned per-token, per-iteration residual gates rather than re-injecting the input, and its publisher states that looped models trained from scratch still lag unshared ones at equal compute"
       }
      ]
     },
@@ -997,7 +1001,8 @@
       "R309",
       "R316",
       "R324",
-      "R332"
+      "R332",
+      "R408"
      ],
      "also": [
       {
@@ -10668,6 +10673,25 @@
    ],
    "summary": "",
    "file": "entries/always-at-startup-skills-context-cost.html"
+  },
+  {
+   "id": "R408",
+   "slug": "twenty-eight-layers-twice",
+   "title": "Twenty-eight layers, twice: a shipped loop transformer, read from its own documentation",
+   "by": "",
+   "source": "https://docs.z.ai/guides/llm/glm-5.4",
+   "published": "2026-11-29",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/C5JQQswGTr5aeQqPW96waL",
+   "tags": [
+    "model-architecture",
+    "inference-serving",
+    "context-engineering",
+    "claim-checking",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/twenty-eight-layers-twice.html"
   }
  ],
  "edges": [
@@ -15626,6 +15650,24 @@
    "b": "R073",
    "strength": "strong",
    "why": "R073 catalogued twelve open-source repos for securing AI-written code; R406 is the same category one year on and at a different scale, and it shows what to check before adopting one - the per-item table behind the corpus headline, and the distribution within it."
+  },
+  {
+   "a": "R408",
+   "b": "R385",
+   "strength": "strong",
+   "why": "the research side and the shipping side of one mechanism, and they disagree usefully. R385 trained a looped model to internalise what its own deeper passes prefer, finding the extra passes mainly redistribute probability among tokens already ranked highly after one pass. R408 is a vendor shipping two fixed passes and reporting that the effect shows up as 10-14% shorter chains of thought - which is what \"the deeper pass only reweights the top\" looks like from the billing side."
+  },
+  {
+   "a": "R408",
+   "b": "R279",
+   "strength": "strong",
+   "why": "R279 is the generalisation of R408's stabiliser. DeepCrossAttention learns per-token residual routing across layers; the shipped loop transformer adds independent per-token gates per iteration for the same reason - an unguarded residual write makes activation norms grow across passes. Two arrivals at per-token residual control from opposite directions."
+  },
+  {
+   "a": "R408",
+   "b": "R197",
+   "strength": "strong",
+   "why": "the same architecture at two scales and two intents. R197 is an open-weight 26B looped MoE built to run locally; R408 is a closed frontier coding model converted to looping, with no weights, no licence and no paper published. The open release is the one whose claims can be checked."
   }
  ]
 }
