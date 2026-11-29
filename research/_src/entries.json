@@ -383,6 +383,10 @@
       {
        "id": "R373",
        "why": "a file-based shared memory any worker can write and every later worker reads as background"
+      },
+      {
+       "id": "R403",
+       "why": "an ontology-change lifecycle - plan, blast radius, locked IRIs, apply, monitor, drift, rollback - where the review artefact is a proof file rather than a report, and materialised inferences silently become the next run’s assertions on any unscoped run"
       }
      ]
     },
@@ -1111,7 +1115,8 @@
       "R208",
       "R210",
       "R237",
-      "R250"
+      "R250",
+      "R403"
      ],
      "also": [
       {
@@ -1565,6 +1570,10 @@
       {
        "id": "R380",
        "why": "A promotion threshold - two distinct sources before an entity gets a page - keeps an extraction-built graph from filling with singletons."
+      },
+      {
+       "id": "R403",
+       "why": "entailment preservation instead of coverage for a retrieved slice: coverage rises monotonically with slice size, so a retriever tuned on it learns to fetch more rather than the right triples; preservation is decided per claim with a certificate each"
       }
      ]
     },
@@ -10547,6 +10556,27 @@
    ],
    "summary": "",
    "file": "entries/codebase-is-the-instruction-unless-written-down.html"
+  },
+  {
+   "id": "R403",
+   "slug": "certificate-an-auditor-can-recheck",
+   "title": "A certificate an auditor can re-check, and the \"if\" in front of it",
+   "by": "",
+   "source": "https://github.com/fabio-rovai/open-ontologies",
+   "published": "2026-11-24",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/LBigSJDMQ6f2h85Fw187Uf",
+   "tags": [
+    "ontology",
+    "knowledge-graphs",
+    "provenance",
+    "retrieval",
+    "agent-tools",
+    "claim-checking",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/certificate-an-auditor-can-recheck.html"
   }
  ],
  "edges": [
@@ -15445,6 +15475,24 @@
    "b": "R402",
    "strength": "strong",
    "why": "read together these are a trap. R401 finds that a project loads only root instruction files and a rules directory, dropping subdirectory instructions, repo skills, hooks and permission rules. R402 finds that when written guidance is absent, the existing code decides essentially every time. So a team whose conventions lived in per-directory files has not merely lost its rules inside a project - it has handed the decision to whatever the legacy code does, silently, on every edit."
+  },
+  {
+   "a": "R403",
+   "b": "R208",
+   "strength": "strong",
+   "why": "the two halves of the same bet, built in opposite directions. R208 encodes W3C RDF, OWL, SPARQL and SHACL semantics in Lean and lets an untrusted search emit certificates, so a search bug can only cause a rejection; R403 writes the engine in Rust for speed and bolts a verified checker on afterwards. R208's structure has no trusted-computing-base gap of R403's kind because the semantics and the checker are the same artefact - and R403 pays for its performance with the conditional its own documentation names."
+  },
+  {
+   "a": "R403",
+   "b": "R376",
+   "strength": "strong",
+   "why": "two projects that each publish the reason their own headline number should not be quoted. R376's harness withholds its figure when more than 5% of questions produced no output and tells you to read the diagnostics first; R403 prints the reason its clean differential sweep is weak evidence beside the sweep itself. Both are the same move - shipping the caveat in the same artefact as the result - and it is the only reliable defence against the drift R400 catalogues."
+  },
+  {
+   "a": "R403",
+   "b": "R380",
+   "strength": "strong",
+   "why": "both reject a proxy metric for a structural one in a retrieval pipeline. R380 refuses to mint a page for an entity until two distinct sources extract it, trading recall for a navigable graph; R403 refuses coverage as a retrieval target because the proxy rises with slice size while the property you want is that the slice still entails the answer. A threshold on corroboration and a per-claim preservation certificate are the same instinct applied at opposite ends of the pipe."
   }
  ]
 }
