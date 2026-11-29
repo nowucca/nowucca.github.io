@@ -153,6 +153,14 @@
       {
        "id": "R399",
        "why": "the documented memory surface is a single editable summary, not an itemised list of facts with a count"
+      },
+      {
+       "id": "R401",
+       "why": "project instructions capped at 16,000 characters reach new threads but not running ones; shared project memory is read from a MEMORY.md index at thread start"
+      },
+      {
+       "id": "R402",
+       "why": "a written priority rule reaches ceiling in a prompt and in an instruction file alike; without one, precedent decides essentially every time"
       }
      ]
     },
@@ -644,6 +652,10 @@
       {
        "id": "R359",
        "why": "One manager session briefing 84 separate agents in their own worktrees."
+      },
+      {
+       "id": "R401",
+       "why": "a coordinator conversation that sees what threads report rather than every step they take, and an Overview pane with six states, two of them addressed to the human"
       }
      ]
     }
@@ -752,7 +764,8 @@
       "R262",
       "R286",
       "R296",
-      "R335"
+      "R335",
+      "R401"
      ],
      "also": [
       {
@@ -1216,6 +1229,10 @@
       {
        "id": "R266",
        "why": "a build-owned eligibility check people cannot edit decides which PRs take a lighter review path"
+      },
+      {
+       "id": "R402",
+       "why": "a migration cannot be seeded: converted sibling modules were adopted 13 times in 1,079 trials even with the files in context"
       }
      ]
     },
@@ -1415,7 +1432,8 @@
       "R336",
       "R338",
       "R349",
-      "R380"
+      "R380",
+      "R402"
      ],
      "also": [
       {
@@ -10489,6 +10507,46 @@
    ],
    "summary": "",
    "file": "entries/six-serving-numbers-what-each-measured.html"
+  },
+  {
+   "id": "R401",
+   "slug": "coordinator-threads-and-the-repo-subset-they-load",
+   "title": "A coordinator, its threads, and the subset of your repo they load",
+   "by": "",
+   "source": "https://code.claude.com/docs/en/claude-projects",
+   "published": "2026-11-27",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/XnqBLed2ZsNwBeo9nMELKc",
+   "tags": [
+    "harness-config",
+    "sessions",
+    "multi-agent",
+    "memory",
+    "developer-infrastructure",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/coordinator-threads-and-the-repo-subset-they-load.html"
+  },
+  {
+   "id": "R402",
+   "slug": "codebase-is-the-instruction-unless-written-down",
+   "title": "The codebase is the instruction, unless you write one down",
+   "by": "",
+   "source": "https://arxiv.org/abs/2610.38244",
+   "published": "2026-10-29",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/BPuTZGDwYidE5sqwo7HNY2",
+   "tags": [
+    "instruction-files",
+    "benchmarks",
+    "agent-behaviour",
+    "migration",
+    "claim-checking",
+    "reproducibility"
+   ],
+   "summary": "",
+   "file": "entries/codebase-is-the-instruction-unless-written-down.html"
   }
  ],
  "edges": [
@@ -15357,6 +15415,36 @@
    "b": "R369",
    "strength": "strong",
    "why": "R369 already had to unpick where a 23x throughput figure stops being the point. R400 finds the same multiplier again, credited to the wrong mechanism and measured against a baseline nobody deploys. A number that recurs detached from its baseline twice in one corpus is a meme, and should be treated as one."
+  },
+  {
+   "a": "R401",
+   "b": "R394",
+   "strength": "strong",
+   "why": "the correction, and a precise one. R394 compared three products called Projects and concluded only one shares live state, reading this agent from its memory and instruction-directory docs. R401 finds the actual counterpart - a coordinator over parallel sandboxed threads with shared instructions and memory - shipped two months before R394 was filed. R394's conclusion about teammates survives, but because project sharing is not offered on team plans yet, not because the architecture is absent."
+  },
+  {
+   "a": "R401",
+   "b": "R393",
+   "strength": "strong",
+   "why": "two answers to where a coding agent keeps conversation identity. R393 found a product keying sessions to the working directory, so resume falls out of the filesystem. R401 finds one keying them to a thread inside a project, each with its own branch and sandbox - and the sandbox is explicitly not durable, so the branch does the work the folder did. Different key, same requirement: one place that survives."
+  },
+  {
+   "a": "R402",
+   "b": "R395",
+   "strength": "strong",
+   "why": "the two halves of the instruction-channel question. R395 found eight discovery locations merged with no documented precedence, and concluded that instruction text must survive concatenation rather than expect to override. R402 supplies the measurement: a written priority rule reaches ceiling wherever it is placed, and without one precedent decides 359 of 360 times. Having a rule is what matters; the channel, on this evidence, does not."
+  },
+  {
+   "a": "R402",
+   "b": "R173",
+   "strength": "strong",
+   "why": "R173 turned a migration into a committable TypeScript program. R402 is the evidence for why that beats the alternative: a converted module sitting next to an unconverted one was adopted 1.2% of the time with the files in context, so a migration cannot be seeded and left to spread. It has to be a sweep, or an explicit rule, or both."
+  },
+  {
+   "a": "R401",
+   "b": "R402",
+   "strength": "strong",
+   "why": "read together these are a trap. R401 finds that a project loads only root instruction files and a rules directory, dropping subdirectory instructions, repo skills, hooks and permission rules. R402 finds that when written guidance is absent, the existing code decides essentially every time. So a team whose conventions lived in per-directory files has not merely lost its rules inside a project - it has handed the decision to whatever the legacy code does, silently, on every edit."
   }
  ]
 }
