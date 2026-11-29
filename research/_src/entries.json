@@ -29,7 +29,8 @@
       "R278",
       "R340",
       "R361",
-      "R379"
+      "R379",
+      "R394"
      ],
      "also": [
       {
@@ -1679,6 +1680,10 @@
       {
        "id": "R388",
        "why": "write a trigger, allowed work, independent check, memory and stop condition for one loop you already run; a blank field is a design question"
+      },
+      {
+       "id": "R394",
+       "why": "three coding agents ship \"Projects\" and only one shares live state; the shared agent store is a trust boundary, not a convenience"
       }
      ]
     }
@@ -2415,6 +2420,10 @@
       {
        "id": "R391",
        "why": "the shipped permission policy rather than the documentation: an allow-everything first rule, saved approvals as durable project-scoped allows, and policies as a deny floor a repository cannot loosen"
+      },
+      {
+       "id": "R394",
+       "why": "a teammate's agent output treated as untrusted input: the clearest shipped statement that shared agent context needs a boundary, not a disposition"
       }
      ]
     },
@@ -10288,6 +10297,27 @@
    ],
    "summary": "",
    "file": "entries/session-is-a-folder-not-a-name.html"
+  },
+  {
+   "id": "R394",
+   "slug": "three-tools-called-projects",
+   "title": "Three tools called Projects, and the one that actually shares",
+   "by": "",
+   "source": "https://cursor.com/docs/agent/projects",
+   "published": "2026-11-10",
+   "added": "2026-11-29",
+   "artifact": "Q8f7LnJJreuMa3uxJvp36a",
+   "tags": [
+    "harness-config",
+    "memory",
+    "agent-tools",
+    "security",
+    "prompt-injection",
+    "developer-infrastructure",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/three-tools-called-projects.html"
   }
  ],
  "edges": [
@@ -15030,6 +15060,24 @@
    "b": "R373",
    "strength": "strong",
    "why": "two harnesses that store conversation state outside the conversation - a coordinator that cannot read its own threads, and an agent whose sessions are addressable only by path or id. Resume design is a read-path design."
+  },
+  {
+   "a": "R394",
+   "b": "R393",
+   "strength": "strong",
+   "why": "two halves of the same question about where a coding agent keeps context. R393 found identity keyed to a filesystem path on one machine; R394 finds the first mainstream attempt to key it to a server-side team object instead, and the price is that code leaves the building."
+  },
+  {
+   "a": "R394",
+   "b": "R242",
+   "strength": "strong",
+   "why": "R242 showed one injected sentence in a user memory redirecting an agent. R394 is the multi-user version of that attack surface shipping as a product feature, with the vendor documenting the mitigation as \"treats the text as untrusted input\" - a disposition where R242 argues for a control."
+  },
+  {
+   "a": "R394",
+   "b": "R345",
+   "strength": "strong",
+   "why": "the same argument in a different register. R345 held that a boundary beats a prompt when approval fatigue sets in; R394 finds a shared agent store whose only protection against a teammate's poisoned entry is the reading agent's own judgement."
   }
  ]
 }
