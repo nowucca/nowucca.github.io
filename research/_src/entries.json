@@ -145,6 +145,10 @@
       {
        "id": "R393",
        "why": "a coding agent's session is keyed by working directory, so `--continue` is directory-scoped and a scripted print run can become the session you reopen"
+      },
+      {
+       "id": "R396",
+       "why": "permission rules in two differently named files, project-level limited to permissions, and no documented merge rule between them"
       }
      ]
     },
@@ -1689,6 +1693,10 @@
       {
        "id": "R395",
        "why": "a coding CLI reads eight instruction sources including two competitors' context files, combines them with no defined precedence, and does not re-read them mid-session"
+      },
+      {
+       "id": "R396",
+       "why": "five permission token types, three approval modes, and a sandbox the agent may rerun outside of when a restriction trips"
       }
      ]
     }
@@ -2351,7 +2359,8 @@
       "R341",
       "R345",
       "R367",
-      "R370"
+      "R370",
+      "R396"
      ],
      "also": [
       {
@@ -10347,6 +10356,27 @@
    ],
    "summary": "",
    "file": "entries/instruction-files-that-load-once.html"
+  },
+  {
+   "id": "R396",
+   "slug": "deny-rule-sandbox-undocumented-default",
+   "title": "A deny rule, a sandbox that reruns outside itself, and an undocumented default",
+   "by": "",
+   "source": "https://cursor.com/docs/cli/reference/permissions",
+   "published": "2026-11-25",
+   "added": "2026-11-29",
+   "artifact": "JiWNNmvFjc5sijW3AJiaS3",
+   "tags": [
+    "permissions",
+    "security",
+    "harness-config",
+    "agent-tools",
+    "sandboxing",
+    "developer-infrastructure",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/deny-rule-sandbox-undocumented-default.html"
   }
  ],
  "edges": [
@@ -15125,6 +15155,24 @@
    "b": "R229",
    "strength": "strong",
    "why": "R229 argued for small instruction files with the why rather than exhaustive rules. R395 supplies the mechanical reason it matters: files are concatenated without a defined order, so a large rule set is not layered, it is merged, and the vendor's only stated remedy is to avoid writing conflicts."
+  },
+  {
+   "a": "R396",
+   "b": "R391",
+   "strength": "strong",
+   "why": "the same failure shape in two products a week apart. R391 found a shipped base policy whose first rule allows everything, so a documented deny fallback never fires; R396 finds a deny precedence rule stated without a mode scope, beside a mode documented as running every call without checks. In both the written rule and the effective rule differ, and in both the documentation is what misleads."
+  },
+  {
+   "a": "R396",
+   "b": "R345",
+   "strength": "strong",
+   "why": "R345 argued a boundary beats a prompt because approval fatigue defeats the prompt. R396 is the sequel: the product agrees, ships the boundary, and then documents an escape in which a command blocked by the boundary is rerun without it."
+  },
+  {
+   "a": "R396",
+   "b": "R395",
+   "strength": "strong",
+   "why": "two halves of one week's reading on the same vendor-shaped problem. R395 found instruction files merged with no defined precedence; R396 finds permission rules with precedence defined but scope undefined. Precedence and scope are different promises, and a policy language needs both."
   }
  ]
 }
