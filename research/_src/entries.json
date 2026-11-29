@@ -565,6 +565,10 @@
       {
        "id": "R400",
        "why": "the prompt-caching 90% is a table row, the 85% latency is headline-only, and the docs carry the price multiplier a budget actually needs"
+      },
+      {
+       "id": "R405",
+       "why": "a KV cache whose pages are not zeroed on release, and a prefill pool sized smaller than the context window: the cheapest thing in a serving stack turned into a cross-tenant disclosure boundary"
       }
      ]
     },
@@ -924,6 +928,10 @@
       {
        "id": "R385",
        "why": "The write-back trades permanent per-token compute for a one-off training cost, which is the trade a deployment wants."
+      },
+      {
+       "id": "R405",
+       "why": "155 responses on one hosted model carried other tenants' tokens for thirteen days: a prefill KV pool smaller than the context window, a rejected request admitted anyway, and pages that are not zeroed on release"
       }
      ]
     },
@@ -1046,7 +1054,8 @@
      "n": "2.7",
      "title": "Production incidents and cascading failure",
      "primary": [
-      "R232"
+      "R232",
+      "R405"
      ],
      "also": [
       {
@@ -2897,7 +2906,8 @@
       "R225",
       "R257",
       "R277",
-      "R290"
+      "R290",
+      "R404"
      ],
      "also": [
       {
@@ -10577,6 +10587,43 @@
    ],
    "summary": "",
    "file": "entries/certificate-an-auditor-can-recheck.html"
+  },
+  {
+   "id": "R404",
+   "slug": "ten-production-writeups-check-two",
+   "title": "Ten production write-ups, and what happens when you check two",
+   "by": "",
+   "source": "https://www.linkedin.com/in/shivanivirdi/",
+   "published": "2026-11-29",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/G4As6vWaXTuEvMverBUvKf",
+   "tags": [
+    "benchmarks",
+    "evaluation",
+    "claim-checking",
+    "practitioner"
+   ],
+   "summary": "",
+   "file": "entries/ten-production-writeups-check-two.html"
+  },
+  {
+   "id": "R405",
+   "slug": "a-rejected-request-that-was-never-rejected",
+   "title": "A rejected request that was never rejected",
+   "by": "",
+   "source": "https://blog.cloudflare.com/kv-cache-exposure-remediation/",
+   "published": "2026-10-26",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/2iB7Q91bDC17t15ciA4cgb",
+   "tags": [
+    "inference-serving",
+    "security",
+    "developer-infrastructure",
+    "claim-checking",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/a-rejected-request-that-was-never-rejected.html"
   }
  ],
  "edges": [
@@ -15493,6 +15540,24 @@
    "b": "R380",
    "strength": "strong",
    "why": "both reject a proxy metric for a structural one in a retrieval pipeline. R380 refuses to mint a page for an entity until two distinct sources extract it, trading recall for a navigable graph; R403 refuses coverage as a retrieval target because the proxy rises with slice size while the property you want is that the slice still entails the answer. A threshold on corroboration and a per-claim preservation certificate are the same instinct applied at opposite ends of the pipe."
+  },
+  {
+   "a": "R405",
+   "b": "R232",
+   "strength": "strong",
+   "why": "the same failure twice, in different companies and different layers. R232 traced a November outage to a defect introduced in July, and here an engine bug filed publicly on 6 July shipped into a new deployment on 27 August. In neither case was detection the gap. In both, the organisation could not answer \"which of our running systems can reach this known defect\", and the interval between a defect becoming public and becoming an incident was measured in weeks of nobody asking."
+  },
+  {
+   "a": "R405",
+   "b": "R271",
+   "strength": "strong",
+   "why": "the same engine and the same disaggregated prefill/decode split, read for opposite purposes. R271 tuned that split for decode throughput and treated the handoff as a performance surface; R405 shows the handoff is also an isolation surface, and that the error path across it had never been exercised. Any team that followed R271's tuning work should read R405's admission-queue fix, because the configuration R271 optimises is the one that has to stay larger than the context window."
+  },
+  {
+   "a": "R404",
+   "b": "R400",
+   "strength": "strong",
+   "why": "a catalogue of drift patterns and a fresh pair of instances. R400 named four ways a borrowed figure goes wrong; R404 produced two more of them within an hour - a headline summary standing in for unpublished per-model data, and a causal mechanism replaced by its trigger. The new observation is that one of the two defects was already present in the primary source, whose own figure caption contradicts its body text about percentage points, so a reposter's fidelity is not sufficient protection."
   }
  ]
 }
