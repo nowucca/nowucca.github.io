@@ -569,6 +569,10 @@
       {
        "id": "R405",
        "why": "a KV cache whose pages are not zeroed on release, and a prefill pool sized smaller than the context window: the cheapest thing in a serving stack turned into a cross-tenant disclosure boundary"
+      },
+      {
+       "id": "R407",
+       "why": "skill metadata loads \"Always (at startup)\" at \"~100 tokens per Skill\", so an 85-skill bundle is ~8,500 tokens of system prompt before any task arrives - on a page that also says \"without context penalty\""
       }
      ]
     },
@@ -1364,7 +1368,8 @@
       "R172",
       "R186",
       "R236",
-      "R243"
+      "R243",
+      "R406"
      ],
      "also": [
       {
@@ -2279,7 +2284,8 @@
       "R329",
       "R344",
       "R358",
-      "R360"
+      "R360",
+      "R407"
      ],
      "also": [
       {
@@ -10624,6 +10630,44 @@
    ],
    "summary": "",
    "file": "entries/a-rejected-request-that-was-never-rejected.html"
+  },
+  {
+   "id": "R406",
+   "slug": "twentyone-skills-not-eightyfive",
+   "title": "Twenty-one skills, not eighty-five: what a bug-bounty bundle actually cites",
+   "by": "",
+   "source": "https://github.com/elementalsouls/Claude-BugHunter",
+   "published": "2026-11-29",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/ENWWY5Vid5p9bHjLA6LwZZ",
+   "tags": [
+    "security",
+    "agent-skills",
+    "open-source",
+    "claim-checking",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/twentyone-skills-not-eightyfive.html"
+  },
+  {
+   "id": "R407",
+   "slug": "always-at-startup-skills-context-cost",
+   "title": "Always, at startup: the context cost the skills docs deny",
+   "by": "",
+   "source": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",
+   "published": "2026-10-16",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/Vs2JETLkzYXFkNMq9Txhzt",
+   "tags": [
+    "agent-skills",
+    "context-engineering",
+    "harness",
+    "vendor",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/always-at-startup-skills-context-cost.html"
   }
  ],
  "edges": [
@@ -15558,6 +15602,30 @@
    "b": "R400",
    "strength": "strong",
    "why": "a catalogue of drift patterns and a fresh pair of instances. R400 named four ways a borrowed figure goes wrong; R404 produced two more of them within an hour - a headline summary standing in for unpublished per-model data, and a causal mechanism replaced by its trigger. The new observation is that one of the two defects was already present in the primary source, whose own figure caption contradicts its body text about percentage points, so a reposter's fidelity is not sufficient protection."
+  },
+  {
+   "a": "R407",
+   "b": "R406",
+   "strength": "strong",
+   "why": "R406 is the arithmetic made concrete. R407 records \"~100 tokens per Skill\" loaded always at startup beside the claim of \"no context penalty\"; R406 is an 85-skill bundle in the wild, so about 8,500 tokens of system prompt in every session before any task arrives. R406 also supplies the portability statement R407 derives from the per-surface runtime table - knowledge ports, orchestration does not."
+  },
+  {
+   "a": "R407",
+   "b": "R314",
+   "strength": "strong",
+   "why": "R314 is the mitigation for the cost R407 measures. A plugin that ships a small bundle and fetches the rest of the skill catalog on demand is exactly the design R407's always-at-startup metadata forces once the installed count grows, and it moves the per-skill 100 tokens from the system prompt into an on-demand fetch."
+  },
+  {
+   "a": "R407",
+   "b": "R399",
+   "strength": "strong",
+   "why": "the same undocumented gap from both sides. R399 found slash-style invocation of a skill undocumented for the chat surface; R407 finds that neither vendor page documents invocation by name at all, so the author's only documented lever on whether a skill fires is the description text."
+  },
+  {
+   "a": "R406",
+   "b": "R073",
+   "strength": "strong",
+   "why": "R073 catalogued twelve open-source repos for securing AI-written code; R406 is the same category one year on and at a different scale, and it shows what to check before adopting one - the per-item table behind the corpus headline, and the distribution within it."
   }
  ]
 }
