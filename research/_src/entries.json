@@ -929,7 +929,8 @@
       "R371",
       "R400",
       "R423",
-      "R430"
+      "R430",
+      "R434"
      ],
      "also": [
       {
@@ -991,6 +992,10 @@
       {
        "id": "R405",
        "why": "155 responses on one hosted model carried other tenants' tokens for thirteen days: a prefill KV pool smaller than the context window, a rejected request admitted anyway, and pages that are not zeroed on release"
+      },
+      {
+       "id": "R436",
+       "why": "caching judge scores on the exact output string so a re-run cannot move the number, then shipping rank-under-50 LoRA patches as canaried hotfixes"
       }
      ]
     },
@@ -1128,6 +1133,10 @@
       {
        "id": "R282",
        "why": "a two-hour bug in refresh-token persistence destroyed tokens for hundreds of connections, which is the cascading-failure shape to design against"
+      },
+      {
+       "id": "R434",
+       "why": "a stalled rank is busy by every metric a dashboard shows; the instrument has to be at the collective level"
       }
      ]
     },
@@ -1385,6 +1394,10 @@
       {
        "id": "R426",
        "why": "a conformance gate counted against a numbered specification, tested through the real pipeline rather than mocks - and the missing exclusion list that a claim of \"all 390\" needs"
+      },
+      {
+       "id": "R436",
+       "why": "a small traffic-weighted set run through the whole production path on every release candidate, seeded with regression cases from past incidents"
       }
      ]
     },
@@ -2210,7 +2223,9 @@
       "R366",
       "R372",
       "R397",
-      "R415"
+      "R415",
+      "R435",
+      "R436"
      ],
      "also": [
       {
@@ -2491,6 +2506,10 @@
       {
        "id": "R418",
        "why": "the OpenID Authorization API, the PEP-to-PDP request shape as a Final specification: four entities, a boolean with no third value, batch short-circuit modes, and three Search endpoints"
+      },
+      {
+       "id": "R435",
+       "why": "MCP tool schemas converted from OpenAPI specs, with execution against live, sandbox or mocked backends as the quality gradient"
       }
      ]
     },
@@ -11320,6 +11339,68 @@
    ],
    "summary": "",
    "file": "entries/nano-onto-the-action-layer.html"
+  },
+  {
+   "id": "R434",
+   "slug": "finding-the-rank-that-stopped",
+   "title": "Finding the rank that stopped: a release-note bullet, and the docs you cannot reach",
+   "by": "",
+   "source": "https://docs.nvidia.com/deeplearning/nccl/release-notes/rel_2-29-2.html",
+   "published": "2026-11",
+   "added": "2026-11-30",
+   "artifact": "9UawmnESkHY8x3LHPvSt2Q",
+   "tags": [
+    "gpu",
+    "observability",
+    "distributed-training",
+    "debugging",
+    "nvidia",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/finding-the-rank-that-stopped.html"
+  },
+  {
+   "id": "R435",
+   "slug": "execution-verified-synthetic-data-for-telecom-tool-calling",
+   "title": "Execution-verified synthetic data for telecom tool calling, and a count that doesn't reconcile",
+   "by": "",
+   "source": "https://github.com/ravisharma5/OTel_agentic_improvements/blob/main/OTel_2.5_MCP_and_Data_Landscape.md",
+   "published": "2026-11",
+   "added": "2026-11-30",
+   "artifact": "GuXHcux63mXoAHBqfGDvZS",
+   "tags": [
+    "synthetic-data",
+    "tool-calling",
+    "mcp",
+    "benchmarks",
+    "claim-checking",
+    "telecom",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/execution-verified-synthetic-data-for-telecom-tool-calling.html"
+  },
+  {
+   "id": "R436",
+   "slug": "airbnb-same-day-llm-fixes",
+   "title": "Airbnb's same-day LLM fixes: cached evals, micro adapters and full-path checks",
+   "by": "",
+   "source": "https://airbnb.tech/ai-ml/from-weeks-to-a-day-how-we-made-llm-evaluation-fast-enough-to-iterate-on/",
+   "published": "",
+   "added": "2026-11-30",
+   "artifact": "1Uu9VfbU8t6Qa8fyPPcJz9",
+   "tags": [
+    "evals",
+    "llm-judge",
+    "caching",
+    "lora",
+    "hotfix",
+    "canary",
+    "integration-testing"
+   ],
+   "summary": "",
+   "file": "entries/airbnb-same-day-llm-fixes.html"
   }
  ],
  "edges": [
@@ -16680,6 +16761,48 @@
    "b": "R423",
    "strength": "strong",
    "why": "both post-train a small open model cheaply - two GPUs and 200 steps here, $4.71 of estimated rental there - and both have a headline whose size depends on the measurement regime rather than on the method. R423's dollars exclude evaluation and idle time; R432's twelve points exist only at a one-hour deadline."
+  },
+  {
+   "a": "R435",
+   "b": "R388",
+   "strength": "strong",
+   "why": "R388 is a factory of loops for verifying generated code whose evidence base later withdrew itself. R435 is the same risk one step earlier, at data generation: a pipeline whose verification is genuinely strong on paper, attached to a published count that its own plan cannot account for. In both cases the method survives scrutiny better than the number attached to it."
+  },
+  {
+   "a": "R435",
+   "b": "R370",
+   "strength": "strong",
+   "why": "R370 is a benchmark that reports an agent safe when it is not. R435 shows the discipline that avoids it, written down in advance: name the primary gates, demote a benchmark whose language does not match the target, and keep an out-of-domain benchmark in the set purely to catch the regression a domain fine-tune usually causes."
+  },
+  {
+   "a": "R435",
+   "b": "R433",
+   "strength": "strong",
+   "why": "two readings of the same MCP tool surface from opposite ends. R433 enforces policy at the tool boundary so an agent cannot act outside it; R435 generates training data by executing against that boundary so the agent learns to act within it. The shared prerequisite is a tool schema precise enough to be both enforced and executed."
+  },
+  {
+   "a": "R434",
+   "b": "R096",
+   "strength": "strong",
+   "why": "the same author's two entries, a month apart, on the same operational concern: what survives a process dying. R096 is checkpoint and restore of GPU inference pods; R434 is making a failed training job leave evidence that outlives the restart which clears its symptom."
+  },
+  {
+   "a": "R434",
+   "b": "R363",
+   "strength": "strong",
+   "why": "both are cases where the aggregate metric hides the fault. R363 has a latency-sensitive loop starved by an I/O layer sharing its scheduling domain; R434 has one rank stalled while every blocked peer reports high utilisation. Neither is visible above the level at which the contention happens."
+  },
+  {
+   "a": "R434",
+   "b": "R432",
+   "strength": "strong",
+   "why": "two sides of the same training-run economics. R432 cuts the token and tool-call cost of work that completes; R434 is about the run that does not complete at all, where the entire budget is spent on ranks waiting for one that stopped."
+  },
+  {
+   "a": "R436",
+   "b": "R357",
+   "strength": "strong",
+   "why": "both gate model changes statistically, but Airbnb first stabilizes the measurement itself: cached references and judge scores keyed on the exact output, so a re-run cannot move the number."
   }
  ]
 }
