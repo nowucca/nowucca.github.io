@@ -429,6 +429,10 @@
       {
        "id": "R372",
        "why": "models grading other models score about 0.2 of 1 more generously than a human on the same work"
+      },
+      {
+       "id": "R422",
+       "why": "a model's account of its own state measured instead of assumed: about 20% detection with zero false positives over 100 control trials, and the judgement “did I mean to say that?” shown to be a comparison against a forgeable trace"
       }
      ]
     },
@@ -2619,7 +2623,8 @@
      "n": "6.7",
      "title": "Monitoring agent reasoning",
      "primary": [
-      "R142"
+      "R142",
+      "R422"
      ],
      "also": [
       {
@@ -2855,6 +2860,10 @@
       {
        "id": "R389",
        "why": "the plan committed into the repository as the spec the build agent receives, with a clean-tree check before and an independently re-run suite after"
+      },
+      {
+       "id": "R422",
+       "why": "what a self-report is worth as evidence: high precision, about 20% recall, so a volunteered concern is worth investigating and silence is worth nothing"
       }
      ]
     },
@@ -11035,6 +11044,19 @@
    "tags": "agent-memory, knowledge-management, mcp, agent-harness, docs-as-code",
    "summary": "",
    "file": "entries/megamemory-an-agent-written-concept-graph.html"
+  },
+  {
+   "id": "R422",
+   "slug": "the-twenty-percent-instrument",
+   "title": "The 20% instrument: what measured self-report can and cannot be used for",
+   "by": "",
+   "source": "https://www.anthropic.com/research/introspection",
+   "published": "2025-10-29",
+   "added": "2026-11-30",
+   "artifact": "https://claude.ai/artifact/Dhc749MjE4Ss3853NpsKRN",
+   "tags": "interpretability, agent-behaviour, evaluation, claim-checking, monitoring, alignment",
+   "summary": "",
+   "file": "entries/the-twenty-percent-instrument.html"
   }
  ],
  "edges": [
@@ -16239,6 +16261,24 @@
    "b": "R380",
    "strength": "strong",
    "why": "the same idea, a knowledge graph of project concepts for an agent, in two stores: Markdown files that diff and review in a PR, against a SQLite file that needs its own merge command and shows nothing in review."
+  },
+  {
+   "a": "R422",
+   "b": "R419",
+   "strength": "strong",
+   "why": "two halves of the same boundary problem. R419 puts the scoreboard outside the agent, behind a credential the agent cannot read; R422 measures what the agent can honestly say about its own state, and the answer - one in five, with the explanation possibly confabulated - is why the scoreboard has to be outside."
+  },
+  {
+   "a": "R422",
+   "b": "R142",
+   "strength": "strong",
+   "why": "both show an oversight instrument moving when training moves. R142 degrades chain-of-thought monitorability with training that only touches reasoning style; R422 finds self-report absent in base models, present after post-training, and better in variants trained not to refuse. Re-measure the instrument on every checkpoint, not just the task score."
+  },
+  {
+   "a": "R422",
+   "b": "R016",
+   "strength": "strong",
+   "why": "the same conclusion from opposite directions. R016 finds unassisted human checking weak and redesigns the human as an auditor of routed disagreements; R422 finds self-report high-precision and low-recall, which is exactly a router rather than a gate."
   }
  ]
 }
