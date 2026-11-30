@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fewer, wider tools: Nijholt cuts 729 agent functions to 298 · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R427 · Agent principles and patterns › Agent interaction protocols</span>
+  <h1>Fewer, wider tools: Nijholt cuts 729 agent functions to 298</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-28</span><span>Summarized 2026-11-30</span></div>
+  <p><a href="https://www.nijho.lt/post/designing-functions-for-ai/" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">tool-design</span><span class="tag">context-engineering</span><span class="tag">mcp</span><span class="tag">token-cost</span><span class="tag">approvals</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://www.nijho.lt/post/designing-functions-for-ai/">Designing functions for AI isn't the same as designing them for humans</a> by Bas Nijholt (MindRoom co-founder), 28 Nov 2026.</p>
+<p><strong>Vendor note:</strong> the author built the product. All numbers are his own and have not been checked independently.</p>
+<h2 id="summary">Summary</h2>
+<p>MindRoom is an open-source agent system that runs in Matrix and ships 155 built-in toolkits. Its toolkits had grown the way most MCP servers do, with one function per REST endpoint. GitHub, Gmail and Docker each exposed 20 to 40 functions, and the default catalog held 729. Nijholt calls one function per endpoint "the least token-efficient way to give an AI tools". Tool schemas are sent again on every turn, so each extra function costs tokens on every turn, not once.</p>
+<p>After the redesign the catalog has 298 default functions, and the total schema size is half what it was. GitHub went from 39 functions to 5: two reads and three write tiers. Schema tokens fell by 75% for GitHub (6,670 to 1,658), 70% for Gmail and 74% for Docker. On a representative Claude agent, the fixed per-turn prefix dropped 57%, and its tool list went from 23 functions to 9.</p>
+<h2 id="the-design-rules">The design rules</h2>
+<ul><li><p><strong>Group verbs under an <code>action</code> parameter.</strong> Arguments the verbs share are then declared once.</p></li><li><p><strong>Split reads from writes.</strong> Permissions and approvals attach at the function boundary, so a read-only agent never sees a write function. He rejected a single all-purpose tool for this reason.</p></li><li><p><strong>Never let <code>action</code> default to a write.</strong> <code>matrix_message</code> used to default to send; <code>action</code> is now required.</p></li><li><p><strong>Keep negative clauses out of descriptions.</strong> Text like "never controls..." made keyword tool search rank the wrong tool.</p></li><li><p><strong>Make names unique across the catalog.</strong> A <code>&lt;toolkit&gt;_&lt;verb&gt;</code> scheme took name collisions from 47 to zero.</p></li><li><p><strong>Use plain JSON types for optional parameters</strong> instead of <code>anyOf</code> with null. This removed 71% of <code>anyOf</code> blocks.</p></li><li><p><strong>Explain shared helper arguments once</strong>, in the system prompt, not on every function.</p></li><li><p><strong>Test with the smallest model you will actually run.</strong> Frontier models hide schema problems.</p></li></ul>
+<h2 id="the-benchmark-consolidation-has-a-floor">The benchmark: consolidation has a floor</h2>
+<p>He ran 400 GitHub trials across five models, counting passes out of 100:</p>
+<div class="table-scroll"><table><thead><tr><th>GitHub tool shape</th><th>Schema tokens</th><th>Passes (of 100)</th></tr></thead><tbody><tr><td>39 functions</td><td>4,480</td><td>93</td></tr><tr><td>5 functions</td><td>1,488</td><td>93</td></tr><tr><td>2 functions</td><td>1,338</td><td>83</td></tr><tr><td>1 function</td><td>1,258</td><td>79</td></tr></tbody></table></div>
+<p>Going from 39 functions to 5 cost no accuracy and cut tokens by two thirds. Merging further saved little and lost ten or more points. The strongest model in the set held 95 to 100% for every shape, which is why the smallest model is the one to test with.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>Accuracy was measured on only three slices (GitHub, search/web, and the <code>anyOf</code> change), not on all 155 toolkits. The token figures do cover the whole catalog.</p></li><li><p>Prompt caching does not make schemas free: input and cache tokens were 81% of spend. In long coding threads, though, schema trimming is a small share of the total.</p></li><li><p>Renaming and merging functions broke approval configs written against the old names. The project needed a fail-closed table mapping old names to new.</p></li><li><p>Owning 155 integrations, instead of wrapping thin SDKs, adds maintenance cost.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The actionable part for anyone exposing an API to agents is the 5-versus-2 floor. It replaces the folk rule "fewer tools is better" with a measured shape: merge by resource, split reads from writes, and stop there. It also gives approval systems a function boundary to attach to.</p>
+<p><strong>Related:</strong> R273 (the same author's 15 to 40 parallel coding threads in one chat room), R214 (Code Mode, where the agent writes a script instead of making many tool calls), R099 (Amazon governs tool descriptions because bad descriptions cause wrong tool picks).</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/amazon-agent-evaluation-three-layers/">Evaluating agents at Amazon: three layers, traces and humans in the loop</a><span class="label">R099 · Agent principles and patterns</span><span class="why">both find tool descriptions drive tool choice; Nijholt adds that negative clauses mislead keyword tool search and that read/write splits are where approvals attach.</span></li><li style="--c:var(--t5)"><a class="to" href="/research/claude-code-code-mode/">Claude Code Code Mode: the agent writes a script instead of calling tools one at a time</a><span class="label">R214 · Harness tips</span><span class="why">two answers to tool-call overhead: Code Mode has the agent script many calls, Nijholt shrinks and merges the schema itself, with a measured floor at five tools per resource.</span></li></ul><p><a href="/research/map/#R427">See R427 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
