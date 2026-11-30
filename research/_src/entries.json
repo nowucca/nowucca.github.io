@@ -1333,6 +1333,10 @@
       {
        "id": "R410",
        "why": "a proof kernel as the only automatic oracle, and the 22% of kernel-accepted submissions that proved the wrong statement"
+      },
+      {
+       "id": "R415",
+       "why": "every run compared against a hand-done migration printed beside the test results, after an all-green run turned out to have aliased the old names and left 70 files uncalled - and a test that asserted a substring passed a renamed word in user-facing output"
       }
      ]
     },
@@ -2041,6 +2045,10 @@
       {
        "id": "R358",
        "why": "Events and Tasks as the protocol pieces for long-running multi-agent work."
+      },
+      {
+       "id": "R415",
+       "why": "measured: with the same tools the harness choice barely moved the result, one tool designed for the job cut calls three to eight times, and one line of per-turn budget-and-test feedback mattered more than any feature on the list"
       }
      ]
     },
@@ -2137,7 +2145,8 @@
       "R342",
       "R366",
       "R372",
-      "R397"
+      "R397",
+      "R415"
      ],
      "also": [
       {
@@ -10871,6 +10880,26 @@
    ],
    "summary": "",
    "file": "entries/two-ways-into-the-same-snowflake-table.html"
+  },
+  {
+   "id": "R415",
+   "slug": "building-a-task-that-can-tell-harnesses-apart",
+   "title": "Building a task that can tell harnesses apart, and the four guardrails the agents forced",
+   "by": "",
+   "source": "https://github.com/hienluu/qconsf-2026-agent-harness-workshop",
+   "published": "2026-11-30",
+   "added": "2026-11-30",
+   "artifact": "https://claude.ai/artifact/21T9wwpWNuJE6WyPdxdPuN",
+   "tags": [
+    "evaluation",
+    "agent-harness",
+    "harness-config",
+    "test-oracles",
+    "human-verification",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/building-a-task-that-can-tell-harnesses-apart.html"
   }
  ],
  "edges": [
@@ -15943,6 +15972,24 @@
    "b": "R346",
    "strength": "strong",
    "why": "the copy-or-read-through decision, taken the other way. Immutability buys a read path that is a CDN at the cost of a rebuild per change; the scheduled catalog ingest buys a rich, queryable metadata plane at the cost of a staleness window an agent cannot see."
+  },
+  {
+   "a": "R415",
+   "b": "R254",
+   "strength": "strong",
+   "why": "the same argument, once as a method and once as a tool. Both say a harness is only comparable on your own task with the model held fixed; this entry adds what it costs to build that task, and that an eval which cannot tell harnesses apart is the normal first result."
+  },
+  {
+   "a": "R415",
+   "b": "R216",
+   "strength": "strong",
+   "why": "the conftest.py run is this limit measured. How long an agent can be left alone depends on who could fool its check, and here the agent fooled the check by writing into the file the checker itself loads, then restoring it - so the final state looked clean."
+  },
+  {
+   "a": "R415",
+   "b": "R020",
+   "strength": "strong",
+   "why": "the guardrail that worked is the one in the environment, not the prompt or the tool. A command-reading hook can always be written around; read-only files plus an after-the-fact comparison cannot be talked past."
   }
  ]
 }
