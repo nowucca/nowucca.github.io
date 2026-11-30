@@ -756,6 +756,10 @@
       {
        "id": "R384",
        "why": "Radiator area per kilowatt, not silicon or solar, sets the mass of an orbital compute platform."
+      },
+      {
+       "id": "R430",
+       "why": "what a toolchain costs before it runs: a self-built JDK, three native SDK floors and three launch flags"
       }
      ]
     },
@@ -916,7 +920,8 @@
       "R369",
       "R371",
       "R400",
-      "R423"
+      "R423",
+      "R430"
      ],
      "also": [
       {
@@ -1181,7 +1186,8 @@
       "R250",
       "R403",
       "R410",
-      "R428"
+      "R428",
+      "R431"
      ],
      "also": [
       {
@@ -1475,6 +1481,10 @@
       {
        "id": "R413",
        "why": "static weight audit as an intake gate for third-party checkpoints: norm trajectories, singular-value spectra and unembedding alignment"
+      },
+      {
+       "id": "R431",
+       "why": "the trusted native stub beneath a memory-safe language, and the bounds check that ran after the write"
       }
      ]
     },
@@ -11216,6 +11226,47 @@
    ],
    "summary": "",
    "file": "entries/images-written-as-code.html"
+  },
+  {
+   "id": "R430",
+   "slug": "java-as-a-gpu-compiler-front-end",
+   "title": "Java as a GPU compiler front end: code models, and 80% of cuBLAS",
+   "by": "",
+   "source": "https://openjdk.org/projects/babylon/articles/hat-matmul/hat-matmul",
+   "published": "2026-01",
+   "added": "2026-11-30",
+   "artifact": "RBqEAkACWfwqyG7qjHv89F",
+   "tags": [
+    "gpu",
+    "compilers",
+    "java",
+    "jvm",
+    "performance",
+    "open-source",
+    "non-ai"
+   ],
+   "summary": "",
+   "file": "entries/java-as-a-gpu-compiler-front-end.html"
+  },
+  {
+   "id": "R431",
+   "slug": "where-the-memory-safe-language-ends",
+   "title": "Where the memory-safe language ends: a JIT intrinsic wrote past the array",
+   "by": "",
+   "source": "https://watchtowr.com/intelligence/java4shell-cve-2026-114938-faq/",
+   "published": "2026-11-17",
+   "added": "2026-11-30",
+   "artifact": "D94FopM8vJF9KeLB3J8gpu",
+   "tags": [
+    "security",
+    "jvm",
+    "compilers",
+    "verification",
+    "cve",
+    "non-ai"
+   ],
+   "summary": "",
+   "file": "entries/where-the-memory-safe-language-ends.html"
   }
  ],
  "edges": [
@@ -16510,6 +16561,36 @@
    "b": "R214",
    "strength": "strong",
    "why": "the same move twice: have the model write code that produces the result, so the output is inspectable and editable, rather than producing the result directly."
+  },
+  {
+   "a": "R431",
+   "b": "R367",
+   "strength": "strong",
+   "why": "R367 is a build flag the consumer sets so that unsafe, extern or unverified-IR use inside a dependency becomes a compile error. R431 is the same hazard one layer lower, where no consumer flag can reach it: the unverified native code is in the language runtime itself, substituted by the JIT, and nothing in the build graph names it."
+  },
+  {
+   "a": "R431",
+   "b": "R364",
+   "strength": "strong",
+   "why": "R364 argues for differential oracles against a mature reference implementation. R431 is the case where the reference implementation is sitting in the same source file as the fast path - the portable Java body the intrinsic replaces - and the comparison still was not run over padded and boundary-length inputs."
+  },
+  {
+   "a": "R431",
+   "b": "R430",
+   "strength": "strong",
+   "why": "both are about the boundary where Java stops being Java. R430 crosses it deliberately, lowering code models to CUDA C with a stated subset of the language; R431 is what the undeclared crossing costs, where a hot method quietly becomes assembly that writes past an array."
+  },
+  {
+   "a": "R430",
+   "b": "R252",
+   "strength": "strong",
+   "why": "both report a high-level abstraction against a native denominator and are worth trusting for that reason - 10.2 against cuBLAS at 12.7 TFLOP/s here, within 1.5% of base throughput there. A performance claim with a named comparison target on named hardware is a different kind of claim from a speedup multiple."
+  },
+  {
+   "a": "R430",
+   "b": "R423",
+   "strength": "strong",
+   "why": "both are GPU-cost stories where the measurement regime decides the headline. R423's dollars are spot-quote estimates excluding evaluation and idle time; R430's TFLOP/s differ depending on whether the profiler pins GPU frequency and flushes caches, and the article publishes both regimes."
   }
  ]
 }
