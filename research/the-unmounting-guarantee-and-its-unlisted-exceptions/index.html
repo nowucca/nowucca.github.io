@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The unmounting guarantee and its unlisted exceptions: a carrier thread that never comes back · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R442 · Infrastructure for agents at scale › Production incidents and cascading failure</span>
+  <h1>The unmounting guarantee and its unlisted exceptions: a carrier thread that never comes back</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-30</span><span>Summarized 2026-11-30</span></div>
+  <p><a href="https://www.javaspecialists.eu/archive/Issue339-Fun-Java-Puzzler-with-Virtual-Threads-and-Hidden-Classes.html" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">java</span><span class="tag">virtual-threads</span><span class="tag">jvm</span><span class="tag">concurrency</span><span class="tag">reliability</span></div>
+</header>
+<article class="article"><p><em>Source: Dr Heinz M. Kabutz, "Fun Java Puzzler with Virtual Threads and Hidden Classes", Java Specialists newsletter issue 339, 30 November 2026. Page header: "Java Version: 25+".</em></p>
+<h2 id="the-puzzle">The puzzle</h2>
+<p>A nested class holds a static initializer that starts a virtual thread and nothing else:</p>
+<pre><code class="language-java">static class WelcomeScript {
+    static {
+        Thread.startVirtualThread(() -&gt; System.out.println("Hello world"));
+    }
+}
+// main: new WelcomeScript();</code></pre>
+<p>Nothing prints. That part is unremarkable — virtual threads run on daemon carrier threads, <code>main</code> ends, the JVM exits before the message lands.</p>
+<p>The second version adds a join inside the initializer, which is the obvious fix:</p>
+<pre><code class="language-java">static {
+    var hello = Thread.startVirtualThread(() -&gt; System.out.println("Hello world"));
+    hello.join();
+}</code></pre>
+<p>Now, in the author's words: "Output is: Still nothing! Except this time, the program also does not terminate."</p>
+<h2 id="why">Why</h2>
+<p>It is a class-initialization deadlock, and the author names it as the classic case: "A thread is blocked from accessing any static elements of a class until <code>&lt;clinit&gt;</code> … has completed."</p>
+<p>The lambda needs <code>System.out</code>. Reaching <code>System.out</code> from inside the lambda requires the enclosing class to be initialized. But the enclosing class's <code>&lt;clinit&gt;</code> is the thing waiting — <code>main</code> is parked in <code>Thread.join</code> inside it. A thread dump taken on Java 25.0.4.1 LTS shows the virtual thread "waiting on the Class initialization monitor" for the nested class while <code>main</code> waits for the virtual thread.</p>
+<p>Mutual waiting on an initialization monitor is an old hazard and would be unremarkable on platform threads: one thread hangs, and the pool loses one worker.</p>
+<h2 id="what-makes-it-a-virtual-thread-problem">What makes it a virtual-thread problem</h2>
+<p>The reason to use virtual threads is an invariant: when a virtual thread blocks, it unmounts from its carrier, and the carrier goes back to work. That invariant is what lets a small carrier pool serve a very large number of concurrent tasks, and it is the entire basis for sizing the pool by core count rather than by concurrency.</p>
+<p>Here it does not hold. The author's description is "one carrier thread permanently blocked with that class initialization deadlock in Java 25" — the virtual thread stays mounted, and the carrier is gone for the lifetime of the process. Scale that deliberately and "We could jam up <em>all</em> the carrier threads": the demonstration queries <code>getCarrierParallelism()</code> through <code>VirtualThreadSchedulerMXBean</code> and arranges one such class per carrier thread.</p>
+<p>So the failure is not one lost task. It is the loss of the scheduler's capacity to run any task, from a defect in one class's initializer.</p>
+<p>This specific case is fixed: <strong>JDK-8369238</strong>, in Java 26, where "virtual threads get unmounted cleanly and so the output appears."</p>
+<h2 id="the-part-that-is-still-open-and-the-reason-it-matters">The part that is still open, and the reason it matters</h2>
+<p>The newsletter's second construction uses hidden classes — "Since Java 15, we can create 'hidden classes'. These are used internally to create helper classes, such as lambda implementation classes" — created through <code>MethodHandles.lookup().defineHiddenClass(bytes, false)</code> followed by <code>ensureInitialized</code>. The same <code>byte[]</code> can be defined repeatedly in one class loader without distinct names, which is what makes mass-producing the deadlock easy.</p>
+<p>On that path, virtual threads are "not unmounted, not even in the latest versions of Java". The author logged it as <strong>JDK-8398565</strong> and adds: "I don't think this is high priority, so not sure if/when it will be fixed."</p>
+<p>Two features of that are worth separating from the puzzle.</p>
+<p>First, hidden classes are not an exotic API you opt into. The quoted description says they back lambda implementation classes. Code that never calls <code>defineHiddenClass</code> still runs on them.</p>
+<p>Second, and this is the generalisable point: <strong>the unmounting guarantee has an exception list, and the exception list is not published anywhere.</strong> Pinning conditions are documented. Class-initialization blocking was not on anyone's list until it was found, fixed for one path, and left open on another. A capacity model that assumes carriers are always reclaimed is resting on a set whose membership is discovered by incident.</p>
+<h2 id="the-honest-caveats-which-are-the-authors-own">The honest caveats, which are the author's own</h2>
+<p>This is a puzzler, and the newsletter says so. "I doubt this is ever a real-world problem." On the fix not reaching the current long-term release: "Back porting the fix to Java 25 seems like a huge amount of work, so will probably never be done."</p>
+<p>That first caveat is correct about the contrived demonstration and understates the shape. Starting a thread from a static initializer is rare; libraries that start background work during initialization are not, and initialization order in a large dependency graph is not something an application author controls. The mechanism needs no deliberate join: it needs an initializer whose completion depends, by any path, on work that itself touches the class being initialized.</p>
+<h2 id="tradeoffs">Tradeoffs</h2>
+<p><strong>A guarantee that holds "almost always" is a different engineering object from one that holds.</strong> Carrier-pool sizing is cheap precisely because unmounting is assumed total. Each discovered exception converts a capacity argument into an empirical claim, and the cost is not the one lost thread — it is that the sizing rule no longer has a proof behind it.</p>
+<p><strong>Fixes land on the next release, not the supported one.</strong> The remedy here is Java 26 while Java 25 is the long-term release, and the author's advice is organisational rather than technical: "My policy is to always be on the latest release of the Oracle OpenJDK", and teams should "set up their CI/CD pipeline to make it feasible to upgrade quickly and easily." No code-level workaround is offered for either case. Upgrade latency is the mitigation.</p>
+<p><strong>Low-priority correctness bugs stay open on a reasonable judgement.</strong> A defect that needs a contrived program to trigger is correctly deprioritised. The side effect is that the exception list grows an entry nobody will read.</p>
+<h2 id="failure-modes">Failure modes</h2>
+<p><strong>Sizing a carrier pool on the assumption that blocking always releases the carrier.</strong> It does on every documented blocking operation and did not here. The number to monitor is available carrier parallelism over time, not thread counts.</p>
+<p><strong>Starting threads — or anything that joins on a thread — from a static initializer.</strong> The deadlock requires nothing more than that the initializer's completion depend on work that touches the class under initialization.</p>
+<p><strong>Diagnosing carrier starvation as load.</strong> A jammed carrier pool looks like saturation. The distinguishing evidence is in the thread dump: a thread waiting on a class initialization monitor is not a busy thread.</p>
+<p><strong>Assuming hidden classes are opt-in.</strong> They underpin lambda implementation classes, so the still-unfixed path is reachable without naming the API.</p>
+<p><strong>Reading "fixed" without reading "fixed where".</strong> JDK-8369238 is fixed in Java 26 and will probably never be backported to 25.</p>
+<p><strong>Treating a puzzler as entertainment only.</strong> The construction is artificial; the invariant it breaks is one that production capacity planning depends on.</p>
+<h2 id="review-checklist">Review checklist</h2>
+<p>For any system relying on virtual threads or a similar mount/unmount scheduler:</p>
+<ul><li><p>Write down which blocking operations are documented to release the carrier, and treat anything not on that list as unknown rather than as safe.</p></li><li><p>Export and alert on carrier parallelism and queue depth, not only on thread counts, so a jammed pool is distinguishable from a loaded one.</p></li><li><p>Grep for thread creation and joins inside static initializers, and for library initialization that starts background work.</p></li><li><p>When reading a thread dump, check specifically for threads waiting on class initialization monitors.</p></li><li><p>For every fix you depend on, record the release it landed in and whether it was backported to the release you run.</p></li><li><p>Ask whether your runtime version is the one the fix reached. If the answer is upgrade cadence rather than a patch, that cadence is a reliability control and should be funded as one.</p></li><li><p>Where an invariant underpins a capacity model, ask whether its exception list is published. If it is not, the model's margin is unknown and should be sized conservatively.</p></li></ul>
+<h2 id="related-entries">Related entries</h2>
+<ul><li><p>R431 — the same lesson one layer down: a runtime optimisation whose behaviour diverged from the portable implementation on a path that only activates under specific conditions, so a test that never reaches the path tests the safe one.</p></li><li><p>R438 — a documented behaviour whose decisive cases are not written down, leaving the user unable to confirm or refute what the system did.</p></li><li><p>R430 — the same language's runtime pushed toward another new execution model, with its own reduced subset of supported behaviour.</p></li><li><p>R367 — an invariant that holds only while its inputs are well formed.</p></li><li><p>R440 — a safety mechanism that behaved exactly as specified while its governing input was silently degenerate.</p></li></ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/where-the-memory-safe-language-ends/">Where the memory-safe language ends: a JIT intrinsic wrote past the array</a><span class="label">R431 · AI-built software and its verification</span><span class="why">both are a platform promise that a lower layer quietly breaks - an intrinsic writing past an array bound in a memory-safe language, and a runtime that keeps a virtual thread mounted when the whole point of the abstraction is that it unmounts.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/writes-go-to-exactly-one-database/">Writes go to exactly one database: retiring 77 Postgres instances under live traffic</a><span class="label">R440 · Infrastructure for agents at scale</span><span class="why">a capacity model built on a stated invariant, and what happens when the invariant has an exception - routers that did not retry retryable errors there, carriers that never come back here. Both failures are sized in units the operator thought were safe.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/pairwise-precedence/">Pairwise precedence: an agent that documents which file wins, twice, and never the order</a><span class="label">R438 · Agent architecture</span><span class="why">two cases of behaviour that exists but is not written down: which context file wins in one directory, and which blocking cases release a carrier. In both, the only way to learn the rule is to run into it.</span></li></ul><p><a href="/research/map/#R442">See R442 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
