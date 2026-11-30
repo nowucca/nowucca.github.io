@@ -761,6 +761,10 @@
       {
        "id": "R346",
        "why": "Retrieval cost is the number of 64 KiB tiles a query touches, not the size of the graph, so a billion-triple graph answers from a 2 GiB container."
+      },
+      {
+       "id": "R414",
+       "why": "a catalog that reads metadata through at query time to avoid a copy, and a second catalog path to the same tables that is a copy on a chosen schedule - both live, from one vendor, in the same month"
       }
      ]
     },
@@ -1479,7 +1483,8 @@
       "R338",
       "R349",
       "R380",
-      "R402"
+      "R402",
+      "R414"
      ],
      "also": [
       {
@@ -1616,6 +1621,10 @@
       {
        "id": "R403",
        "why": "entailment preservation instead of coverage for a retrieved slice: coverage rises monotonically with slice size, so a retriever tuned on it learns to fetch more rather than the right triples; preservation is decided per claim with a certificate each"
+      },
+      {
+       "id": "R414",
+       "why": "ranked \"search by meaning\" over hand-authored glossary terms, where the one published test found the term by its own words but not by a paraphrase, and returned unrelated tables instead"
       }
      ]
     },
@@ -10842,6 +10851,26 @@
    ],
    "summary": "",
    "file": "entries/a-backdoor-written-by-hand.html"
+  },
+  {
+   "id": "R414",
+   "slug": "two-ways-into-the-same-snowflake-table",
+   "title": "Two ways into the same Snowflake table, and the metadata plane that is just an Iceberg table",
+   "by": "",
+   "source": "https://aws.amazon.com/new/",
+   "published": "2026-11-29",
+   "added": "2026-11-29",
+   "artifact": "https://claude.ai/artifact/9As1F4MvMJkVF8MEEyLt4B",
+   "tags": [
+    "metadata-catalog",
+    "agent-tools",
+    "retrieval",
+    "developer-infrastructure",
+    "vendor",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/two-ways-into-the-same-snowflake-table.html"
   }
  ],
  "edges": [
@@ -15896,6 +15925,24 @@
    "b": "R357",
    "strength": "strong",
    "why": "R357 argues a model is a dependency needing a lockfile and an upgrade gate; this is the threat that makes the lockfile load-bearing, since the tampered artifact passes every benchmark the gate would run."
+  },
+  {
+   "a": "R414",
+   "b": "R256",
+   "strength": "strong",
+   "why": "both put a semantic layer over warehouse tables for agents, and both make freshness a configuration choice rather than a property: OntoBricks splits on live view versus snapshot build, GDC on query-time federation versus a scheduled ingest. In each case two surfaces can disagree about the same table."
+  },
+  {
+   "a": "R414",
+   "b": "R353",
+   "strength": "strong",
+   "why": "a glossary term attached to a dataset is the same artefact as an LLM-written description attached to a function - a hand-authored string that becomes the retrieval surface, with no link back to the data that would justify it and nothing that fails when it stops being true."
+  },
+  {
+   "a": "R414",
+   "b": "R346",
+   "strength": "strong",
+   "why": "the copy-or-read-through decision, taken the other way. Immutability buys a read path that is a CDN at the cost of a rebuild per change; the scheduled catalog ingest buys a rich, queryable metadata plane at the cost of a staleness window an agent cannot see."
   }
  ]
 }
