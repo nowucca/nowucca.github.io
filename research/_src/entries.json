@@ -31,7 +31,8 @@
       "R361",
       "R379",
       "R394",
-      "R395"
+      "R395",
+      "R421"
      ],
      "also": [
       {
@@ -1541,6 +1542,10 @@
       {
        "id": "R353",
        "why": "An index of what each function is for, not just what calls what: a description written with the callees in view."
+      },
+      {
+       "id": "R421",
+       "why": "project memory as an agent-written concept graph with a `why` per decision, held in a binary SQLite file rather than reviewable text"
       }
      ]
     },
@@ -1663,6 +1668,10 @@
       {
        "id": "R411",
        "why": "a document hierarchy indexed as belongs_to chains that the retrieval candidate set then omits"
+      },
+      {
+       "id": "R421",
+       "why": "a concept graph the model writes, the opposite of a parser-built code graph: rationale it can hold, coverage and freshness it cannot guarantee"
       }
      ]
     }
@@ -11013,6 +11022,19 @@
    "tags": "alignment, weights, model-supply-chain, pretraining, evaluation, claim-checking, agent-security",
    "summary": "",
    "file": "entries/a-module-you-can-delete.html"
+  },
+  {
+   "id": "R421",
+   "slug": "megamemory-an-agent-written-concept-graph",
+   "title": "MegaMemory: an agent-written concept graph for project memory, and what keeps it true",
+   "by": "",
+   "source": "https://github.com/0xK3vin/MegaMemory",
+   "published": "2026-11-30",
+   "added": "2026-11-30",
+   "artifact": "https://claude.ai/artifact/6HAxCnpiDvUq2evNU84so3",
+   "tags": "agent-memory, knowledge-management, mcp, agent-harness, docs-as-code",
+   "summary": "",
+   "file": "entries/megamemory-an-agent-written-concept-graph.html"
   }
  ],
  "edges": [
@@ -16199,6 +16221,24 @@
    "b": "R379",
    "strength": "strong",
    "why": "R379 asks how localised knowledge in a model’s weights actually is, and finds the distractor result that complicates the easy answer. That is the question R420 needs settled and does not settle: it demonstrates concentration behaviourally and never shows confinement."
+  },
+  {
+   "a": "R421",
+   "b": "R076",
+   "strength": "strong",
+   "why": "both give an agent a graph of the codebase to query instead of grep; Graphify builds it from a parser, so it is complete but cannot say why, while MegaMemory has the model write concepts and rationale, so it holds intent but only what the agent remembered to record."
+  },
+  {
+   "a": "R421",
+   "b": "R184",
+   "strength": "strong",
+   "why": "MegaMemory stores file references as bare paths with no commit, so a concept learned against old code is served as current; Experience Rot shows agents reuse such memory without re-checking, which is the failure to design against."
+  },
+  {
+   "a": "R421",
+   "b": "R380",
+   "strength": "strong",
+   "why": "the same idea, a knowledge graph of project concepts for an agent, in two stores: Markdown files that diff and review in a PR, against a SQLite file that needs its own merge command and shows nothing in review."
   }
  ]
 }
