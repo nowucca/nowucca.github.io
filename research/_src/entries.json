@@ -300,6 +300,10 @@
       {
        "id": "R423",
        "why": "a method and its first code base found by an autonomous research agent, then selected, reproduced with more models and seeds, and written up by the humans who ran it - with the division of labour stated in the paper rather than hidden"
+      },
+      {
+       "id": "R432",
+       "why": "RL against one harness buys cost, not capability: the accuracy gain vanishes at a 4x budget while the token cut does not"
       }
      ]
     },
@@ -411,6 +415,10 @@
       {
        "id": "R403",
        "why": "an ontology-change lifecycle - plan, blast radius, locked IRIs, apply, monitor, drift, rollback - where the review artefact is a proof file rather than a report, and materialised inferences silently become the next run’s assertions on any unscoped run"
+      },
+      {
+       "id": "R433",
+       "why": "actions declared in YAML as the only write path, with approvals re-checked as the requester against current data"
       }
      ]
     },
@@ -1051,7 +1059,8 @@
       "R316",
       "R324",
       "R332",
-      "R408"
+      "R408",
+      "R432"
      ],
      "also": [
       {
@@ -2567,7 +2576,8 @@
       "R370",
       "R396",
       "R418",
-      "R424"
+      "R424",
+      "R433"
      ],
      "also": [
       {
@@ -11267,6 +11277,49 @@
    ],
    "summary": "",
    "file": "entries/where-the-memory-safe-language-ends.html"
+  },
+  {
+   "id": "R432",
+   "slug": "training-a-model-for-its-harness",
+   "title": "Training a model for its harness: the Pi adapter, and why the gain is a deadline",
+   "by": "",
+   "source": "https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted",
+   "published": "2026-11-30",
+   "added": "2026-11-30",
+   "artifact": "FYEvoUdy54C1zuWviMMYmF",
+   "tags": [
+    "open-weights",
+    "rl",
+    "post-training",
+    "benchmarks",
+    "token-cost",
+    "claim-checking",
+    "agents"
+   ],
+   "summary": "",
+   "file": "entries/training-a-model-for-its-harness.html"
+  },
+  {
+   "id": "R433",
+   "slug": "nano-onto-the-action-layer",
+   "title": "nano-onto: the action layer, and a benchmark that measures only one arm",
+   "by": "",
+   "source": "https://github.com/JayLZhou/nano-ontology",
+   "published": "2026-11-24",
+   "added": "2026-11-30",
+   "artifact": "MBLc1fGpqZugkuSwas4KNb",
+   "tags": [
+    "mcp",
+    "permissions",
+    "approvals",
+    "audit",
+    "ontology",
+    "benchmarks",
+    "open-source",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/nano-onto-the-action-layer.html"
   }
  ],
  "edges": [
@@ -16591,6 +16644,42 @@
    "b": "R423",
    "strength": "strong",
    "why": "both are GPU-cost stories where the measurement regime decides the headline. R423's dollars are spot-quote estimates excluding evaluation and idle time; R430's TFLOP/s differ depending on whether the profiler pins GPU frequency and flushes caches, and the article publishes both regimes."
+  },
+  {
+   "a": "R433",
+   "b": "R424",
+   "strength": "strong",
+   "why": "two November 2026 attempts to move policy out of the model's prose into code that refuses, with complementary blind spots. Ratchet splits enforceable rules from judgment calls and never measures whether a denial leads to a correct next action; nano-onto measures the prompt-only arm honestly and then reports a guarded-arm figure that its own design makes inevitable. Between them: neither has measured what an agent does after it is refused."
+  },
+  {
+   "a": "R433",
+   "b": "R370",
+   "strength": "strong",
+   "why": "R370 is the case of a benchmark reporting an agent safe when it is not. R433 is the inverse failure and the more forgivable one - a benchmark reporting a number that is true, unbypassable and uninformative, because the guarded arm cannot violate by construction. Both say the same thing about guardrail benchmarks: read the arm, not the headline."
+  },
+  {
+   "a": "R433",
+   "b": "R328",
+   "strength": "strong",
+   "why": "R328 argues an approval is a claim about the world rather than a token to be held. nano-onto implements precisely that: the last approval re-runs every rule as the original requester against current data, so an approval granted against stale facts fails instead of executing."
+  },
+  {
+   "a": "R432",
+   "b": "R197",
+   "strength": "strong",
+   "why": "the same model six weeks apart, from opposite directions. R197 is Inkling 2 Mini as architecture - a looped 26B MoE built to run locally. R432 is what post-training that base against one harness buys: no more capability at a generous budget, a third to a half off the token bill at any budget."
+  },
+  {
+   "a": "R432",
+   "b": "R201",
+   "strength": "strong",
+   "why": "R201 establishes that output tokens are decoded serially, cost the most, and that visible text is about 6% of agent output while reasoning and tool calls dominate. R432 is the lever that follows from it being true: train the model to emit fewer of exactly those, and measure the saving on tasks both versions solve."
+  },
+  {
+   "a": "R432",
+   "b": "R423",
+   "strength": "strong",
+   "why": "both post-train a small open model cheaply - two GPUs and 200 steps here, $4.71 of estimated rental there - and both have a headline whose size depends on the measurement regime rather than on the method. R423's dollars exclude evaluation and idle time; R432's twelve points exist only at a one-hour deadline."
   }
  ]
 }
