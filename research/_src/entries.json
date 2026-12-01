@@ -225,7 +225,8 @@
       "R419",
       "R425",
       "R459",
-      "R465"
+      "R465",
+      "R468"
      ],
      "also": [
       {
@@ -1278,7 +1279,8 @@
       "R410",
       "R428",
       "R431",
-      "R448"
+      "R448",
+      "R467"
      ],
      "also": [
       {
@@ -2702,6 +2704,10 @@
       {
        "id": "R442",
        "why": "one blocked carrier per deadlocked class, and a documented runtime guarantee whose exception list exists only in a bug tracker."
+      },
+      {
+       "id": "R468",
+       "why": "an optimizer that reads failure traces rather than aggregate scores, and the one enterprise task where an early bad revision propagated through every later round"
       }
      ]
     },
@@ -3082,6 +3088,10 @@
       {
        "id": "R461",
        "why": "the maintainer-side capacity limit: machine-generated contributions arrive faster than humans can evaluate them, answered by requiring evidence external to the contribution"
+      },
+      {
+       "id": "R467",
+       "why": "the language-design answer to the review bottleneck: make the machine-checkable part the implementation and leave a human exactly one small artifact - the contract - to read"
       }
      ]
     },
@@ -12170,6 +12180,48 @@
    ],
    "summary": "",
    "file": "entries/weights-as-code.html"
+  },
+  {
+   "id": "R467",
+   "slug": "optimize-for-human-verification",
+   "title": "Optimize for human verification: a contract-and-proof language built on the assumption that agents write the code",
+   "by": "",
+   "source": "https://github.com/finiteloop/truss",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/3aTn1Yr4Jij4jfzcBQ2gxo",
+   "tags": [
+    "formal-verification",
+    "coding-agents",
+    "open-source",
+    "verification",
+    "agent-harness",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/optimize-for-human-verification.html"
+  },
+  {
+   "id": "R468",
+   "slug": "trading-search-breadth-for-failure-detail",
+   "title": "Trading search breadth for failure detail: a greedy agent that beats evolutionary prompt optimization on five times fewer rollouts",
+   "by": "",
+   "source": "https://neurips.cc/virtual/2026/poster/150401",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/5EBmAyDycxqvs3z24fep3Q",
+   "tags": [
+    "self-improvement",
+    "agent-harness",
+    "evals",
+    "benchmarks",
+    "open-source",
+    "measuring",
+    "claim-checking",
+    "mcp"
+   ],
+   "summary": "",
+   "file": "entries/trading-search-breadth-for-failure-detail.html"
   }
  ],
  "edges": [
@@ -17992,6 +18044,48 @@
    "b": "R379",
    "strength": "strong",
    "why": "both put knowledge where it can be inspected; MeMo keeps it in a small model's weights, weights-as-code moves facts out of the weights into deletable records."
+  },
+  {
+   "a": "R467",
+   "b": "R461",
+   "strength": "strong",
+   "why": "the same bottleneck, two layers apart. R461 keeps review cheap by refusing to let a pull request exist until a maintainer has agreed the work is wanted; R467 keeps review cheap by making the implementation machine-checked so a human reads only the contract. Both move the human decision to the smallest artifact, and in both the artifact a human must still read is the one nobody verifies."
+  },
+  {
+   "a": "R467",
+   "b": "R403",
+   "strength": "strong",
+   "why": "both turn a claim into something a third party can re-check cheaply. R403's certificate is re-checkable but conditional on an \"if\"; R467 ships a package.proof whose replay is an order of magnitude cheaper than construction, and states its own conditionals - faithful parsing, typing and extraction, plus the host and uncovered lowering."
+  },
+  {
+   "a": "R467",
+   "b": "R428",
+   "strength": "strong",
+   "why": "R428 found that coding agents cannot yet make formal methods usable by non-experts. R467 attacks the same gap from the other end - do not make proving easier for a human, assume an agent does it, and spend the tokens. The open question both leave is identical: who checks that the specification says the right thing."
+  },
+  {
+   "a": "R467",
+   "b": "R431",
+   "strength": "strong",
+   "why": "R431 showed a memory-safe language's guarantee ending at a JIT intrinsic that wrote past an array. R467 names the same boundary up front - the host and any lowering not covered by a linked check remain premises of running the image - which is the honest version of what R431 discovered the hard way."
+  },
+  {
+   "a": "R468",
+   "b": "R164",
+   "strength": "strong",
+   "why": "both keep only changes that survive a check, and differ in what they fall back to. GUARD rejects edits that break things; R468 accepts or reverts against a full-train score with a single lineage and no archive, which is why one erroneous early revision propagated through the rest of its run."
+  },
+  {
+   "a": "R468",
+   "b": "R284",
+   "strength": "strong",
+   "why": "R284 measured that folded history beats rolling summaries and that pruning unused lessons beats hoarding them. R468 is the same preference for information density over accumulation, applied to search: fewer candidates, each informed by per-failure traces, beating a broad population on a fifth of the rollouts."
+  },
+  {
+   "a": "R468",
+   "b": "R361",
+   "strength": "strong",
+   "why": "R361 made deployment tokens per query the comparison axis and put per-user prompt optimisation at 22k-64k. R468 publishes rollout counts and wall clock for the optimisation itself (4,512 against 23,619; 5.3 hours against 20.5) and, despite recording cost per run in its code, publishes no token or dollar figure - so the two halves of the cost picture still do not meet."
   }
  ]
 }
