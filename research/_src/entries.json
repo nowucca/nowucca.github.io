@@ -35,7 +35,8 @@
       "R421",
       "R438",
       "R443",
-      "R447"
+      "R447",
+      "R449"
      ],
      "also": [
       {
@@ -430,6 +431,10 @@
       {
        "id": "R438",
        "why": "the precedence that is missing is a governance question as much as a configuration one: an untrusted repository's context files are discovered without the trust decision that gates its resources"
+      },
+      {
+       "id": "R449",
+       "why": "a cloud thread inherits a repository's instructions but not its hooks, permission rules, `.mcp.json` servers or `env`, and runs in auto mode - so the enforcing half of a repository's governance does not cross the execution boundary, and conversational limits are preferences rather than caps."
       }
      ]
     },
@@ -801,7 +806,8 @@
       "R255",
       "R392",
       "R426",
-      "R440"
+      "R440",
+      "R450"
      ],
      "also": [
       {
@@ -1018,6 +1024,10 @@
       {
        "id": "R436",
        "why": "caching judge scores on the exact output string so a re-run cannot move the number, then shipping rank-under-50 LoRA patches as canaried hotfixes"
+      },
+      {
+       "id": "R450",
+       "why": "the storage path that feeds KV-cache offload and tensor loading, measured: IO to GPU memory performs like any other registered buffer type, polled IO is unavailable at a 2.07x cost, and a failed peer-to-peer path falls back to host memory silently."
       }
      ]
     },
@@ -11705,6 +11715,48 @@
    ],
    "summary": "",
    "file": "entries/the-gate-the-headline-skipped.html"
+  },
+  {
+   "id": "R449",
+   "slug": "instructions-travel-enforcement-does-not",
+   "title": "Instructions travel, enforcement does not: what a cloud thread inherits from your repository",
+   "by": "",
+   "source": "https://code.claude.com/docs/en/claude-projects",
+   "published": "2026-11-27",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/9Tr98M8V9iHPWXRQtkiaFa",
+   "tags": [
+    "instruction-files",
+    "project-memory",
+    "permissions",
+    "hooks",
+    "multi-agent",
+    "cloud-sessions",
+    "cost"
+   ],
+   "summary": "",
+   "file": "entries/instructions-travel-enforcement-does-not.html"
+  },
+  {
+   "id": "R450",
+   "slug": "storage-io-straight-into-gpu-memory",
+   "title": "Storage IO straight into GPU memory: what the fio patches measure, and the two costs the announcement skips",
+   "by": "",
+   "source": "https://github.com/axboe/fio/pull/2196",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/E7aq6RQrDCFkqycVdj95hA",
+   "tags": [
+    "storage",
+    "gpu",
+    "io-uring",
+    "linux-kernel",
+    "benchmarking",
+    "verification",
+    "kv-cache"
+   ],
+   "summary": "",
+   "file": "entries/storage-io-straight-into-gpu-memory.html"
   }
  ],
  "edges": [
@@ -17299,6 +17351,30 @@
    "b": "R403",
    "strength": "strong",
    "why": "R403's point was that a certificate an auditor can re-check still has an \"if\" in front of it; here the \"if\" is written down as a file list of what the reader must trust, plus a three-to-four-hour cost that moved the check out of CI."
+  },
+  {
+   "a": "R449",
+   "b": "R443",
+   "strength": "strong",
+   "why": "both measure what an instruction-file system does and does not publish - R443 found no documented size limit, no caching story and no way to inspect what was sent, while this one publishes a 16,000-character budget and an eager-index, lazy-body memory design, so the two together map the range of how much a vendor will tell you about its own context assembly."
+  },
+  {
+   "a": "R449",
+   "b": "R447",
+   "strength": "strong",
+   "why": "R447's finding was a silent 32 KiB truncation with no surface that reports it; here the budget is stated up front, which is the fix R447's tracker was asking for - and the new silent failure has moved elsewhere, to skills that do not load when any repository in the project is dot-named."
+  },
+  {
+   "a": "R450",
+   "b": "R330",
+   "strength": "strong",
+   "why": "R330's point was that peak memory and not checkpoint size decides whether a workload survives, with the KV cache as the budget; this measures the storage path that offload would use to get that cache off the GPU, and finds the throughput unchanged and the polled-IO option gone."
+  },
+  {
+   "a": "R450",
+   "b": "R446",
+   "strength": "strong",
+   "why": "R446 cut KV bytes per token to raise cache capacity on the same card; this moves the cache off the card instead, and both entries land on the same caution - the headline figure belongs to one configuration, and the probe that contradicts it is in the same document."
   }
  ]
 }
