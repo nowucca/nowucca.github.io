@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Weights as code: an LLM-written compiler fills 97% of a model&#x27;s weights, and facts edit as records · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R466 · Agent architecture › Memory and context</span>
+  <h1>Weights as code: an LLM-written compiler fills 97% of a model&#x27;s weights, and facts edit as records</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11</span><span>Summarized 2026-12-01</span></div>
+  <p><a href="https://www.preprints.org/manuscript/202611.3172" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">knowledge-editing</span><span class="tag">model-architecture</span><span class="tag">ai-built-software</span><span class="tag">preprint</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://weights-as-code.pages.dev/">Weights as code</a>, the project page by Youngseong Kim (independent researcher), November 2026. Paper: <a href="https://www.preprints.org/manuscript/202611.3172">Preprints 202611.3172</a>. Code: <a href="https://github.com/Kim-Ai-gpu/wtable-lm">Kim-Ai-gpu/wtable-lm</a>. Found via <a href="https://tldr.tech/dev/2026-12-01">TLDR Dev 2026-12-01</a>.</p>
+<p><strong>Status:</strong> this summary covers the project page; the paper and code are not covered here. It is a preprint, not peer-reviewed, and every result is the author's own.</p>
+<h2 id="the-architecture">The architecture</h2>
+<p>"An LLM writes the program that fills 97% of a language model's stored weights", with no gradient step. The page says Gemini 4 Neon designed the compiler.</p>
+<ul><li><p><strong>The frozen tables:</strong> the compiler turns 31.8B FineWeb-Edu tokens into a 7.96 GiB bank of frozen sparse tables in 18 channels, covering n-grams, skip-grams, synonyms, concepts, rules and in-context patterns.</p></li><li><p><strong>The trained part:</strong> a small Transformer of about 103M parameters reads the tables through a lookup block after layer 4 and through gated fusion with the output logits. Only this part is trained, on 10B tokens on one GPU.</p></li></ul>
+<h2 id="the-edit-layer">The edit layer</h2>
+<p>The edit layer is separate and trains nothing. Each fact is a plain record: subject tokens, a hidden-state key and the answer tokens. At inference a record fires when its subject appears in the last 64 tokens and the hidden state's cosine similarity to the key is at least 0.93. It then raises the answer token 1.5 above the top logit. "Records are plain data, so a person or an LLM can write, inspect or delete them." Storing one fact takes about 12 ms.</p>
+<h2 id="results-author-reported">Results (author-reported)</h2>
+<p><strong>Editing:</strong> 10,000 sequential WikiBigEdit edits, applied in batches and never undone.</p>
+<div class="table-scroll"><table><thead><tr><th></th><th>Edit layer</th><th>Fine-tuning or LoRA</th></tr></thead><tbody><tr><td>Edited facts recalled</td><td>99.9%</td><td>at most 36.3%</td></tr><tr><td>Paraphrases recalled</td><td>97.4%</td><td>not given</td></tr><tr><td>Unrelated answers unchanged</td><td>98.2%</td><td>not given</td></tr><tr><td>Perplexity</td><td>+0.003%</td><td>above 1,000</td></tr></tbody></table></div>
+<p><strong>Language modelling:</strong> against a parameter-matched model without tables, word-level test perplexity is 46.4 versus 52.1, an 11% reduction. Mean zero-shot accuracy on ten tasks is up 1.2 points.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>The "1.5x equivalent" model-size claim is a scaling-law estimate, not a measured larger model.</p></li><li><p>The zero-shot gains are concentrated on association-type tasks.</p></li><li><p>Editing is shown on one benchmark (WikiBigEdit) and at small scale (103M trained parameters).</p></li><li><p>The page has no limitations section.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>Two ideas worth tracking. First, an LLM writing a compiler that produces most of a model's parameters from corpus statistics. Second, and more practical, model knowledge stored as inspectable, deletable records outside the weights. That is retrieval-style fact editing built into the model, and the comparison with fine-tuning (36% recall, perplexity blown up) is a strong argument against editing facts with gradients. It needs independent replication at a real scale before anyone relies on it.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/memo-knowledge-in-weights/">MeMo: knowledge in a small model&#x27;s weights, and the distractor result that matters</a><span class="label">R379 · Agent architecture</span><span class="why">both put knowledge where it can be inspected; MeMo keeps it in a small model&#x27;s weights, weights-as-code moves facts out of the weights into deletable records.</span></li></ul><p><a href="/research/map/#R466">See R466 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

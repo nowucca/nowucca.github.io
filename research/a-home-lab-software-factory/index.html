@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A home-lab software factory: one VM per project, issue labels as the control plane · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R464 · Infrastructure for agents at scale › Agent session hosting and control planes</span>
+  <h1>A home-lab software factory: one VM per project, issue labels as the control plane</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-29</span><span>Summarized 2026-12-01</span></div>
+  <p><a href="https://kudmitry.com/articles/self-hosted-software-development-factory/" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">agent-hosting</span><span class="tag">sandboxing</span><span class="tag">secrets</span><span class="tag">ci</span><span class="tag">home-lab</span><span class="tag">claude-code</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://kudmitry.com/articles/self-hosted-software-development-factory/">Self-hosted software development factory</a> by Dmitry Kudryavtsev, 29 Nov 2026. Found via <a href="https://tldr.tech/dev/2026-12-01">TLDR Dev 2026-12-01</a>.</p>
+<p><strong>Status:</strong> a single-user home lab, which the author says is 99% vibe-coded. It reports no measurements, costs or throughput.</p>
+<h2 id="the-setup">The setup</h2>
+<ul><li><p><strong>Hardware:</strong> a refurbished Dell OptiPlex Micro (i5-13500T, 32 GB RAM) running Proxmox, with a second small Proxmox host.</p></li><li><p><strong>Network:</strong> a <code>srv</code> VLAN for services (Forgejo, CI, the secrets vault, DNS/DHCP), a <code>dev</code> VLAN with one VM per project, and CI runners in a third, isolated VLAN.</p></li><li><p><strong>Provisioning:</strong> a cloud-init template, then Ansible, driven by a small CLI (<code>kamino</code>) on his Mac. Each VM gets its own Forgejo bot user, a connection to the secrets vault and his dotfiles. The goal is "zero setup by hand".</p></li><li><p><strong>Agents:</strong> Claude Code in tmux, with git worktrees.</p></li></ul>
+<h2 id="issue-labels-as-the-control-plane">Issue labels as the control plane</h2>
+<p>A webhook listener (<code>tipoca</code>) watches Forgejo:</p>
+<ul><li><p>An issue labelled <code>status/ready</code> starts a Claude session.</p></li><li><p><code>stage/research</code>, <code>stage/plan</code> or <code>stage/implement</code> selects the mode.</p></li><li><p>Each session is resumable with <code>claude --resume</code>, keyed on the issue: "the session is live as long as the issue is open".</p></li><li><p>Periodic jobs are markdown files in <code>.agents/jobs/</code>, run by systemd timers. Each has output limits (<code>safe-outputs</code>), for example at most one PR and three issues per run.</p></li></ul>
+<h2 id="security-choices">Security choices</h2>
+<ul><li><p>Agents never hold API keys; a vault in a separate container injects secrets.</p></li><li><p>Periodic jobs run as a different Linux user, with no sudo and no direct Forgejo access. Their output goes through the listener.</p></li><li><p><code>main</code> is protected, and agents cannot push to it. Deploys run only from <code>main</code> after he approves the merge.</p></li><li><p><strong>The lesson he learned the hard way:</strong> deploy secrets stored in Forgejo were readable by agents. He moved deploys to Semaphore UI, which holds the SSH keys and deploys only on a webhook from a finished <code>main</code> run.</p></li><li><p><strong>Accepted risk:</strong> poisoned code can still reach production through a <code>main</code> merge he approves.</p></li></ul>
+<h2 id="what-was-hard">What was hard</h2>
+<p>DHCP does not cross VLANs, so he needed a dnsmasq relay. The standalone secrets vault he chose is no longer recommended by its vendor, so it will be replaced.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>This is the same shape as commercial agent control planes, built from commodity parts. The tracker is the queue, labels are the state machine, each issue holds a resumable session, and every periodic job has a hard cap on output. The secrets lesson applies anywhere agents share a CI system with deploy credentials: anything CI can read, an agent can probably dump.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/auto-approving-agent-prs/">Auto-approving agent PRs: policy-gated approval, guards and session review</a><span class="label">R141 · AI-built software and its verification</span><span class="why">both are agent software factories; Kudryavtsev&#x27;s answer to approval is a protected main plus hard per-job output caps, and his secrets lesson is that anything CI can read an agent can dump.</span></li></ul><p><a href="/research/map/#R464">See R464 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
