@@ -1195,6 +1195,10 @@
       {
        "id": "R466",
        "why": "Weights as code: an LLM-written compiler fills 97% of a model's weights, and facts edit as records"
+      },
+      {
+       "id": "R474",
+       "why": "the ecosystem-data side: what a hosting platform's own activity report can and cannot establish, and why a house metric with no definition cannot carry a trend across editions"
       }
      ]
     },
@@ -1571,7 +1575,8 @@
       "R236",
       "R243",
       "R406",
-      "R457"
+      "R457",
+      "R473"
      ],
      "also": [
       {
@@ -2356,7 +2361,8 @@
       "R435",
       "R436",
       "R439",
-      "R469"
+      "R469",
+      "R474"
      ],
      "also": [
       {
@@ -2838,6 +2844,10 @@
       {
        "id": "R464",
        "why": "A home-lab software factory: one VM per project, issue labels as the control plane"
+      },
+      {
+       "id": "R473",
+       "why": "the containment half: gVisor for the syscall boundary and an allowlist proxy for egress, enforced in code because an agent \"will use whatever capabilities they actually have access to\""
       }
      ]
     },
@@ -12319,6 +12329,44 @@
    ],
    "summary": "",
    "file": "entries/safety-case-pacing-will-be-safetywashed.html"
+  },
+  {
+   "id": "R473",
+   "slug": "constraints-in-code-not-in-prompts",
+   "title": "Constraints in code, not in prompts: a reference pipeline for autonomous vulnerability finding and patching",
+   "by": "",
+   "source": "https://github.com/anthropics/defending-code-reference-harness",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/YM9ffteXhkooA2Tb7a8nxC",
+   "tags": [
+    "security-scanning",
+    "agent-sandboxing",
+    "test-oracles",
+    "patching",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/constraints-in-code-not-in-prompts.html"
+  },
+  {
+   "id": "R474",
+   "slug": "a-platforms-ecosystem-report",
+   "title": "A platform's ecosystem report, and six figures that moved on the way out",
+   "by": "",
+   "source": "https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026",
+   "published": "2026-11-30",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/WxsoFK5Ntxy64oKVEJBkGw",
+   "tags": [
+    "open-weights",
+    "ecosystem-data",
+    "benchmarks",
+    "citation-chain",
+    "measurement"
+   ],
+   "summary": "",
+   "file": "entries/a-platforms-ecosystem-report.html"
   }
  ],
  "edges": [
@@ -18225,6 +18273,36 @@
    "b": "R463",
    "strength": "strong",
    "why": "same week, same mechanism: a waiting period before new models do AI R&D. Amodei: 60-90 days by law, 14 days in practice, plus audits. AI Futures: six months, and audits cannot yet bear the weight."
+  },
+  {
+   "a": "R473",
+   "b": "R469",
+   "strength": "strong",
+   "why": "R469 measures the problem R473's architecture is built around. R469's tables show a judge of the same strength as the system under test flipping on answer order half the time and preferring its own answer 78% of the time; R473 responds structurally rather than by prompting - the grader is a fresh process in a fresh container, and the only thing reaching it is the crashing input, so there is no reasoning available to be persuaded by. Read together they are the measurement and the mitigation."
+  },
+  {
+   "a": "R473",
+   "b": "R462",
+   "strength": "strong",
+   "why": "two oracle designs for machine-generated output, one adversarial and one not. R462 re-runs the reviewer and counts whether a semantically similar comment reappears, which measures silence; R473 sends a fresh attacker at the patched binary and lets the sanitizer decide, which measures whether the defect is still reachable. R473 also publishes the figure that argues for the adversarial form (~60% of model-written security patches pass build-and-reproduce, under 15% survive fuzzing and differential testing) and is candid that its own version is bounded by a turn budget."
+  },
+  {
+   "a": "R473",
+   "b": "R461",
+   "strength": "strong",
+   "why": "both move a rule out of prose and into something that executes. R461 puts a contribution gate in a workflow rather than a contributing guide; R473 generalises the same instinct into a stated principle - constraints enforced in code, not in prompts - and applies it to the agent's own runtime rather than to a human contributor."
+  },
+  {
+   "a": "R474",
+   "b": "R469",
+   "strength": "strong",
+   "why": "the same citation-chain failure at different lengths. In R469 one post misdescribed one paper in three places; in R474 two executives relayed one report and six of eight figures did not survive the check, including two absent from it entirely. In both cases the primary was more careful than its amplification, which is the argument for working from the primary source rather than from the pointer."
+  },
+  {
+   "a": "R474",
+   "b": "R280",
+   "strength": "strong",
+   "why": "both are about the distance between a published figure and the claim built on it. R280 compares lab-internal task horizons against the extrapolations drawn from them; R474 compares a platform's own report against the summaries its own executives drew from it one day later. The second gap is shorter and the drift is just as large."
   }
  ]
 }
