@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An eviction policy cannot evict its own recovery path: a harness context-management implementation in its own source · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R476 · Agent architecture › Context economics and caching</span>
+  <h1>An eviction policy cannot evict its own recovery path: a harness context-management implementation in its own source</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-01</span><span>Summarized 2026-12-01</span></div>
+  <p><a href="https://github.com/langchain-ai/deepagents" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">context-economics</span><span class="tag">agent-harness</span><span class="tag">open-source</span><span class="tag">claim-hygiene</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> the <code>langchain-ai/deepagents</code> repository — <code>README.md</code>, <code>libs/deepagents/deepagents/backends/utils.py</code>, and <code>libs/deepagents/deepagents/middleware/filesystem.py</code>, as published in the repository itself. The occasion was a vendor summary of the harness's context management; the two numbers in that summary are checked against the code below, and one of them is wrong by a factor of ten.</p>
+<h2 id="the-problem-the-mechanism-solves">The problem the mechanism solves</h2>
+<p>An agent that can run tools will eventually run one whose output does not fit. A repository-wide grep, a large JSON response, a log dump: any of them can be larger than the remaining context window, and an agent that pastes it into the conversation has spent its budget on data it will mostly not use.</p>
+<p>Deep Agents answers this with two distinct mechanisms, both keyed off the same number, and the distinction between them is where the interesting engineering lives.</p>
+<h2 id="mechanism-one-truncation">Mechanism one: truncation</h2>
+<p>In <code>backends/utils.py</code>:</p>
+<pre><code class="language-python">MAX_LINE_LENGTH = 5000
+TOOL_RESULT_TOKEN_LIMIT = 20000  # Same threshold as eviction
+TRUNCATION_GUIDANCE = "... [results truncated, try being more specific with your parameters]"</code></pre>
+<p><code>truncate_if_too_long</code> compares against <code>TOOL_RESULT_TOKEN_LIMIT * 4</code> and cuts the overflow, appending the guidance string. The overflow is <strong>discarded</strong>. For a list result it walks items accounting <code>len(repr(item)) + 2</code> each, because "callers render the list with <code>str()</code>" — the budget is spent on the rendered form, not the logical content.</p>
+<p>Truncation is lossy on purpose. The guidance tells the model to narrow its query rather than to go and fetch the rest.</p>
+<h2 id="mechanism-two-eviction">Mechanism two: eviction</h2>
+<p>In <code>middleware/filesystem.py</code>, <code>FilesystemMiddleware.__init__</code> takes:</p>
+<pre><code class="language-python">tool_token_limit_before_evict: int | None = 20000,
+human_message_token_limit_before_evict: int | None = 50000,</code></pre>
+<p>When a tool message exceeds the threshold, <code>_process_large_message</code> writes the content through the configured backend under <code>{root}/large_tool_results/{sanitized_tool_call_id}</code> and replaces the message with a head-and-tail preview plus the path, marking the omitted middle as <code>... [N lines truncated] ...</code>. The agent can then page through the file with <code>read_file</code>'s <code>offset</code> and <code>limit</code>.</p>
+<p>Eviction is lossless. Nothing is thrown away; it moves from the conversation to storage and the conversation keeps a pointer.</p>
+<p>Note that <code>human_message_token_limit_before_evict</code> applies the same treatment to oversized <em>user</em> messages, at a separate and higher threshold. A pasted log is handled the same way as a tool result.</p>
+<h2 id="the-threshold-is-characters-not-tokens">The threshold is characters, not tokens</h2>
+<p>This is the detail most worth carrying away, and it is one comment line in the source:</p>
+<pre><code class="language-python"># Approximate number of characters per token for truncation calculations.
+# Using 4 chars per token as a conservative approximation (actual ratio varies by content)
+# This errs on the high side to avoid premature eviction of content that might fit
+NUM_CHARS_PER_TOKEN = 4</code></pre>
+<p>The comparison is <code>len(content_str) &lt;= NUM_CHARS_PER_TOKEN * self._tool_token_limit_before_evict</code>. So a "20,000 token" threshold is an <strong>80,000 character</strong> threshold, and the conversion is a fixed constant rather than a tokenizer call.</p>
+<p>The consequence is systematic, not random. Content that tokenizes better than 4 characters per token — ordinary English prose often does — passes through at well above 20,000 real tokens. Content that tokenizes worse — dense non-Latin script, base64, long machine-generated identifiers, minified JSON — gets evicted earlier than the nominal budget suggests. The code states which way it chose to be wrong, and it chose to err loose.</p>
+<p>If you are budgeting a context window on a harness with a mechanism like this, that constant is the number you actually have to reason about. Calling a tokenizer on every tool result costs something; using a fixed ratio is a reasonable trade. Not knowing which one your harness does is not.</p>
+<h2 id="the-exclusion-list-and-the-rule-behind-it">The exclusion list, and the rule behind it</h2>
+<p>Seven built-in tools never get evicted:</p>
+<pre><code class="language-python">TOOLS_EXCLUDED_FROM_EVICTION = (
+    "ls", "glob", "grep", "read_file", "edit_file", "write_file", "delete",
+)</code></pre>
+<p>The source gives a reason for each group, and they are not the same reason.</p>
+<p><strong>Tools with their own truncation (ls, glob, grep).</strong> These "truncate their own output when it becomes too large", and the comment makes an argument about what a large result <em>means</em>: when these tools overflow "it typically indicates the query needs refinement rather than full result preservation", so "the truncated matches are potentially more like noise and the LLM should be prompted to narrow its search criteria instead." Preserving ten thousand grep hits is not helping the agent; telling it to grep better is.</p>
+<p><strong>Tools that return confirmations (edit_file, write_file).</strong> They "return minimal confirmation messages and are never expected to produce output large enough to exceed token limits, so checking them would be unnecessary." This one is pure cost avoidance.</p>
+<p><strong>And then <code>read_file</code>,</strong> which is the interesting one:</p>
+<blockquote><p>read_file is tricky to handle as the failure mode here is single long lines (e.g., imagine a jsonl file with very long payloads on each line). If we try to truncate the result of read_file, the agent may then attempt to re-read the truncated file using read_file again, which won't help.</p></blockquote>
+<p>Read that against the eviction design. Eviction's whole recovery path is: write the content to a file, hand the agent the path, let it page through with <code>read_file</code>. If <code>read_file</code> were itself subject to eviction, then paging through an evicted result could evict again, and the agent's recovery action would produce another pointer to chase. The mechanism would feed itself.</p>
+<p>Stated as a general rule, which is how it is worth remembering:</p>
+<blockquote><p><strong>An eviction policy must exempt the tool used to read evicted content, or the policy's recovery path becomes a source of new evictions.</strong></p></blockquote>
+<p>That holds for any offload-and-pointer design: a summarizer that can summarize its own summaries, a cache that can spill its own spill file, a retry wrapper around the fetch that retries. The specific instance here is a JSONL file with long lines, but the shape is generic, and the comment is the only place it is written down.</p>
+<h2 id="what-readfile-does-instead">What <code>read_file</code> does instead</h2>
+<p>Since it cannot be evicted, <code>read_file</code> carries its own bounded window and its own guidance. The default is:</p>
+<pre><code class="language-python">DEFAULT_READ_OFFSET = 0
+DEFAULT_READ_LIMIT = 1000</code></pre>
+<p><strong>1,000 lines</strong>, interpolated into the tool's own description: "By default, it reads up to 1000 lines starting from the beginning of the file." A vendor summary of this harness stated the default as "about 100 lines at a time", which is off by a factor of ten. The likeliest origin is an example sentence inside a <em>deprecated</em> prompt string, <code>_LEGACY_TOO_LARGE_TOOL_MSG</code>, marked "available until <code>deepagents==0.9.0</code>": "For example, to read the first 100 lines, you can use the read_file tool with offset=0 and limit=100." A number from an illustrative example in a legacy string, reported as the configured behaviour.</p>
+<p>When <code>read_file</code> does overflow, its message is unusually constructive — it names the fix rather than just the failure:</p>
+<blockquote><p>Output was truncated due to size limits. The file content is very large. Consider reformatting the file to make it easier to navigate. For example, if this is JSON, use <code>execute(command='jq . {file_path}')</code> to pretty-print it with line breaks.</p></blockquote>
+<p>That is a good pattern on its own: an error that tells the agent which tool call would make the next attempt succeed. Note the dependency it creates — the advice only works if the backend provides <code>execute</code>, which only some backends do.</p>
+<h2 id="where-a-file-actually-is">Where "a file" actually is</h2>
+<p>"Offloads to a file" is doing more work than it looks. Storage is pluggable:</p>
+<ul><li><p><code>StateBackend</code> — the default, ephemeral, held in agent state</p></li><li><p><code>StoreBackend</code> — persistent, namespaced (the example namespaces by user identity)</p></li><li><p><code>CompositeBackend</code> — routes prefixes, e.g. <code>/memories/</code> to a store and everything else to state</p></li><li><p>a backend implementing <code>SandboxBackendProtocol</code> — adds an <code>execute</code> tool and puts the files in a real sandbox filesystem</p></li></ul>
+<p>So the same eviction can mean "kept in the agent's own state for this run", "written to a durable per-user store", or "written to a container's disk", depending on configuration. The context-window benefit is identical in all three; the durability, the blast radius and the privacy properties are not. A design review of a mechanism like this should ask which backend is configured before asking whether the threshold is right.</p>
+<h2 id="one-security-note-worth-copying">One security note worth copying</h2>
+<p><code>normalize_read_bounds</code> clamps <code>offset</code> and <code>limit</code> to non-negative integers, and the docstring explains why the <code>int()</code> coercion is not redundant with the type annotations:</p>
+<blockquote><p>The <code>int()</code> coercion is deliberate and load-bearing, not redundant with the annotations: <code>offset</code> and <code>limit</code> originate from model-supplied tool arguments, and the sandbox backend interpolates them into the source of a script it executes (<code>_READ_COMMAND_TEMPLATE</code>). Do not remove it.</p></blockquote>
+<p>Model-controlled values reaching a shell script template, defended by a cast, with a comment telling the next reader not to delete the defence. Two things to take from it: annotations are documentation and not validation at a trust boundary, and a defence whose necessity is non-obvious needs the comment or it will be refactored away.</p>
+<h2 id="other-bounds-in-the-same-file">Other bounds in the same file</h2>
+<ul><li><p><code>GREP_LINE_CHAR_LIMIT = 2000</code>, whose comment notes that long lines come from "minified JSON, offloaded tool results" and that the tool shows "a window around" the match rather than the whole line</p></li><li><p><code>grep_max_count = 1000</code> — "bounds memory use and context size on very large repositories", overridable per call by the model, or disabled entirely</p></li><li><p><code>max_execute_timeout = 3600</code> on the execute tool, rejecting per-command overrides above it</p></li><li><p><code>read_file</code> applies <code>offset</code>/<code>limit</code> to video as seconds, with a default 1,000-second window at a fixed sample rate</p></li></ul>
+<p>The pattern across all of them is the same: a default that bounds the common case, a per-call override for the model, and a way for the operator to turn it off.</p>
+<h2 id="review-checklist-for-an-offload-mechanism">Review checklist for an offload mechanism</h2>
+<p>If you are building or reviewing one of these, the source above suggests the questions:</p>
+<ol><li><p><strong>Lossy or lossless?</strong> Truncation and eviction are different contracts. Which tools get which, and does the caller know?</p></li><li><p><strong>What unit is the threshold in?</strong> If it converts characters to tokens by a constant, which direction does it err, and on what content does that bite?</p></li><li><p><strong>Which tools are exempt, and why each?</strong> "Has its own truncation", "returns confirmations" and "is the recovery path" are three distinct reasons that happen to produce one list.</p></li><li><p><strong>Can the recovery path trigger the mechanism?</strong> If yes, you have a loop. This is the one that is easy to miss and hard to debug.</p></li><li><p><strong>Where does the offloaded content live, and for how long?</strong> Ephemeral state, durable store and sandbox disk have different privacy and durability properties under the same code path.</p></li><li><p><strong>Does the overflow message tell the agent what to do next?</strong> Naming the remediation tool call turns a dead end into a retry.</p></li><li><p><strong>Is the threshold measured against anything?</strong> None of the numbers above is justified by an experiment in what is covered here. They are defaults chosen to be safe, which is reasonable, and is not the same as being right.</p></li></ol>
+<p>That last point is the honest limit of this summary. The capability is documented, the implementation is careful and well-commented, and nothing in the repository says how much context the offload actually saves, how often eviction fires in practice, or what it costs in extra paging round-trips. The mechanism is sound engineering with unmeasured parameters — which is the normal state of most context-management code, and worth naming rather than assuming.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/compressing-recurrent-state-checkpoints/">The bottleneck moved: compressing recurrent-state checkpoints so agent prefixes survive memory pressure</a><span class="label">R458 · Agent architecture</span><span class="why">both are about what an agent’s context window costs when state outgrows it; R458 compresses the state so the prefix survives, R476 moves the state out and leaves a pointer, and both turn on a threshold nobody has measured.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/batching-cuts-the-thinking-budget/">Batching questions into one prompt silently cuts each one&#x27;s thinking budget</a><span class="label">R304 · Agent architecture</span><span class="why">a bound that is enforced in a unit the caller is not thinking in - a shared thinking budget split across batched questions there, a character count standing in for a token count here.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/lowering-the-refusal-threshold-on-purpose/">Lowering the refusal threshold on purpose: two cyber models and a gate made of identity instead of policy</a><span class="label">R477 · AI-built software and its verification</span><span class="why">both turn on something the announcement left out: the exemption list that makes an offload mechanism terminate, and the refusal-rate difference that is the only thing distinguishing two tiers of a model.</span></li></ul><p><a href="/research/map/#R476">See R476 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

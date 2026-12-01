@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pinterest search relevance: an LLM teacher labels billions of rows, a small student serves · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R478 · Knowledge for agents › Retrieval over long documents</span>
+  <h1>Pinterest search relevance: an LLM teacher labels billions of rows, a small student serves</h1>
+  <div class="entry-meta"><span></span><span>Published 2024-10-22</span><span>Summarized 2026-12-01</span></div>
+  <p><a href="https://arxiv.org/abs/2410.17152" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">search-relevance</span><span class="tag">distillation</span><span class="tag">llm-as-labeler</span><span class="tag">multilingual</span><span class="tag">production-ml</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Wang et al., <em>Improving Pinterest Search Relevance Using Large Language Models</em>, <a href="https://arxiv.org/abs/2410.17152">arXiv 2410.17152</a> (Oct 2024). Surfaced by ByteByteGo's newsletter, 2026-12-01 ("How Pinterest Built LLM-Powered Search in 20 Languages With Minimal Training"). The newsletter's full write-up is the pointer; the paper is the primary source.</p>
+<h2 id="what-it-is">What it is</h2>
+<p>Pinterest's search relevance model scores query to Pin pairs on a five-level scale (L1 to L5) defined by human annotators. The production problem is the usual one: an LLM cross-encoder is accurate but far too expensive to run per query at Pinterest's traffic, and human labels are scarce and mostly English.</p>
+<p>The design is a teacher-student split:</p>
+<ul><li><p><strong>Teacher:</strong> an LLM cross-encoder (best was Llama-3-8B) fine-tuned with cross-entropy on the human-labeled set, using QLoRA, mixed precision and gradient checkpointing.</p></li><li><p><strong>Pin text:</strong> each Pin is represented by concatenated text from its title, description, the linked page, BLIP-generated synthetic image captions, board titles, and high-engagement historical queries that led to the Pin.</p></li><li><p><strong>Distillation:</strong> the teacher scores billions of rows from search logs, producing soft labels. That is distillation and semi-supervised learning at once, and because the teacher is multilingual it extends coverage to roughly 20 languages without matching human labels.</p></li><li><p><strong>Student:</strong> a cheap feed-forward network over existing features: SearchSAGE and PinSAGE embeddings, visual embeddings, BM25 and engagement signals. This is what serves.</p></li></ul>
+<h2 id="the-numbers">The numbers</h2>
+<ul><li><p>Five-level accuracy: SearchSAGE baseline 50.3% vs fine-tuned Llama-3-8B teacher 60.2%.</p></li><li><p>Text matters more than model: synthetic captions alone 45.7%, all text sources together 58%.</p></li><li><p>Student trained on 300K human labels 48.4% vs on 30M teacher labels 54.8%. The scale of cheap teacher labels beats the quality of scarce human ones.</p></li><li><p>Online A/B: nDCG@20 +2.18%; search fulfillment +0.7% US and +2.0% non-US. Human relevance evals improved in US, DE, FR and UK.</p></li></ul>
+<h2 id="why-it-matters-for-a-staff-engineer">Why it matters for a staff engineer</h2>
+<ul><li><p>This is the canonical pattern for putting LLM judgment into a hot path: use the LLM offline as a labeler, serve a small model. The bigger non-US gain is the interesting part, since it shows the teacher transferring labels into languages where human data is thin.</p></li><li><p>The ablation says feature text construction (captions, board titles, past queries) moved accuracy more than swapping model sizes. Most teams spend their effort the other way round.</p></li><li><p>Caveat: the paper is from October 2024 and the newsletter retells it in 2026. The teacher models it compares are a generation old, so treat the ratios, not the absolute numbers, as the lesson.</p></li></ul>
+
+</article>
+<p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

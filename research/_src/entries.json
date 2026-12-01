@@ -183,6 +183,10 @@
       {
        "id": "R456",
        "why": "team-shared agent memory delivered as shared access to one host under a single OS account, with the vendor stating that this release has no per-person permissions"
+      },
+      {
+       "id": "R476",
+       "why": "where an agent's overflowing tool output goes, and why the tool that reads the overflow must itself be exempt from being overflowed"
       }
      ]
     },
@@ -502,7 +506,8 @@
       "R156",
       "R201",
       "R304",
-      "R458"
+      "R458",
+      "R476"
      ],
      "also": [
       {
@@ -1577,7 +1582,8 @@
       "R243",
       "R406",
       "R457",
-      "R473"
+      "R473",
+      "R477"
      ],
      "also": [
       {
@@ -1768,7 +1774,8 @@
       "R374",
       "R376",
       "R390",
-      "R411"
+      "R411",
+      "R478"
      ],
      "also": [
       {
@@ -2561,6 +2568,10 @@
       {
        "id": "R470",
        "why": "Copilot code review: mixed-model reviewer panels, priced in three tiers"
+      },
+      {
+       "id": "R478",
+       "why": "Pinterest search relevance: an LLM teacher labels billions of rows, a small student serves"
       }
      ]
     },
@@ -2849,6 +2860,10 @@
       {
        "id": "R473",
        "why": "the containment half: gVisor for the syscall boundary and an allowlist proxy for egress, enforced in code because an agent \"will use whatever capabilities they actually have access to\""
+      },
+      {
+       "id": "R477",
+       "why": "a capability deliberately widened and the constraint moved into an access-control layer whose specification is not public - the inverse of a formal constraint, and unauditable for the same reason a formal one is auditable"
       }
      ]
     },
@@ -12392,6 +12407,63 @@
    ],
    "summary": "",
    "file": "entries/a-4-5b-cell-response-model.html"
+  },
+  {
+   "id": "R476",
+   "slug": "an-eviction-policy-cannot-evict-its-own-recovery-path",
+   "title": "An eviction policy cannot evict its own recovery path: a harness context-management implementation in its own source",
+   "by": "",
+   "source": "https://github.com/langchain-ai/deepagents",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "A5MAuBbmnQn8BLDp5GSWAx",
+   "tags": [
+    "context-economics",
+    "agent-harness",
+    "open-source",
+    "claim-hygiene"
+   ],
+   "summary": "",
+   "file": "entries/an-eviction-policy-cannot-evict-its-own-recovery-path.html"
+  },
+  {
+   "id": "R477",
+   "slug": "lowering-the-refusal-threshold-on-purpose",
+   "title": "Lowering the refusal threshold on purpose: two cyber models and a gate made of identity instead of policy",
+   "by": "",
+   "source": "https://aws.amazon.com/blogs/machine-learning/accelerate-cyber-defense-with-openai-and-aws-daybreak-red-daybreak-blue-now-available-to-eligible-customers-on-amazon-bedrock/",
+   "published": "2026-08-11",
+   "added": "2026-12-01",
+   "artifact": "3sJodgcyepyyHt2DwAebqf",
+   "tags": [
+    "security",
+    "dual-use",
+    "governance",
+    "frontier-models",
+    "inference-providers",
+    "claim-hygiene"
+   ],
+   "summary": "",
+   "file": "entries/lowering-the-refusal-threshold-on-purpose.html"
+  },
+  {
+   "id": "R478",
+   "slug": "pinterest-search-relevance-llm-teacher-distilled-student",
+   "title": "Pinterest search relevance: an LLM teacher labels billions of rows, a small student serves",
+   "by": "",
+   "source": "https://arxiv.org/abs/2410.17152",
+   "published": "2024-10-22",
+   "added": "2026-12-01",
+   "artifact": "UFU285a7YJymrQKz9C6zLH",
+   "tags": [
+    "search-relevance",
+    "distillation",
+    "llm-as-labeler",
+    "multilingual",
+    "production-ml"
+   ],
+   "summary": "",
+   "file": "entries/pinterest-search-relevance-llm-teacher-distilled-student.html"
   }
  ],
  "edges": [
@@ -18352,6 +18424,36 @@
    "b": "R324",
    "strength": "strong",
    "why": "\"32 benchmark evaluations\" is 32 splits of 10 datasets, which is the same category error as reading a capability level off a model name - the count names something that does not exist."
+  },
+  {
+   "a": "R476",
+   "b": "R458",
+   "strength": "strong",
+   "why": "both are about what an agent’s context window costs when state outgrows it; R458 compresses the state so the prefix survives, R476 moves the state out and leaves a pointer, and both turn on a threshold nobody has measured."
+  },
+  {
+   "a": "R476",
+   "b": "R304",
+   "strength": "strong",
+   "why": "a bound that is enforced in a unit the caller is not thinking in - a shared thinking budget split across batched questions there, a character count standing in for a token count here."
+  },
+  {
+   "a": "R477",
+   "b": "R420",
+   "strength": "strong",
+   "why": "two opposite answers to the same dual-use problem: R420 removes the capability into a module you can delete, R477 keeps the capability and loosens refusal while moving the control to identity and audit. R420’s answer is inspectable; this one is only inspectable by the vendor."
+  },
+  {
+   "a": "R477",
+   "b": "R241",
+   "strength": "strong",
+   "why": "both put the gate somewhere other than the model’s own judgement - a policy-gated approval after the PR there, an enrollment and identity check before the prompt here - and both are only as good as the published specification of the gate."
+  },
+  {
+   "a": "R476",
+   "b": "R477",
+   "strength": "strong",
+   "why": "both turn on something the announcement left out: the exemption list that makes an offload mechanism terminate, and the refusal-rate difference that is the only thing distinguishing two tiers of a model."
   }
  ]
 }
