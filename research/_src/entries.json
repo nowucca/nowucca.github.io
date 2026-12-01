@@ -484,7 +484,8 @@
       "R118",
       "R156",
       "R201",
-      "R304"
+      "R304",
+      "R458"
      ],
      "also": [
       {
@@ -1033,6 +1034,10 @@
       {
        "id": "R450",
        "why": "the storage path that feeds KV-cache offload and tensor loading, measured: IO to GPU memory performs like any other registered buffer type, polled IO is unavailable at a 2.07x cost, and a failed peer-to-peer path falls back to host memory silently."
+      },
+      {
+       "id": "R458",
+       "why": "fixed-size recurrent state removes the growing KV cache but agentic prefix reuse turns the state into a random-access checkpoint store, so the memory bottleneck reappears as checkpoint density under concurrency"
       }
      ]
     },
@@ -11934,6 +11939,26 @@
    ],
    "summary": "",
    "file": "entries/a-merge-gate-that-is-silently-skipped.html"
+  },
+  {
+   "id": "R458",
+   "slug": "compressing-recurrent-state-checkpoints",
+   "title": "The bottleneck moved: compressing recurrent-state checkpoints so agent prefixes survive memory pressure",
+   "by": "",
+   "source": "https://arxiv.org/abs/2611.36893",
+   "published": "2026-11-27",
+   "added": "2026-12-01",
+   "artifact": "3sKCQiNNx9tPDFzR9ZRsG2",
+   "tags": [
+    "inference-serving",
+    "context-engineering",
+    "agent-harness",
+    "benchmarks",
+    "open-source",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/compressing-recurrent-state-checkpoints.html"
   }
  ],
  "edges": [
@@ -17636,6 +17661,24 @@
    "b": "R449",
    "strength": "strong",
    "why": "enforcement that does not travel, again. R449 finds instruction files loading from every repository while permission rules, hooks and env do not; R457 documents a shell surface that loads neither the repository .claude/ settings and hooks nor the organisation server-managed settings. The team believes its deny rules are in force; on that surface they are not."
+  },
+  {
+   "a": "R458",
+   "b": "R118",
+   "strength": "strong",
+   "why": "the same economics one layer down. R118 splits responsibility for a prefix cache between the harness, which must keep the prompt byte-identical and lead with the system prompt, and the engine, which must keep the blocks resident. R458 is the engine half under a different memory model: the reuse unit is a recurrent-state checkpoint rather than a KV block, and the win comes entirely from fitting more of them in HBM so fewer are evicted and recomputed."
+  },
+  {
+   "a": "R458",
+   "b": "R051",
+   "strength": "strong",
+   "why": "R051 catalogues serving techniques that leave the model weights alone and win on memory and scheduling. R458 is a new entry in that catalogue with an unusual source of leverage: the compression primitive is the model own state-update rule, so the method is training-free and costs nothing at the weights, but it exists only for architectures whose state evolves rather than accumulates."
+  },
+  {
+   "a": "R458",
+   "b": "R405",
+   "strength": "strong",
+   "why": "two readings of one shared cache. R405 is the incident case, where a randomly addressed cross-request cache became an isolation failure; R458 is the performance case, where the same random-access property is what makes a naive delta chain unusable and forces periodic compaction. A store addressed by arbitrary prefixes is a correctness surface and a capacity surface at the same time."
   }
  ]
 }
