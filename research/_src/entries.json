@@ -178,6 +178,10 @@
       {
        "id": "R441",
        "why": "four harnesses' memory designs side by side: JSONL session tree, SQLite sessions, MEMORY.md/USER.md split, flush-before-compaction plus hybrid retrieval and nightly consolidation."
+      },
+      {
+       "id": "R456",
+       "why": "team-shared agent memory delivered as shared access to one host under a single OS account, with the vendor stating that this release has no per-person permissions"
       }
      ]
     },
@@ -321,7 +325,8 @@
      "primary": [
       "R183",
       "R212",
-      "R326"
+      "R326",
+      "R456"
      ],
      "also": [
       {
@@ -1391,7 +1396,8 @@
       "R317",
       "R339",
       "R364",
-      "R451"
+      "R451",
+      "R455"
      ],
      "also": [
       {
@@ -3015,6 +3021,10 @@
       {
        "id": "R453",
        "why": "a checked tip list: five of seven claims hold, two name a real feature while pointing at the wrong control surface, and the limits the tips omit - no tool access, single response, compact between tasks not during one - are the ones that decide whether to use the feature"
+      },
+      {
+       "id": "R455",
+       "why": "a differential oracle whose ABI-violation checks vary by target architecture - PowerPC 64le gets none - while the pass line stays identical, so a reviewer reading CI output across targets cannot see the asymmetry"
       }
      ]
     },
@@ -11859,6 +11869,46 @@
    ],
    "summary": "",
    "file": "entries/claude-code-for-non-coders.html"
+  },
+  {
+   "id": "R455",
+   "slug": "the-oracle-that-weakens-as-you-port-it",
+   "title": "The oracle that weakens as you port it: checkasm per-architecture detection matrix",
+   "by": "",
+   "source": "https://checkasm.videolan.me/",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "K5bYauRYcpDURPGRaoNLL8",
+   "tags": [
+    "test-oracles",
+    "verification",
+    "benchmarks",
+    "open-source",
+    "developer-infrastructure",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-oracle-that-weakens-as-you-port-it.html"
+  },
+  {
+   "id": "R456",
+   "slug": "shared-agent-memory-is-a-shared-machine",
+   "title": "Shared agent memory turns out to be a shared machine: what AWS documented about team crews",
+   "by": "",
+   "source": "https://kiro.dev/docs/crew/shared-crews/",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "2y6kpeH2VnhCTJiwLxPdre",
+   "tags": [
+    "agent-governance",
+    "agent-memory",
+    "vendor",
+    "agent-security",
+    "coding-agents",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/shared-agent-memory-is-a-shared-machine.html"
   }
  ],
  "edges": [
@@ -17519,6 +17569,30 @@
    "b": "R394",
    "strength": "strong",
    "why": "Hassid describes the new Projects as one ongoing conversation with a thread per request, a fourth meaning of 'Projects' next to the three R394 separates."
+  },
+  {
+   "a": "R455",
+   "b": "R448",
+   "strength": "strong",
+   "why": "both are verification gates whose strength varies while the pass signal does not. R448 exempts one project directory from the per-commit comparator and runs it only by hand; R455 keeps every check name identical across targets while silently running none of them on PowerPC. In each case the artefact a reviewer actually reads - a green CI line - is the same whether the strong or the weak configuration ran."
+  },
+  {
+   "a": "R455",
+   "b": "R451",
+   "strength": "strong",
+   "why": "two oracles that cost nothing to write because something else already encodes the answer. R451 ports 500K lines against a test suite written in a language the rewrite does not touch; R455 tests assembly against the C it replaced. Both buy their confidence from an independent existing implementation rather than from a specification, and both inherit that implementation errors without noticing."
+  },
+  {
+   "a": "R456",
+   "b": "R449",
+   "strength": "strong",
+   "why": "the same gap in two products. R449 finds that a cloud thread loads every instruction file from every repository while loading none of the permission rules, hooks or env; R456 finds a team crew sharing files, tools and credentials with the vendor stating there are no per-person permissions. Instructions travel and enforcement does not, whether the boundary is a thread or a teammate."
+  },
+  {
+   "a": "R456",
+   "b": "R336",
+   "strength": "strong",
+   "why": "R336 showed that a bundle of instructions grants no access, enforces no scope and leaves nowhere to put a permission check. R456 is the same shape one layer up: the shared artefact is a correction that becomes a skill, the access comes from a host everyone shares, and the vendor says plainly that the permission check does not exist in this release."
   }
  ]
 }
