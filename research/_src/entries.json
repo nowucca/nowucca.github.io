@@ -324,6 +324,14 @@
       {
        "id": "R463",
        "why": "Amodei's pacing laws, and the 14-day wait Anthropic already runs"
+      },
+      {
+       "id": "R469",
+       "why": "a continual-learning harness scored without labels, by how far a smaller model moves toward a larger one's answers; Memory vs Fewshot vs Lesson, on a budget of twenty corrections"
+      },
+      {
+       "id": "R472",
+       "why": "AI Futures: safety-case pacing will be safetywashed; cap AI R&D use instead"
       }
      ]
     },
@@ -1280,7 +1288,8 @@
       "R428",
       "R431",
       "R448",
-      "R467"
+      "R467",
+      "R471"
      ],
      "also": [
       {
@@ -1505,7 +1514,8 @@
       "R227",
       "R241",
       "R266",
-      "R462"
+      "R462",
+      "R470"
      ],
      "also": [
       {
@@ -1607,6 +1617,10 @@
       {
        "id": "R431",
        "why": "the trusted native stub beneath a memory-safe language, and the bounds check that ran after the write"
+      },
+      {
+       "id": "R471",
+       "why": "AWS Project C2: LLMs plus Lean proofs find 800 concurrency bugs in 22 open-source projects"
       }
      ]
     },
@@ -2341,7 +2355,8 @@
       "R415",
       "R435",
       "R436",
-      "R439"
+      "R439",
+      "R469"
      ],
      "also": [
       {
@@ -2535,6 +2550,10 @@
       {
        "id": "R445",
        "why": "best-of-N over teams needs a cheap automatic scorer to discard the losers unread, and all twelve benchmark tasks were chosen with one."
+      },
+      {
+       "id": "R470",
+       "why": "Copilot code review: mixed-model reviewer panels, priced in three tiers"
       }
      ]
     },
@@ -3145,7 +3164,8 @@
       "R368",
       "R375",
       "R409",
-      "R463"
+      "R463",
+      "R472"
      ],
      "also": [
       {
@@ -12222,6 +12242,83 @@
    ],
    "summary": "",
    "file": "entries/trading-search-breadth-for-failure-detail.html"
+  },
+  {
+   "id": "R469",
+   "slug": "scoring-a-learning-harness-without-labels",
+   "title": "Scoring a learning harness without labels: a stronger model answers the benchmark instead",
+   "by": "",
+   "source": "https://arxiv.org/abs/2608.13608",
+   "published": "2026-08-11",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/9MCboEVeP5qJ8nxJUV3NT4",
+   "tags": [
+    "evaluation",
+    "label-free",
+    "model-as-judge",
+    "continual-learning",
+    "security"
+   ],
+   "summary": "",
+   "file": "entries/scoring-a-learning-harness-without-labels.html"
+  },
+  {
+   "id": "R470",
+   "slug": "copilot-code-review-mixed-model-panels",
+   "title": "Copilot code review: mixed-model reviewer panels, priced in three tiers",
+   "by": "",
+   "source": "https://github.blog/ai-and-ml/github-copilot/more-agents-fewer-blind-spots-inside-github-copilot-code-review/",
+   "published": "2026-11-30",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/QQnpq5veXx5mbeb7kxLxNQ",
+   "tags": [
+    "ai-code-review",
+    "multi-model",
+    "aggregation",
+    "evals",
+    "cost"
+   ],
+   "summary": "",
+   "file": "entries/copilot-code-review-mixed-model-panels.html"
+  },
+  {
+   "id": "R471",
+   "slug": "aws-project-c2-lean-concurrency-bugs",
+   "title": "AWS Project C2: LLMs plus Lean proofs find 800 concurrency bugs in 22 open-source projects",
+   "by": "",
+   "source": "https://www.aboutamazon.com/news/aws/aws-project-c2-finds-bugs-ai-models-miss",
+   "published": "2026-11-30",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/MR5aGT1A3PR2pyNmwrGtZA",
+   "tags": [
+    "formal-verification",
+    "lean",
+    "concurrency",
+    "distributed-systems",
+    "bug-finding",
+    "neurosymbolic"
+   ],
+   "summary": "",
+   "file": "entries/aws-project-c2-lean-concurrency-bugs.html"
+  },
+  {
+   "id": "R472",
+   "slug": "safety-case-pacing-will-be-safetywashed",
+   "title": "AI Futures: safety-case pacing will be safetywashed; cap AI R&D use instead",
+   "by": "",
+   "source": "https://blog.aifutures.org/p/safety-case-based-pacing-is-not-the",
+   "published": "2026-11-30",
+   "added": "2026-12-01",
+   "artifact": "https://claude.ai/artifact/MVA92ar4kj3qL5ZSxZFHZh",
+   "tags": [
+    "ai-policy",
+    "rsi",
+    "safety-cases",
+    "evals",
+    "regulation"
+   ],
+   "summary": "",
+   "file": "entries/safety-case-pacing-will-be-safetywashed.html"
   }
  ],
  "edges": [
@@ -18086,6 +18183,48 @@
    "b": "R361",
    "strength": "strong",
    "why": "R361 made deployment tokens per query the comparison axis and put per-user prompt optimisation at 22k-64k. R468 publishes rollout counts and wall clock for the optimisation itself (4,512 against 23,619; 5.3 hours against 20.5) and, despite recording cost per run in its code, publishes no token or dollar figure - so the two halves of the cost picture still do not meet."
+  },
+  {
+   "a": "R469",
+   "b": "R462",
+   "strength": "strong",
+   "why": "both replace a missing ground truth with a cheaper signal and both inherit that signal's blind spot. R462's oracle re-runs the reviewer and counts whether a semantically similar comment reappears, so it measures silence rather than repair; R469 substitutes a larger model's answers for labels, so it measures movement toward that model rather than toward correctness. In each case the substitute is defensible and the paper or post is clearer about the mechanism than about what the mechanism cannot see."
+  },
+  {
+   "a": "R469",
+   "b": "R468",
+   "strength": "strong",
+   "why": "two 2026 papers arguing that an improvement loop is only as good as the signal it is handed. R468 shows that failure attribution, not search breadth, is what makes a greedy optimizer competitive; R469 shows that the cheapest available signal - a peer or self judge - is close to useless, flipping on answer order half the time and preferring its own answer 78% of the time. Read together they bracket the same claim from both ends: give the loop real failure detail, and do not let a model of equal strength grade it."
+  },
+  {
+   "a": "R469",
+   "b": "R071",
+   "strength": "strong",
+   "why": "R469 supplies the measured version of what R071 treated as a known hazard. Where R071 discusses judge reliability as a limit on automated review, R469 puts numbers on the specific case that matters in production - the judge is no stronger than the system under test - and the numbers are worse than the hazard framing suggests: 48% reliability against gold for a peer judge, 25% for a self judge."
+  },
+  {
+   "a": "R469",
+   "b": "R425",
+   "strength": "strong",
+   "why": "both concern the evidence standard applied to a self-improvement claim, and R469 is the better-behaved example. It names its falsification condition, specifies a sabotage control, and states that it cannot test the regime it is designed for. It then fails to report the control or any variance, which is the same gap R425 was corrected for - the lesson being that specifying the right control is not the same as running it."
+  },
+  {
+   "a": "R470",
+   "b": "R227",
+   "strength": "strong",
+   "why": "both fan review out across labs; GitHub quantifies it: mixing models beats running one model more often, and an aggregator that re-checks against the repo beats voting."
+  },
+  {
+   "a": "R471",
+   "b": "R428",
+   "strength": "strong",
+   "why": "Vibecheck found unfaithful specs were the weak link; C2 treats the inferred intent as a hypothesis and demands a reproducing test before calling anything a bug."
+  },
+  {
+   "a": "R472",
+   "b": "R463",
+   "strength": "strong",
+   "why": "same week, same mechanism: a waiting period before new models do AI R&D. Amodei: 60-90 days by law, 14 days in practice, plus audits. AI Futures: six months, and audits cannot yet bear the weight."
   }
  ]
 }
