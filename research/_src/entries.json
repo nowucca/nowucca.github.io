@@ -661,6 +661,10 @@
       {
        "id": "R443",
        "why": "the cost argument for trimming an instruction file rests on a per-request claim the tool neither documents nor lets you measure, and caching, which would change the answer by an order of magnitude, is not mentioned at all."
+      },
+      {
+       "id": "R481",
+       "why": "a cost-ordered three-stage cascade that funnels 1.5M events a minute into about 50 datastore reads, where the ordering is the whole optimisation"
       }
      ]
     },
@@ -683,7 +687,8 @@
       "R362",
       "R365",
       "R373",
-      "R445"
+      "R445",
+      "R479"
      ],
      "also": [
       {
@@ -839,7 +844,8 @@
       "R392",
       "R426",
       "R440",
-      "R450"
+      "R450",
+      "R481"
      ],
      "also": [
       {
@@ -1139,7 +1145,8 @@
       "R332",
       "R408",
       "R432",
-      "R475"
+      "R475",
+      "R480"
      ],
      "also": [
       {
@@ -2023,6 +2030,10 @@
       {
        "id": "R452",
        "why": "three schedulers with different durability guarantees, and the two local ones shift the fire time on purpose - deterministic minutes for the desktop one, up to half the gap and at most 30 minutes for the in-session one, with `*/5` running early to stay inside a five-minute prompt cache"
+      },
+      {
+       "id": "R479",
+       "why": "reviewed procedures shipped as a directory and loaded over MCP, deliberately separated from the raw tools they wrap"
       }
      ]
     }
@@ -2572,6 +2583,10 @@
       {
        "id": "R478",
        "why": "Pinterest search relevance: an LLM teacher labels billions of rows, a small student serves"
+      },
+      {
+       "id": "R480",
+       "why": "a benchmark table whose own TabArena row contradicts the \"moves the Pareto frontier on all evaluated benchmarks\" sentence above it, at one seed and unmatched tuning budgets"
       }
      ]
     },
@@ -12464,6 +12479,65 @@
    ],
    "summary": "",
    "file": "entries/pinterest-search-relevance-llm-teacher-distilled-student.html"
+  },
+  {
+   "id": "R479",
+   "slug": "skills-over-mcp-findings-in-a-shared-store",
+   "title": "Skills over MCP, findings in a shared store: a geospatial agent toolkit with an architecture and no numbers",
+   "by": "",
+   "source": "https://github.com/NVIDIA/GeoNeMo",
+   "published": "2026-11-20",
+   "added": "2026-12-01",
+   "artifact": "49VTspSdTgSpvw2N1HqH4L",
+   "tags": [
+    "multi-agent",
+    "mcp",
+    "agent-skills",
+    "open-source",
+    "knowledge-base",
+    "claim-hygiene"
+   ],
+   "summary": "",
+   "file": "entries/skills-over-mcp-findings-in-a-shared-store.html"
+  },
+  {
+   "id": "R480",
+   "slug": "thirty-eight-minutes-is-not-a-forward-pass",
+   "title": "Thirty-eight minutes is not a forward pass: a tabular foundation model's preview, checked against its own report",
+   "by": "",
+   "source": "https://priorlabs.ai/technical-reports/tabpfn-4-preview",
+   "published": "2026-11-19",
+   "added": "2026-12-01",
+   "artifact": "WVUb5TU5Vx7gu9EYMdUF4P",
+   "tags": [
+    "frontier-models",
+    "tabular",
+    "benchmark",
+    "claim-hygiene",
+    "measuring"
+   ],
+   "summary": "",
+   "file": "entries/thirty-eight-minutes-is-not-a-forward-pass.html"
+  },
+  {
+   "id": "R481",
+   "slug": "cost-ordered-filtering-and-a-state-machine-at-a-boom-gate",
+   "title": "Cost-ordered filtering and a state machine at a boom gate: nineteen airport integrations on one Flink job",
+   "by": "",
+   "source": "https://www.uber.com/us/en/blog/streamlining-the-airport-experience/",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "Wm3xTM5Khfvq9EWLfVmdzP",
+   "tags": [
+    "streaming",
+    "flink",
+    "consistency",
+    "configuration",
+    "observability",
+    "claim-hygiene"
+   ],
+   "summary": "",
+   "file": "entries/cost-ordered-filtering-and-a-state-machine-at-a-boom-gate.html"
   }
  ],
  "edges": [
@@ -18454,6 +18528,42 @@
    "b": "R477",
    "strength": "strong",
    "why": "both turn on something the announcement left out: the exemption list that makes an offload mechanism terminate, and the refusal-rate difference that is the only thing distinguishing two tiers of a model."
+  },
+  {
+   "a": "R479",
+   "b": "R476",
+   "strength": "strong",
+   "why": "two public instances of the same boundary from opposite sides: R479 ships reviewed procedures over MCP as the thing an agent should use, and R476 shows what the harness underneath does with the tool output when it will not fit. Both document the mechanism and measure none of it."
+  },
+  {
+   "a": "R479",
+   "b": "R376",
+   "strength": "strong",
+   "why": "the same vendor, weeks apart, and the opposite record: R376 carried a headline number that was not in the data, while R479 carries no performance number at all and makes its one claim (14 chips on one scene) at exactly its true size."
+  },
+  {
+   "a": "R480",
+   "b": "R475",
+   "strength": "strong",
+   "why": "the same failure shape at a different scale - a vendor’s own report holds the honest figure and the amplifying post reshapes it, so in both cases the correction never required leaving the vendor’s own documents."
+  },
+  {
+   "a": "R480",
+   "b": "R032",
+   "strength": "strong",
+   "why": "both are the case for a small specialised model over a general one on structured business data; R032 measured it on ticket labeling, R480 claims it across ten benchmarks at one seed with unmatched tuning budgets."
+  },
+  {
+   "a": "R481",
+   "b": "R104",
+   "strength": "strong",
+   "why": "non-AI infrastructure entries that earn their place the same way - a specific format or pipeline decision, a number attached to it, and a failure mode named rather than implied."
+  },
+  {
+   "a": "R481",
+   "b": "R462",
+   "strength": "strong",
+   "why": "the same organisation’s engineering writing in two registers: R462 measured a reviewer against an oracle, while R481 measures its pipeline exhaustively and its outcome not at all."
   }
  ]
 }
