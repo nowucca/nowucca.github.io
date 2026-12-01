@@ -1497,6 +1497,10 @@
       {
        "id": "R339",
        "why": "Gives a per-edit metric that an eval harness can score without human review."
+      },
+      {
+       "id": "R457",
+       "why": "an agentic PR-time security scan offered as a merge-blocking check, whose own documentation states that it is nondeterministic, that anyone who can push to the branch can steer it, and that draft and Dependabot pull requests pass unscanned"
       }
      ]
     },
@@ -1510,7 +1514,8 @@
       "R186",
       "R236",
       "R243",
-      "R406"
+      "R406",
+      "R457"
      ],
      "also": [
       {
@@ -11909,6 +11914,26 @@
    ],
    "summary": "",
    "file": "entries/shared-agent-memory-is-a-shared-machine.html"
+  },
+  {
+   "id": "R457",
+   "slug": "a-merge-gate-that-is-silently-skipped",
+   "title": "A merge gate that is nondeterministic, steerable and silently skipped: an agentic security scanner in its own words",
+   "by": "",
+   "source": "https://code.claude.com/docs/en/claude-security.md",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "VJrwhKHm6xCaKvsVFwBrC8",
+   "tags": [
+    "security",
+    "agent-security",
+    "code-review",
+    "verification",
+    "vendor",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/a-merge-gate-that-is-silently-skipped.html"
   }
  ],
  "edges": [
@@ -17593,6 +17618,24 @@
    "b": "R336",
    "strength": "strong",
    "why": "R336 showed that a bundle of instructions grants no access, enforces no scope and leaves nowhere to put a permission check. R456 is the same shape one layer up: the shared artefact is a correction that becomes a skill, the access comes from a host everyone shares, and the vendor says plainly that the permission check does not exist in this release."
+  },
+  {
+   "a": "R457",
+   "b": "R455",
+   "strength": "strong",
+   "why": "the same defect in two gates. R455 keeps the pass line identical while the active ABI-check set varies by architecture; R457 keeps the check green while the scan was skipped entirely for a draft or a Dependabot pull request, and nondeterministic where it did run. In both cases what a reviewer reads is a boolean, and the boolean is not a function of the code alone."
+  },
+  {
+   "a": "R457",
+   "b": "R241",
+   "strength": "strong",
+   "why": "both put an agent at the pull-request boundary with authority over the merge, and both separate the agent that proposes from the agent that approves. R241 gates approval on policy; R457 gates a finding on independent verifiers and a patch on a three-part contract. R457 adds the hazard R241 does not face, which is that the reviewed artefact is also the attacker-controlled input."
+  },
+  {
+   "a": "R457",
+   "b": "R449",
+   "strength": "strong",
+   "why": "enforcement that does not travel, again. R449 finds instruction files loading from every repository while permission rules, hooks and env do not; R457 documents a shell surface that loads neither the repository .claude/ settings and hooks nor the organisation server-managed settings. The team believes its deny rules are in force; on that surface they are not."
   }
  ]
 }
