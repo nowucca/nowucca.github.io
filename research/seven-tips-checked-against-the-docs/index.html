@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seven Claude Code tips from a non-coder, checked against the documentation · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R453 · Harness tips › Harness tips</span>
+  <h1>Seven Claude Code tips from a non-coder, checked against the documentation</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-01</span><span>Summarized 2026-12-01</span></div>
+  <p><a href="https://code.claude.com/docs/en/model-config.md" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">harness</span><span class="tag">claim-checking</span><span class="tag">documentation</span><span class="tag">context-management</span><span class="tag">prompt-caching</span><span class="tag">effort</span></div>
+</header>
+<article class="article"><p>A widely-followed AI writer published a list of tips for using a coding agent instead of a chat interface, opening with the disclaimer that he cannot write a line of code. That framing is worth taking seriously rather than dismissing: the tips are about operating the tool, not about programming, and most of them point at features that genuinely exist. The post itself is a teaser — the feed truncates it, the full list lives behind a newsletter link — so what follows checks the seven tips visible in the post against the product's own documentation.</p>
+<p>Verdict up front: <strong>five of seven are substantially correct, two are imprecise about the mechanism in ways that matter, and in three cases the documentation states a limit the tip omits.</strong> The omissions are the useful part.</p>
+<h2 id="tip-by-tip">Tip-by-tip</h2>
+<h3 id="1-use-it-in-the-app-it-works-on-your-actual-files-100-at-a-time">1. "Use it in the app — it works on your actual files, 100+ at a time"</h3>
+<p><strong>Correct in substance.</strong> The distinction between a chat interface and an agentic tool that reads a codebase, edits files and runs commands is exactly the product's own positioning. The specific example given — point it at a folder of videos, ask for re-encodes, vertical clips and caption files, using tools already on the machine — is a fair illustration of what local file access plus shell access permits, and his instruction to add "ask me before installing anything" is good practice rather than decoration.</p>
+<p><strong>What he leaves out:</strong> nothing load-bearing. This one is fine.</p>
+<h3 id="2-for-big-jobs-put-one-word-in-your-prompt-ultracode">2. "For big jobs, put one word in your prompt: ultracode"</h3>
+<p><strong>Real feature, wrong emphasis on the mechanism.</strong> The documented surface is a toggle on the effort slider plus a persistent setting, with a command-line flag and an SDK value as the other routes. The documentation is explicit that it is <strong>a tool setting rather than a model effort level</strong>: turning it on leaves the effort level unchanged, and picking an effort level leaves the toggle as it was. The flag form is the exception — it turns the toggle on <em>and</em> raises the level.</p>
+<p>What it actually does is orchestrate dynamic workflows for substantive tasks. His "a team of Claudes on one job" is a reasonable lay gloss on that.</p>
+<p><strong>What he gets right that most tip lists omit:</strong> "it eats a lot of your plan." That caution is accurate and belongs in any mention of the feature.</p>
+<p><strong>The imprecision that matters:</strong> describing it as a word you put in a prompt invites the reader to think of it as a magic token rather than a session setting with a persistent form. If you want it for a class of work, set it; if you want it once, toggle it. Treating it as prompt text makes it easy to believe it is on when it is not.</p>
+<h3 id="3-ask-on-the-side-try-btw">3. "Ask on the side — try <code>btw</code>"</h3>
+<p><strong>Correct, and his two specific claims both hold.</strong> It is a slash command, <code>/btw</code>. The documented purpose is asking about current work without adding to the conversation history, and the documentation confirms both halves of his description: the side question is answered from what is already in the conversation — your messages, the replies, the tool results gathered — and the question and answer <strong>never enter the conversation history</strong>.</p>
+<p>Three documented properties he does not mention, each of which changes when you would reach for it:</p>
+<ul><li><p><strong>No tool access.</strong> A side question answers only from context. It cannot read a file, run a command or search. If the model writes out tool calls anyway, the answer ends with a note that nothing ran. So "what was in that config file" works only if the file was already read.</p></li><li><p><strong>Single response.</strong> There are no follow-up turns in the overlay; continuing means asking again. There is a documented key to fork the question and answer into a background subagent <em>with</em> full tool access, which is the escape hatch for a side question that turns out to need work.</p></li><li><p><strong>It replays the newest 20 exchanges</strong> with each ask, so side questions see each other, and a terminal key clears them.</p></li></ul>
+<p>His claim that it can be used mid-job is right, with one documented nuance: it sees everything in the conversation except the reply still being written.</p>
+<h3 id="4-the-model-can-ask-you-questions-with-clickable-answers">4. "The model can ask you questions with clickable answers"</h3>
+<p><strong>Plausible and consistent with observed behaviour, but not confirmed in the documentation covered here.</strong> The pages checked did not describe the question-asking tool by name, so this is recorded as unverified rather than wrong. His actual ask — that the preset options span a wider range, from safe to ambitious — is a product request, not a claim about current behaviour.</p>
+<h3 id="5-it-runs-your-app-in-its-own-browser-and-clicks-through-it">5. "It runs your app in its own browser and clicks through it"</h3>
+<p><strong>Correct — a documented capability.</strong> Browser integration covers testing web apps, reading console logs, automating form filling and extracting data. His description of it driving an app it just built, filling forms and fixing what breaks, is the intended use.</p>
+<p><strong>Worth adding:</strong> this is a connection to a browser, with its own permission surface. A tip list that presents it as a built-in side panel understates that you are granting an agent control of a browser session.</p>
+<h3 id="6-compact-before-it-gets-dumb">6. "Compact before it gets dumb"</h3>
+<p><strong>The command is real; the advice is close to backwards.</strong> Compaction exists and does what he says — summarise the conversation so far and continue. But the product's own guidance is to <strong>save it for natural breaks between tasks</strong>, because changes made mid-task lower the prompt-cache hit rate, and compaction resets the project-context portion of the cache. The documentation treats "what compaction costs" as a question worth its own page.</p>
+<p>So the honest version of the tip is: compact <strong>between</strong> tasks, not when a long session starts feeling degraded mid-task. His framing — compact reactively when quality drops — points you at the most expensive moment to do it. There is also an automatic compaction window, which makes manual mid-task compaction redundant more often than tip lists suggest.</p>
+<h3 id="7-one-repository-per-client">7. "One repository per client"</h3>
+<p><strong>Sound practice, and not really a claim to check.</strong> Using version-controlled repositories as the durable store for projects, client material and team metrics — even as a non-programmer — is a reasonable organising principle, and it pairs naturally with an agent that reads and writes local files. Nothing in the documentation contradicts it.</p>
+<p><strong>The unstated risk:</strong> a private repository is a fine place for project files and a poor place for anything you would not want in a clone, which is what every agent session, local or cloud, makes of it.</p>
+<h2 id="what-the-pattern-tells-you">What the pattern tells you</h2>
+<p>Three observations that outlast this particular list.</p>
+<p><strong>Tip lists carry mechanisms badly.</strong> The two weakest entries here both describe a real feature in terms of the wrong control surface — a setting presented as a prompt keyword, a between-task operation presented as a mid-task rescue. Neither is a fabrication; both would lead a reader to use the feature at the wrong moment. When a tip names a feature, the thing to check is not whether it exists but <strong>where the control actually lives</strong>.</p>
+<p><strong>The omitted limits are where the value is.</strong> For the side-question feature, "no tool access" and "single response" are what determine whether it fits your situation, and neither appears in the tip. A list optimised for how much a feature can do will systematically drop the sentence that tells you when not to reach for it.</p>
+<p><strong>The cost caveat is a quality signal.</strong> This author volunteers that the parallel-work feature consumes plan usage quickly. That is the sort of detail that gets cut from engagement-optimised writing, and its presence is a reason to read the rest more charitably.</p>
+<h2 id="review-checklist-for-any-agent-tip-list">Review checklist for any agent tip list</h2>
+<ol><li><p><strong>For each named feature, find its documented control surface.</strong> Slash command, setting, flag, toggle, environment variable? A tip that gets this wrong gets the timing wrong.</p></li><li><p><strong>Look for the limit the tip omits.</strong> Tool access, number of turns, what it can see, what it costs.</p></li><li><p><strong>Check whether the advice says <em>when</em>.</strong> "Use X" without "at this moment" is half a tip, and for anything touching caching or context, the moment is the whole tip.</p></li><li><p><strong>Treat cost claims as credibility markers</strong>, present or absent.</p></li><li><p><strong>Separate product requests from behaviour claims.</strong> "I wish the options were broader" is not a statement about what the tool does.</p></li><li><p><strong>Verify against the vendor's own pages</strong>, not a mirror or a roundup. Several claims here are only checkable because the documentation states a mechanism precisely.</p></li></ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/your-scheduler-is-not-a-clock/">Your scheduler is not a clock: three schedulers, two of them local, and the offsets they add on purpose</a><span class="label">R452 · Agent principles and patterns</span><span class="why">both entries come from the same vendor documentation, and together they show why going to the primary pays - one tip list misplaced a setting as a prompt keyword while the scheduler pages state their own offsets, caps and catch-up rules precisely enough to plan against.</span></li></ul><p><a href="/research/map/#R453">See R453 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

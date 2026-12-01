@@ -1390,7 +1390,8 @@
       "R270",
       "R317",
       "R339",
-      "R364"
+      "R364",
+      "R451"
      ],
      "also": [
       {
@@ -1810,7 +1811,9 @@
       "R389",
       "R391",
       "R393",
-      "R399"
+      "R399",
+      "R453",
+      "R454"
      ],
      "also": [
       {
@@ -1932,6 +1935,10 @@
       {
        "id": "R424",
        "why": "splitting a guidance file into the rules a binary can enforce at tool-call time and the judgment that stays prose, with each rule carrying its own passing and failing fixtures"
+      },
+      {
+       "id": "R452",
+       "why": "three schedulers with different durability guarantees, and the two local ones shift the fire time on purpose - deterministic minutes for the desktop one, up to half the gap and at most 30 minutes for the in-session one, with `*/5` running early to stay inside a five-minute prompt cache"
       }
      ]
     }
@@ -2581,7 +2588,8 @@
       "R084",
       "R094",
       "R123",
-      "R263"
+      "R263",
+      "R452"
      ],
      "also": [
       {
@@ -3003,6 +3011,10 @@
       {
        "id": "R448",
        "why": "the repository enumerates what a reader must trust and then names the one step no kernel checked - whether the Lean statements say what the prose papers say, compared by AI readers - which is exactly where the news coverage failed."
+      },
+      {
+       "id": "R453",
+       "why": "a checked tip list: five of seven claims hold, two name a real feature while pointing at the wrong control surface, and the limits the tips omit - no tool access, single response, compact between tasks not during one - are the ones that decide whether to use the feature"
       }
      ]
     },
@@ -3033,6 +3045,10 @@
       {
        "id": "R350",
        "why": "A required \"what failed or went unchecked\" field is what keeps a compressed ending honest enough to review."
+      },
+      {
+       "id": "R451",
+       "why": "\"How do you merge 100 PRs a day ... you need to trust the code without the ability to read it all yourself\", and the three substitutes for reading: automated review that its own advocate calls expensive, eleven scanner runs on one rewrite, and model-written fuzzers"
       }
      ]
     },
@@ -3283,6 +3299,10 @@
       {
        "id": "R441",
        "why": "a diagram-led teardown of agent harnesses from a 600-line baseline up; teach the loop first, then where each harness keeps state."
+      },
+      {
+       "id": "R454",
+       "why": "Hassid's Claude Code for non-coders: ultracode, /goal and the new Projects"
       }
      ]
     }
@@ -11757,6 +11777,88 @@
    ],
    "summary": "",
    "file": "entries/storage-io-straight-into-gpu-memory.html"
+  },
+  {
+   "id": "R451",
+   "slug": "eleven-days-64-agents",
+   "title": "Eleven days, 64 agents, and the test suite that made it possible",
+   "by": "",
+   "source": "https://newsletter.pragmaticengineer.com/p/inside-anthropic",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "T5MTX7RXzMJ8h57y1cjHWU",
+   "tags": [
+    "test-oracles",
+    "rewrites",
+    "multi-agent",
+    "verification",
+    "code-review",
+    "cost",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/eleven-days-64-agents.html"
+  },
+  {
+   "id": "R452",
+   "slug": "your-scheduler-is-not-a-clock",
+   "title": "Your scheduler is not a clock: three schedulers, two of them local, and the offsets they add on purpose",
+   "by": "",
+   "source": "https://code.claude.com/docs/en/desktop-scheduled-tasks.md",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "W9iTeNzCieDq6Jkk3rKnSB",
+   "tags": [
+    "scheduling",
+    "cron",
+    "durable-execution",
+    "harness",
+    "permissions",
+    "prompt-caching",
+    "local-vs-cloud"
+   ],
+   "summary": "",
+   "file": "entries/your-scheduler-is-not-a-clock.html"
+  },
+  {
+   "id": "R453",
+   "slug": "seven-tips-checked-against-the-docs",
+   "title": "Seven Claude Code tips from a non-coder, checked against the documentation",
+   "by": "",
+   "source": "https://code.claude.com/docs/en/model-config.md",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "SA6ZqqyD2Un2S4mugjWxbF",
+   "tags": [
+    "harness",
+    "claim-checking",
+    "documentation",
+    "context-management",
+    "prompt-caching",
+    "effort"
+   ],
+   "summary": "",
+   "file": "entries/seven-tips-checked-against-the-docs.html"
+  },
+  {
+   "id": "R454",
+   "slug": "claude-code-for-non-coders",
+   "title": "Hassid's Claude Code for non-coders: ultracode, /goal and the new Projects",
+   "by": "",
+   "source": "https://ruben.substack.com/p/quit-claude-chat",
+   "published": "2026-12-01",
+   "added": "2026-12-01",
+   "artifact": "7F8EB7mRhn7BnCWaBW1gSk",
+   "tags": [
+    "harness-tips",
+    "claude-code",
+    "non-coders",
+    "multi-agent",
+    "verification",
+    "teaching"
+   ],
+   "summary": "",
+   "file": "entries/claude-code-for-non-coders.html"
   }
  ],
  "edges": [
@@ -17375,6 +17477,48 @@
    "b": "R446",
    "strength": "strong",
    "why": "R446 cut KV bytes per token to raise cache capacity on the same card; this moves the cache off the card instead, and both entries land on the same caution - the headline figure belongs to one configuration, and the probe that contradicts it is in the same document."
+  },
+  {
+   "a": "R451",
+   "b": "R317",
+   "strength": "strong",
+   "why": "R317 was about shadow-diffing a production rewrite when the old system is the only oracle; here the oracle is better than that - a test suite in a third language, written years earlier for unrelated reasons - and the surfacing post independently reaches for R317's method (\"You run the new version next to the old one on real traffic and check they give the same answers\")."
+  },
+  {
+   "a": "R451",
+   "b": "R298",
+   "strength": "strong",
+   "why": "R298 found that agent teams trade tokens for speed rather than quality; this is that trade taken to 64 agents and $165,000 on a task where quality was pinned by an existing test suite, which is the condition under which the trade is actually worth making."
+  },
+  {
+   "a": "R451",
+   "b": "R450",
+   "strength": "strong",
+   "why": "both land on the same rule from opposite directions - R450 proved a claim with a signal independent of the component making it (a device-side counter), and here the gate requires a test that fails before the change and passes after, which no amount of agent self-report can fake."
+  },
+  {
+   "a": "R452",
+   "b": "R449",
+   "strength": "strong",
+   "why": "R449 found that a cloud thread inherits a repository's instructions but not its enforcement; here the same split appears across schedulers - the in-session one inherits MCP servers and permissions from its session, the desktop one configures them per task, and the cloud one takes connectors per task and auto mode by default, so moving a scheduled job between them silently changes what it is allowed to do."
+  },
+  {
+   "a": "R452",
+   "b": "R035",
+   "strength": "strong",
+   "why": "R035 set out durable execution for long-horizon agents; this is the consumer-grade version of the same tradeoff, with the durability differences stated as a table and the price of load-shaping paid in fire-time precision."
+  },
+  {
+   "a": "R453",
+   "b": "R452",
+   "strength": "strong",
+   "why": "both entries come from the same vendor documentation, and together they show why going to the primary pays - one tip list misplaced a setting as a prompt keyword while the scheduler pages state their own offsets, caps and catch-up rules precisely enough to plan against."
+  },
+  {
+   "a": "R454",
+   "b": "R394",
+   "strength": "strong",
+   "why": "Hassid describes the new Projects as one ongoing conversation with a thread per request, a fourth meaning of 'Projects' next to the three R394 separates."
   }
  ]
 }
