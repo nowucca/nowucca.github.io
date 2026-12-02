@@ -1157,7 +1157,8 @@
       "R408",
       "R432",
       "R475",
-      "R480"
+      "R480",
+      "R497"
      ],
      "also": [
       {
@@ -2108,7 +2109,8 @@
       "R320",
       "R323",
       "R398",
-      "R441"
+      "R441",
+      "R496"
      ],
      "also": [
       {
@@ -2326,6 +2328,10 @@
       {
        "id": "R415",
        "why": "measured: with the same tools the harness choice barely moved the result, one tool designed for the job cut calls three to eight times, and one line of per-turn budget-and-test feedback mattered more than any feature on the list"
+      },
+      {
+       "id": "R495",
+       "why": "the ablation that says model-managed context is a cost win, not an accuracy win."
       }
      ]
     },
@@ -2340,7 +2346,8 @@
       "R347",
       "R377",
       "R386",
-      "R388"
+      "R388",
+      "R495"
      ],
      "also": [
       {
@@ -2640,6 +2647,10 @@
       {
        "id": "R482",
        "why": "the 0.4 / 7.5 / 7.8 percent stage decomposition is a reusable recipe for locating where an evaluation harness's own noise comes from"
+      },
+      {
+       "id": "R496",
+       "why": "held-out accuracy moves with backbone size, in-domain accuracy barely moves with head size."
       }
      ]
     },
@@ -3354,6 +3365,10 @@
       {
        "id": "R347",
        "why": "Generation happens while you chat; the saved template then renders deterministically, so two people opening the dashboard see the same panel."
+      },
+      {
+       "id": "R497",
+       "why": "proactive video decides when to speak, and voice approval stops at high-impact actions."
       }
      ]
     }
@@ -12814,6 +12829,45 @@
    "tags": "human-verification, review, opinion, deference",
    "summary": "",
    "file": "entries/disagreeableness-to-use-ai-well.html"
+  },
+  {
+   "id": "R495",
+   "slug": "the-harness-that-decides-least",
+   "title": "The harness that decides least: a shell, a memory file and a meter",
+   "by": "",
+   "source": "https://arxiv.org/abs/2612.02442",
+   "published": "2026-12-01",
+   "added": "2026-12-02",
+   "artifact": "https://claude.ai/artifact/Q6BXL6rXdjEefqZ6gC52Av",
+   "tags": "harness-design, context-management, benchmarks, cost, agent-autonomy",
+   "summary": "",
+   "file": "entries/the-harness-that-decides-least.html"
+  },
+  {
+   "id": "R496",
+   "slug": "small-heads-strong-decisions",
+   "title": "Small heads, strong decisions, and a form whose answers move when you reorder it",
+   "by": "",
+   "source": "https://arxiv.org/abs/2611.15592",
+   "published": "2026-11-11",
+   "added": "2026-12-02",
+   "artifact": "https://claude.ai/artifact/DQVY9qMswGqjeok1xHHbXN",
+   "tags": "decision-models, calibration, evaluation, training-recipes, inference-cost",
+   "summary": "",
+   "file": "entries/small-heads-strong-decisions.html"
+  },
+  {
+   "id": "R497",
+   "slug": "two-real-time-audio-models",
+   "title": "Two real-time audio models, and the one number the announcement does not give",
+   "by": "",
+   "source": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-live-gemini-4-live-translate/",
+   "published": "2026-12-02",
+   "added": "2026-12-02",
+   "artifact": "https://claude.ai/artifact/C8WdcwjKN2JttTq14g8w2W",
+   "tags": "speech, latency, multimodal, vendor-claims, permissions",
+   "summary": "",
+   "file": "entries/two-real-time-audio-models.html"
   }
  ],
  "edges": [
@@ -18984,6 +19038,60 @@
    "b": "R489",
    "strength": "strong",
    "why": "R489 finds instruction files help little; this argues the code layout itself is the instruction."
+  },
+  {
+   "a": "R495",
+   "b": "R483",
+   "strength": "strong",
+   "why": "R483 documents a token-reserve compaction trigger as a careful piece of harness design; R495 ablates exactly that class of preset and finds the fixed threshold costs 7-19% more for statistically identical accuracy. The disagreement is about who should hold the lever, not about whether compaction works."
+  },
+  {
+   "a": "R495",
+   "b": "R441",
+   "strength": "strong",
+   "why": "R441 lays out what four harnesses build around the same loop; R495 argues that most of that machinery is a decision taken before the model saw the task, and prices it."
+  },
+  {
+   "a": "R495",
+   "b": "R462",
+   "strength": "strong",
+   "why": "both find large token savings from letting the model work programmatically rather than through wrapped tools, one in a production engineering organisation and one in a controlled benchmark."
+  },
+  {
+   "a": "R496",
+   "b": "R069",
+   "strength": "strong",
+   "why": "R069 shows this class of model judges better than it acts; R496 shows what to build it out of, and that the cheap serving choice breaks the consistency a judge needs."
+  },
+  {
+   "a": "R496",
+   "b": "R226",
+   "strength": "strong",
+   "why": "R226 found calibration rather than recognition was the hard part when scoring every stored memory; R496 treats calibration as a mandatory post-training step for exactly that reason."
+  },
+  {
+   "a": "R496",
+   "b": "R032",
+   "strength": "strong",
+   "why": "R032 argues for giving closed choices to a cheap calibrated classifier; R496 is the build guide for that classifier, and warns that a reordered schema moves its answers."
+  },
+  {
+   "a": "R497",
+   "b": "R324",
+   "strength": "strong",
+   "why": "R497 ships two models under one generation name across six product surfaces, which is the naming problem R324 described."
+  },
+  {
+   "a": "R497",
+   "b": "R315",
+   "strength": "strong",
+   "why": "both put a model in the loop of sensing the user continuously; R497 adds the harder question of when to speak."
+  },
+  {
+   "a": "R497",
+   "b": "R480",
+   "strength": "strong",
+   "why": "R480 is the case for reading the technical report behind a vendor latency figure; R497 has no report to read, and no named baseline."
   }
  ]
 }
