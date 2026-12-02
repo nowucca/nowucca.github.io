@@ -1,0 +1,10 @@
+<p><strong>Source:</strong> Irina Nazarova, Evil Martians, 2026-11-24 (<a href="https://evilmartians.com/chronicles/type-errors-cost-our-coding-agents-under-one-percent-of-their-time">evilmartians.com</a>). Surfaced by TLDR Dev 2026-12-02. Covered here in detail, except the last fifth of the article.</p>
+<h2 id="the-question">The question</h2>
+<p>Do static types make coding agents more successful? The common claim is that agents need type checkers as a feedback loop. Evil Martians, a Ruby-heavy consultancy, tested it from several directions.</p>
+<h2 id="findings">Findings</h2>
+<ul><li><p><strong>Benchmarks, matched difficulty:</strong> across ten languages (SWE-bench Multilingual: 300 tasks, 41 repos, 13 models; plus SWE-bench Verified and JS/TS sets totalling 823 labelled tasks), typed and dynamic languages both solve about 65%; Python 67%.</p></li><li><p><strong>Agents rarely use the checker:</strong> agents ran <code>tsc</code> in 1 of 10 TypeScript runs.</p></li><li><p><strong>Type-error time, Ruby vs Rust:</strong> 24 runs on two apps. Of 101 matched steps, 16 were real type errors, costing under 1% of agent time (worst run just under 2%). Rust compiler errors cost under 1% greenfield and 3% on the larger app.</p></li><li><p><strong>Adding gradual types to Rails:</strong> four tasks, four models, 104 trials. Solve rate 58% plain Ruby, 61% RBS/Steep, 57% Sorbet. The type tooling consumed 28% (RBS) and 20% (Sorbet) of agent time, and no type error caught a bug the tests missed.</p></li></ul>
+<h2 id="caveats-theirs">Caveats (theirs)</h2>
+<p>Small samples, often one trial per configuration. The Rust port was AI-written and about 13 times the code, so it cannot rank languages. A blind labeller agreed on only 63% of step labels. The Sorbet/RBS gaps may be noise. The authors also have a stake: they are a Ruby shop.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>Tests, not type annotations, were the oracle that mattered here. Bolting gradual typing onto a dynamic codebase for the agent's benefit cost a fifth to a quarter of its time for no solve-rate gain. Native types are cheap; retrofitted ones are not free.</p>
+
