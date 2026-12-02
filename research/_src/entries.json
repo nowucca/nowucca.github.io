@@ -238,7 +238,8 @@
       "R465",
       "R468",
       "R482",
-      "R487"
+      "R487",
+      "R508"
      ],
      "also": [
       {
@@ -1092,6 +1093,10 @@
       {
        "id": "R458",
        "why": "fixed-size recurrent state removes the growing KV cache but agentic prefix reuse turns the state into a random-access checkpoint store, so the memory bottleneck reappears as checkpoint density under concurrency"
+      },
+      {
+       "id": "R508",
+       "why": "capacity per LoRA parameter falls as rank rises and rises with depth - 0.48 bits per parameter at full rank against 1.3-1.4 at low rank, and 1.5 to 3.3 as the same budget spreads over 24 layers"
       }
      ]
     },
@@ -13079,6 +13084,27 @@
    ],
    "summary": "",
    "file": "entries/nine-files-around-a-coding-agent.html"
+  },
+  {
+   "id": "R508",
+   "slug": "pick-the-rank-by-measuring-the-dataset",
+   "title": "Pick the rank by measuring the dataset: LoRA capacity in bits",
+   "by": "",
+   "source": "https://engram.com/blog/lora-size",
+   "published": "2026-11-24",
+   "added": "2026-12-02",
+   "artifact": "https://claude.ai/artifact/9XBmThx8i5mSWrERz4edSk",
+   "tags": [
+    "fine-tuning",
+    "adapters",
+    "capacity",
+    "information-theory",
+    "forgetting",
+    "vendor-claims",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/pick-the-rank-by-measuring-the-dataset.html"
   }
  ],
  "edges": [
@@ -19783,6 +19809,24 @@
    "b": "R453",
    "strength": "strong",
    "why": "both check a popular Claude Code tip list against the vendor documentation; both find the items mostly accurate and the errors in where a control lives rather than whether it exists."
+  },
+  {
+   "a": "R508",
+   "b": "R300",
+   "strength": "strong",
+   "why": "R300 traced how the memory for a million tokens shrank 150,000 times; R508 measures the other direction, how many bits of new behaviour a given adapter can hold, and the two together give the accounting a customisation budget actually needs - what the context costs to carry and what the weights cost to change."
+  },
+  {
+   "a": "R508",
+   "b": "R379",
+   "strength": "strong",
+   "why": "R379 put knowledge into a small model’s weights and found the distractor result that matters; R508 says what that costs, since bits forgotten track bits learned at a ratio near one, so weight-resident knowledge is a trade rather than an addition."
+  },
+  {
+   "a": "R508",
+   "b": "R252",
+   "strength": "strong",
+   "why": "R252 adds RL-trained skills to a frozen model as stackable soft prompts, which sidesteps the trade R508 measures; read together they frame the choice as whether new behaviour should displace old behaviour in the weights or sit beside it as a separate module."
   }
  ]
 }
