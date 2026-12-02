@@ -1798,6 +1798,10 @@
       {
        "id": "R493",
        "why": "the repository layout is itself a prompt: feature folders with one public entry point give the agent a coherent example to copy."
+      },
+      {
+       "id": "R507",
+       "why": "Claude Code project layout checked against the docs: CLAUDE.md and AGENTS.md do not both load by default, and rules files are guidance while settings and hooks are enforced"
       }
      ]
     },
@@ -1968,7 +1972,8 @@
       "R399",
       "R453",
       "R454",
-      "R493"
+      "R493",
+      "R507"
      ],
      "also": [
       {
@@ -13054,6 +13059,26 @@
    ],
    "summary": "",
    "file": "entries/operational-health-66-task-completion-0.html"
+  },
+  {
+   "id": "R507",
+   "slug": "nine-files-around-a-coding-agent",
+   "title": "Nine files around a coding agent, and which of them are enforced",
+   "by": "",
+   "source": "https://www.linkedin.com/posts/jeanklee_claude-code-project-structure-november-share-7518740590860152832-Gti2/",
+   "published": "2026-12-02",
+   "added": "2026-12-02",
+   "artifact": "https://claude.ai/artifact/2JamSnZqbhWoPiWkvbrwyE",
+   "tags": [
+    "harness-config",
+    "instruction-files",
+    "claim-checking",
+    "documentation",
+    "permissions",
+    "hooks"
+   ],
+   "summary": "",
+   "file": "entries/nine-files-around-a-coding-agent.html"
   }
  ],
  "edges": [
@@ -19740,6 +19765,24 @@
    "b": "R490",
    "strength": "strong",
    "why": "R490 is an incident investigation where network logs settled what happened; R506 argues the opposite case, that operational telemetry can report health while the reasoning failed - together they bound what a log can and cannot tell you about an agent, and R490 is the worked example R506 never supplies."
+  },
+  {
+   "a": "R507",
+   "b": "R489",
+   "strength": "strong",
+   "why": "R489 measured that long always-loaded instruction files cost 20-23% more for no gain; R507's layout puts stack, commands and conventions in an every-session file, so the measured fix is to keep that file short and move topic detail to path-scoped rules and skills."
+  },
+  {
+   "a": "R507",
+   "b": "R449",
+   "strength": "strong",
+   "why": "R507 splits a repository's agent files into guidance and enforcement; R449 shows a cloud session inherits the guidance but not the enforcing half, so the split decides what survives a change of execution host."
+  },
+  {
+   "a": "R507",
+   "b": "R453",
+   "strength": "strong",
+   "why": "both check a popular Claude Code tip list against the vendor documentation; both find the items mostly accurate and the errors in where a control lives rather than whether it exists."
   }
  ]
 }
