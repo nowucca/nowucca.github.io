@@ -18,6 +18,9 @@ this `_src` folder, so only the generated pages are served.
 1. Export the summary doc's tab as HTML (Claude Docs `export`, format `html`).
    Each `<figure data-embed="node/<id>">` in it is a diagram: read that widget's
    code and save it as `diagrams/<id>.jsx`.
+   Each `<img src="blob/<id>">` is an image uploaded into the doc: save its bytes
+   as `research/img/<id>.<ext>` (Artifact `read` with the doc URL and the asset id
+   as `path` fetches them), or `import_doc.py` drops the image with a warning.
 2. Add the entry to `entries.json`: metadata in `entries`, its id under a
    subtopic's `primary` (and `also`, with the reason), and its cross-links in
    `edges`. Only entries listed here are public.
