@@ -2184,7 +2184,8 @@
       "R323",
       "R398",
       "R441",
-      "R496"
+      "R496",
+      "R519"
      ],
      "also": [
       {
@@ -2838,6 +2839,10 @@
       {
        "id": "R513",
        "why": "AI reaches Java as integration frameworks - Spring AI and LangChain4j, both now carrying Model Context Protocol - rather than training tools, with a framework version floor as the brake on adoption"
+      },
+      {
+       "id": "R519",
+       "why": "A2A both ways from one `Agent<I, O>` type: call a remote agent as a node or a tool, or expose a local one as a server"
       }
      ]
     },
@@ -2912,6 +2917,10 @@
       {
        "id": "R468",
        "why": "an optimizer that reads failure traces rather than aggregate scores, and the one enterprise task where an early bad revision propagated through every later round"
+      },
+      {
+       "id": "R519",
+       "why": "checkpoint after every node and tool round at any depth, with only in-memory and file stores shipped, and resume built into the base agent type"
       }
      ]
     },
@@ -13345,6 +13354,28 @@
    ],
    "summary": "",
    "file": "entries/still-safe-on-monday.html"
+  },
+  {
+   "id": "R519",
+   "slug": "type-safe-agent-graphs-on-the-jvm",
+   "by": "",
+   "title": "Type-safe agent graphs on the JVM: Spring AI Agent, and the two places the durability story stops",
+   "source": "[Spring blog, \"Introducing Spring AI Agent\" (2026-12-03)](https://spring.io/blog/2026/12/03/spring-ai-agent-announcement)",
+   "published": "2026-12-03",
+   "added": "2026-12-03",
+   "artifact": "Md9E2osvt4Co9pNiGZUX1Z",
+   "tags": [
+    "java",
+    "agent-harness",
+    "orchestration",
+    "durable-execution",
+    "agent-interaction-protocols",
+    "guardrails",
+    "virtual-threads",
+    "least-privilege"
+   ],
+   "summary": "",
+   "file": "entries/type-safe-agent-graphs-on-the-jvm.html"
   }
  ],
  "edges": [
@@ -20259,6 +20290,30 @@
    "b": "R189",
    "strength": "strong",
    "why": "how to evaluate a claim whose proof you cannot read quickly, applied here to a claim with no proof attached at all."
+  },
+  {
+   "a": "R519",
+   "b": "R035",
+   "strength": "strong",
+   "why": "the durable-execution requirements set out there are the checklist this framework should be measured against, and the checkpoint-store gap is where it currently falls short."
+  },
+  {
+   "a": "R519",
+   "b": "R074",
+   "strength": "strong",
+   "why": "per-subagent permissions are offered, not enforced, so the distinction between hiding a write tool and denying it applies directly to each subagent in a graph."
+  },
+  {
+   "a": "R519",
+   "b": "R412",
+   "strength": "strong",
+   "why": "A2A support here is implementation without governance commentary, which is the gap the earlier entry identified in the standard itself."
+  },
+  {
+   "a": "R519",
+   "b": "R517",
+   "strength": "strong",
+   "why": "the virtual-thread streaming model and the Java 17 platform-thread fallback are exactly the runtime-version facts a platform release makes load-bearing."
   }
  ]
 }
