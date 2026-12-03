@@ -202,6 +202,10 @@
       {
        "id": "R523",
        "why": "a persistent memory directory as the only thing crossing a subtask boundary, and the discovered layout that beat a single growing notes file: a quickstart, an error-to-fix table and one file per fix"
+      },
+      {
+       "id": "R532",
+       "why": "Managed Agents' dreaming: an offline scheduled pass that reconciles greedy hot-path memories against past session logs, made safe by versioned memory with an audit trail"
       }
      ]
     },
@@ -250,7 +254,8 @@
       "R487",
       "R508",
       "R523",
-      "R527"
+      "R527",
+      "R531"
      ],
      "also": [
       {
@@ -808,6 +813,10 @@
       {
        "id": "R506",
        "why": "if agreement between agents is a confidence signal, unanimity is the case where a shared misreading becomes invisible: the vendor reports 75% of debates ending in confident agreement on a wrong answer, unverifiably"
+      },
+      {
+       "id": "R532",
+       "why": "Managed Agents' Flows: Claude writes the multi-agent workflow code at runtime and picks each subagent's model, rather than a fixed coordinator-messaging pattern"
       }
      ]
     }
@@ -940,7 +949,8 @@
       "R296",
       "R335",
       "R401",
-      "R464"
+      "R464",
+      "R532"
      ],
      "also": [
       {
@@ -1981,6 +1991,10 @@
       {
        "id": "R414",
        "why": "ranked \"search by meaning\" over hand-authored glossary terms, where the one published test found the term by its own words but not by a paraphrase, and returned unrelated tables instead"
+      },
+      {
+       "id": "R531",
+       "why": "an LLM placed upstream of retrieval rather than inside it, writing the text a frozen encoder and index consume, with latency and serving volume as the stated reason it cannot rank"
       }
      ]
     },
@@ -2788,6 +2802,10 @@
       {
        "id": "R527",
        "why": "RSI Bench: frontier agents close under 30% of the gap on 45 AI R&D tasks"
+      },
+      {
+       "id": "R531",
+       "why": "a controlled measurement of what an LLM-judge reward costs: four judge arms recover about 15-25% of the gain that observed downstream outcomes produce, with the judge able to recognise the improvement afterwards but unable to teach it"
       }
      ]
     },
@@ -13655,6 +13673,32 @@
    "tags": "policy, pacing, frontier-labs, deployment, rsi",
    "summary": "",
    "file": "entries/ninety-days-public-before-a-successor.html"
+  },
+  {
+   "id": "R531",
+   "slug": "the-deployed-retriever-as-a-training-environment",
+   "title": "The deployed retriever as a training environment: RLEF, and why the LLM judge recovered only a quarter",
+   "by": "",
+   "source": "[arXiv:2612.03359 RLEF: Reinforcement Learning from Ecosystem Feedback](https://arxiv.org/abs/2612.03359)",
+   "published": "2026-12-02",
+   "added": "2026-12-03",
+   "artifact": "https://claude.ai/artifact/5nSspBUQfswcKM9XrZ43cG",
+   "tags": "reinforcement-learning, reward-design, llm-judge, retrieval, production-deployment, ablations, claim-checking, recsys",
+   "summary": "",
+   "file": "entries/the-deployed-retriever-as-a-training-environment.html"
+  },
+  {
+   "id": "R532",
+   "slug": "managed-agents-built-three-times",
+   "title": "Managed Agents, built three times: brain and hands, runtime-written workflows, dreaming",
+   "by": "",
+   "source": "[Claude YouTube, Lessons from building agents on the Claude Platform](https://www.youtube.com/watch?v=8Aoq6mJeAXI); [Thomas Lennon, LinkedIn post](https://www.linkedin.com/posts/thomaslennon-_aiagents-llmengineering-anthropic-share-7532170851824107520-YOxv/)",
+   "published": "2026-11-24 (video), 2026-11-27 (post)",
+   "added": "2026-12-03",
+   "artifact": "https://claude.ai/artifact/LVQ5QDNmhckPJTvuEcxH2W",
+   "tags": "agent-platforms, agent-harness, sandboxing, agent-memory, multi-agent, model-routing, vendor, claim-checking",
+   "summary": "",
+   "file": "entries/managed-agents-built-three-times.html"
   }
  ],
  "edges": [
@@ -20731,6 +20775,54 @@
    "b": "R463",
    "strength": "strong",
    "why": "Patel's amendment ties Amodei's waiting period to public deployment rather than internal training."
+  },
+  {
+   "a": "R496",
+   "b": "R371",
+   "strength": "strong",
+   "why": "both place a release’s own headline beside the board it came from - R371 against a benchmark its authors did not cite, R496 against a leaderboard rank the surfacing post omitted - and both show that the number is accurate while the implied standing is not."
+  },
+  {
+   "a": "R496",
+   "b": "R419",
+   "strength": "strong",
+   "why": "R419 asks whether a model can grade its own repair and finds the judges inside the evaluator decide the answer; R496 measures one such judge directly and finds its answers move when the questions are merely reordered, which is the failure mode R419’s stacked evaluators would silently absorb."
+  },
+  {
+   "a": "R531",
+   "b": "R069",
+   "strength": "strong",
+   "why": "R069 argues decision models make better critics than actors; this supplies the quantitative other half - a judge that recognises quality after the fact still recovered only about a quarter of the gain when used as the training reward."
+  },
+  {
+   "a": "R531",
+   "b": "R234",
+   "strength": "strong",
+   "why": "both are about the gap between a post-training proxy and the behaviour wanted; here the proxy is a language objective that knows nothing about where its output ranks."
+  },
+  {
+   "a": "R531",
+   "b": "R361",
+   "strength": "strong",
+   "why": "both put a generator in front of retrieval, one writing a harness per user and one writing the indexed text itself, and both turn on how the generated artifact is scored."
+  },
+  {
+   "a": "R532",
+   "b": "R222",
+   "strength": "strong",
+   "why": "the same brain-hands split told twice - R222 from Anthropic's engineering post and API, R532 from the team that built it, adding why the first in-container version failed."
+  },
+  {
+   "a": "R532",
+   "b": "R147",
+   "strength": "strong",
+   "why": "both describe Anthropic's dreaming pass; R147 is the written design of the memory layers, R532 adds the scheduled consolidation in practice and the versioning that makes it reversible."
+  },
+  {
+   "a": "R532",
+   "b": "R526",
+   "strength": "strong",
+   "why": "two answers to incoherent agent memory - R532 rewrites the store offline against session logs, R526 keeps the raw event log and searches it instead."
   }
  ]
 }
