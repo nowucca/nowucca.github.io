@@ -889,6 +889,10 @@
       {
        "id": "R414",
        "why": "a catalog that reads metadata through at query time to avoid a copy, and a second catalog path to the same tables that is a copy on a chosen schedule - both live, from one vendor, in the same month"
+      },
+      {
+       "id": "R509",
+       "why": "an agentic KV cache on local NVMe matched host DRAM within 1% at the same 1.8 TB pool size, with direct I/O through io_uring and DRAM cut to under 5% of the pool"
       }
      ]
     },
@@ -1019,7 +1023,8 @@
       "R423",
       "R430",
       "R434",
-      "R446"
+      "R446",
+      "R509"
      ],
      "also": [
       {
@@ -13105,6 +13110,29 @@
    ],
    "summary": "",
    "file": "entries/pick-the-rank-by-measuring-the-dataset.html"
+  },
+  {
+   "id": "R509",
+   "slug": "nvme-matched-dram-at-the-same-pool-size",
+   "title": "NVMe matched DRAM at the same pool size, and the 5x headline that does not follow",
+   "by": "",
+   "source": "https://vllm.ai/blog/2026-11-23-skip-the-dram-tier",
+   "published": "2026-11-23",
+   "added": "2026-12-03",
+   "artifact": "https://claude.ai/artifact/MVtUpPpufFX2fRp9YwYx4N",
+   "tags": [
+    "kv-cache",
+    "prefix-caching",
+    "nvme",
+    "serving",
+    "vllm",
+    "amd",
+    "benchmarks",
+    "claim-checking",
+    "vendor-claims"
+   ],
+   "summary": "",
+   "file": "entries/nvme-matched-dram-at-the-same-pool-size.html"
   }
  ],
  "edges": [
@@ -19827,6 +19855,30 @@
    "b": "R252",
    "strength": "strong",
    "why": "R252 adds RL-trained skills to a frozen model as stackable soft prompts, which sidesteps the trade R508 measures; read together they frame the choice as whether new behaviour should displace old behaviour in the weights or sit beside it as a separate module."
+  },
+  {
+   "a": "R509",
+   "b": "R294",
+   "strength": "strong",
+   "why": "R294 checked a claim that experts could stream from SSD and found the project’s own docs did not support it; R509 is the case where the same move is measured properly - a different object (KV, not weights), a fixed pool size, and a stated read fraction - so the pair is a useful contrast in what it takes to make \"move it to the SSD\" a result rather than a slogan."
+  },
+  {
+   "a": "R509",
+   "b": "R118",
+   "strength": "strong",
+   "why": "R118 set out what the harness and the engine must each do for prefix caching to pay; R509 supplies the number that justifies the effort (a point of hit rate worth about 10% of throughput) and then shows the cheap place to keep the cache, which is the capacity half of the problem R118 leaves open."
+  },
+  {
+   "a": "R509",
+   "b": "R450",
+   "strength": "strong",
+   "why": "R450 looked at storage I/O going straight into GPU memory and flagged two costs the announcement skipped; R509 takes the conventional path instead (direct I/O into host DRAM, then to the GPU) and shows it is already fast enough to hide in an agentic queue, which puts the burden of proof on the fancier path."
+  },
+  {
+   "a": "R509",
+   "b": "R458",
+   "strength": "strong",
+   "why": "both read a vendor’s own benchmark where the headline and the supporting table point different ways; R509 is the cleaner specimen, because the post itself prints the sentence that defuses its own loudest number."
   }
  ]
 }
