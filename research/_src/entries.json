@@ -1230,7 +1230,9 @@
       "R497",
       "R503",
       "R514",
-      "R524"
+      "R524",
+      "R533",
+      "R534"
      ],
      "also": [
       {
@@ -2468,6 +2470,10 @@
       {
        "id": "R528",
        "why": "OpenAI mcpfs: MCP servers mounted as a read-only filesystem, tools as shell scripts"
+      },
+      {
+       "id": "R533",
+       "why": "native medical tool calling: the model generates SQL, FHIR and Python, the developer's sandbox executes them"
       }
      ]
     },
@@ -2806,6 +2812,10 @@
       {
        "id": "R531",
        "why": "a controlled measurement of what an LLM-judge reward costs: four judge arms recover about 15-25% of the gain that observed downstream outcomes produce, with the judge able to recognise the improvement afterwards but unable to teach it"
+      },
+      {
+       "id": "R534",
+       "why": "a vendor release where one public-split average is the only absolute, and two diarization composites disagree about the standing"
       }
      ]
     },
@@ -3419,6 +3429,10 @@
       {
        "id": "R525",
        "why": "the verifier must not be the actor: a model critiquing its own generated code can satisfy the critique by deleting the failing tests, and a loop over production traces still needs an oracle from outside it"
+      },
+      {
+       "id": "R533",
+       "why": "grounding trained in so answers cite supplied passages a clinician can verify; the grounding benchmark behind it is internal"
       }
      ]
     },
@@ -3568,6 +3582,10 @@
       {
        "id": "R497",
        "why": "proactive video decides when to speak, and voice approval stops at high-impact actions."
+      },
+      {
+       "id": "R534",
+       "why": "transcription and diarization as the sensing layer: 10,000-term keyword biasing, and the false-accept rate nobody published"
       }
      ]
     }
@@ -13699,6 +13717,32 @@
    "tags": "agent-platforms, agent-harness, sandboxing, agent-memory, multi-agent, model-routing, vendor, claim-checking",
    "summary": "",
    "file": "entries/managed-agents-built-three-times.html"
+  },
+  {
+   "id": "R533",
+   "slug": "medgemma-2-model-card-vs-announcement",
+   "title": "MedGemma 2: what the model card says that the announcement does not",
+   "by": "",
+   "source": "[Google Research blog](https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/); [announcement](https://blog.google/innovation-and-ai/technology/health/medgemma-2/); [model card 26B MoE](https://huggingface.co/google/medgemma-2-26B-A4B-it); [model card E4B](https://huggingface.co/google/medgemma-2-E4B-it); surfaced by [LinkedIn, Google DeepMind](https://www.linkedin.com/company/googledeepmind/) (permalink not recovered)",
+   "published": "2026-12-03",
+   "added": "2026-12-03",
+   "artifact": "https://claude.ai/artifact/7JGyju71dNG3t4hhvzEWsQ",
+   "tags": "open-source, vendor, benchmarks, claim-checking, model-release, tool-calling, on-device, healthcare",
+   "summary": "",
+   "file": "entries/medgemma-2-model-card-vs-announcement.html"
+  },
+  {
+   "id": "R534",
+   "slug": "mai-transcribe-2-5",
+   "title": "MAI Transcribe 2.5: one absolute number, and the diarization claim that shrinks at the source",
+   "by": "",
+   "source": "[Microsoft AI release post](https://microsoft.ai/news/mai-transcribe-2-5/); surfaced by [LinkedIn, Mustafa Suleyman](https://www.linkedin.com/in/mustafa-suleyman/) (permalink not recovered)",
+   "published": "2026-12-03",
+   "added": "2026-12-03",
+   "artifact": "https://claude.ai/artifact/WDVAXg5xXbJjparWTLjWZK",
+   "tags": "vendor, benchmarks, claim-checking, evals, model-release, speech, inference-cost",
+   "summary": "",
+   "file": "entries/mai-transcribe-2-5.html"
   }
  ],
  "edges": [
@@ -20823,6 +20867,42 @@
    "b": "R526",
    "strength": "strong",
    "why": "two answers to incoherent agent memory - R532 rewrites the store offline against session logs, R526 keeps the raw event log and searches it instead."
+  },
+  {
+   "a": "R533",
+   "b": "R503",
+   "strength": "strong",
+   "why": "two releases measured against their own cards - a coding model whose card held the 67% the post omitted, and a health model whose cards hold a small-size imaging regression the announcement does not mention."
+  },
+  {
+   "a": "R533",
+   "b": "R475",
+   "strength": "strong",
+   "why": "the same vendor shipping a domain-specialised model that wins the headline split and trades away part of the metric set; in both cases the trade is only visible in the full table."
+  },
+  {
+   "a": "R533",
+   "b": "R268",
+   "strength": "strong",
+   "why": "small open models doing structured extraction from documents - OCRia-1 trained for page-to-Markdown with verifiable rewards, MedGemma 2 E4B reporting PDF-to-JSON macro F1 on internal lab-report sets."
+  },
+  {
+   "a": "R534",
+   "b": "R497",
+   "strength": "strong",
+   "why": "two audio releases from large vendors where the entry is the number the announcement leaves out - real-time latency in one, absolute error rates on the noisy-audio benchmark in the other."
+  },
+  {
+   "a": "R534",
+   "b": "R319",
+   "strength": "strong",
+   "why": "the diarization metric from both sides - R319 borrows word-level mismatch as the metric a streaming system should publish, R534 shows a vendor reporting two diarization composites that disagree about where it ranks."
+  },
+  {
+   "a": "R534",
+   "b": "R366",
+   "strength": "strong",
+   "why": "what a multilingual average hides - 6,191 locally written riddles whose leaderboard masks per-language behaviour, and a 64-language WER mean with one language excluded outright."
   }
  ]
 }
