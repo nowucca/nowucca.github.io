@@ -381,7 +381,8 @@
       "R326",
       "R456",
       "R460",
-      "R535"
+      "R535",
+      "R542"
      ],
      "also": [
       {
@@ -499,6 +500,10 @@
       {
        "id": "R537",
        "why": "an enumerated human-only action set and an agent-scoped kill switch, in a regulated trading system"
+      },
+      {
+       "id": "R541",
+       "why": "connect-once consent covering a service's whole tool surface, an allowlist that can be pinned by enumeration, and a deny entry that overrides it"
       }
      ]
     },
@@ -892,6 +897,10 @@
       {
        "id": "R538",
        "why": "concentrating live traffic onto fewer instances as a load test, and the autoscaler buffer it pays for"
+      },
+      {
+       "id": "R542",
+       "why": "run-as identity for scheduled data jobs, and the per-task compute attribute that silently overrides it"
       }
      ]
     },
@@ -2509,6 +2518,10 @@
       {
        "id": "R536",
        "why": "line-anchored review notes as an attach/detach context lifecycle the developer inspects before sending"
+      },
+      {
+       "id": "R541",
+       "why": "a vendor-verified MCP registry: configuration and auth handled by the platform, one consent per service, and the four admin policies that gate it"
       }
      ]
     },
@@ -2879,7 +2892,8 @@
       "R412",
       "R427",
       "R520",
-      "R528"
+      "R528",
+      "R541"
      ],
      "also": [
       {
@@ -3169,6 +3183,10 @@
       {
        "id": "R489",
        "why": "prose rules are requests, not configuration; hooks fence actions but cannot carry the rationale for a decision."
+      },
+      {
+       "id": "R542",
+       "why": "the edit permission on a job is arbitrary code execution as its run-as identity, which the vendor's docs state outright"
       }
      ]
     },
@@ -14152,6 +14170,48 @@
    ],
    "summary": "",
    "file": "entries/understanding-the-code-is-the-cost-centre.html"
+  },
+  {
+   "id": "R541",
+   "slug": "a-vendor-verified-mcp-registry-and-its-policy-gates",
+   "title": "A vendor-verified MCP registry, and the four policy gates between it and a working connector",
+   "by": "",
+   "source": "[GitHub changelog](https://blog.github.com/changelog/2026-12-03-connect-azure-devops-trello-cypress-and-more-to-copilot/); [Copilot connectors docs](https://docs.github.com/en/copilot/concepts/customizations/copilot-connectors); surfaced by [LinkedIn, GitHub](https://www.linkedin.com/company/github/) (permalink not recovered)",
+   "published": "2026-12-03",
+   "added": "2026-12-03",
+   "artifact": "https://claude.ai/artifact/UnGHQEzk4RPtKNJpaTnb7u",
+   "tags": [
+    "mcp",
+    "connectors",
+    "tool-access",
+    "permissions",
+    "enterprise-policy",
+    "consent",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/a-vendor-verified-mcp-registry-and-its-policy-gates.html"
+  },
+  {
+   "id": "R542",
+   "slug": "run-as-a-group-and-the-edit-permission",
+   "title": "Run as a group: team-owned scheduled jobs, and the edit permission that becomes the group's whole privilege set",
+   "by": "",
+   "source": "[Databricks docs](https://docs.databricks.com/aws/en/jobs/privileges); surfaced by [LinkedIn, Maria Vechtomova](https://www.linkedin.com/in/maria-vechtomova/) (permalink not recovered; via a trusted author's like)",
+   "published": "2026-12-03",
+   "added": "2026-12-03",
+   "artifact": "https://claude.ai/artifact/D6JRX6mKmVEvbpiuq3LAD5",
+   "tags": [
+    "identity",
+    "permissions",
+    "run-as",
+    "privilege-escalation",
+    "audit-logging",
+    "data-platform",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/run-as-a-group-and-the-edit-permission.html"
   }
  ],
  "edges": [
@@ -21414,6 +21474,36 @@
    "b": "R525",
    "strength": "strong",
    "why": "generation is cheap and verification is not, stated as a strategy in R525 and measured as self-reported rework and reading time in R540."
+  },
+  {
+   "a": "R541",
+   "b": "R336",
+   "strength": "strong",
+   "why": "both examine a vendor's \"connector\" against its own documentation rather than its announcement - R336 on what the grant actually covers, R541 on the four policies that decide whether the grant is reachable at all."
+  },
+  {
+   "a": "R541",
+   "b": "R528",
+   "strength": "strong",
+   "why": "two packagings of third-party tool access, a vendor-curated catalogue entry against a read-only filesystem path, and the boundary each one makes auditable."
+  },
+  {
+   "a": "R541",
+   "b": "R360",
+   "strength": "strong",
+   "why": "the same consolidation of agent access onto vendor-operated MCP servers, offered as a convenience in one and mandated from a fixed date in the other."
+  },
+  {
+   "a": "R542",
+   "b": "R537",
+   "strength": "strong",
+   "why": "what the run record can prove - R537 derives the acting identity from the caller so six systems can read it independently, R542 shows an identity field that names a permission set while the only always-populated actor is the platform's own service principal."
+  },
+  {
+   "a": "R542",
+   "b": "R328",
+   "strength": "strong",
+   "why": "a standing grant outlives the reasoning that sized it, and the edit permission is where that gap becomes exploitable rather than merely stale."
   }
  ]
 }
