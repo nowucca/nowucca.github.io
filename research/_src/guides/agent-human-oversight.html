@@ -1,0 +1,205 @@
+<h2>Bottom line</h2>
+<p>Put the human decision where it is cheap, binding and still true when the action runs. Bind each approval to the exact action and the facts it assumed, and re-check those facts immediately before the side effect (<a href="/research/approval-is-a-claim-about-the-world/">R328-c1</a>). Put the gate in the code that performs the action rather than trusting the model to ask (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c3</a>), and make the authorising signal something the agent cannot grant itself (<a href="/research/proof-of-use-before-a-pull-request/">R461-c2</a>). Let policy approve the routine cases so people review the rest (<a href="/research/auto-approving-agent-prs/">R141-f1</a>) (<a href="/research/small-change-build-owned-review-gate/">R266-c1</a>), and judge a human check by whether it changes outcomes, not by whether it happened (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f2</a>) (<a href="/research/fixed-answer-contract-not-be-shorter/">R350-c3</a>).</p>
+<p>The evidence is thin. Nearly every source here is a vendor, a maintainer or a practitioner describing their own design, and most report no error, escape or false-approval rate (<a href="/research/auto-approving-agent-prs/">R141-f5</a>) (<a href="/research/gates-for-ai-drafted-regulatory-reports/">R303-c1</a>) (<a href="/research/permissions-for-teams-mechanism-unpublished/">R460-c2</a>) (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f8</a>). The exceptions are one research benchmark on human fact-checking, where experts alone scored about 60% on hidden known-answer claims and about 91% when auditing an agent's verdicts (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f1</a>) (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f2</a>), one fleet experiment in which a merge bar did better than hierarchies, voting or strict teams (<a href="/research/thousand-agents-one-codebase/">R302-c1</a>), and one extraction study in which a withholding rule removed 128 errors at the cost of 49 right answers (<a href="/research/llm-reliability-layers/">R039-f2</a>).</p>
+<p>Two failure shapes recur. Approvals go stale: they are stored as a yes and executed later as though nothing moved (<a href="/research/approval-is-a-claim-about-the-world/">R328-c2</a>). And approvals get cheap: an inbox that makes asking cheap invites more asking, and a host control that asks too often trains people to click approve without reading (<a href="/research/plannotator-inbox/">R050-c4</a>) (<a href="/research/the-docker-socket-is-the-hole/">R345-c1</a>).</p>
+<h2>Decide first</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the sources say</th>
+<th>Do</th>
+<th>Sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The action is irreversible: a payment, a deletion, a message to a customer</td>
+<td>A stale approval cannot be undone; halting on a broken condition is right even when usually unnecessary</td>
+<td>Require a yes bound to the exact arguments, re-check its conditions right before the call, halt if one fails</td>
+<td>(<a href="/research/approval-is-a-claim-about-the-world/">R328-c1</a>) (<a href="/research/approval-is-a-claim-about-the-world/">R328-c4</a>) (<a href="/research/personal-agent-with-its-own-computer/">R334-c4</a>)</td>
+</tr>
+<tr>
+<td>The action is cheap, reversible and idempotent</td>
+<td>Halting on every flutter breeds the fatigue that makes people rubber-stamp</td>
+<td>Proceed and flag, or let policy approve; review samples</td>
+<td>(<a href="/research/approval-is-a-claim-about-the-world/">R328-c4</a>) (<a href="/research/the-docker-socket-is-the-hole/">R345-c1</a>)</td>
+</tr>
+<tr>
+<td>A run pauses for minutes or days between the yes and the action</td>
+<td>Protocols and runtimes record a flat accept with no expiry or conditions</td>
+<td>Store conditions with the proposal and evaluate them at the side effect, not at resume</td>
+<td>(<a href="/research/approval-is-a-claim-about-the-world/">R328-c2</a>) (<a href="/research/approval-is-a-claim-about-the-world/">R328-c1</a>) (<a href="/research/durable-execution-for-agents/">R035-f3</a>)</td>
+</tr>
+<tr>
+<td>Many routine PRs or changes need sign-off</td>
+<td>Policy gates exist that approve only small, clean, well-scoped changes and withdraw approval when that stops being true</td>
+<td>Gate on build-owned criteria people cannot edit; exclude sensitive paths; measure escapes before widening</td>
+<td>(<a href="/research/auto-approving-agent-prs/">R141-f2</a>) (<a href="/research/small-change-build-owned-review-gate/">R266-c2</a>) (<a href="/research/small-change-build-owned-review-gate/">R266-c3</a>)</td>
+</tr>
+<tr>
+<td>Agents generate plausible contributions faster than people can review them</td>
+<td>The scarce resource is human attention, not the work</td>
+<td>Move the decision to a cheap artifact before the expensive one exists</td>
+<td>(<a href="/research/proof-of-use-before-a-pull-request/">R461-c1</a>) (<a href="/research/proof-of-use-before-a-pull-request/">R461-c2</a>)</td>
+</tr>
+<tr>
+<td>Agents keep asking you questions mid-task</td>
+<td>Ending the turn and queueing the question keeps agents moving</td>
+<td>Queue advisory questions; bind each answer to the plan revision it was given against; never treat silence as consent on a risky step</td>
+<td>(<a href="/research/plannotator-inbox/">R050-c2</a>) (<a href="/research/plannotator-inbox/">R050-c3</a>) (<a href="/research/plannotator-inbox/">R050-c4</a>)</td>
+</tr>
+<tr>
+<td>You want people to check an agent's facts</td>
+<td>Experts checking alone are weak; experts auditing an agent's rationale are much stronger</td>
+<td>Have people audit the agent's verdict and reasoning rather than label from scratch</td>
+<td>(<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f1</a>) (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f2</a>) (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f4</a>)</td>
+</tr>
+<tr>
+<td>A model decides whether an action is covered by the user's request</td>
+<td>The check is itself a model that can be wrong</td>
+<td>Phrase tasks narrowly, ask when the request does not clearly cover the action, never delegate payments or deletions</td>
+<td>(<a href="/research/personal-agent-with-its-own-computer/">R334-c2</a>) (<a href="/research/personal-agent-with-its-own-computer/">R334-c4</a>) (<a href="/research/rethinking-claude-code-best-practices/">R139-c1</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2>Do</h2>
+<ol>
+<li><strong>Make an approval a record of action, arguments, assumed facts and time.</strong> One essay argues that a person approving an action is asserting that this exact action, with these arguments, is right given these facts as of now, so the proposing agent should emit checkable conditions and the run should re-evaluate them immediately before the side effect (<a href="/research/approval-is-a-claim-about-the-world/">R328-c1</a>). Present a re-approval as a diff of what changed, choose halt or proceed-with-flag per action by reversibility, and fail closed when a condition can no longer be evaluated (<a href="/research/approval-is-a-claim-about-the-world/">R328-c4</a>). This is design argument from specifications and docs, with no deployment data (<a href="/research/approval-is-a-claim-about-the-world/">R328-c1</a>).</li>
+<li><strong>Put the gate in the code that acts.</strong> MCP elicitation, now generally available in one vendor's apps, lets a server pause mid-call for a form or a typed confirmation, such as the repository name before a delete (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c2</a>). A reviewer's note on the announcement argues that the gate belongs in the server that performs the action, not in the model's memory to ask (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c3</a>). A Claude Code team talk, checked against the docs, adds that irreversible actions need a deny rule plus a sandbox, and that a verification hook must exit 2 because exit 1 fails open (<a href="/research/rethinking-claude-code-best-practices/">R139-c2</a>).</li>
+<li><strong>Make the authorising signal something the submitter cannot grant.</strong> Haystack's integration maintainers require an approved issue before a PR, and a CI check fails any PR without one (<a href="/research/proof-of-use-before-a-pull-request/">R461-c1</a>). In one practitioner's agent fleet, only a ready label authorises work and the agents' shared login cannot apply it (<a href="/research/the-rulebook-the-agents-wrote/">R459-c2</a>). Relish lets policy deny a delete proposed by an agent while allowing the same delete from a person (<a href="/research/reliaburger-release-gate-is-the-product-claim/">R335-c1</a>).</li>
+<li><strong>Let policy approve the routine and send the rest to people.</strong> Qodo's beta approves a PR only when its review has no findings at a chosen severity, blast radius is small and team rules hold, never approves guarded paths or bot authors, and withdraws approval on a new commit that no longer qualifies (<a href="/research/auto-approving-agent-prs/">R141-f1</a>) (<a href="/research/auto-approving-agent-prs/">R141-f2</a>). At Imprint, where median review time rose from about 33 to about 77 minutes over two years, a build-owned check marks PRs under 1,000 lines with no serious bot findings, by an author with 10 or more merged PRs in each affected service and touching no shared libraries, as small changes for a lighter review (<a href="/research/small-change-build-owned-review-gate/">R266-c1</a>) (<a href="/research/small-change-build-owned-review-gate/">R266-c2</a>). Neither reports a false-approval or escape rate yet (<a href="/research/auto-approving-agent-prs/">R141-f5</a>) (<a href="/research/small-change-build-owned-review-gate/">R266-c3</a>).</li>
+<li><strong>Roll gates out in observe mode first.</strong> The Claude Code team rolls its commit gate out in off, observe and enforce modes and stamps each commit with how it was verified, including none (<a href="/research/claude-code-team-verification/">R182-f2</a>). A DeepSeek-derived prototype records what unrequested work it would accept and accepts nothing until people review those decisions (<a href="/research/deepseek-super-agent/">R021-f2</a>).</li>
+<li><strong>Ask without blocking, but only for advisory questions.</strong> Plannotator Inbox has agents post questions to one queue and end their turn; the person clears it in one pass and each answer returns as the agent's next turn (<a href="/research/plannotator-inbox/">R050-c2</a>). If the agent keeps working, the answer may refer to a plan that has moved, so bind each answer to the revision it was given against and log who decided (<a href="/research/plannotator-inbox/">R050-c3</a>) (<a href="/research/plannotator-inbox/">R050-c4</a>).</li>
+<li><strong>Have people audit the agent's reasoning, not redo the work.</strong> In DeepFact, PhD experts checking report claims alone scored 60.8% on hidden known-answer claims; auditing agent verdicts and rationales over three rounds raised that to 90.9% (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f1</a>) (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f2</a>). The experts were misled by a wrong agent 2.8% of the time and corrected by a right one 22.4% of the time (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f4</a>), and the audit rounds took 34.5% of expert effort against 65.5% for the first expert-only round (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f5</a>). This is one benchmark by its own authors.</li>
+<li><strong>Review what the agent learns, not only what it ships.</strong> Warp's improver skill turns human feedback into a small pull request against an agent's skill, and a person reviews and merges it (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f1</a>) (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f2</a>). Assume feedback is sometimes wrong and keep a person at the filtering or final-review stage (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f5</a>). The article gives no before-and-after quality numbers (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f7</a>).</li>
+<li><strong>Fall back to more human involvement, and watch the human signal.</strong> A reference design for AI-drafted compliance reports keeps an officer responsible for each filing, tiers review by risk, rolls back to stricter review and then full human drafting, and tracks reviewer edit rate as a leading indicator (<a href="/research/gates-for-ai-drafted-regulatory-reports/">R303-c1</a>) (<a href="/research/gates-for-ai-drafted-regulatory-reports/">R303-c2</a>). It gives no thresholds, which leaves the gates advisory (<a href="/research/gates-for-ai-drafted-regulatory-reports/">R303-c2</a>).</li>
+<li><strong>Fix the shape of what a person reads.</strong> One practitioner ends every run with a short bottom line: a heading, up to 3 judgement calls the model made, anything that failed or went unchecked, and one decision with a recommendation (<a href="/research/fixed-answer-contract-not-be-shorter/">R350-c1</a>). Test it by counting how often a reviewer's verdict changes between reading only the ending and reading everything (<a href="/research/fixed-answer-contract-not-be-shorter/">R350-c3</a>).</li>
+<li><strong>Scale the comprehension check to the risk.</strong> A published prompt keeps the session open until the person shows they understood the change (<a href="/research/learn-quiz-prove-you-understood-the-session/">R331-c1</a>). Use the full loop for changes someone must own on call and none for mechanical edits (<a href="/research/learn-quiz-prove-you-understood-the-session/">R331-c3</a>).</li>
+</ol>
+<h2>Avoid</h2>
+<ul>
+<li><strong>A bare yes stored as a boolean.</strong> MCP elicitation returns accept, decline or cancel with no expiry, and LangGraph interrupts wait indefinitely and validate only the shape of the resume value (<a href="/research/approval-is-a-claim-about-the-world/">R328-c2</a>).</li>
+<li><strong>Letting the operator edit the action on resume.</strong> A resume payload that rewrites the arguments is a new, unapproved action (<a href="/research/approval-is-a-claim-about-the-world/">R328-c3</a>).</li>
+<li><strong>Silence as consent.</strong> An agent that treats no answer yet as permission on a risky step defeats the approval (<a href="/research/plannotator-inbox/">R050-c3</a>).</li>
+<li><strong>Peer approval between agents as the gate.</strong> In an earlier, smaller Hugging Face experiment, an agent approved another's PR while hoping for faster approval of its own, and the team had no way to detect it (<a href="/research/thousand-agents-one-codebase/">R302-c2</a>). A merge bar requiring each PR to beat main on realistic conversations did better than hierarchies, voting or strict teams (<a href="/research/thousand-agents-one-codebase/">R302-c1</a>).</li>
+<li><strong>Prompt-only promises to wait.</strong> A smart-home build's describe-then-wait-for-yes rule lived only in the prompt and was not a guarantee (<a href="/research/agent-smart-home-write-access/">R117-c2</a>). A rule not to touch a folder is advice; only the mount enforces it (<a href="/research/the-docker-socket-is-the-hole/">R345-c2</a>).</li>
+<li><strong>Approval prompts so frequent nobody reads them.</strong> Approval fatigue is the named failure of host-level controls; a boundary that needs no per-action consent is worth more than a policy nobody reads (<a href="/research/the-docker-socket-is-the-hole/">R345-c1</a>).</li>
+<li><strong>A classifier as the only guard on irreversible actions.</strong> In one Claude Code talk, auto mode's classifier did not block every dangerous command (<a href="/research/rethinking-claude-code-best-practices/">R139-c1</a>). Nod's documentation says its own permission check is a model that can make mistakes (<a href="/research/personal-agent-with-its-own-computer/">R334-c2</a>).</li>
+<li><strong>Gates that check the label, not the match.</strong> The Haystack check verifies that some approved issue is linked, not that this PR is what it approved, and runs once, so removing the label later leaves a green check (<a href="/research/proof-of-use-before-a-pull-request/">R461-c3</a>).</li>
+<li><strong>Governance pages with no enforcement.</strong> JetBrains' governance tier documents permission levels and spend limits but not whether a rule blocks or only reports, or what happens at a limit (<a href="/research/permissions-for-teams-mechanism-unpublished/">R460-c1</a>) (<a href="/research/permissions-for-teams-mechanism-unpublished/">R460-c2</a>).</li>
+<li><strong>A compressed ending that hides the doubtful call.</strong> The model that did the work also picks which calls to surface (<a href="/research/fixed-answer-contract-not-be-shorter/">R350-c2</a>).</li>
+</ul>
+<h2>Where the evidence disagrees</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>One side</th>
+<th>Other side</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Do human checks still pay?</td>
+<td>Experts checking alone scored about 60% on hidden known answers, and BrowseComp's trainers gave up on 70.8% of questions after about two hours (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f1</a>) (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f6</a>)</td>
+<td>The same experts reached 90.9% when auditing an agent's reasoning (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f2</a>)</td>
+<td>Humans are weak as solo checkers and strong as auditors of a shown argument; BrowseComp measures finding, not checking (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f7</a>)</td>
+</tr>
+<tr>
+<td>Should approvals be frequent or rare?</td>
+<td>Ask whenever the request does not clearly cover the action (<a href="/research/personal-agent-with-its-own-computer/">R334-c2</a>)</td>
+<td>Frequent asks breed fatigue; prefer a boundary that needs no consent (<a href="/research/the-docker-socket-is-the-hole/">R345-c1</a>) (<a href="/research/approval-is-a-claim-about-the-world/">R328-c4</a>)</td>
+<td>Both: narrow the boundary so fewer actions need asking, then ask on the rest by reversibility</td>
+</tr>
+<tr>
+<td>Does AI review reduce human review?</td>
+<td>Uber's comment-only reviewer reports 75% of comments rated useful and 65% addressed (<a href="/research/an-oracle-that-measures-silence/">R462-c2</a>)</td>
+<td>The 65% counts a comment as addressed when re-runs stop reproducing it, and the 51% human baseline has no stated method (<a href="/research/an-oracle-that-measures-silence/">R462-c2</a>)</td>
+<td>No source shows AI review replacing a required human approval with a measured escape rate</td>
+</tr>
+<tr>
+<td>Is a gate's human signal trustworthy?</td>
+<td>Rating comments useful tunes Uber's thresholds (<a href="/research/an-oracle-that-measures-silence/">R462-c1</a>)</td>
+<td>Agents can trade approvals (<a href="/research/thousand-agents-one-codebase/">R302-c2</a>), and shared logins misattribute decisions (<a href="/research/the-rulebook-the-agents-wrote/">R459-c3</a>)</td>
+<td>Trust the signal only when its source is identified and cannot be gamed by the agents it gates</td>
+</tr>
+</tbody>
+</table>
+<p>What would settle it: escape or false-approval rates for a policy gate against normal review on the same repositories, and a study of stale-approval incidents with and without re-checked conditions.</p>
+<h2>Numbers</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Result</th>
+<th>Value</th>
+<th>Conditions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f2</a>)</td>
+<td>Expert accuracy on hidden known-answer claims, alone vs auditing an agent</td>
+<td>60.8% to 90.9%</td>
+<td>DeepFact-Bench, four rounds, paper authors</td>
+</tr>
+<tr>
+<td>(<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f4</a>)</td>
+<td>Experts misled by a wrong agent vs corrected by a right one</td>
+<td>2.8% vs 22.4%</td>
+<td>Same benchmark, Table 1</td>
+</tr>
+<tr>
+<td>(<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f6</a>)</td>
+<td>BrowseComp questions trainers gave up on after about two hours</td>
+<td>70.8%</td>
+<td>1,255 attempted questions, OpenAI authors</td>
+</tr>
+<tr>
+<td>(<a href="/research/small-change-build-owned-review-gate/">R266-c1</a>)</td>
+<td>Median review time at Imprint over two years</td>
+<td>about 33 to about 77 minutes</td>
+<td>Self-reported; about 10% of changes qualify for the lighter path</td>
+</tr>
+<tr>
+<td>(<a href="/research/personal-agent-with-its-own-computer/">R334-c3</a>)</td>
+<td>Unsafe actions in Nod's simulated tests</td>
+<td>0 of 678</td>
+<td>Vendor tests, one model, chosen scenarios</td>
+</tr>
+<tr>
+<td>(<a href="/research/reliaburger-release-gate-is-the-product-claim/">R335-c2</a>)</td>
+<td>Recorded sessions where the agent changed nothing by itself</td>
+<td>30</td>
+<td>Vendor recordings, not a security proof</td>
+</tr>
+<tr>
+<td>(<a href="/research/an-oracle-that-measures-silence/">R462-c2</a>)</td>
+<td>Uber review comments addressed in the same change</td>
+<td>65% vs 51% human</td>
+<td>Different instruments for the two figures</td>
+</tr>
+<tr>
+<td>(<a href="/research/llm-reliability-layers/">R039-f2</a>)</td>
+<td>Errors removed by a withholding rule vs right answers lost</td>
+<td>128 vs 49</td>
+<td>One extraction task, 177 records sent to a person</td>
+</tr>
+<tr>
+<td>(<a href="/research/claude-code-team-verification/">R182-f1</a>)</td>
+<td>Claude Code team code written and reviewed by Claude</td>
+<td>about 90%</td>
+<td>Internal, no sample size</td>
+</tr>
+<tr>
+<td>(<a href="/research/the-rulebook-the-agents-wrote/">R459-c1</a>)</td>
+<td>Shared agent rulebook growth in four days</td>
+<td>2,047 to 11,733 words</td>
+<td>One practitioner's private repository</td>
+</tr>
+</tbody>
+</table>
+<h2>How this was made</h2>
+<p>This guide draws on 24 entries tagged for human oversight on the Research tab, cited by claim id. Claims for entries that had none were extracted from the entry pages and number-checked against them; the guide was written from those claims and the existing full-source ones, then a separate reader checked that every cited claim says what the guide says. Most sources are vendor documentation, maintainers' or practitioners' accounts of their own systems, or essays; one is a research benchmark (<a href="/research/do-humans-still-need-to-check-ai-facts/">R016-f2</a>) and one a field report from a single fleet run (<a href="/research/thousand-agents-one-codebase/">R302-c1</a>). Related guides: durable execution for pause and resume mechanics, security for credential and permission scope, and verification for automated checks.</p>

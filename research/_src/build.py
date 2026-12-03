@@ -57,7 +57,7 @@ def guide_pages(entries, theme_of):
   <span class="label">Field guide · {len(g["entries"])} sources</span>
   <h1>{e(g["title"])}</h1>
   <p class="lede">{e(g["summary"])}</p>
-  <div class="entry-meta"><span>Claims read from the full papers</span><span>Updated {e(g["updated"])}</span></div>
+  <div class="entry-meta"><span>{e(g.get("basis", "Claims read from the full papers"))}</span><span>Updated {e(g["updated"])}</span></div>
 </header>"""
         foot = ('<section class="article"><h2>Sources in this guide</h2><ul class="links">' + srcs + '</ul></section>'
                 '<p class="foot">A field guide synthesizes the <a href="/research/">Research</a> entries it cites. Each claim id links to the entry it comes from.</p>')

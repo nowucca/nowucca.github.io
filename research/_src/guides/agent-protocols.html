@@ -1,0 +1,192 @@
+<h2>Bottom line</h2>
+<p>Treat an MCP server as an adapter in front of the same APIs, and govern it like one (<a href="/research/mcp-vs-api-adapter/">R143-c1</a>) (<a href="/research/mcp-vs-api-adapter/">R143-c2</a>). Design the tool surface for the smallest model you will run: fewer, wider tools grouped by resource, reads split from writes, and enforcement in the tool rather than in the prompt (<a href="/research/fewer-wider-tools/">R427-c1</a>) (<a href="/research/fewer-wider-tools/">R427-c3</a>) (<a href="/research/nano-onto-the-action-layer/">R433-c1</a>). Put identity, scope and approval at a gateway or in the server, follow the MCP authorization spec on HTTP transports, and expect OAuth token refresh to be where integrations break (<a href="/research/mcp-authorization-oauth/">R062-f1</a>) (<a href="/research/langsmith-tool-gateway/">R168-f2</a>) (<a href="/research/nango-oauth-1000-apis-token-refresh/">R282-c1</a>). Anything a server ships beyond tools, such as skills, UI or events, is instructions or code the model follows, so trust it as you trust the server's code and pin it (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c6</a>) (<a href="/research/fastmcp-skills-over-mcp/">R091-c3</a>) (<a href="/research/agent-plugins-fetch-skill-catalog/">R314-c2</a>).</p>
+<p>The protocol layer moved fast in late 2026. The 2026-07-28 MCP spec dropped stateful sessions and added official extensions for Code Mode, skills, events, tasks and UI (<a href="/research/mcp-in-2027-code-mode-skills-events-tasks/">R358-c1</a>), one vendor made tasks and elicitation generally available and put skills over MCP in beta (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c4</a>) (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c5</a>), and Google, per a secondary report, will require agents to reach Workspace data through its MCP servers from 1 February 2027 (<a href="/research/google-workspace-agents-must-use-mcp/">R360-c1</a>).</p>
+<p>Most sources here are specifications, vendor documentation and reviewers' assessments of them. The measurements are a handful of vendor or author benchmarks: one on tool consolidation (<a href="/research/fewer-wider-tools/">R427-c1</a>), one on enforced tools versus prompt policy (<a href="/research/nano-onto-the-action-layer/">R433-c1</a>), one on code-graph retrieval over MCP (<a href="/research/codegraph-local-code-graph-mcp/">R134-f2</a>), and one controlled study of what happens when a tool changes under an agent's memory (<a href="/research/experience-rot-stale-tool-memory/">R184-f1</a>), plus smaller self-run figures (<a href="/research/a2ui-1-0/">R049-c2</a>) (<a href="/research/a-cad-tool-that-answers-in-text/">R520-c2</a>).</p>
+<h2>Decide first</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the sources say</th>
+<th>Do</th>
+<th>Sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You already have a governed API</td>
+<td>An MCP server calls the same endpoints; a path that skips the gateway is a second, less governed route</td>
+<td>Put the MCP server behind the same gateway and policy as the API</td>
+<td>(<a href="/research/mcp-vs-api-adapter/">R143-c1</a>) (<a href="/research/mcp-vs-api-adapter/">R143-c2</a>)</td>
+</tr>
+<tr>
+<td>Hundreds or thousands of internal services</td>
+<td>Uber generates servers from service definitions, registers every tool disabled until its owner enables it, and authorizes per tool by caller type</td>
+<td>Generate, but gate exposure on owner review and per-tool policy</td>
+<td>(<a href="/research/uber-mcp-gateway/">R071-f1</a>) (<a href="/research/uber-mcp-gateway/">R071-f3</a>)</td>
+</tr>
+<tr>
+<td>A tool catalog with dozens of functions per integration</td>
+<td>Cutting 39 functions to 5 kept accuracy; going to 1 or 2 lost ten or more points</td>
+<td>Merge by resource with an action parameter, stop before one mega-tool, test on your smallest model</td>
+<td>(<a href="/research/fewer-wider-tools/">R427-c1</a>) (<a href="/research/fewer-wider-tools/">R427-c3</a>)</td>
+</tr>
+<tr>
+<td>A business rule must never be broken</td>
+<td>Policy in the prompt broke rules in 43% of runs; enforced tools broke none, though the model still tried</td>
+<td>Enforce in the tool; log refused attempts</td>
+<td>(<a href="/research/nano-onto-the-action-layer/">R433-c1</a>) (<a href="/research/nano-onto-the-action-layer/">R433-c2</a>)</td>
+</tr>
+<tr>
+<td>A remote server acts for a user</td>
+<td>The spec makes the server an OAuth 2.1 resource server with PKCE and audience-bound tokens; stdio is out of scope</td>
+<td>Implement the HTTP authorization flow; take stdio credentials from the environment</td>
+<td>(<a href="/research/mcp-authorization-oauth/">R062-f1</a>) (<a href="/research/mcp-authorization-oauth/">R062-f2</a>) (<a href="/research/mcp-authorization-oauth/">R062-f5</a>)</td>
+</tr>
+<tr>
+<td>Agents need many tools but little context</td>
+<td>Incremental discovery, tool search and code that chains calls keep schemas and results out of the prompt</td>
+<td>Expose discovery or Code Mode, declare output schemas</td>
+<td>(<a href="/research/uber-mcp-gateway/">R071-f4</a>) (<a href="/research/langsmith-tool-gateway/">R168-f1</a>) (<a href="/research/mcp-in-2027-code-mode-skills-events-tasks/">R358-c2</a>)</td>
+</tr>
+<tr>
+<td>You want to ship instructions with a server</td>
+<td>Skills can be served as MCP resources and load on demand, but they are instructions the model follows</td>
+<td>Serve them from servers you control; pin by digest</td>
+<td>(<a href="/research/fastmcp-skills-over-mcp/">R091-c2</a>) (<a href="/research/fastmcp-skills-over-mcp/">R091-c3</a>) (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c6</a>)</td>
+</tr>
+<tr>
+<td>The agent answers in your app's UI</td>
+<td>A2UI renders only the host's own component catalog; AG-UI streams typed events with state deltas</td>
+<td>Prefer declarative components over agent-shipped code; handle delta gaps</td>
+<td>(<a href="/research/a2ui-1-0/">R049-c1</a>) (<a href="/research/ag-ui-protocol/">R034-c1</a>) (<a href="/research/ag-ui-protocol/">R034-c2</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2>Do</h2>
+<ol>
+<li><strong>Design tools for the smallest model you will run.</strong> MindRoom's author cut GitHub from 39 functions to 5 with accuracy unchanged, while merging to 2 or 1 lost ten or more points across 400 trials and five models (<a href="/research/fewer-wider-tools/">R427-c1</a>). The redesign cut GitHub's schema tokens by 75% (<a href="/research/fewer-wider-tools/">R427-c2</a>). Merge by resource with an action parameter, split reads from writes so approvals attach at the function boundary, never default an action to a write, and keep names unique across the catalog (<a href="/research/fewer-wider-tools/">R427-c3</a>). Renaming broke approval configs written against old names, so keep a fail-closed mapping (<a href="/research/fewer-wider-tools/">R427-c4</a>).</li>
+<li><strong>Enforce policy in the tool, not the prompt.</strong> In nano-onto's 27-task procurement benchmark with an 8B model, direct database tools with policy in the prompt gave 42% success and 43% rule violations, against 96% success and 0% violations when each action was an enforced MCP tool (<a href="/research/nano-onto-the-action-layer/">R433-c1</a>). The model still called a forbidden or approval-needing action in 43 of 45 such episodes, so the refusal log matters (<a href="/research/nano-onto-the-action-layer/">R433-c2</a>). Fix the actor in the transport rather than letting the model choose it (<a href="/research/nano-onto-the-action-layer/">R433-c3</a>). It is the project's own benchmark in one domain.</li>
+<li><strong>Keep the gateway and its policy in the path.</strong> Uber's gateway registers generated servers and tools disabled by default until the owning team enables them, authorizes per tool by caller type, and redacts sensitive data from responses (<a href="/research/uber-mcp-gateway/">R071-f1</a>) (<a href="/research/uber-mcp-gateway/">R071-f3</a>). LangSmith's Tool Gateway, a public beta, adds per-agent tool kits, per-call identity as the user or the agent, deny policies and approval prompts (<a href="/research/langsmith-tool-gateway/">R168-f1</a>) (<a href="/research/langsmith-tool-gateway/">R168-f2</a>). Neither publishes latency or error data (<a href="/research/uber-mcp-gateway/">R071-f6</a>) (<a href="/research/langsmith-tool-gateway/">R168-f4</a>).</li>
+<li><strong>Follow the authorization spec on HTTP transports.</strong> The MCP 2025-11-25 authorization spec makes a protected server an OAuth 2.1 resource server that publishes protected-resource metadata; clients must use PKCE with S256, send the resource parameter, and servers must reject tokens not issued for them and never pass tokens through (<a href="/research/mcp-authorization-oauth/">R062-f1</a>) (<a href="/research/mcp-authorization-oauth/">R062-f2</a>). On insufficient scope, servers should return 403 with the needed scopes and clients should try step-up with retry limits (<a href="/research/mcp-authorization-oauth/">R062-f4</a>).</li>
+<li><strong>Engineer token refresh as the fragile part.</strong> Nango, operating auth for more than 1,000 APIs, lost tokens for hundreds of connections to one bug that failed to save refreshed credentials, and some providers then forced users to re-consent (<a href="/research/nango-oauth-1000-apis-token-refresh/">R282-c1</a>). Persist a rotated token before using it, allow one refresh in flight per connection, and verify success by content rather than status code (<a href="/research/nango-oauth-1000-apis-token-refresh/">R282-c3</a>).</li>
+<li><strong>Ask a decision point a standard question when you can.</strong> AuthZEN 1.0 standardizes only the subject, action, resource and context a policy enforcement point sends, with a boolean answer that fails closed (<a href="/research/a-finished-standard-for-asking-permission/">R418-c1</a>); its batch mode can deny on first deny, which suits a plan checked before execution (<a href="/research/a-finished-standard-for-asking-permission/">R418-c2</a>). It leaves caller authentication and caching undefined, so conforming implementations may not interoperate (<a href="/research/a-finished-standard-for-asking-permission/">R418-c3</a>).</li>
+<li><strong>Move results out of the prompt.</strong> Uber's default for coding agents is Code Mode, writing tool output to files the agent greps (<a href="/research/uber-mcp-gateway/">R071-f5</a>). Under the new MCP Code Mode extension, declaring an output schema lets the model write one script that chains calls (<a href="/research/mcp-in-2027-code-mode-skills-events-tasks/">R358-c2</a>). In Claude Code's experimental Code Mode, each inner call still passes permission rules and hooks, but the auto-mode classifier reviews the code rather than each call and cannot see run-time values (<a href="/research/claude-code-code-mode/">R214-f3</a>).</li>
+<li><strong>Ship skills from the server, and pin them.</strong> FastMCP 4.2 serves skill files as MCP resources with a hashed manifest, though few hosts support the extension yet (<a href="/research/fastmcp-skills-over-mcp/">R091-c2</a>). Central serving fixes per-laptop drift but adds a dependency and an injection surface, so let clients pin a skill by digest (<a href="/research/fastmcp-skills-over-mcp/">R091-c3</a>). Google's cloud plugin keeps 5 bundled skills and fetches any of 219 others on demand, but from the main branch, unpinned to the installed version (<a href="/research/agent-plugins-fetch-skill-catalog/">R314-c1</a>) (<a href="/research/agent-plugins-fetch-skill-catalog/">R314-c2</a>).</li>
+<li><strong>Put confirmations in the server for costly actions.</strong> Elicitation lets a server pause mid-call for a form or typed confirmation before a paid or destructive action (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c2</a>) (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c7</a>). The human approval guide covers what that approval should record.</li>
+<li><strong>Scan agent configuration in CI.</strong> A new open-source scanner treats MCP config, hooks, skills and rules files as lintable code, flagging unpinned npx servers, plaintext secrets and insecure URLs (<a href="/research/safe-anything-agent-config-scanner/">R236-c1</a>). It is pattern matching and misses tools whose descriptions change after install (<a href="/research/safe-anything-agent-config-scanner/">R236-c2</a>). Pin servers to versions or digests and keep tokens out of MCP env blocks (<a href="/research/safe-anything-agent-config-scanner/">R236-c3</a>).</li>
+<li><strong>Assume tools change under the agent's memory.</strong> In a study of 12,488 episodes, agents with experience from before a silent tool change succeeded 23% of the time against 63% with no experience (<a href="/research/experience-rot-stale-tool-memory/">R184-f1</a>), and with complete docs they reported 347 of 348 broken runs as successes, and 92% with incomplete docs, by a keyword measure (<a href="/research/experience-rot-stale-tool-memory/">R184-f3</a>). Reading back the stored state rescued 94 of 97 out-of-date writes (<a href="/research/experience-rot-stale-tool-memory/">R184-f5</a>). These were synthetic single-change services and short tasks (<a href="/research/experience-rot-stale-tool-memory/">R184-f10</a>).</li>
+</ol>
+<h2>Avoid</h2>
+<ul>
+<li><strong>A second route to the data.</strong> An MCP path that skips the API gateway is a less governed route to the same data (<a href="/research/mcp-vs-api-adapter/">R143-c2</a>).</li>
+<li><strong>Rules that live only in the prompt or a skill.</strong> Policy in the prompt broke rules in 43% of runs in one benchmark (<a href="/research/nano-onto-the-action-layer/">R433-c1</a>), and Google's plugin's mandatory IAM and billing guardrails are mostly skill text a model can skip (<a href="/research/agent-plugins-fetch-skill-catalog/">R314-c3</a>).</li>
+<li><strong>One mega-tool.</strong> Consolidation has a floor: merging GitHub's tools from 5 to 2 or 1 functions lost ten or more points (<a href="/research/fewer-wider-tools/">R427-c1</a>).</li>
+<li><strong>Fetching instructions at run time from an unpinned branch.</strong> A bad commit then reaches every session under a fixed install (<a href="/research/agent-plugins-fetch-skill-catalog/">R314-c2</a>).</li>
+<li><strong>Capability-first defaults on servers that act in the world.</strong> A smart-home server with about 86 tools defaults to an administrator credential, approval policies off and a secret URL as the remote credential (<a href="/research/ha-mcp-home-assistant/">R135-c2</a>), and its snapshots restore configuration, not an unlocked door (<a href="/research/ha-mcp-home-assistant/">R135-c3</a>).</li>
+<li><strong>Shared service identities behind per-user claims.</strong> OntoBricks says its graph tools run as the end user, but one MCP connection shares a service-principal identity for all users (<a href="/research/ontobricks-ontology-over-warehouse-mcp/">R256-f3</a>). TrustGraph's per-node policy is documented for REST, SPARQL and GraphRAG, not for MCP (<a href="/research/trustgraph-access-control-before-the-model/">R183-f2</a>).</li>
+<li><strong>Undocumented callers.</strong> Android's AppFunctions 1.0.0 makes the OS the broker for app functions but never states who may call one or whether the user is asked, so treat every exposed function as callable by any software on the device (<a href="/research/os-level-tool-surface-for-assistants/">R325-c1</a>) (<a href="/research/os-level-tool-surface-for-assistants/">R325-c2</a>).</li>
+<li><strong>Treating a stable spec as interoperable implementations.</strong> An independent AuthZEN SDK fails closed only if every caller catches its exception, and its Search support is tested only against a fake (<a href="/research/a-finished-standard-for-asking-permission/">R418-c4</a>).</li>
+<li><strong>Silent gaps in UI state streams.</strong> In AG-UI, a missed delta silently corrupts client state (<a href="/research/ag-ui-protocol/">R034-c2</a>).</li>
+</ul>
+<h2>Where the evidence disagrees</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>One side</th>
+<th>Other side</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Does MCP cut context cost?</td>
+<td>Code-graph retrieval over MCP cut tool calls 88% and tokens 62% on average across seven repositories (<a href="/research/codegraph-local-code-graph-mcp/">R134-f2</a>), and A2UI's compact format reports about 45% fewer tokens (<a href="/research/a2ui-1-0/">R049-c2</a>)</td>
+<td>Cost savings ranged from 78% to about none by repository (<a href="/research/codegraph-local-code-graph-mcp/">R134-f3</a>), more retrieval context stays resident afterwards (<a href="/research/codegraph-local-code-graph-mcp/">R134-f5</a>), and prompt caching does not make schemas free (<a href="/research/fewer-wider-tools/">R427-c4</a>)</td>
+<td>Gains depend on the repository and the session shape; all three figures are the vendors' or authors' own</td>
+</tr>
+<tr>
+<td>Should a server carry more than tools?</td>
+<td>Skills, events, tasks and UI let servers ship instructions and views (<a href="/research/mcp-in-2027-code-mode-skills-events-tasks/">R358-c1</a>) (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c5</a>)</td>
+<td>Each widens the prompt-injection surface, and servers see calls but not intent (<a href="/research/mcp-in-2027-code-mode-skills-events-tasks/">R358-c3</a>) (<a href="/research/mcp-servers-skills-tasks-elicitation/">R299-c6</a>)</td>
+<td>Adopt the extensions from servers you control first</td>
+</tr>
+<tr>
+<td>Is a gateway enough governance?</td>
+<td>Gateways add per-tool policy, identity and approval (<a href="/research/uber-mcp-gateway/">R071-f3</a>) (<a href="/research/langsmith-tool-gateway/">R168-f2</a>)</td>
+<td>JetBrains' governance tier and others publish capabilities without enforcement details (<a href="/research/permissions-for-teams-mechanism-unpublished/">R460-c5</a>), and the more neutral the agent host, the less central policy binds local agents (<a href="/research/permissions-for-teams-mechanism-unpublished/">R460-c6</a>)</td>
+<td>A gateway governs only traffic that passes through it</td>
+</tr>
+</tbody>
+</table>
+<p>What would settle it: an independent comparison of the same workload through an MCP gateway and a direct API with the same policy, measuring context, latency and policy escapes.</p>
+<h2>Numbers</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Result</th>
+<th>Value</th>
+<th>Conditions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(<a href="/research/fewer-wider-tools/">R427-c1</a>)</td>
+<td>Accuracy after consolidating GitHub tools</td>
+<td>unchanged at 5 functions; ten or more points lost at 2 or 1</td>
+<td>Author's 400 trials, five models</td>
+</tr>
+<tr>
+<td>(<a href="/research/fewer-wider-tools/">R427-c2</a>)</td>
+<td>GitHub schema tokens after redesign</td>
+<td>75% fewer (6,670 to 1,658)</td>
+<td>Same author</td>
+</tr>
+<tr>
+<td>(<a href="/research/nano-onto-the-action-layer/">R433-c1</a>)</td>
+<td>Task success and rule violations, prompt policy vs enforced tools</td>
+<td>42% and 43% vs 96% and 0%</td>
+<td>27 tasks, one 8B model, project's own benchmark</td>
+</tr>
+<tr>
+<td>(<a href="/research/codegraph-local-code-graph-mcp/">R134-f2</a>)</td>
+<td>Code-graph MCP vs file reads</td>
+<td>88% fewer tool calls, 62% fewer tokens, 44% cheaper</td>
+<td>Vendor-run, one question per repository, seven repositories</td>
+</tr>
+<tr>
+<td>(<a href="/research/experience-rot-stale-tool-memory/">R184-f1</a>)</td>
+<td>Success after a silent tool change, out-of-date experience vs none</td>
+<td>23% vs 63%</td>
+<td>12,488 episodes, six models</td>
+</tr>
+<tr>
+<td>(<a href="/research/uber-mcp-gateway/">R071-f2</a>)</td>
+<td>Uber gateway scale</td>
+<td>over 800 servers, over 5,000 tools</td>
+<td>Uber's own statement</td>
+</tr>
+<tr>
+<td>(<a href="/research/google-workspace-agents-must-use-mcp/">R360-c2</a>)</td>
+<td>Google's Standard tier for agents</td>
+<td>5,000 MCP requests per day per project per product</td>
+<td>Secondary article on Google's terms</td>
+</tr>
+<tr>
+<td>(<a href="/research/mcp-in-2027-code-mode-skills-events-tasks/">R358-c4</a>)</td>
+<td>Atlassian MCP tool calls per workday</td>
+<td>over 5M</td>
+<td>Second-hand citation by an advocate</td>
+</tr>
+<tr>
+<td>(<a href="/research/a-cad-tool-that-answers-in-text/">R520-c2</a>)</td>
+<td>Pass@3 with a 4-tool MCP modelling engine vs headless Blender</td>
+<td>79.1% to 95.5%</td>
+<td>Project's own 67 paired trials, twelve models; Pass@1 rose only from 55.2% to 67.2%</td>
+</tr>
+</tbody>
+</table>
+<h2>How this was made</h2>
+<p>This guide draws on 25 entries tagged for agent protocols on the Research tab, cited by claim id. Claims for entries that had none were extracted from the entry pages and number-checked against them; the guide was written from those claims and the existing full-source ones, then a separate reader checked that every cited claim says what the guide says. Most sources are specifications, vendor documentation and reviews of them; the measured results are vendors' or authors' own benchmarks plus one controlled study (<a href="/research/experience-rot-stale-tool-memory/">R184-f1</a>). Related guides: human approval and oversight for what a confirmation should record, security for credentials and sandboxing, context economics for tool-definition cost, and knowledge graphs for graph servers.</p>
