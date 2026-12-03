@@ -1,0 +1,9 @@
+<p><strong>Source:</strong> <a href="https://github.com/openai/mcpfs">openai/mcpfs</a> README (Apache-2.0, OpenAI, one commit, 6 stars). Surfaced by TLDR AI 2026-12-03. The examples and crate sources are not covered here.</p>
+<h2 id="what-it-does">What it does</h2>
+<p>Exposes one or more MCP servers as a filesystem, mounted locally through Linux FUSE or served into a Linux VM over vhost-user virtio-fs.</p>
+<ul><li><p><code>resources/</code>: each resource URI becomes a path (<code>foo://a/b/c</code> at <code>resources/foo/a/b/c</code>).</p></li><li><p><code>skills/</code>: follows the MCP Skills extension; skill files are plain, non-executable data.</p></li><li><p><code>tools/</code>: each tool is an executable script; <code>--help</code> prints name, description and schema; each call is a separate MCP request with named options or JSON input.</p></li><li><p>Prompts, sampling, elicitation and interactive OAuth have no mapping.</p></li></ul>
+<h2 id="limits-stated">Limits (stated)</h2>
+<p>"Not production ready"; use only with trusted servers. The mount is read-only but tools can still change remote state, and a timed-out tool may already have done so. Discovery capped at 262,144 nodes and a 64 MiB catalog; 8 MiB argument cap; names refresh only on remount; one slow server delays the whole mount; bearer tokens over http are cleartext.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>It turns MCP into the interface coding agents already handle best: <code>ls</code>, <code>cat</code> and shell scripts. That sidesteps tool-list bloat in context (the agent discovers by browsing) and makes skills and tools look like any other repo content. The read-only mount is a sandboxing story for the VM case, but tools are still side-effecting, so the filesystem metaphor overstates the safety.</p>
+
