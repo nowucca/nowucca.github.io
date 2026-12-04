@@ -256,7 +256,8 @@
       "R523",
       "R527",
       "R531",
-      "R564"
+      "R564",
+      "R574"
      ],
      "also": [
       {
@@ -384,7 +385,8 @@
       "R460",
       "R535",
       "R542",
-      "R560"
+      "R560",
+      "R575"
      ],
      "also": [
       {
@@ -1369,6 +1371,10 @@
       {
        "id": "R539",
        "why": "eleven frontier models on one private 424-email security benchmark, with per-model refusal and timeout counts, verdict churn and a 50x cost spread"
+      },
+      {
+       "id": "R574",
+       "why": "two public LFM3-1.7B specialist adapters fused back into their 1.7B base, with the per-domain accuracy table the merge produced"
       }
      ]
     },
@@ -2968,6 +2974,14 @@
       {
        "id": "R567",
        "why": "a harness comparison whose own stated threat is that both public benchmarks may be in training data, which would make success rates converge by construction and leave cost as the only uncontaminated signal"
+      },
+      {
+       "id": "R574",
+       "why": "what an 80-item-per-domain held-out set with one seed can and cannot support, and the exact-refusal slice that carries the real signal"
+      },
+      {
+       "id": "R575",
+       "why": "agent types wire evaluation criteria into the platform architecture - merge rate for coding agents, latency for support agents"
       }
      ]
     },
@@ -3356,6 +3370,10 @@
       {
        "id": "R563",
        "why": "a meta-judge that compares the judge's free-text reason against the human's rationale on cases where both said fail, because a correct verdict reached for the wrong reason steers the next generation wrongly"
+      },
+      {
+       "id": "R575",
+       "why": "OTLP ingestion as the governance boundary, and what a trace-derived cost column misses"
       }
      ]
     }
@@ -14995,6 +15013,49 @@
    ],
    "summary": "",
    "file": "entries/video-js-closes-outside-pull-requests.html"
+  },
+  {
+   "id": "R574",
+   "slug": "two-experts-into-one-half-the-way",
+   "title": "Two experts into one, half the way: multi-domain on-policy distillation on a free T4",
+   "by": "",
+   "source": "[Liquid AI cookbook notebook](https://github.com/Liquid4All/cookbook/blob/main/finetuning/notebooks/lfm3_mopd_with_trl.ipynb)",
+   "published": "2026-12-04",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/VFdCMjeHv8PRmu6dZSoEBJ",
+   "tags": [
+    "distillation",
+    "post-training",
+    "adapters",
+    "fine-tuning",
+    "forgetting",
+    "benchmarks",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/two-experts-into-one-half-the-way.html"
+  },
+  {
+   "id": "R575",
+   "slug": "owner-id-type-the-governed-agent",
+   "title": "Owner, ID, type: making the agent the governed object, for every agent that emits a trace",
+   "by": "",
+   "source": "[LangChain blog, Sam Crowder](https://www.langchain.com/blog/we-rebuilt-langsmith-around-the-agent)",
+   "published": "2026-11-16",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/FPRMrNN3xh2BJwjnFu6Avz",
+   "tags": [
+    "agent-observability",
+    "opentelemetry",
+    "governance",
+    "cost-attribution",
+    "identity",
+    "vendor",
+    "vendor-claims",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/owner-id-type-the-governed-agent.html"
   }
  ],
  "edges": [
@@ -22881,6 +22942,54 @@
    "b": "R461",
    "strength": "strong",
    "why": "two open-source responses to agent-written contributions: Haystack gates PRs on proof of use, Video.js moves the boundary from code to issues."
+  },
+  {
+   "a": "R574",
+   "b": "R333",
+   "strength": "strong",
+   "why": "both put the supervision signal under a microscope - R333 on where in the response it lands, R574 on which specialist it comes from; the shared lesson is that token-level placement decides what a small model keeps."
+  },
+  {
+   "a": "R574",
+   "b": "R252",
+   "strength": "strong",
+   "why": "two ways to carry several specialisations in one deployable model - stackable soft prompts on a frozen backbone against distilling the specialists into the weights; the soft-prompt route keeps the experts separable, MOPD does not."
+  },
+  {
+   "a": "R574",
+   "b": "R508",
+   "strength": "strong",
+   "why": "R574 picks LoRA rank 32 by convention; R508 derives rank from the dataset's information content, which is the measurement R574's configuration never makes."
+  },
+  {
+   "a": "R574",
+   "b": "R503",
+   "strength": "strong",
+   "why": "both report a post-training-only result on a narrow slice; R503 shows how a single flattering benchmark column travels, R574 ships the whole per-domain table including the column that falls short."
+  },
+  {
+   "a": "R575",
+   "b": "R168",
+   "strength": "strong",
+   "why": "the same vendor's two governance layers - the tool gateway controls identity and audit at the call boundary, the agent record controls ownership and evaluation at the fleet boundary; neither sees an agent that routes around it."
+  },
+  {
+   "a": "R575",
+   "b": "R498",
+   "strength": "strong",
+   "why": "R575 ships merge rate as the built-in criterion for coding agents; R498 counts the attempts behind each merge, which is the denominator the criterion omits."
+  },
+  {
+   "a": "R575",
+   "b": "R506",
+   "strength": "strong",
+   "why": "both examine agent behaviour from traces; R506 shows operational health at 66% with task completion at 0%, the exact gap a per-agent dashboard rolls up into one number."
+  },
+  {
+   "a": "R575",
+   "b": "R542",
+   "strength": "strong",
+   "why": "a named owner per agent is the same ownership question as a team-owned scheduled job, and both inherit the problem of what happens when the named person leaves."
   }
  ]
 }
