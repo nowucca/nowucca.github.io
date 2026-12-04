@@ -255,7 +255,8 @@
       "R508",
       "R523",
       "R527",
-      "R531"
+      "R531",
+      "R564"
      ],
      "also": [
       {
@@ -858,7 +859,8 @@
       "R513",
       "R517",
       "R547",
-      "R559"
+      "R559",
+      "R565"
      ],
      "also": [
       {
@@ -1057,6 +1059,10 @@
       {
        "id": "R545",
        "why": "a voice control plane over every Claude Code session on one machine: blocked-session detection from the CLI's own prompt, message injection, and SQLite run records"
+      },
+      {
+       "id": "R565",
+       "why": "the agent-job angle: an agent writes a Dockerfile, builds the image on a GPU job with no local Docker, pushes it beside the models and datasets, and every later job pulls it - which removes the 4.5-7 minutes a fresh ephemeral container spent installing a 6 GB CUDA stack on every retry"
       }
      ]
     },
@@ -1248,6 +1254,10 @@
       {
        "id": "R514",
        "why": "a gated model and its public sibling share weights, so the safeguard layer is the product, and a verification programme moves that layer from the artefact to a per-customer entitlement"
+      },
+      {
+       "id": "R565",
+       "why": "referrers put signatures and SBOMs in the same namespace and access control as the weights and dataset, which is the supply-chain point of the launch - and the garbage collector will delete the image a digest-attached attestation describes unless a tag still points at it"
       }
      ]
     },
@@ -1705,6 +1715,10 @@
       {
        "id": "R538",
        "why": "the eligibility predicate and tighter-than-paging abort thresholds as the test oracle for a production experiment"
+      },
+      {
+       "id": "R564",
+       "why": "the contract, thresholds and holdout live outside the candidate tree and are hashed into the report, a candidate that edits its own tests or benches is rejected, and the demonstration is a candidate that drops the final partial chunk, passes every visible test and dies on a hidden length-7 case"
       }
      ]
     },
@@ -3263,6 +3277,10 @@
       {
        "id": "R542",
        "why": "the edit permission on a job is arbitrary code execution as its run-as identity, which the vendor's docs state outright"
+      },
+      {
+       "id": "R564",
+       "why": "capability expansion gated individually rather than scored - new `unsafe`, a new dependency, a new build script or proc-macro, and each new capability reject on their own, before any of the candidate's code is built - with promotion bound to an Ed25519 evaluator receipt and a trusted key supplied from outside the workspace"
       }
      ]
     },
@@ -14757,6 +14775,49 @@
    ],
    "summary": "",
    "file": "entries/judge-never-re-tuned-in-production.html"
+  },
+  {
+   "id": "R564",
+   "slug": "not-a-compiler-and-the-readme-says-so",
+   "title": "Not a compiler, and the README says so: Rune's budgeted AI build step and its pre-registered 53.5%",
+   "by": "",
+   "source": "[github.com/ruvnet/rune](https://github.com/ruvnet/rune)",
+   "published": "2026-11-11",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/FbG3qstyNNuekqychufG3y",
+   "tags": [
+    "rust",
+    "build-systems",
+    "acceptance-gates",
+    "hidden-holdout",
+    "preregistration",
+    "self-improvement",
+    "cost-ledger",
+    "supply-chain"
+   ],
+   "summary": "",
+   "file": "entries/not-a-compiler-and-the-readme-says-so.html"
+  },
+  {
+   "id": "R565",
+   "slug": "keep-a-tag-on-it",
+   "title": "Keep a tag on it: the garbage-collection rule that undoes digest pinning in Hugging Face's new container registry",
+   "by": "",
+   "source": "[Hugging Face docs, Container Repos](https://huggingface.co/docs/hub/containers)",
+   "published": "2026-12-04",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/Hun8XtYeojNguQVrEFV6qW",
+   "tags": [
+    "container-registry",
+    "supply-chain",
+    "digest-pinning",
+    "rate-limits",
+    "agent-tooling",
+    "gpu-jobs",
+    "vendor-claims"
+   ],
+   "summary": "",
+   "file": "entries/keep-a-tag-on-it.html"
   }
  ],
  "edges": [
@@ -22523,6 +22584,54 @@
    "b": "R560",
    "strength": "strong",
    "why": "both show the instrument deciding the result, and differ in who says so. R560's composite weighted friction at half the total, so its headline was encoded in the weights and the reader had to reconstruct that; R563 holds its benchmark at 54% fail on purpose and states in the same paragraph that the resulting figures are not defect rates. Same structural fact, opposite disclosure, and the difference is what makes one set of numbers safe to quote."
+  },
+  {
+   "a": "R564",
+   "b": "R066",
+   "strength": "strong",
+   "why": "the same acceptance rule, one as a proposal and one with a scar. R066 argues for a statistical gate on self-improving harnesses; R564 runs one - at least 30 paired interleaved samples and a 95% CI lower bound above the minimum improvement - and then publishes what R066 could not: the same candidate rejected at 1.083x on one machine and accepted at 1.117x on another. Any CI-bound gate is machine-relative, so approval has to carry the host it was measured on."
+  },
+  {
+   "a": "R564",
+   "b": "R121",
+   "strength": "strong",
+   "why": "two answers to improving without a trustworthy verifier. R121 has no ground-truth oracle at all and must infer improvement; R564 builds the oracle out of reach of the thing being optimised - contract and holdout outside the candidate tree, hashed into the report, and a candidate that edits its own tests rejected outright. Where you can afford the second arrangement it dissolves most of R121's difficulty, and the length-7 holdout case shows what the visible tests would otherwise have let through."
+  },
+  {
+   "a": "R564",
+   "b": "R455",
+   "strength": "strong",
+   "why": "the oracle that depends on the machine, in two forms. R455 is a correctness oracle that weakens per architecture as a port spreads; R564 is a performance oracle whose verdict flips between two x86 hosts because the confidence interval moves with load and CPU. Both argue the same thing - the evidence class belongs in the record beside the result - and R564 implements it, refusing performance claims entirely on emulated targets and marking targets with no executor unvalidated."
+  },
+  {
+   "a": "R564",
+   "b": "R217",
+   "strength": "strong",
+   "why": "both put a model-written optimisation behind a replayed gate in Rust, and differ on what the gate replays. R217 gates a hot-function port on recorded real calls, so the oracle is production traffic; R564 gates on a frozen contract, visible tests, a hidden holdout and paired benchmarks, so the oracle is synthetic but the statistics are stated. R217 has the better evidence of relevance, R564 the better evidence of significance, and a production system wants both."
+  },
+  {
+   "a": "R565",
+   "b": "R193",
+   "strength": "strong",
+   "why": "the same vendor's CDN, two layers of the same argument. R193 explained why model downloads broke the assumptions a general-purpose web CDN is built on; R565 is the container layer of that infrastructure, and the mechanism is the same one - chunk-level deduplication and serving bytes without a decompression step. The difference is disclosure: R193 published how the system behaves, while this launch publishes a 4x multiple with no scenario attached."
+  },
+  {
+   "a": "R565",
+   "b": "R357",
+   "strength": "strong",
+   "why": "pinning as a policy rather than a syntax. R357 argues a model is a dependency and needs a lockfile, an upgrade gate and an exit plan; R565 shows the layer below that, where a pin is only as durable as the registry's retention policy - \"to keep pulling an image by digest, keep a tag on it\". A lockfile that records digests the registry will collect is a lockfile that cannot be replayed, so R357's discipline needs a retention clause."
+  },
+  {
+   "a": "R565",
+   "b": "R275",
+   "strength": "strong",
+   "why": "identity is now the registry's access control too. R275 showed private weights pulled with a short-lived read-only token on this Hub; R565 puts container images under the same tokens, roles and visibility, and adds that a pull secret in a cluster changes whose rate limit is spent. Convenient and consequential in the same move: one credential now reaches the weights and the inference image, so the blast radius of a leaked read token grew."
+  },
+  {
+   "a": "R565",
+   "b": "R564",
+   "strength": "strong",
+   "why": "two systems that bind a decision to an exact artifact, and one of them can lose the artifact. R564 keys approval to the tested artifact, target, compiler and policy, invalidating it when any changes; R565 lets referrers attach a signature or SBOM to an image by digest, then deletes that image when its last tag moves. Binding evidence to a digest is only as strong as whatever keeps the digest resolvable, which is the retention question neither announcement raises."
   }
  ]
 }
