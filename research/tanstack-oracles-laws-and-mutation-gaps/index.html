@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TanStack Oracles: laws, independent models and mutation gaps as the test oracle for agent-written code · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R572 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>TanStack Oracles: laws, independent models and mutation gaps as the test oracle for agent-written code</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-03</span><span>Summarized 2026-12-04</span></div>
+  <p><a href="https://tanstack.com/blog/introducing-tanstack-oracles" rel="noopener">Read the original</a> · <a href="https://github.com/TanStack/oracles" rel="noopener">TanStack/oracles</a> · <a href="https://tldr.tech/dev/2026-12-04" rel="noopener">TLDR Dev 2026-12-04</a></p>
+  
+  <div class="tags"><span class="tag">test-oracles</span><span class="tag">property-based-testing</span><span class="tag">mutation-testing</span><span class="tag">agent-testing</span><span class="tag">agent-skills</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Kyle Mathews, <a href="https://tanstack.com/blog/introducing-tanstack-oracles">"Introducing TanStack Oracles"</a>, 3 Dec 2026 ("an early preview"). Repo: <a href="https://github.com/TanStack/oracles">TanStack/oracles</a> (<code>@tanstack/oracles</code>; license not stated in the post). Surfaced by <a href="https://tldr.tech/dev/2026-12-04">TLDR Dev 2026-12-04</a>. The author's time is sponsored by Databricks.</p>
+<h2 id="vocabulary">Vocabulary</h2>
+<ul><li><p><strong>Law</strong>: a written rule of behaviour, recorded as a plain-English statement plus its <em>authority</em> (the decision or contract behind it) and its <em>limits</em> (what it does not check).</p></li><li><p><strong>History</strong>: a sequence of actions. A <strong>driver</strong> runs it against the real implementation and records what happens.</p></li><li><p><strong>Model</strong>: an independent recomputation of the expected answer, for example a plain JS <code>Map</code> standing in for a query engine.</p></li><li><p><strong>Check</strong>: compares production's observations with the model's.</p></li><li><p>These are wired together by <code>oracleProperty({ id, law, histories, model, driver, check })</code>. The framework also shrinks failing histories, runs reach checks, and uses <strong>calibrations</strong>: deliberately wrong observations the checker must reject, which test the test.</p></li><li><p><strong>Gap investigation</strong>: the <code>oracle-gaps</code> CLI makes small mutations to copies of production code and reports any mutant that no law rejects. The author does not allow enforcement gaps to be waived, though a surviving mutant may turn out to be a valid alternative implementation, and the agent has to show that.</p></li></ul>
+<p><img alt="Handpicked unit-test examples compared with generated histories checked against a law and an independent model" loading="lazy" src="/research/img/3b27d800-46eb.png" style="max-width:100%;height:auto"/></p>
+<p><em>Examples versus laws: generated histories checked against an independent model instead of handpicked expected values. Figure: TanStack.</em></p>
+<p><img alt="Illustrative failure: the model expects A, B after C is completed while production still includes C; shrinking reduces the history to add C, complete C" loading="lazy" src="/research/img/d1376a50-6f35.png" style="max-width:100%;height:auto"/></p>
+<p><em>Model versus production, with the failing history shrunk to two steps (illustrative). Figure: TanStack.</em></p>
+<h2 id="how-agents-use-it">How agents use it</h2>
+<p>You paste a prompt telling the agent to fetch and follow the <code>oracles-explore</code> SKILL.md. The agent reads the code, docs and tests, exercises the code, helps you pick one behaviour, writes laws and edge-case histories, and investigates disagreements. When the law does not settle a disagreement, it asks you. The post gives no models, loop details, run times or costs.</p>
+<h2 id="evidence">Evidence</h2>
+<ul><li><p>Claim: tested on "more than 100 repositories ... and it found bugs in every one", including many of the most-downloaded npm packages. Only four are linked: node-lru-cache #427, immer #1367, react-headroom PR 215 and react-spinkit PR 103. The last two are the author's own packages.</p></li><li><p><strong>The best data point is internal:</strong> after the checker for TanStack DB was strengthened, "without generating a single new history, 26 of the existing 378 cases started failing". That led to a production fix. In other words, weak checks rather than weak inputs had been hiding the bug.</p></li><li><p>There is no false-positive rate, no full list of repos, and no record of upstream acceptance beyond the author's own projects.</p></li></ul>
+<p><img alt="Animation of the historical react-headroom bug: the header grows past its wrapper's reserved height and covers the content below" loading="lazy" src="/research/img/d2c7b0eb-5beb.gif" style="max-width:100%;height:auto"/></p>
+<p><em>The react-headroom layout bug that generated change sequences reproduced. Figure: TanStack.</em></p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p><strong>Model independence is a review duty, not a guarantee.</strong> If the model reuses production's logic it reproduces production's bug. The post says so explicitly.</p></li><li><p>Neither model nor production is authoritative, only the law, and someone still has to think of the scenario ("someone still had to think of reversing the order").</p></li><li><p>"Bugs in every one" of 100+ repos is a self-report with no denominator of findings or triage.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>This pairs naturally with Ephyra (<a href="/research/ephyra-agent-written-generators/">R364</a>). Ephyra has agents optimise the input generators; Oracles puts the effort into the <em>oracle</em>: an explicit law with its authority, an independent model, calibrations, and mutation-based gap reports. The 26-of-378 result is the transferable lesson: when agents write the code, invest in check strength before input volume, and make "which mutants survive" a reviewable artefact.</p>
+<p><img alt="The shifting economics of programming: implementation effort falls while the weight on verification rises as agents write more code" loading="lazy" src="/research/img/cfccbc70-877a.png" style="max-width:100%;height:auto"/></p>
+<p><em>The post's framing diagram: as agents write more of the code, verification takes a larger share of the effort. Figure: TanStack.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/ephyra-agent-written-generators/">Agents that write the generators: Ephyra and $4-a-bug property testing</a><span class="label">R364 · AI-built software and its verification</span><span class="why">Ephyra has agents optimise input generators; Oracles invests in the oracle itself (laws, independent model, mutation gaps).</span></li></ul><p><a href="/research/map/#R572">See R572 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
