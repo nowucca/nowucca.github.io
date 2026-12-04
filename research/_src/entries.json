@@ -508,6 +508,10 @@
       {
        "id": "R541",
        "why": "connect-once consent covering a service's whole tool surface, an allowlist that can be pinned by enumeration, and a deny entry that overrides it"
+      },
+      {
+       "id": "R577",
+       "why": "a human approval gate shown against current cloud state, with a dedicated least-privilege identity and post-mutation verification as the record"
       }
      ]
     },
@@ -925,6 +929,10 @@
       {
        "id": "R562",
        "why": "the largest software category in the batch is developer tooling and infrastructure, 49 of 239 or more than a fifth - demand-side evidence that the agent build-out is still mostly selling to the people and agents writing code"
+      },
+      {
+       "id": "R577",
+       "why": "one connector that signs any AWS API call with SigV4, replacing a per-service function shim in the alerting path"
       }
      ]
     },
@@ -1823,7 +1831,8 @@
       "R473",
       "R477",
       "R484",
-      "R546"
+      "R546",
+      "R577"
      ],
      "also": [
       {
@@ -2618,6 +2627,10 @@
       {
        "id": "R541",
        "why": "a vendor-verified MCP registry: configuration and auth handled by the platform, one consent per service, and the four admin policies that gate it"
+      },
+      {
+       "id": "R576",
+       "why": "tool-result text as the contract that decides what an agent can truthfully report, and truncation policy as a correctness concern"
       }
      ]
     },
@@ -3010,7 +3023,8 @@
       "R427",
       "R520",
       "R528",
-      "R541"
+      "R541",
+      "R576"
      ],
      "also": [
       {
@@ -3178,6 +3192,10 @@
       {
        "id": "R519",
        "why": "checkpoint after every node and tool round at any depth, with only in-memory and file stores shipped, and resume built into the base agent type"
+      },
+      {
+       "id": "R576",
+       "why": "cancellation once pull requests are open: queued cleanup, stalled versus incomplete, and per-retry timeouts"
       }
      ]
     },
@@ -15056,6 +15074,48 @@
    ],
    "summary": "",
    "file": "entries/owner-id-type-the-governed-agent.html"
+  },
+  {
+   "id": "R576",
+   "slug": "still-running-is-not-done",
+   "title": "Still running is not done: an MCP server's response text as the agent's user interface",
+   "by": "",
+   "source": "[Sourcegraph blog, Constantin Nicolae](https://sourcegraph.com/blog/your-mcp-server-has-a-user-experience)",
+   "published": "2026-12-03",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/JqMUMJLBPmUdbFBbwFE7ei",
+   "tags": [
+    "mcp",
+    "agent-interaction-protocols",
+    "human-oversight",
+    "long-running-agents",
+    "error-handling",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/still-running-is-not-done.html"
+  },
+  {
+   "id": "R577",
+   "slug": "a-successful-http-response-is-not-evidence",
+   "title": "A successful HTTP response is not evidence: four AWS containment workflows that read the state back",
+   "by": "",
+   "source": "[Elastic Security Labs](https://www.elastic.co/security-labs/blog/aws-remediation-workflows-analyst-approval)",
+   "published": "2026-12-04",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/F7HQFDVdqM2UPA5FJ9c9pe",
+   "tags": [
+    "cloud-security",
+    "incident-response",
+    "human-in-the-loop",
+    "automation",
+    "aws",
+    "verification",
+    "vendor-claims",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/a-successful-http-response-is-not-evidence.html"
   }
  ],
  "edges": [
@@ -22990,6 +23050,54 @@
    "b": "R542",
    "strength": "strong",
    "why": "a named owner per agent is the same ownership question as a team-owned scheduled job, and both inherit the problem of what happens when the named person leaves."
+  },
+  {
+   "a": "R576",
+   "b": "R168",
+   "strength": "strong",
+   "why": "the same boundary from two sides - R168 controls who a tool call runs as, R576 controls what the call is allowed to claim afterwards; the rule against routing around a blocked stop is where the two meet."
+  },
+  {
+   "a": "R576",
+   "b": "R540",
+   "strength": "strong",
+   "why": "both are Sourcegraph publications measured against their own evidence; R540 had survey figures to check, R576 has none, and saying so is the check."
+  },
+  {
+   "a": "R576",
+   "b": "R498",
+   "strength": "strong",
+   "why": "\"verify the PR links before reporting success\" is R498's finding turned into a tool instruction - publication is the evidence, status text is not."
+  },
+  {
+   "a": "R576",
+   "b": "R542",
+   "strength": "strong",
+   "why": "delegated work needs an owner and a disposition for its side effects; R542 is the permission model, R576 is what happens to the artefacts when the delegation is cancelled."
+  },
+  {
+   "a": "R577",
+   "b": "R161",
+   "strength": "strong",
+   "why": "R161 is the intrusion at machine speed with 78 unescalated alerts; R577 is the containment path from that alert, with the approval gate that decides whether speed is matched or merely feared."
+  },
+  {
+   "a": "R577",
+   "b": "R456",
+   "strength": "strong",
+   "why": "both examine a cloud vendor's own documentation for the boundary that marketing elides - shared infrastructure in R456, the non-atomic mutation window and same-subnet gap here."
+  },
+  {
+   "a": "R577",
+   "b": "R535",
+   "strength": "strong",
+   "why": "the same inversion from two directions: a blocked action as proof the guardrail worked, and a failed post-mutation read as proof the automation refused to lie about its effect."
+  },
+  {
+   "a": "R577",
+   "b": "R347",
+   "strength": "strong",
+   "why": "two ways the same product family removes a model from the hot path - freeze the output into a template, or sign the call and verify the result; neither leaves generation in the loop at execution time."
   }
  ]
 }
