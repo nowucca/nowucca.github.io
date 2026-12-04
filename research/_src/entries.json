@@ -1002,7 +1002,8 @@
       "R335",
       "R401",
       "R464",
-      "R532"
+      "R532",
+      "R580"
      ],
      "also": [
       {
@@ -1207,6 +1208,10 @@
       {
        "id": "R558",
        "why": "token streaming from models is the workload that forced a new core concurrency primitive into Java, and cancellation of a half-finished generation rests entirely on thread interruption"
+      },
+      {
+       "id": "R580",
+       "why": "a dozen open-weight models across hundreds of GPUs behind one gateway: prefix-affinity scheduling, prefill/decode disaggregation, KV blocks shared across peers, and a cost range that depends on cache hit rate"
       }
      ]
     },
@@ -3128,6 +3133,10 @@
       {
        "id": "R579",
        "why": "tool-description strings as control flow: a listing note that stops a model refusing a valid delegation, and a schema error that redirects misplaced arguments"
+      },
+      {
+       "id": "R580",
+       "why": "protocol translation as the migration mechanism: Anthropic Messages and OpenAI Responses served from Chat Completions backends, plus Bedrock, Azure and Vertex wire formats, with a published conformance report that names its own drift"
       }
      ]
     },
@@ -15177,6 +15186,25 @@
    ],
    "summary": "",
    "file": "entries/isolated-by-default-forked-by-exception.html"
+  },
+  {
+   "id": "R580",
+   "slug": "one-key-two-tiers",
+   "title": "One key, two tiers: a governed model gateway and the 70/30 flip",
+   "by": "",
+   "source": "[Red Hat blog, Stephen Watt](https://www.redhat.com/en/blog/EnMaaS-Red-Hat-pilot-for-open-source-inference); [praxis-proxy/ai](https://github.com/praxis-proxy/ai); [conformance report](https://raw.githubusercontent.com/praxis-proxy/ai/main/docs/conformance/openai-conformance-report.json); [llm-d](https://github.com/llm-d/llm-d)",
+   "published": "2026-11-09",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/143KtS6JjwjmN1cGJPHtLA",
+   "tags": [
+    "ai-gateway",
+    "inference-cost",
+    "open-weights",
+    "governance",
+    "vllm"
+   ],
+   "summary": "",
+   "file": "entries/one-key-two-tiers.html"
   }
  ],
  "edges": [
@@ -23207,6 +23235,30 @@
    "b": "R218",
    "strength": "strong",
    "why": "measured answers about harness choice from the same ecosystem, against the unmeasured design detail that decides whether a delegated task inherits anything at all."
+  },
+  {
+   "a": "R580",
+   "b": "R030",
+   "strength": "strong",
+   "why": "the same deployment, two boundaries - R030 bounds what an agent process can touch in the kernel, R580 bounds which model it can reach and what that costs; neither substitutes for the other."
+  },
+  {
+   "a": "R580",
+   "b": "R085",
+   "strength": "strong",
+   "why": "both route on the content of the request rather than a static model name; R085 switches on tool-result signals inside a turn, R580 on API format, model and MCP tool name at the proxy."
+  },
+  {
+   "a": "R580",
+   "b": "R118",
+   "strength": "strong",
+   "why": "R118 is the mechanism R580 quietly depends on - the published saving is a range because prompt-cache hit rate decides where in it a workload lands."
+  },
+  {
+   "a": "R580",
+   "b": "R509",
+   "strength": "strong",
+   "why": "both are KV tiering to cheaper memory, examined at different distances - R509 measured it and found the headline did not follow, R580 lists it as a feature of the serving layer with no figure attached."
   }
  ]
 }
