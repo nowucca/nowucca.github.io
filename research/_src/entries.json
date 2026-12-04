@@ -257,7 +257,8 @@
       "R527",
       "R531",
       "R564",
-      "R574"
+      "R574",
+      "R578"
      ],
      "also": [
       {
@@ -1383,6 +1384,10 @@
       {
        "id": "R574",
        "why": "two public LFM3-1.7B specialist adapters fused back into their 1.7B base, with the per-domain accuracy table the merge produced"
+      },
+      {
+       "id": "R578",
+       "why": "the released four-step image and video checkpoints and the streaming simulation models, with coding-agent skill files shipped in the framework repo"
       }
      ]
     },
@@ -3196,6 +3201,10 @@
       {
        "id": "R576",
        "why": "cancellation once pull requests are open: queued cleanup, stalled versus incomplete, and per-retry timeouts"
+      },
+      {
+       "id": "R578",
+       "why": "an hour-long self-generated rollout held together by a two-chunk cache and external controls, and the drift that short training rollouts never see"
       }
      ]
     },
@@ -15116,6 +15125,28 @@
    ],
    "summary": "",
    "file": "entries/a-successful-http-response-is-not-evidence.html"
+  },
+  {
+   "id": "R578",
+   "slug": "train-on-long-rollouts-infer-with-a-short-cache",
+   "title": "Train on long rollouts, infer with a short cache: distilling a world model into a streaming simulator",
+   "by": "",
+   "source": "[NVIDIA Cosmos Lab, Qianli Ma](https://research.nvidia.com/labs/cosmos-lab/blog/cosmos-simulation-distillation/)",
+   "published": "2026-12-04",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/JaftLahL3vHJdn337j2NrM",
+   "tags": [
+    "distillation",
+    "post-training",
+    "world-models",
+    "streaming",
+    "diagnostics",
+    "latency",
+    "open-weights",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/train-on-long-rollouts-infer-with-a-short-cache.html"
   }
  ],
  "edges": [
@@ -23098,6 +23129,30 @@
    "b": "R347",
    "strength": "strong",
    "why": "two ways the same product family removes a model from the hot path - freeze the output into a template, or sign the call and verify the result; neither leaves generation in the loop at execution time."
+  },
+  {
+   "a": "R578",
+   "b": "R574",
+   "strength": "strong",
+   "why": "the same mode-seeking reverse-KL objective in two settings, and neither measures diversity; R574 instruments per-teacher token share, R578 instruments the update direction, and both are arguing that the loss is the wrong dial."
+  },
+  {
+   "a": "R578",
+   "b": "R333",
+   "strength": "strong",
+   "why": "where the learning signal lands decides what the student keeps - R333 on grading the work rather than the scratchpad, R578 on rollouts that must start where inference starts."
+  },
+  {
+   "a": "R578",
+   "b": "R296",
+   "strength": "strong",
+   "why": "generating on top of your own state is the shared problem; R296 forks a live stateful session to explore it, R578 finds that keeping less of that state is what stays consistent."
+  },
+  {
+   "a": "R578",
+   "b": "R508",
+   "strength": "strong",
+   "why": "two rejections of a conventional knob by measurement - LoRA rank from dataset bits, and a warm-start stage dropped once its head start was shown to close by about 600 student updates."
   }
  ]
 }
