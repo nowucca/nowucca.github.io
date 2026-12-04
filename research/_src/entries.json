@@ -1260,7 +1260,8 @@
       "R524",
       "R533",
       "R534",
-      "R543"
+      "R543",
+      "R549"
      ],
      "also": [
       {
@@ -14358,6 +14359,27 @@
    ],
    "summary": "",
    "file": "entries/all-of-linux-as-ebpf-two-thirds-verified.html"
+  },
+  {
+   "id": "R549",
+   "slug": "qwen4-35b-a3b-benchmarks-only-in-pictures",
+   "title": "Qwen4-35B-A3B: a specified architecture and benchmark numbers only in pictures",
+   "by": "",
+   "source": "[model card](https://huggingface.co/Qwen/Qwen4-35B-A3B), [launch write-up](https://huggingface.co/blog/qwen4)",
+   "published": "2026-12-04",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/Erx2sw4299bb2nG6aJ6LKi",
+   "tags": [
+    "open-weights",
+    "moe",
+    "sparse-attention",
+    "long-context",
+    "multimodal",
+    "benchmarks",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/qwen4-35b-a3b-benchmarks-only-in-pictures.html"
   }
  ],
  "edges": [
@@ -21782,6 +21804,30 @@
    "b": "R243",
    "strength": "strong",
    "why": "eBPF as the place to put a change you cannot wait for, at two scales - R243 ships agent-written eBPF shields that hold until a patch lands, R548 makes the patch itself an eBPF component publishable per scope, so the stopgap and the fix become the same mechanism."
+  },
+  {
+   "a": "R549",
+   "b": "R283",
+   "strength": "strong",
+   "why": "the same design bet at two scales - R283 is a 770B open-weight MoE with sparse attention and a 1M context, R549 reaches the same context with 3.8B active parameters by alternating linear-memory layers with a capped sparse selector; the comparison is where to spend to make a long window usable, and both leave the selector budget as the real limit."
+  },
+  {
+   "a": "R549",
+   "b": "R198",
+   "strength": "strong",
+   "why": "R198 gave eight hardware co-design guidelines for a sparse-attention indexer, and R549 is a shipped indexer to measure them against - tokens grouped in fours with averaged keys, head dimension 128, and a budget of 512 blocks or 2,048 tokens, which is the published number the guidelines imply should be asked for and almost never is."
+  },
+  {
+   "a": "R549",
+   "b": "R543",
+   "strength": "strong",
+   "why": "two open-weights releases a week apart, both placing a vendor-internal benchmark beside third-party ones - R543 labels its internal suite correctly and still leads with its number, R549 footnotes \"our built-in benchmark\" under a chart whose values are not text; and on reasoning effort they are opposites, R543 fixed with no dial and R549 adjustable with an off setting."
+  },
+  {
+   "a": "R549",
+   "b": "R316",
+   "strength": "strong",
+   "why": "on-device framing checked against the artifact - R316 is a 5.9 GB model that holds up close to its full-precision base, where R549 is marketed as on-device intelligence with 3.8B active parameters but about 56B of weights, so the active count and the download diverge and only one of them governs whether it fits."
   }
  ]
 }
