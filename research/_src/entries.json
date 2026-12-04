@@ -722,6 +722,10 @@
       {
        "id": "R552",
        "why": "an agent learning path that lists prompt caching and model routing side by side; a cached prefix serves only the model that wrote it, so routing one session across models splits the cache"
+      },
+      {
+       "id": "R561",
+       "why": "every model and effort level spent fewer tokens with a deterministic index available, roughly 15% to 60% less, with the largest savings on the most expensive configurations"
       }
      ]
     },
@@ -908,6 +912,10 @@
       {
        "id": "R542",
        "why": "run-as identity for scheduled data jobs, and the per-task compute attribute that silently overrides it"
+      },
+      {
+       "id": "R561",
+       "why": "the agent platform has to host a resident index daemon, and at evaluation time the vendor did not ship one - the measured result includes infrastructure built in-house"
       }
      ]
     },
@@ -2085,7 +2093,8 @@
       "R076",
       "R134",
       "R353",
-      "R544"
+      "R544",
+      "R561"
      ],
      "also": [
       {
@@ -14669,6 +14678,26 @@
    ],
    "summary": "",
    "file": "entries/friction-is-half-the-score.html"
+  },
+  {
+   "id": "R561",
+   "slug": "deterministic-index-beside-the-agent",
+   "title": "A deterministic index beside the agent: 25% average, 65% in one cell, and a daemon the vendor didn't ship",
+   "by": "",
+   "source": "[JetBrains blog](https://blog.jetbrains.com/ai/2026/10/how-netflix-made-ai-coding-agents-more-efficient/)",
+   "published": "2026-10-15",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/XnMv21Y8m19MMaLUZXBXEE",
+   "tags": [
+    "code-index",
+    "token-cost",
+    "jvm",
+    "lsp",
+    "benchmark-methodology",
+    "agent-tooling"
+   ],
+   "summary": "",
+   "file": "entries/deterministic-index-beside-the-agent.html"
   }
  ],
  "edges": [
@@ -22363,6 +22392,30 @@
    "b": "R356",
    "strength": "strong",
    "why": "the same failure shape in a marketing sentence. R356 traced a claim that changed on its way out of its source; R560 catches the stitch as it happens - a fourteen-fold token figure from one speaker, joined by \"according to\" to a report that does not contain the word token."
+  },
+  {
+   "a": "R561",
+   "b": "R076",
+   "strength": "strong",
+   "why": "the same idea at two altitudes of effort. R076 builds a tree-sitter code graph so agents query structure instead of grepping; R561 reuses a commercial IDE's existing index for the case tree-sitter cannot reach, compiled dependencies with no source on disk - and supplies the paired A/B numbers that R076 does not have."
+  },
+  {
+   "a": "R561",
+   "b": "R134",
+   "strength": "strong",
+   "why": "both measure a queryable code index and both need their benchmark examined closely. R134's benchmark showed less than its summary claimed; R561 publishes the footnote that does the same work - the 65% cell is navigation-only and tokens-only - which is the difference between a caveat a reader must find and one the author prints."
+  },
+  {
+   "a": "R561",
+   "b": "R353",
+   "strength": "strong",
+   "why": "two answers to the same question about what an agent should be given. R353 has a model write descriptions of each function, including through its callees; R561 argues the layer should be deterministic and answer in symbols, diagnostics and test relations - a generated summary can be wrong where an index cannot, and an index cannot explain intent."
+  },
+  {
+   "a": "R561",
+   "b": "R550",
+   "strength": "strong",
+   "why": "the same vendor, the same person. R550 is the sunset of the agent framework he created, with no end-of-support date; R561 is where the strategy moved, selling the IDE's index to every agent rather than a framework to build agents with. Taken together they show a framework being traded for a position under the frameworks."
   }
  ]
 }
