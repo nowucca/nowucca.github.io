@@ -1769,7 +1769,8 @@
       "R457",
       "R473",
       "R477",
-      "R484"
+      "R484",
+      "R546"
      ],
      "also": [
       {
@@ -14295,6 +14296,26 @@
    ],
    "summary": "",
    "file": "entries/jarvis-a-voice-for-claude-code.html"
+  },
+  {
+   "id": "R546",
+   "slug": "aws-continuum-autonomous-security-that-asks-permission",
+   "title": "Autonomous security that asks permission: reading AWS Continuum's maturity ladder",
+   "by": "",
+   "source": "[product page](https://aws.amazon.com/continuum/), [re:Invent announcement](https://aws.amazon.com/blogs/aws/aws-is-making-a-higher-standard-of-security-possible/), [code-vulnerabilities GA](https://aws.amazon.com/blogs/aws/aws-continuum-for-code-vulnerabilities-is-now-generally-available/)",
+   "published": "2026-12-01 (announcement), 2026-10-22 (GA post)",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/AQWsQ4ndxjfMJygS4DTrbx",
+   "tags": [
+    "security-scanning",
+    "supply-chain",
+    "mcp",
+    "agent-governance",
+    "vendor",
+    "human-verification"
+   ],
+   "summary": "",
+   "file": "entries/aws-continuum-autonomous-security-that-asks-permission.html"
   }
  ],
  "edges": [
@@ -21647,6 +21668,30 @@
    "b": "R373",
    "strength": "strong",
    "why": "two coordinators over many Claude Code sessions with opposite visibility - R373's coordinator cannot read its own threads, while R545 reads every session transcript on the machine, which is what lets it name the blocked one and also what lets a run plant text it later reads back."
+  },
+  {
+   "a": "R546",
+   "b": "R457",
+   "strength": "strong",
+   "why": "both are agentic security gates examined against their own documentation, and they fail in opposite directions - R457 is a merge gate that silently skips and can be steered, while R546 is a validation engine marketed as autonomous that in fact cannot act without a human merge; the pair shows that \"where is the gate\" and \"who holds it\" are separate questions a buyer has to ask twice."
+  },
+  {
+   "a": "R546",
+   "b": "R473",
+   "strength": "strong",
+   "why": "the same architecture argued from the other side - R473 puts the constraints in code rather than in prompts so an autonomous vulnerability-finding loop is bounded by construction, and R546 bounds it instead by a pre-authorised action list and a human merge; both reach the same place, but only the first survives a change of model behind the service."
+  },
+  {
+   "a": "R546",
+   "b": "R186",
+   "strength": "strong",
+   "why": "validation as the product rather than the finding count - R186 filtered thousands of AI findings down to 99 reports that carried fixes, R546 attaches an evidence level, a sandbox reproduction and a blast radius to each verdict; both make the deliverable an argument, and neither publishes how often the argument was wrong."
+  },
+  {
+   "a": "R546",
+   "b": "R484",
+   "strength": "strong",
+   "why": "the same vendor-catalogue reading problem one level down - R484 had eighty risks and no methodology, R546 has a labelled maturity ladder and no measurement, so the preview tags are the only quantitative thing on the page and the paragraph a buyer must read is the one naming what is GA and where."
   }
  ]
 }
