@@ -759,7 +759,8 @@
       "R373",
       "R445",
       "R479",
-      "R522"
+      "R522",
+      "R579"
      ],
      "also": [
       {
@@ -2636,6 +2637,10 @@
       {
        "id": "R576",
        "why": "tool-result text as the contract that decides what an agent can truthfully report, and truncation policy as a correctness concern"
+      },
+      {
+       "id": "R579",
+       "why": "what crosses a subagent boundary in each direction, the keys excluded for grading and reducer reasons, and recursion refused at call time"
       }
      ]
     },
@@ -3119,6 +3124,10 @@
       {
        "id": "R558",
        "why": "the MCP Java SDK is one of the two stated reasons this primitive exists: MCP responses are streams, and the SDK plans to build on it with a May 2027 GA"
+      },
+      {
+       "id": "R579",
+       "why": "tool-description strings as control flow: a listing note that stops a model refusing a valid delegation, and a schema error that redirects misplaced arguments"
       }
      ]
     },
@@ -15147,6 +15156,27 @@
    ],
    "summary": "",
    "file": "entries/train-on-long-rollouts-infer-with-a-short-cache.html"
+  },
+  {
+   "id": "R579",
+   "slug": "isolated-by-default-forked-by-exception",
+   "title": "Isolated by default, forked by exception: reading a harness's subagent boundary from its source",
+   "by": "",
+   "source": "[langchain-ai/deepagents, middleware/subagents.py](https://github.com/langchain-ai/deepagents/blob/main/libs/deepagents/deepagents/middleware/subagents.py)",
+   "published": "2026-12-04",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/Vv1uiZezzEMc4xtPVoTtVi",
+   "tags": [
+    "multi-agent",
+    "subagents",
+    "context-management",
+    "harness-internals",
+    "open-source",
+    "claim-checking",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/isolated-by-default-forked-by-exception.html"
   }
  ],
  "edges": [
@@ -23153,6 +23183,30 @@
    "b": "R508",
    "strength": "strong",
    "why": "two rejections of a conventional knob by measurement - LoRA rank from dataset bits, and a warm-start stage dropped once its head start was shown to close by about 600 student updates."
+  },
+  {
+   "a": "R579",
+   "b": "R476",
+   "strength": "strong",
+   "why": "the same harness examined from the same source three days apart - R476 on what gets truncated or evicted, R579 on what crosses the subagent boundary; both find the post's version simpler than the code."
+  },
+  {
+   "a": "R579",
+   "b": "R132",
+   "strength": "strong",
+   "why": "the opposing architecture stated plainly - fold subagents into one loop with progressive disclosure, or keep a separate context and filter what returns; R579 shows the bookkeeping the second choice costs."
+  },
+  {
+   "a": "R579",
+   "b": "R576",
+   "strength": "strong",
+   "why": "both find strings doing the work of control flow - a tool result that must make a non-terminal state unmistakable, and a tool listing that must stop a model refusing a valid delegation."
+  },
+  {
+   "a": "R579",
+   "b": "R218",
+   "strength": "strong",
+   "why": "measured answers about harness choice from the same ecosystem, against the unmeasured design detail that decides whether a delegated task inherits anything at all."
   }
  ]
 }
