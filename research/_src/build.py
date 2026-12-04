@@ -162,6 +162,26 @@ def fill_diagrams(body):
     return re.sub(r'<figure class="diagram" data-diagram="([^"]+)">(.*?)</figure>', sub, body, flags=re.S)
 
 
+MD_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
+
+
+def source_links(src):
+    """Render the Source cell: a bare URL, or one or more markdown links.
+
+    Surfacing links (LinkedIn) are dropped in favour of the primary source."""
+    src = (src or "").strip()
+    pairs = MD_LINK.findall(src)
+    if not pairs:
+        return f'<p><a href="{e(src)}" rel="noopener">Read the original</a></p>' if src else ""
+    primary = [(lbl, url) for lbl, url in pairs
+               if not re.search(r"linkedin\.com|lnkd\.in", url, re.I)] or pairs
+    first = f'<a href="{e(primary[0][1])}" rel="noopener">Read the original</a>'
+    rest = "".join(
+        f' · <a href="{e(url)}" rel="noopener">{e(lbl)}</a>' for lbl, url in primary[1:]
+    )
+    return f"<p>{first}{rest}</p>"
+
+
 AUTHOR_LINKS = {}  # entry id -> html of credited author links, filled in main()
 
 
@@ -194,7 +214,7 @@ def entry_page(cfg, entries, theme_of, sub_of, x):
   <span class="label">{e(x["id"])} · {e(t["title"])} › {e(s["title"])}</span>
   <h1>{e(x["title"])}</h1>
   <div class="entry-meta"><span>{e(x["by"])}</span><span>{("Published " + e(x["published"])) if x["published"] else "Undated source"}</span><span>Summarized {e(x["added"])}</span></div>
-  <p><a href="{e(x["source"])}" rel="noopener">Read the original</a></p>
+  {source_links(x["source"])}
   {AUTHOR_LINKS.get(x["id"], "")}
   {tags(x["tags"])}
 </header>"""
