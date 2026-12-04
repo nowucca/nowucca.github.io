@@ -735,6 +735,10 @@
       {
        "id": "R561",
        "why": "every model and effort level spent fewer tokens with a deterministic index available, roughly 15% to 60% less, with the largest savings on the most expensive configurations"
+      },
+      {
+       "id": "R581",
+       "why": "the drafter's memory cost is constant across draft lengths while its speed benefit is not, so capacity and tuning are separate decisions - and a bigger quantisation competes with the drafter for the same headroom"
       }
      ]
     },
@@ -1122,7 +1126,8 @@
       "R434",
       "R446",
       "R509",
-      "R510"
+      "R510",
+      "R581"
      ],
      "also": [
       {
@@ -3010,6 +3015,10 @@
       {
        "id": "R575",
        "why": "agent types wire evaluation criteria into the platform architecture - merge rate for coding agents, latency for support agents"
+      },
+      {
+       "id": "R581",
+       "why": "per-prompt rows published to a shared dataset rather than a screenshot, and the schema drift that makes the published copy unreadable - measurements are only evidence if they load"
       }
      ]
     },
@@ -15205,6 +15214,25 @@
    ],
    "summary": "",
    "file": "entries/one-key-two-tiers.html"
+  },
+  {
+   "id": "R581",
+   "slug": "acceptance-falls-speedup-rises",
+   "title": "Acceptance falls, speedup rises: measuring speculative decoding on your own box",
+   "by": "",
+   "source": "[merveenoyan/specbench](https://github.com/merveenoyan/specbench); [PyPI specbench-cli](https://pypi.org/project/specbench-cli/); [results dataset](https://huggingface.co/datasets/merve/drafter-bench)",
+   "published": "2026-12-04",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/67vgVAiYMrYdVtAV8v7tDV",
+   "tags": [
+    "inference",
+    "benchmarks",
+    "speculative-decoding",
+    "measurement",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/acceptance-falls-speedup-rises.html"
   }
  ],
  "edges": [
@@ -23259,6 +23287,30 @@
    "b": "R509",
    "strength": "strong",
    "why": "both are KV tiering to cheaper memory, examined at different distances - R509 measured it and found the headline did not follow, R580 lists it as a feature of the serving layer with no figure attached."
+  },
+  {
+   "a": "R581",
+   "b": "R215",
+   "strength": "strong",
+   "why": "a vendor publishes a drafter speedup, this publishes the tool for reproducing one on your own hardware - and finds the optimum draft length differs by machine, mechanism and task."
+  },
+  {
+   "a": "R581",
+   "b": "R312",
+   "strength": "strong",
+   "why": "the same conclusion from two directions - speculative decoding has no setting that transfers; R312 found the batch size that wins, R581 the draft length, each only for the configuration measured."
+  },
+  {
+   "a": "R581",
+   "b": "R446",
+   "strength": "strong",
+   "why": "both are hands-on serving measurements that keep the losing probes in the table instead of reporting the best cell."
+  },
+  {
+   "a": "R581",
+   "b": "R509",
+   "strength": "strong",
+   "why": "R509 is the failure R581 is built against - a serving headline that the underlying numbers did not support, which per-sample published rows would have exposed."
   }
  ]
 }
