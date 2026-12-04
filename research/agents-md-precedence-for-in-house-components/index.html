@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>note inc. and Modern Web Guidance: 61% to 94% platform adherence, and an AGENTS.md precedence rule for in-house components · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R571 · Agent principles and patterns › Harness building blocks</span>
+  <h1>note inc. and Modern Web Guidance: 61% to 94% platform adherence, and an AGENTS.md precedence rule for in-house components</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-10</span><span>Summarized 2026-12-04</span></div>
+  <p><a href="https://developer.chrome.com/blog/mwg-with-internal-component" rel="noopener">Read the original</a> · <a href="https://tldr.tech/dev/2026-12-04" rel="noopener">TLDR Dev 2026-12-04</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/dev/2026-12-04" rel="noopener">TLDR Dev 2026-12-04</a></p>
+  <div class="tags"><span class="tag">agent-skills</span><span class="tag">agents-md</span><span class="tag">coding-agents</span><span class="tag">web-platform</span><span class="tag">design-systems</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Syna Kim and Takehiko Itabashi (VP Technology, note inc.), <a href="https://developer.chrome.com/blog/mwg-with-internal-component">"How note inc. boosted modern web guideline adherence from 61% to 94% using Modern Web Guidance"</a>, Chrome for Developers, 10 Nov 2026. Surfaced by <a href="https://tldr.tech/dev/2026-12-04">TLDR Dev 2026-12-04</a>. Follows <a href="/research/modern-web-guidance/">R092</a> (Modern Web Guidance 1.0).</p>
+<h2 id="the-problem">The problem</h2>
+<p>note (a Japanese creator platform, Next.js and React) has an internal component library, note-ui. Without guidance, coding agents wrote custom JS listeners, manual state and ad hoc asset loading. When told unconditionally to follow Modern Web Guidance, they went the other way and used native <code>&lt;dialog&gt;</code> or <code>&lt;input&gt;</code> even where a note-ui component existed. The skill describes itself as mandatory for all HTML/CSS/JS work, so it overrode the house library.</p>
+<h2 id="the-test">The test</h2>
+<ul><li><p>Clones of note's production codebase. Two unnamed commercial frontier coding agents ("Agent A", "Agent B").</p></li><li><p>Six UI tasks grouped by note-ui coverage: delete dialog (covered); scroll-shrinking header and article page-speed work (not covered); FAQ accordion, rich tooltip and sign-up validation (partly covered).</p></li><li><p>Three conditions: no guidance; the skill present in the repo but not mentioned ("unprompted"); the prompt tells the agent to consult it ("explicit").</p></li><li><p>Scoring: automated suites in headless Chromium and WebKit check rendered DOM, layout and computed CSS against <strong>19 criteria</strong>. Score = share passed. 180 runs in total (36 cells, so about 5 per cell if even; not stated).</p></li></ul>
+<div class="table-scroll"><table><thead><tr><th>Agent</th><th>No guidance</th><th>Unprompted</th><th>Explicit</th><th>Lift</th></tr></thead><tbody><tr><td>A</td><td>60.8%</td><td>76.5%</td><td>94.0%</td><td>+33.2 pt (p &lt; 0.001)</td></tr><tr><td>B</td><td>75.8%</td><td>86.2%</td><td>90.0%</td><td>+14.2 pt (p &lt; 0.001)</td></tr></tbody></table></div>
+<p>The headline "61% to 94%" is Agent A only, from no guidance to explicit. The weaker baseline gained most, and merely having the skill in the repo recovered about half of the gain.</p>
+<h2 id="the-agentsmd-fix">The AGENTS.md fix</h2>
+<p>note added a "UI Components and Modern Web Guidance" section with three levels of precedence:</p>
+<ol><li><p><strong>note-ui first.</strong> For anything note-ui provides, use it and its conventions: "Do not replace an available component with a native HTML element ... simply because Modern Web Guidance recommends it."</p></li><li><p><strong>Modern Web Guidance where note-ui falls short</strong>: scroll-driven animations instead of scroll listeners, <code>&lt;details name&gt;</code> and <code>hidden="until-found"</code>, <code>fetchpriority</code> and <code>content-visibility</code>, autocomplete tokens passed through field props.</p></li><li><p><strong>On conflict the component wins.</strong> Apply guidance only through the component's own props, for example its built-in error state rather than custom alert elements.</p></li></ol>
+<p>Production follow-up across 431 PRs after the change: "+28%" adoption of LCP hero-image best practice and "+69%" autofill adoption, with the base of those percentages undefined.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>Vendor blog (Chrome team) about its own skill. The agents are unnamed, the 19 checks are not listed, and there are no per-task results or variance.</p></li><li><p><strong>The precedence rule itself is not measured.</strong> The 61-to-94 numbers are about the skill. The post does not say whether the AGENTS.md hierarchy was in place for those runs.</p></li><li><p>The jank and "0 KB bundle" benefits are asserted, not measured. The PR adoption figures are observational.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>This is a clean, reusable example of <strong>skill precedence</strong>. A general-purpose skill that calls itself mandatory will override local conventions unless the repo states an order. The three-level rule (house library first, general guidance for the gaps, house wins on conflict, guidance applied only through the house API) is a pattern that fits any team mixing vendor skills with an internal design system. The unprompted-versus-explicit gap is also a reminder that a skill's mere presence is worth about half of what naming it in the task delivers.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/modern-web-guidance/">Modern Web Guidance 1.0: browser vendors&#x27; skills against legacy web code</a><span class="label">R092 · Agent principles and patterns</span><span class="why">R092 is the skill; this is a production team&#x27;s measured result and the precedence rule needed to stop it overriding a house design system.</span></li></ul><p><a href="/research/map/#R571">See R571 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

@@ -13,12 +13,15 @@ Outputs:
   research/map/index.html      interactive knowledge map of entries and links
   research/<slug>/index.html   one page per entry, with its connections
   research/authors/            authors ranked by reputation, one page each (authors.py, authors.json)
+  research/search/             keyword search over entries, field guides and authors
+  research/search-index.json   the index it loads, from the public pages only (search.py)
 
 Jekyll skips _src (leading underscore), so only the generated pages are served.
 """
 import html, json, math, random, re
 import authors as authors_mod
 import via as via_mod
+import search as search_mod
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -58,7 +61,7 @@ def guide_pages(entries, theme_of):
   <span class="label">Field guide · {len(g["entries"])} sources</span>
   <h1>{e(g["title"])}</h1>
   <p class="lede">{e(g["summary"])}</p>
-  <div class="entry-meta"><span>Claims read from the full papers</span><span>Updated {e(g["updated"])}</span></div>
+  <div class="entry-meta"><span>{e(g.get("basis", "Claims read from the full papers"))}</span><span>Updated {e(g["updated"])}</span></div>
 </header>"""
         foot = ('<section class="article"><h2>Sources in this guide</h2><ul class="links">' + srcs + '</ul></section>'
                 '<p class="foot">A field guide synthesizes the <a href="/research/">Research</a> entries it cites. Each claim id links to the entry it comes from.</p>')
@@ -101,11 +104,12 @@ def load():
     return cfg, entries, theme_of, sub_of
 
 
-def page(title, body, desc, wide=False, active=""):
+def page(title, body, desc, wide=False, active="", search=False):
     nav = [("/research/", "Research"), ("/research/map/", "Knowledge map")]
     if GUIDES:
         nav.append(("/research/guides/", "Field guides"))
     nav.append(("/research/authors/", "Authors"))
+    nav.append(("/research/search/", "Search"))
     nav.append(("/library/", "Library"))
     links = " ".join(
         f'<a href="{h}"{" aria-current=\"page\"" if h == active else ""}>{e(t)}</a>' for h, t in nav
@@ -120,7 +124,7 @@ def page(title, body, desc, wide=False, active=""):
 <link rel="stylesheet" href="{FONTS}">
 <link rel="stylesheet" href="/library/style.css">
 <link rel="stylesheet" href="/research/style.css">
-</head>
+{SEARCH_JS if search else ""}</head>
 <body>
 <main class="wrap{' wide' if wide else ''}">
 <nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a>{links}</nav>
@@ -159,6 +163,26 @@ def fill_diagrams(body):
     return re.sub(r'<figure class="diagram" data-diagram="([^"]+)">(.*?)</figure>', sub, body, flags=re.S)
 
 
+MD_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
+
+
+def source_links(src):
+    """Render the Source cell: a bare URL, or one or more markdown links.
+
+    Surfacing links (LinkedIn) are dropped in favour of the primary source."""
+    src = (src or "").strip()
+    pairs = MD_LINK.findall(src)
+    if not pairs:
+        return f'<p><a href="{e(src)}" rel="noopener">Read the original</a></p>' if src else ""
+    primary = [(lbl, url) for lbl, url in pairs
+               if not re.search(r"linkedin\.com|lnkd\.in", url, re.I)] or pairs
+    first = f'<a href="{e(primary[0][1])}" rel="noopener">Read the original</a>'
+    rest = "".join(
+        f' · <a href="{e(url)}" rel="noopener">{e(lbl)}</a>' for lbl, url in primary[1:]
+    )
+    return f"<p>{first}{rest}</p>"
+
+
 AUTHOR_LINKS = {}  # entry id -> html of credited author links, filled in main()
 
 
@@ -191,20 +215,51 @@ def entry_page(cfg, entries, theme_of, sub_of, x):
         f'<p><a href="/research/map/#{e(x["id"])}">See {e(x["id"])} on the knowledge map</a></p></section>'
         if items else ""
     )
+    cited = [g for g in GUIDES if x["id"] in g["entries"]]
+    guides_html = (
+        '<section class="article"><h2>Cited in field guides</h2><div class="tags">'
+        + "".join(f'<a class="tag guide-tag" href="/research/guides/{e(g["slug"])}/">{e(guide_short(g))}</a>' for g in cited)
+        + "</div></section>"
+        if cited else ""
+    )
     head = f"""<header class="masthead">
   <span class="label">{e(x["id"])} · {e(t["title"])} › {e(s["title"])}</span>
   <h1>{e(x["title"])}</h1>
-  <div class="entry-meta"><span>{e(x["by"])}</span><span>Published {e(x["published"])}</span><span>Summarized {e(x["added"])}</span></div>
-  <p><a href="{e(via_mod.original_url(x["source"]))}" rel="noopener">Read the original</a></p>
+  <div class="entry-meta"><span>{e(x["by"])}</span><span>{("Published " + e(x["published"])) if x["published"] else "Undated source"}</span><span>Summarized {e(x["added"])}</span></div>
+  {source_links(x["source"])}
   {AUTHOR_LINKS.get(x["id"], "")}
   {found_via(x)}
   {tags(x["tags"])}
 </header>"""
     foot = '<p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source\'s own unless the summary says otherwise.</p>'
-    html_out = page(f'{x["title"]} · Research', head + f'\n<article class="article">{body}</article>\n' + conn_html + foot, x["summary"])
+    html_out = page(f'{x["title"]} · Research', head + f'\n<article class="article">{body}</article>\n' + guides_html + conn_html + foot, x["summary"])
     d = OUT / x["slug"]
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(html_out)
+
+
+# ---------- search ----------
+
+SEARCH_JS = '<script src="/research/search.js" defer></script>\n'
+
+
+def search_box(autofocus=False):
+    return f"""<form class="search" role="search" action="/research/search/" data-search>
+  <label class="label" for="q">Search entries, field guides and authors</label>
+  <div class="search-row"><input id="q" name="q" type="search" placeholder="Try: prefix caching, R412, &quot;agent memory&quot;" autocomplete="off" spellcheck="false"{" autofocus" if autofocus else ""}>
+  <button type="submit">Search</button></div>
+  <div class="search-out" aria-live="polite"></div>
+</form>"""
+
+
+def search_page(n_docs):
+    body = f"""<header class="masthead"><span class="label">nowucca.com · research</span><h1>Search</h1>
+<p class="lede">Keyword search across every entry, field guide and author page. Each result says what kind of page it is and links to the section that matched.</p></header>
+{search_box(autofocus=True)}
+<p class="foot">Use quotes for an exact phrase. All words must match. An entry id like R412 jumps straight to that entry.</p>"""
+    d = OUT / "search"
+    d.mkdir(exist_ok=True)
+    (d / "index.html").write_text(page("Search · Research", body, "Search the research entries and field guides on nowucca.com.", active="/research/search/", search=True))
 
 
 # ---------- index ----------
@@ -217,7 +272,7 @@ def index_page(cfg, entries, theme_of, sub_of, updated):
   <div class="meta label"><span>{len(entries)} entries</span><span>{len(cfg["edges"])} connections</span><span>Updated <time datetime="{updated[0]}">{updated[1]}</time></span></div>
 </header>
 <a class="cta" href="/research/map/"><span><span class="cta-title">Knowledge map</span><span class="label">Every entry and how the ideas connect</span></span><span class="cta-go">Open the map &rarr;</span></a>"""]
-    parts[0] += guides_block() + authors_block()
+    parts[0] = parts[0].replace("</header>\n", "</header>\n" + search_box() + "\n", 1) + guides_block() + authors_block()
     toc = []
     for t in cfg["themes"]:
         n_t = sum(len(s["primary"]) for s in t["subtopics"])
@@ -268,7 +323,7 @@ def index_page(cfg, entries, theme_of, sub_of, updated):
         '<thead><tr><th>ID</th><th>Title</th><th class="hide-sm">Filed under</th><th class="hide-sm">Added</th></tr></thead>'
         f"<tbody>{reg}</tbody></table></div></section>"
     )
-    (OUT / "index.html").write_text(page("Research", "\n".join(parts), cfg["lede"], active="/research/"))
+    (OUT / "index.html").write_text(page("Research", "\n".join(parts), cfg["lede"], active="/research/", search=True))
 
 
 # ---------- authors ----------
@@ -567,6 +622,9 @@ def main():
     map_page(cfg, entries, theme_of, updated)
     guide_pages(entries, theme_of)
     author_pages(entries, theme_of, sub_of, updated)
+    n_docs, size = search_mod.build(SRC, OUT, entries, theme_of, sub_of, GUIDES, AUTHORS)
+    search_page(n_docs)
+    print(f"search index: {n_docs} pages, {size // 1024} KB")
     print(f"built {len(entries)} entries, index, map and {len(AUTHORS)} author pages (updated {updated[1]})")
     if uncredited:
         print(f"no author credited for {len(uncredited)} entries (paper author lists are not credited): {' '.join(sorted(uncredited))}")

@@ -11,6 +11,7 @@ this `_src` folder, so only the generated pages are served.
 | `diagrams/<node id>.svg` | Static SVG rendered by `render_diagrams.js` |
 | `authors.py` | Credits each entry to its authors from the `by` line and scores reputation; `build.py` calls it |
 | `authors.json` | Author display names, aliases, short public specialties, per-entry overrides and ignored names |
+| `search.py` | Writes `research/search-index.json` for `/research/search/` and the box on `/research/`; `build.py` calls it, so every publish refreshes it |
 | `quality.json` | Generated snapshot of Reviewer verdicts (public entries only) and trusted-author names; refreshed by `build.py` when /mnt/project-files/research is present |
 
 ## Adding or updating an entry
@@ -18,6 +19,9 @@ this `_src` folder, so only the generated pages are served.
 1. Export the summary doc's tab as HTML (Claude Docs `export`, format `html`).
    Each `<figure data-embed="node/<id>">` in it is a diagram: read that widget's
    code and save it as `diagrams/<id>.jsx`.
+   Each `<img src="blob/<id>">` is an image uploaded into the doc: save its bytes
+   as `research/img/<id>.<ext>` (Artifact `read` with the doc URL and the asset id
+   as `path` fetches them), or `import_doc.py` drops the image with a warning.
 2. Add the entry to `entries.json`: metadata in `entries`, its id under a
    subtopic's `primary` (and `also`, with the reason), and its cross-links in
    `edges`. Only entries listed here are public.
@@ -49,3 +53,14 @@ show up as tags.
 ## Found via (discovery channels)
 
 Entry pages show a "Found via" line: the LinkedIn posts and newsletter issues (TLDR AI, TLDR Dev, The Download, Substack newsletters) that pointed to the source. `via.py` reads them from the Registry "Sources" column of the research INDEX.md when the project folder is mounted and snapshots them into `via.json`; builds elsewhere use the snapshot. The original article is never repeated there, and claude.ai, Google redirect and file links are dropped. Nothing to add per entry: list the channel in the INDEX Sources cell (e.g. `[TLDR Dev 2026-11-24](https://tldr.tech/dev/2026-11-24)`) and rebuild.
+
+## Search (/research/search/)
+
+`build.py` calls `search.py`, which writes `research/search-index.json`: one record per
+entry, field guide and author, with each page body split into sections at its `<h2>`s.
+It reads only what the built pages show (entries.json metadata without the `artifact`
+link, the cleaned entry bodies, the approved guides in `guides.json`, the credited
+authors), so it is exactly as public as the site. Commit it with the rest of the build
+output. `research/search.js` loads it on first use and ranks results in the browser;
+each result links to the matching section with a `#:~:text=` fragment that highlights
+the words.

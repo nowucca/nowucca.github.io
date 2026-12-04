@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Type errors cost coding agents under 1% of their time; retrofitted Ruby types cost 20 to 28% · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R491 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>Type errors cost coding agents under 1% of their time; retrofitted Ruby types cost 20 to 28%</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-24</span><span>Summarized 2026-12-02</span></div>
+  <p><a href="https://evilmartians.com/chronicles/type-errors-cost-our-coding-agents-under-one-percent-of-their-time" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/dev/2026-12-02" rel="noopener">TLDR Dev 2026-12-02</a></p>
+  <div class="tags"><span class="tag">static-types</span><span class="tag">coding-agents</span><span class="tag">benchmarks</span><span class="tag">test-oracles</span><span class="tag">ruby</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Irina Nazarova, Evil Martians, 2026-11-24 (<a href="https://evilmartians.com/chronicles/type-errors-cost-our-coding-agents-under-one-percent-of-their-time">evilmartians.com</a>). Surfaced by TLDR Dev 2026-12-02. Covered here in detail, except the last fifth of the article.</p>
+<h2 id="the-question">The question</h2>
+<p>Do static types make coding agents more successful? The common claim is that agents need type checkers as a feedback loop. Evil Martians, a Ruby-heavy consultancy, tested it from several directions.</p>
+<h2 id="findings">Findings</h2>
+<ul><li><p><strong>Benchmarks, matched difficulty:</strong> across ten languages (SWE-bench Multilingual: 300 tasks, 41 repos, 13 models; plus SWE-bench Verified and JS/TS sets totalling 823 labelled tasks), typed and dynamic languages both solve about 65%; Python 67%.</p></li><li><p><strong>Agents rarely use the checker:</strong> agents ran <code>tsc</code> in 1 of 10 TypeScript runs.</p></li><li><p><strong>Type-error time, Ruby vs Rust:</strong> 24 runs on two apps. Of 101 matched steps, 16 were real type errors, costing under 1% of agent time (worst run just under 2%). Rust compiler errors cost under 1% greenfield and 3% on the larger app.</p></li><li><p><strong>Adding gradual types to Rails:</strong> four tasks, four models, 104 trials. Solve rate 58% plain Ruby, 61% RBS/Steep, 57% Sorbet. The type tooling consumed 28% (RBS) and 20% (Sorbet) of agent time, and no type error caught a bug the tests missed.</p></li></ul>
+<h2 id="caveats-theirs">Caveats (theirs)</h2>
+<p>Small samples, often one trial per configuration. The Rust port was AI-written and about 13 times the code, so it cannot rank languages. A blind labeller agreed on only 63% of step labels. The Sorbet/RBS gaps may be noise. The authors also have a stake: they are a Ruby shop.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>Tests, not type annotations, were the oracle that mattered here. Bolting gradual typing onto a dynamic codebase for the agent's benefit cost a fifth to a quarter of its time for no solve-rate gain. Native types are cheap; retrofitted ones are not free.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/five-java-formatters-on-jdk-25/">Five Java formatters on JDK 25, and why the instruction file never controlled style</a><span class="label">R515 · AI-built software and its verification</span><span class="why">R491 measured that type errors cost coding agents under 1% of their time, which is the right way to ask whether a friction is worth tooling; R515 is a friction that costs reviewers rather than agents - the 400-line whitespace diff - and the pair is a reminder to name whose time a developer-experience fix actually saves.</span></li></ul><p><a href="/research/map/#R491">See R491 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
