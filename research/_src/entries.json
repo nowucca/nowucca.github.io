@@ -2295,7 +2295,8 @@
       "R398",
       "R441",
       "R496",
-      "R519"
+      "R519",
+      "R550"
      ],
      "also": [
       {
@@ -14380,6 +14381,27 @@
    ],
    "summary": "",
    "file": "entries/qwen4-35b-a3b-benchmarks-only-in-pictures.html"
+  },
+  {
+   "id": "R550",
+   "slug": "koog-feature-freeze-migration-contract",
+   "title": "Koog's feature freeze: reading a framework sunset as a migration contract",
+   "by": "",
+   "source": "[What Spring AI Agent Means for Koog Users, JetBrains Kotlin blog](https://blog.jetbrains.com/kotlin/2026/12/what-spring-ai-agent-means-for-koog-users/); [JetBrains/koog](https://github.com/JetBrains/koog); [spring-ai-agent](https://github.com/spring-projects-experimental/spring-ai-agent)",
+   "published": "2026-12-03",
+   "added": "2026-12-04",
+   "artifact": "https://claude.ai/artifact/KPtrTPtevZqZVwCLwZkvKR",
+   "tags": [
+    "agent-harness",
+    "jvm",
+    "kotlin",
+    "migration",
+    "dependency-risk",
+    "open-source-governance",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/koog-feature-freeze-migration-contract.html"
   }
  ],
  "edges": [
@@ -21828,6 +21850,30 @@
    "b": "R316",
    "strength": "strong",
    "why": "on-device framing checked against the artifact - R316 is a 5.9 GB model that holds up close to its full-precision base, where R549 is marketed as on-device intelligence with 3.8B active parameters but about 56B of weights, so the active count and the download diverge and only one of them governs whether it fits."
+  },
+  {
+   "a": "R550",
+   "b": "R519",
+   "strength": "strong",
+   "why": "the two halves of one transition seen a day apart - R519 is the successor's design, incubating with a May 2027 stable date and a durability story that stops at in-memory and file checkpoint stores, and R550 is the framework being frozen to make room for it, with 264 open issues and a no-new-features policy; together they show a migration whose source is closed to fixes before its target is open to production."
+  },
+  {
+   "a": "R550",
+   "b": "R513",
+   "strength": "strong",
+   "why": "both are about depending on JVM agent tooling whose governance is the real variable rather than its API, and R550 supplies the sharper instrument: separate an announcement's API-stability promise from its maintenance promise, because a framework can keep every signature it published and still never take another patch."
+  },
+  {
+   "a": "R550",
+   "b": "R035",
+   "strength": "strong",
+   "why": "a framework comparison is a snapshot and R550 is what happens to one of the entries in it, which is the argument for recording governance facts beside capability facts - stars, open-issue count, copyright holder and stated support policy change the answer more often than the feature matrix does."
+  },
+  {
+   "a": "R550",
+   "b": "R074",
+   "strength": "strong",
+   "why": "graph-structured execution is the property both frameworks sell and the one JetBrains says carries over, so R550 is the test of how portable that abstraction actually is - the answer here is that the shape survives and the API does not, which is why the post calls migration a rewrite of the agent layer."
   }
  ]
 }
