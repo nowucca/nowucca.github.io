@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stripe&#x27;s integration evals: 78% average criteria, 29% when every MUST has to pass · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R492 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Stripe&#x27;s integration evals: 78% average criteria, 29% when every MUST has to pass</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-19</span><span>Summarized 2026-12-02</span></div>
+  <p><a href="https://stripe.dev/blog/stripe-integration-evals-methodology" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">evals</span><span class="tag">coding-agents</span><span class="tag">strict-pass</span><span class="tag">llm-judge</span><span class="tag">vendor-plugin</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Kiran Prasad, Yiing Chau Mak and Manish Kurse, <em>Stripe evals: Measuring real-world coding agent performance</em>, Stripe Dev Blog, 2026-11-19 (<a href="https://stripe.dev/blog/stripe-integration-evals-methodology">stripe.dev</a>). Benchmark and harness open source at <a href="https://github.com/stripe/forge">stripe/forge</a>. Surfaced by TLDR Dev 2026-12-02.</p>
+<h2 id="setup">Setup</h2>
+<ul><li><p>69 public scenarios (24 payments, 26 subscriptions, 19 Connect), two runs each, with and without Stripe's agent plugin: 276 runs per agent.</p></li><li><p>14 agent and model pairs: Claude Code (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1, Fable 5.2), Codex (GPT-6 Luna, GPT-6.1 Sol, GPT-6 Astra), and OpenCode with Gemini, Grok, Kimi, GLM and Minimax models.</p></li><li><p>Each scenario has criteria graded MUST or SHOULD (RFC 2119 style). GPT-6.1 Sol plays both the simulated user and the judge; an Opus-judge probe found no bias. Runs hitting the 45-minute timeout count as errors.</p></li></ul>
+<h2 id="the-numbers-that-matter">The numbers that matter</h2>
+<ul><li><p>Mean criteria success is 78.1%. Requiring every MUST criterion drops it to a 29.4% pass rate.</p></li><li><p>Every one of the 14 pairs scored higher with the plugin, by roughly 3 to 8 points.</p></li></ul>
+<h2 id="limitations-theirs">Limitations (theirs)</h2>
+<p>No runtime verification (the integration is judged, not executed against Stripe), no judgement of product-choice quality, no long-horizon maintenance. Strict grading amplifies judge errors.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The 78 versus 29 gap is the cleanest public demonstration that averaged rubric scores flatter agents: an integration that meets most criteria still breaks on the one that matters. Report strict pass rates alongside averages. The single-vendor judge and no execution are the obvious weaknesses.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/airbnb-same-day-llm-fixes/">Airbnb&#x27;s same-day LLM fixes: cached evals, micro adapters and full-path checks</a><span class="label">R436 · Agent principles and patterns</span><span class="why">both are company evals for agents; Stripe adds the strict-pass vs average gap as the headline metric.</span></li></ul><p><a href="/research/map/#R492">See R492 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

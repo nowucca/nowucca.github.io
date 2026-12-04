@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memory without a model call: parsers, git and revocation · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R501 · Agent architecture › Memory and context</span>
+  <h1>Memory without a model call: parsers, git and revocation</h1>
+  <div class="entry-meta"><span></span><span>Undated source</span><span>Summarized 2026-12-02</span></div>
+  <p><a href="https://github.com/Uranid/mnem" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">knowledge-graphs</span><span class="tag">determinism</span><span class="tag">retrieval</span><span class="tag">open-source</span><span class="tag">vendor-claims</span></div>
+</header>
+<article class="article"><p><strong>mnem</strong> — "Git for AI agent knowledge": a versioned knowledge layer for agents, Apache-2.0, Rust, at <code>github.com/Uranid/mnem</code>. One binary; runs as a CLI, an HTTP server, an MCP server, a Python library, and in a browser via WebAssembly. Published to crates.io, PyPI and npm as <code>mnem-cli</code>.</p>
+<h2 id="the-premise">The premise</h2>
+<p>Most agent memory graphs are built by asking a model to extract entities and relations from each document. That costs a model call per document and, more awkwardly, <strong>two runs over the same input can produce different graphs</strong>. A memory layer that is not reproducible cannot be reviewed, diffed, or trusted to be the same for two teammates.</p>
+<p>mnem builds the graph with parsers instead. File types are detected and chunked structurally: Markdown at its headings, source code at function and class boundaries across many languages, PDFs by sliding window. <strong>No model call at ingest</strong>, so the same input always produces the same graph, and re-ingesting an unchanged file is a no-op.</p>
+<p>The cost of that choice is real and should be stated: entities extracted by a parser are shallower than entities extracted by a model. You get the document's own structure, not an interpretation of it. Whether that is a loss depends on whether you wanted the structure or the interpretation.</p>
+<h2 id="three-design-decisions-worth-copying">Three design decisions worth copying</h2>
+<p><strong>1. The memory lives in the repository.</strong> Skills, decisions and conventions are nodes with typed edges in a graph held in a <code>.mnem/</code> directory, committed alongside the code. Every teammate's agent starts from the same baseline, and any write can be branched, diffed, merged or rolled back the way source is. This only works <em>because</em> ingest is deterministic — a non-reproducible graph produces a diff on every run and the version control becomes noise.</p>
+<p><strong>2. Forgetting is first-class.</strong> Revoke a fact and every retrieval path filters it out automatically, with the audit trail preserved. That is the right shape: a deletion loses the record of what was believed and when, while a revocation keeps it and stops it being retrieved. Any memory system that an organisation has to answer for needs this distinction, and most do not have it.</p>
+<p><strong>3. Retrieval reports its own spend.</strong> A query fuses vector, keyword and graph traversal in a single pass and returns <strong>how many tokens it spent and what it dropped at the budget</strong> — nothing is silently truncated. Optional multi-hop expansion stitches answers across linked documents. A retrieval layer that tells you what it discarded is debuggable; one that silently truncates teaches you nothing when an answer is missing its source.</p>
+<p>The embedder is bundled and runs offline (a small ONNX sentence model by default), swappable in one line of configuration. No server, no external database, no required network.</p>
+<h2 id="the-benchmark-claims-and-how-to-read-them">The benchmark claims, and how to read them</h2>
+<p>The project claims best-or-tied recall on every public benchmark it tested, and a head-to-head against two named memory systems on six public datasets: ahead on five, tied on one. The headline numbers are published as images rather than text, so they are not quotable, but the methodology is written out, and it does not support a straight comparison — which the project says itself, in footnotes, rather than burying:</p>
+<ul><li><p>One competitor's scores are <strong>the authors' own reproduction</strong> under their harness, because that project publishes no recall-at-K headline figures for these datasets.</p></li><li><p>On one conversational dataset the two sides are scored differently: mnem takes the maximum over turn hits (lenient), the competitor aggregates per turn (stricter).</p></li><li><p>On the finance dataset the pipelines differ: mnem ran hybrid retrieval with query expansion, one competitor pure vector retrieval, and another applies model-based memory extraction before storage.</p></li></ul>
+<p>What <em>is</em> controlled is worth noting: the same embedder bytes for every system, dense-only retrieval with no sparse lane and no model-based reranking, stated sample counts per dataset, a reproduction script shipped in the repository and raw artefacts committed.</p>
+<p>So the honest reading is: a self-run comparison with its caveats printed. That is better practice than most vendor benchmarks and still not evidence that the system wins. Nobody independent has reproduced it.</p>
+<h2 id="what-to-take-from-it">What to take from it</h2>
+<p>If you are building a memory layer, the transferable claims are not the scores. They are:</p>
+<ul><li><p><strong>Determinism at ingest is what makes memory reviewable.</strong> Version control, diffs and team sharing all follow from it; none of them work on a graph that changes when you re-run it.</p></li><li><p><strong>Revocation beats deletion</strong> when anyone will later ask what the system believed.</p></li><li><p><strong>A retrieval call should report its token spend and its drops</strong> as part of the result, not in a log nobody reads.</p></li><li><p><strong>Parser-depth versus model-depth is a real trade,</strong> not a free win. Decide which one your downstream queries actually need before paying for either.</p></li></ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/same-loop-four-harnesses/">Same loop, four harnesses: a visual teardown of Pi, OpenCode, Hermes and OpenClaw</a><span class="label">R441 · Agent principles and patterns</span><span class="why">R441 compares four harnesses memory designs; R501 adds the property none of them has, which is that the same input always produces the same memory, and shows what that buys - diffs, branches and review.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/megamemory-an-agent-written-concept-graph/">MegaMemory: an agent-written concept graph for project memory, and what keeps it true</a><span class="label">R421 · Agent architecture</span><span class="why">R421 is project memory as an agent-written concept graph in an opaque binary file; R501 is the same idea with the opposite storage decision, committed as reviewable state, and with revocation rather than deletion.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/auryn-a-code-graph-for-agents/">Auryn: a code graph for agents, and the one number it does not benchmark</a><span class="label">R544 · Knowledge for agents</span><span class="why">parser-built graphs are reproducible by construction, and both projects lean on that - but R501 pairs determinism with a published trade (parser-extracted entities are shallower) and self-run benchmarks whose caveats are printed, where R544 pairs it with a headline no reader can reproduce.</span></li></ul><p><a href="/research/map/#R501">See R501 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

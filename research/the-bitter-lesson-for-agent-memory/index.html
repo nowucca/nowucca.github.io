@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The bitter lesson for agent memory: SQL and search over the raw event log match specialised memory systems · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R526 · Agent architecture › Memory and context</span>
+  <h1>The bitter lesson for agent memory: SQL and search over the raw event log match specialised memory systems</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-02</span><span>Summarized 2026-12-03</span></div>
+  <p><a href="https://hatchery.build/blog/the-bitter-lesson-for-agent-memory" rel="noopener">Read the original</a> · <a href="https://github.com/clavia-labs/agent-memory-benchmarks" rel="noopener">clavia-labs/agent-memory-benchmarks</a> · <a href="https://tldr.tech/ai/2026-12-03" rel="noopener">TLDR AI 2026-12-03</a></p>
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">event-log</span><span class="tag">retrieval</span><span class="tag">benchmarks</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Arjun Kumar, Hatchery, 2026-12-02 (<a href="https://hatchery.build/blog/the-bitter-lesson-for-agent-memory">hatchery.build</a>); harness at <a href="https://github.com/clavia-labs/agent-memory-benchmarks">clavia-labs/agent-memory-benchmarks</a>. Surfaced by TLDR AI 2026-12-03. Hatchery sells agent-benchmark tooling, so these are vendor-reported results.</p>
+<h2 id="claim">Claim</h2>
+<p>Memory systems compress at write time (extract facts, summarize, consolidate), and the compression throws away information that later turns out to matter. The alternative: keep an immutable event log and let the agent search it at query time with list, full-text search, read and SQL tools. Compression is deferred until the agent knows what it is looking for, and the approach improves as models improve.</p>
+<h2 id="numbers">Numbers</h2>
+<ul><li><p>DolphinBench (600 tasks), GPT-5.6/6 Luna: raw logs 85.7% at $4.73, vs Graphon 84.0% (self-reported, $11.84) and Mem0 70.7% ($96.21).</p></li><li><p>LongMemEval V1: 94.6% (S), 92.2% (M). LongMemEval V2: 79.8%, behind a grep-based system at 81.2%.</p></li><li><p>Continual Learning Bench, Opus 5.5: 0.422 stateless vs 0.768 with raw logs.</p></li><li><p>A dreaming wiki layer on top: +0.134 for Haiku 5.5, -0.011 for Opus 5.5. Consolidation helps weak models and stops helping strong ones.</p></li></ul>
+<h2 id="caveats-stated">Caveats (stated)</h2>
+<p>Prompts tuned on 20 BEAM questions; one competitor score is self-reported; tool setups differ between single- and multi-session tests; the model naming is inconsistent on the page. Vendor post.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>This is a direct counterpoint to curated memory banks: for strong models, the raw record plus good query tools matches or beats summarised memory at a fraction of the cost, and summaries can hurt. The wiki result echoes R147's finding that memory gains depend heavily on model strength.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/anthropic-components-of-agent-memory/">Anthropic&#x27;s components of agent memory: notes, dreaming, wikis, injected context</a><span class="label">R147 · Agent architecture</span><span class="why">both find memory gains depend on model strength; Hatchery adds that consolidation stops helping strong models.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/managed-agents-built-three-times/">Managed Agents, built three times: brain and hands, runtime-written workflows, dreaming</a><span class="label">R532 · Infrastructure for agents at scale</span><span class="why">two answers to incoherent agent memory - R532 rewrites the store offline against session logs, R526 keeps the raw event log and searches it instead.</span></li></ul><p><a href="/research/map/#R526">See R526 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

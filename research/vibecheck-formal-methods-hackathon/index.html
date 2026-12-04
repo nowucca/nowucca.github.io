@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vibecheck: can coding agents make formal methods usable by non-experts? Not enough yet · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R428 · AI-built software and its verification › Formal methods for AI-written code</span>
+  <h1>Vibecheck: can coding agents make formal methods usable by non-experts? Not enough yet</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-29</span><span>Summarized 2026-11-30</span></div>
+  <p><a href="https://www.lesswrong.com/posts/nckWncJFtxyWddEeq/reflections-from-vibecheck-the-formal-methods-hackathon" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">formal-verification</span><span class="tag">lean</span><span class="tag">specs</span><span class="tag">evals</span><span class="tag">ai-built-software</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://www.lesswrong.com/posts/nckWncJFtxyWddEeq/reflections-from-vibecheck-the-formal-methods-hackathon">Reflections from Vibecheck, the formal methods hackathon</a> by Max von Hippel, LessWrong, 29 Nov 2026. Found via <a href="https://tldr.tech/ai/2026-11-30">TLDR AI 2026-11-30</a>.</p>
+<p><strong>Source coverage:</strong> the article’s second half is covered here only as an extracted summary rather than in its own words. Points drawn from it are marked <em>(second half, unverified)</em>.</p>
+<h2 id="what-it-was">What it was</h2>
+<p>Vibecheck was a two-day, in-person formal methods hackathon in San Francisco on the first weekend of November. Max von Hippel and Quinn Dougherty (ForAll R&amp;D) organized it. About 55 participants with little or no formal methods background each got about $1K of Claude tokens. About 20 experts, mostly PhDs with years of interactive-prover experience from before AI, advised and judged.</p>
+<p>Lean was strongly encouraged. Participants worked from a shared Claude.md, largely written by Math Inc, plus a Rules.md. Each entry got a Proof Score and a Demo Score, each judged by two experts.</p>
+<p>The question was whether AI uplift has made verification approachable for ordinary engineers. The organizers' answer: "The short answer is 'not enough'."</p>
+<h2 id="findings">Findings</h2>
+<ul><li><p><strong>Claude could not grade proofs.</strong> Grading was meant to be semi-automated, with Claude applying the rubric, but "Claude was not very good at this" and the judges had to review much of it by hand.</p></li><li><p><strong>Unfinished proofs.</strong> Total scores ran from about 32 to 855; Verified-Cut won. Several entries still contained <code>sorry</code> placeholders or unproved parts.</p></li><li><p><strong>Spending did not predict results</strong> <em>(second half, unverified)</em>. More tokens did not mean better placement.</p></li><li><p><strong>The real failure is in the spec:</strong></p><ul><li><p>Specs translated by the model did not match the real code. One example: "a Lean integer is not the same thing as a C integer" <em>(second half, unverified)</em>.</p></li><li><p>Some specs were vacuous. A level generator almost never produced bridges, so theorems about all bridges were empty in practice <em>(second half, unverified)</em>.</p></li><li><p>Non-experts overestimated what a proof guaranteed.</p></li></ul></li><li><p><strong>The spend limit failed.</strong> Anthropic's spend limit did not cap participant spending, and one organizer fronted more than $1K himself.</p></li></ul>
+<h2 id="recommendations-second-half-unverified">Recommendations <em>(second half, unverified)</em></h2>
+<ul><li><p>Better semantics and auditing for translation between real code and the proof language.</p></li><li><p>Spec languages people can read.</p></li><li><p>Spec elicitation helped by mutation testing.</p></li><li><p>Models trained to write meaningful specs and to judge whether a proof means anything.</p></li><li><p>Better benchmarks for spec generation, which the author calls an open problem.</p></li></ul>
+<p>Follow-on events are planned in NYC, London and DC.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The proving is no longer the bottleneck; agents close many goals. The weak link is the spec and its faithfulness to the running code, which non-experts cannot check and models cannot yet judge. A green Lean build from a non-expert therefore guarantees much less than it looks like it does. TLDR's blurb adds that formal methods have become cheap enough to attack "unimportant" targets, which is the argument for spreading them.</p>
+<p><strong>Related:</strong> R038 (AlphaProof Code verifying Signal's protocol with expert-written specs), R042 (routing a Lean prover's compute on checker signals), R318 (the formalization gap as a measurement).</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/alphaproof-code-signal/">AlphaProof Code: agents formally verify Signal&#x27;s protocol implementation</a><span class="label">R038 · AI-built software and its verification</span><span class="why">AlphaProof Code verified Signal with expert-written specs; Vibecheck shows what happens when the spec author is a non-expert with an agent: the proofs close, but the specs are unfaithful or vacuous.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/optimize-for-human-verification/">Optimize for human verification: a contract-and-proof language built on the assumption that agents write the code</a><span class="label">R467 · AI-built software and its verification</span><span class="why">R428 found that coding agents cannot yet make formal methods usable by non-experts. R467 attacks the same gap from the other end - do not make proving easier for a human, assume an agent does it, and spend the tokens. The open question both leave is identical: who checks that the specification says the right thing.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/aws-project-c2-lean-concurrency-bugs/">AWS Project C2: LLMs plus Lean proofs find 800 concurrency bugs in 22 open-source projects</a><span class="label">R471 · AI-built software and its verification</span><span class="why">Vibecheck found unfaithful specs were the weak link; C2 treats the inferred intent as a hypothesis and demands a reproducing test before calling anything a bug.</span></li></ul><p><a href="/research/map/#R428">See R428 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

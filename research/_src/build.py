@@ -12,11 +12,14 @@ Outputs:
   research/index.html          themes, subtopics and entries, plus a registry
   research/map/index.html      interactive knowledge map of entries and links
   research/<slug>/index.html   one page per entry, with its connections
+  research/authors/            authors ranked by reputation, one page each (authors.py, authors.json)
 
 Jekyll skips _src (leading underscore), so only the generated pages are served.
 """
 import html, json, math, random, re
-from datetime import date
+import authors as authors_mod
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parent
@@ -24,6 +27,58 @@ OUT = SRC.parent
 FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
 
 e = lambda s: html.escape(str(s), quote=True)
+
+
+def load_guides():
+    p = SRC / "guides.json"
+    return json.loads(p.read_text())["guides"] if p.exists() else []
+
+
+GUIDES = load_guides()
+
+
+def guide_pages(entries, theme_of):
+    """Field guides: syntheses across entries, published one at a time after approval."""
+    if not GUIDES:
+        return
+    d = OUT / "guides"
+    d.mkdir(exist_ok=True)
+    cards = []
+    for g in GUIDES:
+        for rid in g["entries"]:
+            if rid not in entries:
+                raise SystemExit(f"guide {g['slug']} draws on non-public entry {rid}")
+        body = fill_diagrams(wrap_tables((SRC / "guides" / f"{g['slug']}.html").read_text()))
+        srcs = "".join(
+            f'<li style="--c:{theme_of[r]["color"]}"><a class="to" href="/research/{entries[r]["slug"]}/">{e(entries[r]["title"])}</a><span class="label">{e(r)}</span></li>'
+            for r in g["entries"]
+        )
+        head = f"""<header class="masthead">
+  <span class="label">Field guide · {len(g["entries"])} sources</span>
+  <h1>{e(g["title"])}</h1>
+  <p class="lede">{e(g["summary"])}</p>
+  <div class="entry-meta"><span>{e(g.get("basis", "Claims read from the full papers"))}</span><span>Updated {e(g["updated"])}</span></div>
+</header>"""
+        foot = ('<section class="article"><h2>Sources in this guide</h2><ul class="links">' + srcs + '</ul></section>'
+                '<p class="foot">A field guide synthesizes the <a href="/research/">Research</a> entries it cites. Each claim id links to the entry it comes from.</p>')
+        gd = d / g["slug"]
+        gd.mkdir(exist_ok=True)
+        (gd / "index.html").write_text(page(f'{g["title"]} · Field guide', head + f'\n<article class="article">{body}</article>\n' + foot, g["summary"], active="/research/guides/"))
+        cards.append(f'<li><a class="row" href="/research/guides/{g["slug"]}/"><span class="date">{e(g["updated"])}</span>'
+                     f'<span class="text"><span class="title">{e(g["title"])}</span><span class="one">{e(g["summary"])}</span></span></a></li>')
+    idx = f"""<header class="masthead"><span class="label">nowucca.com · research</span><h1>Field guides</h1>
+<p class="lede">What the research entries add up to, topic by topic: what to decide, what to do, where the evidence disagrees, and the numbers behind it.</p></header>
+<ol class="rows">{"".join(cards)}</ol>"""
+    (d / "index.html").write_text(page("Field guides · Research", idx, "Field guides built from the research entries on nowucca.com.", active="/research/guides/"))
+
+
+def guides_block():
+    if not GUIDES:
+        return ""
+    items = "".join(f'<li><a href="/research/guides/{g["slug"]}/">{e(g["title"])}</a></li>' for g in GUIDES)
+    return (f'<a class="cta" href="/research/guides/"><span><span class="cta-title">Field guides</span>'
+            f'<span class="label">{len(GUIDES)} guide{"s" if len(GUIDES) != 1 else ""} synthesized from the entries</span></span>'
+            f'<span class="cta-go">Read the guides &rarr;</span></a>')
 
 
 def load():
@@ -46,7 +101,11 @@ def load():
 
 
 def page(title, body, desc, wide=False, active=""):
-    nav = [("/research/", "Research"), ("/research/map/", "Knowledge map"), ("/library/", "Library")]
+    nav = [("/research/", "Research"), ("/research/map/", "Knowledge map")]
+    if GUIDES:
+        nav.append(("/research/guides/", "Field guides"))
+    nav.append(("/research/authors/", "Authors"))
+    nav.append(("/library/", "Library"))
     links = " ".join(
         f'<a href="{h}"{" aria-current=\"page\"" if h == active else ""}>{e(t)}</a>' for h, t in nav
     )
@@ -99,6 +158,29 @@ def fill_diagrams(body):
     return re.sub(r'<figure class="diagram" data-diagram="([^"]+)">(.*?)</figure>', sub, body, flags=re.S)
 
 
+MD_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
+
+
+def source_links(src):
+    """Render the Source cell: a bare URL, or one or more markdown links.
+
+    Surfacing links (LinkedIn) are dropped in favour of the primary source."""
+    src = (src or "").strip()
+    pairs = MD_LINK.findall(src)
+    if not pairs:
+        return f'<p><a href="{e(src)}" rel="noopener">Read the original</a></p>' if src else ""
+    primary = [(lbl, url) for lbl, url in pairs
+               if not re.search(r"linkedin\.com|lnkd\.in", url, re.I)] or pairs
+    first = f'<a href="{e(primary[0][1])}" rel="noopener">Read the original</a>'
+    rest = "".join(
+        f' · <a href="{e(url)}" rel="noopener">{e(lbl)}</a>' for lbl, url in primary[1:]
+    )
+    return f"<p>{first}{rest}</p>"
+
+
+AUTHOR_LINKS = {}  # entry id -> html of credited author links, filled in main()
+
+
 def entry_page(cfg, entries, theme_of, sub_of, x):
     t, s = theme_of[x["id"]], sub_of[x["id"]]
     body = (SRC / x["file"]).read_text()
@@ -117,15 +199,23 @@ def entry_page(cfg, entries, theme_of, sub_of, x):
         f'<p><a href="/research/map/#{e(x["id"])}">See {e(x["id"])} on the knowledge map</a></p></section>'
         if items else ""
     )
+    cited = [g for g in GUIDES if x["id"] in g["entries"]]
+    guides_html = (
+        '<section class="article"><h2>Cited in field guides</h2><div class="tags">'
+        + "".join(f'<a class="tag guide-tag" href="/research/guides/{e(g["slug"])}/">{e(guide_short(g))}</a>' for g in cited)
+        + "</div></section>"
+        if cited else ""
+    )
     head = f"""<header class="masthead">
   <span class="label">{e(x["id"])} · {e(t["title"])} › {e(s["title"])}</span>
   <h1>{e(x["title"])}</h1>
-  <div class="entry-meta"><span>{e(x["by"])}</span><span>Published {e(x["published"])}</span><span>Summarized {e(x["added"])}</span></div>
-  <p><a href="{e(x["source"])}" rel="noopener">Read the original</a></p>
+  <div class="entry-meta"><span>{e(x["by"])}</span><span>{("Published " + e(x["published"])) if x["published"] else "Undated source"}</span><span>Summarized {e(x["added"])}</span></div>
+  {source_links(x["source"])}
+  {AUTHOR_LINKS.get(x["id"], "")}
   {tags(x["tags"])}
 </header>"""
     foot = '<p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source\'s own unless the summary says otherwise.</p>'
-    html_out = page(f'{x["title"]} · Research', head + f'\n<article class="article">{body}</article>\n' + conn_html + foot, x["summary"])
+    html_out = page(f'{x["title"]} · Research', head + f'\n<article class="article">{body}</article>\n' + guides_html + conn_html + foot, x["summary"])
     d = OUT / x["slug"]
     d.mkdir(exist_ok=True)
     (d / "index.html").write_text(html_out)
@@ -138,9 +228,25 @@ def index_page(cfg, entries, theme_of, sub_of, updated):
   <span class="label">nowucca.com · research</span>
   <h1>{e(cfg["title"])}</h1>
   <p class="lede">{e(cfg["lede"])}</p>
-  <div class="meta label"><span>{len(entries)} entries</span><span>{len(cfg["edges"])} connections</span><span>Updated {updated}</span></div>
+  <div class="meta label"><span>{len(entries)} entries</span><span>{len(cfg["edges"])} connections</span><span>Updated <time datetime="{updated[0]}">{updated[1]}</time></span></div>
 </header>
 <a class="cta" href="/research/map/"><span><span class="cta-title">Knowledge map</span><span class="label">Every entry and how the ideas connect</span></span><span class="cta-go">Open the map &rarr;</span></a>"""]
+    parts[0] += guides_block() + authors_block()
+    toc = []
+    for t in cfg["themes"]:
+        n_t = sum(len(s["primary"]) for s in t["subtopics"])
+        sub_links = "".join(
+            f'<li><a href="#sub-{e(s["n"])}"><span class="n">{e(s["n"])}</span>{e(s["title"])}</a></li>'
+            for s in t["subtopics"]
+        )
+        toc.append(
+            f'<li style="--c:{t["color"]}"><a class="toc-theme" href="#theme-{e(t["n"])}"><span class="swatch"></span><span>{e(t["n"])}. {e(t["title"])} <span class="count">{n_t}</span></span></a>'
+            f'<ol class="toc-subs">{sub_links}</ol></li>'
+        )
+    parts.append(
+        '<nav class="toc" id="contents" aria-label="Contents"><h2 class="label">Contents</h2>'
+        f'<ol class="toc-themes">{"".join(toc)}<li><a class="toc-theme" href="#all-entries"><span>All entries <span class="count">{len(entries)}</span></span></a></li></ol></nav>'
+    )
     for t in cfg["themes"]:
         subs = []
         for s in t["subtopics"]:
@@ -157,14 +263,14 @@ def index_page(cfg, entries, theme_of, sub_of, updated):
                 for a in s["also"]
             )
             subs.append(
-                f'<div class="subtopic"><h3><span class="n">{e(s["n"])}</span>{e(s["title"])}</h3>'
+                f'<div class="subtopic" id="sub-{e(s["n"])}"><h3><span class="n">{e(s["n"])}</span>{e(s["title"])}</h3>'
                 + (f'<ol class="rows">{"".join(rows)}</ol>' if rows else "")
                 + (f'<ul class="also">{also}</ul>' if also else "")
                 + "</div>"
             )
         parts.append(
             f'<section class="theme" id="theme-{e(t["n"])}" style="--c:{t["color"]}"><header><h2><span class="swatch"></span>{e(t["n"])}. {e(t["title"])}</h2>'
-            f'<p class="lede">{e(t["lede"])}</p></header>{"".join(subs)}</section>'
+            f'<p class="lede">{e(t["lede"])}</p></header>{"".join(subs)}<a class="to-top label" href="#contents">&uarr; Back to contents</a></section>'
         )
     reg = "".join(
         f'<tr><td>{e(x["id"])}</td><td><a href="/research/{x["slug"]}/">{e(x["title"])}</a></td>'
@@ -172,11 +278,126 @@ def index_page(cfg, entries, theme_of, sub_of, updated):
         for x in sorted(entries.values(), key=lambda v: v["id"], reverse=True)
     )
     parts.append(
-        '<section class="theme"><header><h2>All entries</h2></header><div class="table-scroll"><table class="registry">'
+        '<section class="theme" id="all-entries"><header><h2>All entries</h2></header><div class="table-scroll"><table class="registry">'
         '<thead><tr><th>ID</th><th>Title</th><th class="hide-sm">Filed under</th><th class="hide-sm">Added</th></tr></thead>'
         f"<tbody>{reg}</tbody></table></div></section>"
     )
     (OUT / "index.html").write_text(page("Research", "\n".join(parts), cfg["lede"], active="/research/"))
+
+
+# ---------- authors ----------
+
+AUTHORS = []
+
+
+def guide_short(g):
+    return re.sub(r"^Field guide:\s*", "", g["title"])
+
+
+def guide_chips(a):
+    if not a["guides"]:
+        return ""
+    return '<div class="tags">' + "".join(
+        f'<a class="tag guide-tag" href="/research/guides/{e(g["slug"])}/">{e(guide_short(g))} · {a["guide_count"][g["slug"]]}</a>'
+        for g in a["guides"]) + "</div>"
+
+
+def specialty(a):
+    if a["specialty"]:
+        return e(a["specialty"])
+    subs = [t for (n, t), _ in a["top_subs"]]
+    return "Writes most about " + e(", ".join(subs[:-1]) + (" and " if len(subs) > 1 else "") + subs[-1]).lower() + "." if subs else ""
+
+
+def fmt(x):
+    return f"{x:.2f}".rstrip("0").rstrip(".")
+
+
+def authors_block():
+    if not AUTHORS:
+        return ""
+    return (f'<a class="cta" href="/research/authors/"><span><span class="cta-title">Authors</span>'
+            f'<span class="label">{len(AUTHORS)} people and organizations, ranked by reputation</span></span>'
+            f'<span class="cta-go">See who writes what &rarr;</span></a>')
+
+
+def scoring_note():
+    q = authors_mod.QUALITY
+    return (f'<section class="article" id="scoring"><h2>How reputation is scored</h2>'
+            f'<p>Each public entry an author wrote or shared counts {fmt(q["base"])}. An entry that passed the research Reviewer on its first round adds {fmt(q["review_first_pass"])}; '
+            f'one the Reviewer sent back for revision subtracts {fmt(-q["review_revise"])}. An entry cited by a published field guide adds {fmt(q["in_guide"])}. '
+            f'Authors on the <a href="#trusted">trusted sources</a> list get their total multiplied by {fmt(authors_mod.TRUSTED_BOOST)}. '
+            f'Ties go to the author with more entries. Only published entries and field guides count.</p></section>')
+
+
+def trusted_section():
+    t = [a for a in AUTHORS if a["trusted"]]
+    if not t:
+        return ""
+    items = "".join(
+        f'<li><a class="to" href="/research/authors/{e(a["slug"])}/">{e(a["name"])}</a>'
+        f'<span class="label">{len(a["entries"])} entr{"y" if len(a["entries"]) == 1 else "ies"} · reputation {fmt(a["score"])}</span>'
+        f'<span class="why">{specialty(a)}</span></li>' for a in t)
+    return (f'<section class="article" id="trusted"><h2>Trusted sources</h2>'
+            f'<p>The authors and pages followed most closely. Their posts are read first, and their reputation is weighted by {fmt(authors_mod.TRUSTED_BOOST)}.</p>'
+            f'<ul class="links">{items}</ul></section>')
+
+
+def author_pages(entries, theme_of, sub_of, updated):
+    if not AUTHORS:
+        return
+    d = OUT / "authors"
+    d.mkdir(exist_ok=True)
+    rows = []
+    for a in AUTHORS:
+        n = len(a["entries"])
+        trusted = '<span class="weak-tag">trusted</span>' if a["trusted"] else ""
+        rows.append(
+            f'<tr><td>{a["rank"]}</td><td><a href="/research/authors/{e(a["slug"])}/">{e(a["name"])}</a>{trusted}'
+            f'<span class="spec">{specialty(a)}</span>{guide_chips(a)}</td>'
+            f'<td class="num">{n}</td><td class="num">{fmt(a["score"])}</td></tr>')
+        ent = []
+        for r in a["entries"]:
+            x = entries[r["id"]]
+            role = '<span class="weak-tag">shared</span>' if r["role"] == "shared" else ""
+            ent.append(
+                f'<li><a class="row" href="/research/{x["slug"]}/"><span class="date">{e(x["added"])}</span>'
+                f'<span class="text"><span class="id">{e(r["id"])}</span>{role}<span class="title">{e(x["title"])}</span>'
+                f'<span class="one">{e(x["summary"])}</span>{tags(x["tags"])}</span></a></li>')
+        n_auth = sum(r["role"] == "author" for r in a["entries"])
+        facts = [f'{n} entr{"y" if n == 1 else "ies"}' + (f' ({n_auth} as author, {n - n_auth} shared)' if 0 < n_auth < n else (" shared" if n_auth == 0 else ""))]
+        facts.append(f'Reputation {fmt(a["score"])} · rank {a["rank"]} of {len(AUTHORS)}')
+        if a["reviewed"]:
+            facts.append(f'{a["first_pass"]} of {a["reviewed"]} reviewed entries passed on the first round')
+        if a["trusted"]:
+            facts.append("On the trusted-author list")
+        guides_html = (f'<section class="article"><h2>Field guides</h2><p>Entries by {e(a["name"])} are sources in these guides:</p>{guide_chips(a)}</section>'
+                       if a["guides"] else "")
+        head = f"""<header class="masthead">
+  <span class="label">Author · {"organization" if a["kind"] == "org" else "person"}</span>
+  <h1>{e(a["name"])}</h1>
+  <p class="lede">{specialty(a)}</p>
+  <div class="entry-meta">{"".join(f"<span>{e(f)}</span>" for f in facts)}</div>
+  {tags(a["top_tags"])}
+</header>"""
+        body = (head + guides_html + f'<section class="article"><h2>Entries</h2></section><ol class="rows">{"".join(ent)}</ol>'
+                + '<p class="foot">Credits come from each entry\'s byline. <a href="/research/authors/#scoring">How reputation is scored</a>.</p>')
+        ad = d / a["slug"]
+        ad.mkdir(exist_ok=True)
+        (ad / "index.html").write_text(page(f'{a["name"]} · Authors · Research', body, f'{a["name"]}: {n} research entries on nowucca.com.', active="/research/authors/"))
+    idx = f"""<header class="masthead">
+  <span class="label">nowucca.com · research</span>
+  <h1>Authors</h1>
+  <p class="lede">Who wrote or shared the sources behind the Research entries, ranked by reputation: how many entries they account for, weighted by how well those entries held up.</p>
+  <div class="meta label"><span>{len(AUTHORS)} authors</span><span>{len(entries)} entries</span><span>Updated <time datetime="{updated[0]}">{updated[1]}</time></span></div>
+</header>
+{trusted_section()}
+<h2 class="label" id="all-authors">All authors, by reputation</h2>
+<div class="table-scroll"><table class="registry authors">
+<thead><tr><th>#</th><th>Author, specialty and field guides</th><th class="num">Entries</th><th class="num">Reputation</th></tr></thead>
+<tbody>{"".join(rows)}</tbody></table></div>
+{scoring_note()}"""
+    (d / "index.html").write_text(page("Authors · Research", idx, "Authors behind the research entries on nowucca.com, ranked by reputation.", active="/research/authors/"))
 
 
 # ---------- map ----------
@@ -317,7 +538,7 @@ def map_page(cfg, entries, theme_of, updated):
   <span class="label">nowucca.com · research</span>
   <h1>Knowledge map</h1>
   <p class="lede">Each dot is a summarized source, coloured by theme and sized by how many others it connects to. Lines are the cross-links: pick a dot or a line to see why two ideas meet.</p>
-  <div class="meta label"><span>{len(entries)} entries</span><span>{len(cfg["edges"])} connections</span><span>Updated {updated}</span></div>
+  <div class="meta label"><span>{len(entries)} entries</span><span>{len(cfg["edges"])} connections</span><span>Updated <time datetime="{updated[0]}">{updated[1]}</time></span></div>
 </header>
 <ul class="legend">{legend}</ul>
 <div class="map-shell">
@@ -341,12 +562,27 @@ def map_page(cfg, entries, theme_of, updated):
 
 def main():
     cfg, entries, theme_of, sub_of = load()
-    updated = max(x["added"] for x in entries.values())
+    # Build time in Central (Steven's zone); builds only run when something is published.
+    now = datetime.now(ZoneInfo("America/Chicago")).replace(second=0, microsecond=0)
+    updated = (now.isoformat(), now.strftime("%b %-d, %Y, %-I:%M %p CT"))
+    global AUTHORS
+    AUTHORS, cred = authors_mod.build_authors(entries, GUIDES, theme_of, sub_of)
+    by_slug = {a["slug"]: a for a in AUTHORS}
+    for rid, m in cred.items():
+        if m:
+            links = ", ".join(f'<a href="/research/authors/{e(sl)}/">{e(by_slug[sl]["name"])}</a>' + (" (shared)" if role == "shared" else "")
+                              for sl, role in sorted(m.items(), key=lambda kv: kv[1] == "shared") if sl in by_slug)
+            AUTHOR_LINKS[rid] = f'<p class="credits"><span class="label">Authors</span> {links}</p>'
+    uncredited = [rid for rid, m in cred.items() if not m]
     for x in entries.values():
         entry_page(cfg, entries, theme_of, sub_of, x)
     index_page(cfg, entries, theme_of, sub_of, updated)
     map_page(cfg, entries, theme_of, updated)
-    print(f"built {len(entries)} entries, index and map (updated {updated})")
+    guide_pages(entries, theme_of)
+    author_pages(entries, theme_of, sub_of, updated)
+    print(f"built {len(entries)} entries, index, map and {len(AUTHORS)} author pages (updated {updated[1]})")
+    if uncredited:
+        print(f"no author credited for {len(uncredited)} entries (paper author lists are not credited): {' '.join(sorted(uncredited))}")
 
 
 if __name__ == "__main__":

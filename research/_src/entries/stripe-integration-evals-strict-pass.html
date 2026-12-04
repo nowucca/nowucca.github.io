@@ -1,0 +1,10 @@
+<p><strong>Source:</strong> Kiran Prasad, Yiing Chau Mak and Manish Kurse, <em>Stripe evals: Measuring real-world coding agent performance</em>, Stripe Dev Blog, 2026-11-19 (<a href="https://stripe.dev/blog/stripe-integration-evals-methodology">stripe.dev</a>). Benchmark and harness open source at <a href="https://github.com/stripe/forge">stripe/forge</a>. Surfaced by TLDR Dev 2026-12-02.</p>
+<h2 id="setup">Setup</h2>
+<ul><li><p>69 public scenarios (24 payments, 26 subscriptions, 19 Connect), two runs each, with and without Stripe's agent plugin: 276 runs per agent.</p></li><li><p>14 agent and model pairs: Claude Code (Haiku 5.5, Sonnet 5.5, Opus 5.5, Fable 5.1, Fable 5.2), Codex (GPT-6 Luna, GPT-6.1 Sol, GPT-6 Astra), and OpenCode with Gemini, Grok, Kimi, GLM and Minimax models.</p></li><li><p>Each scenario has criteria graded MUST or SHOULD (RFC 2119 style). GPT-6.1 Sol plays both the simulated user and the judge; an Opus-judge probe found no bias. Runs hitting the 45-minute timeout count as errors.</p></li></ul>
+<h2 id="the-numbers-that-matter">The numbers that matter</h2>
+<ul><li><p>Mean criteria success is 78.1%. Requiring every MUST criterion drops it to a 29.4% pass rate.</p></li><li><p>Every one of the 14 pairs scored higher with the plugin, by roughly 3 to 8 points.</p></li></ul>
+<h2 id="limitations-theirs">Limitations (theirs)</h2>
+<p>No runtime verification (the integration is judged, not executed against Stripe), no judgement of product-choice quality, no long-horizon maintenance. Strict grading amplifies judge errors.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The 78 versus 29 gap is the cleanest public demonstration that averaged rubric scores flatter agents: an integration that meets most criteria still breaks on the one that matters. Report strict pass rates alongside averages. The single-vendor judge and no execution are the obvious weaknesses.</p>
+

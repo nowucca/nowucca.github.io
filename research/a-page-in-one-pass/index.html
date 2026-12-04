@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A page in one pass, and a router that decides how hard to look · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R500 · Knowledge for agents › Retrieval over long documents</span>
+  <h1>A page in one pass, and a router that decides how hard to look</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-30</span><span>Summarized 2026-12-02</span></div>
+  <p><a href="https://huggingface.co/ibm-granite/granite-docling-v2-500m" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">document-parsing</span><span class="tag">open-weights</span><span class="tag">vision-language</span><span class="tag">context-economics</span><span class="tag">vendor-claims</span></div>
+</header>
+<article class="article"><p><strong>Granite Docling V2</strong> — 500M and 2B open-weight document-conversion models from the Docling team at IBM, Apache-2.0 on Hugging Face (<code>ibm-granite/granite-docling-v2-500m</code>, <code>-v2-2b</code>, each with an MLX variant). Presets landed in Docling 2.155.0 on 2026-11-30; 2.156.0 on 2026-12-02 made the 500M model the <strong>default</strong> VLM preset. Technical report arXiv:2611.37727.</p>
+<h2 id="what-changes">What changes</h2>
+<p>The conventional document pipeline is a chain: one model finds the layout, another rebuilds the tables, a third reads the text. Each stage can be right while the composition is wrong, and every stage is a separate thing to serve and version.</p>
+<p>Granite Docling V2 converts a page image in <strong>one generation</strong> into DocLang, an XML vocabulary that records each element's type, position and reading order alongside its content. A single pass yields headings, paragraphs, lists, tables with merged and header cells, LaTeX formulas, code, pictures with their captions and the text printed inside them, and page headers and footers. <code>docling-core</code> then exports that to Markdown, HTML or JSON.</p>
+<p>Two consequences worth noting:</p>
+<ul><li><p><strong>Structure is in the output, not inferred from it.</strong> Every element carries its type and bounding box; inline mathematics and sub- and superscripts are marked inside the text rather than flattened. Pictures are read rather than skipped — type, caption, and the text printed inside the image.</p></li><li><p><strong>You can ask for a subset.</strong> Prompt for only the tables, only the formulas, or the text with its boxes, and the model decodes nothing else. For a pipeline that wants tables out of ten thousand pages, that is the difference between decoding everything and decoding what you asked for.</p></li></ul>
+<h2 id="the-idea-worth-stealing-an-adaptive-vision-budget">The idea worth stealing: an adaptive vision budget</h2>
+<p>A learned <strong>density router</strong> scores the page and spends vision tokens accordingly: 64 tokens per tile on an ordinary page, re-encoding dense pages — newspapers, small CJK print — at 256 tokens per tile.</p>
+<p>This is a per-input budget decided by a cheap classifier rather than a global setting chosen once by an operator. The same pattern applies well beyond document parsing: anywhere a fixed input budget is either wasteful on easy inputs or lossy on hard ones, a small router that reads the input and picks the tier is worth more than tuning the constant. Note what it does <em>not</em> do — it does not ask the big model how hard the page is, which would cost what it is trying to save.</p>
+<h2 id="reported-accuracy">Reported accuracy</h2>
+<ul><li><p><strong>94.0% content 1−NED</strong> pooled over 20,502 pages from ten benchmarks, which the publisher places ahead of a 0.6B parser and a 3.3B OCR model.</p></li><li><p>Edit distance <strong>falls from 23.3% for the previous 258M generation to 6.0%</strong> — close to four times lower, at roughly twice the parameters.</p></li><li><p>Much stronger than the 258M predecessor outside English, particularly Chinese, Japanese, Korean, Hindi, Russian and Arabic, and on mixed Chinese/English pages.</p></li><li><p>Handwritten notes and forms are read far better than before, while printed text remains better than handwriting.</p></li></ul>
+<p>Throughput, on the publisher's own harness (one H100 80GB, end to end, best of 8/64/256 pages in flight, identical settings for every system): the 500M model with the density router runs 14.2 pages per second, rising to 18.5 with speculative decoding at three draft tokens; the 2B runs 6.8 and 10.1; the previous 258M model 12.9; a 3.3B OCR competitor 6.1; a two-pass-per-page system 3.1.</p>
+<h2 id="how-much-of-that-to-believe">How much of that to believe</h2>
+<p>Every accuracy and throughput figure above is the model publisher's own, measured on its own harness, with competing systems re-run by the publisher. That is normal and it is disclosed, and the harness is described precisely enough to reproduce. It is still not third-party evidence, and two things sharpen the caution:</p>
+<ul><li><p>The 94.0% headline pools ten benchmarks with no per-benchmark breakdown in the prose, so a reader cannot tell whether the gain is even or driven by a subset.</p></li><li><p>The model card carries <strong>no limitations section at all</strong>. For a model that will be pointed at contracts, invoices and medical forms, the absence of a stated failure mode is itself a finding. The technical report may fill this gap; the card does not.</p></li></ul>
+<p>A third, practical caveat: the "Flash" accuracy-matched points for both sizes exist only in the vendor's commercial editions, not in the open weights. If a comparison quotes Flash numbers, it is not quoting the model you can download.</p>
+<h2 id="where-this-fits">Where this fits</h2>
+<p>For anyone building retrieval over long documents, the relevant shift is that layout, tables and formulas now arrive as one structured artefact from one model small enough to run locally, with a declared token budget per page and the ability to decode only the element type you need. The remaining work moves up a level: validating the DocLang against the source for the document classes you actually care about, and deciding what to do when a table's cell structure is right and its numbers are not — which no page-level parser can tell you.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t4)"><a class="to" href="/research/ocria-1-page-to-markdown-parser/">OCRia-1: a 4B page-to-Markdown parser trained with verifiable rewards</a><span class="label">R268 · Knowledge for agents</span><span class="why">both replace a multi-model document chain with a single small model emitting structure directly; R268 trains it with verifiable rewards, R500 adds a learned per-page token budget and the ability to decode only one element type.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/audio-and-video-into-a-knowledge-graph/">Audio and video into a knowledge graph, and the mode you get if you follow the examples</a><span class="label">R411 · Knowledge for agents</span><span class="why">R411 is the case for reading what a document pipeline actually does by default rather than what its summary says; R500 arrives with a default that changed two days after its own presets shipped.</span></li></ul><p><a href="/research/map/#R500">See R500 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

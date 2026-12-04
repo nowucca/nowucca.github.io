@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Airbnb&#x27;s same-day LLM fixes: cached evals, micro adapters and full-path checks · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R436 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Airbnb&#x27;s same-day LLM fixes: cached evals, micro adapters and full-path checks</h1>
+  <div class="entry-meta"><span></span><span>Undated source</span><span>Summarized 2026-11-30</span></div>
+  <p><a href="https://airbnb.tech/ai-ml/from-weeks-to-a-day-how-we-made-llm-evaluation-fast-enough-to-iterate-on/" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">evals</span><span class="tag">llm-judge</span><span class="tag">caching</span><span class="tag">lora</span><span class="tag">hotfix</span><span class="tag">canary</span><span class="tag">integration-testing</span></div>
+</header>
+<article class="article"><p><strong>Primary source:</strong> <a href="https://airbnb.tech/ai-ml/from-weeks-to-a-day-how-we-made-llm-evaluation-fast-enough-to-iterate-on/">From weeks to a day: how we made LLM evaluation fast enough to iterate on</a> by Baharak Saberidokht, Airbnb Engineering. The post gives no date; its image paths suggest July 2026.</p>
+<p><strong>Found via:</strong> <a href="https://blog.bytebytego.com/p/airbnbs-same-day-bug-fix-pipeline">ByteByteGo, 30 Nov 2026</a>, a secondary write-up.</p>
+<h2 id="the-problem-the-measurement-moved-more-than-the-model">The problem: the measurement moved more than the model</h2>
+<p>Airbnb was chasing quality gains of 1 to 3% on a production LLM, but its own evaluation was noisy at about the same size:</p>
+<ul><li><p>Roughly three quarters of LLM-generated reference answers came out different when regenerated on identical inputs.</p></li><li><p>The same judge's scores drifted by about 1% between runs on the same dataset.</p></li></ul>
+<p>So a 2% move could be the model, the judge or the references. The post separates two sources of disagreement, because they need different fixes:</p>
+<ul><li><p><strong>Aleatoric:</strong> the task itself is ambiguous. A better judge cannot fix it; you need more information in the input, or a metric that accepts several reasonable answers.</p></li><li><p><strong>Epistemic:</strong> the judge lacks the knowledge to assess the answer. Better judges or better evidence do help here.</p></li></ul>
+<p>The post warns against treating every disagreement as one kind. If all of it is blamed on the judge, the team tunes the evaluator forever. If all of it is blamed on ambiguity, real judge weaknesses stay hidden.</p>
+<h2 id="fix-1-per-sample-caching-makes-evaluation-reproducible">Fix 1: per-sample caching makes evaluation reproducible</h2>
+<p>More than half of model outputs were identical strings across candidates, so Airbnb caches two things:</p>
+<ul><li><p><strong>Reference answers</strong>, keyed on the sample and the configuration that generated the reference.</p></li><li><p><strong>Judge scores</strong>, keyed on the sample, the exact output string, the judge configuration and the metric.</p></li></ul>
+<p>An identical request returns the same stored result, so re-running the evaluation no longer changes the score. Only the answers that actually differ between candidates get judged again. A job that fails partway resumes from the cache.</p>
+<p>The post is explicit that caching makes results stable, not correct: a wrong judgment is cached too. Airbnb also refuses to release on a higher average alone. A result that passes a significance test but reverses when the judge changes is treated as fragile, and so is a gain that hides a regression in one language group.</p>
+<h2 id="fix-2-micro-adapters-as-hotfixes">Fix 2: micro adapters as hotfixes</h2>
+<p>Retraining the full shared LoRA adapter (rank in the hundreds) on the 8B base model takes days. A micro adapter is a small LoRA patch, rank under 50, stacked on top of the shared adapter without changing it. Each one targets one bug and trains in under an hour on one GPU.</p>
+<p>Every patch passes two gates:</p>
+<ol><li><p>No regression on expert-reviewed domains.</p></li><li><p>High-uncertainty outputs are flagged for human review.</p></li></ol>
+<p>It then goes out as a canary with automatic rollback.</p>
+<p>Three lifecycle rules keep the patch stack from growing without limit:</p>
+<ul><li><p><strong>Fuse</strong> patches that fire on overlapping inputs, with learned fusion.</p></li><li><p><strong>Retrain</strong> when patches in one category approach the empirical ceiling of a few hundred corrections a LoRA can absorb (Pletenev et al., 2025). Their fixes are folded into a clean retrain.</p></li><li><p><strong>Unload</strong> patches that have not fired within a set window. Every loaded patch has to be revalidated when anything upstream changes.</p></li></ul>
+<h2 id="fix-3-test-the-seams-not-just-the-parts">Fix 3: test the seams, not just the parts</h2>
+<p>Components that pass their own tests can still fail together. The examples given:</p>
+<ul><li><p>Language detection misclassified code-mixed input.</p></li><li><p>A preprocessing step truncated a field the model needed.</p></li><li><p>Latency spiked depending on whether a cache was warm.</p></li></ul>
+<p>On every release candidate, a small representative set runs through the whole production path, measuring both quality and tail latency. The set is sampled by traffic weight, with the long tail (rare locales and input modalities) deliberately over-represented, and is seeded with regression cases from past incidents.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The transferable idea is the order of operations. Make the measurement stable before you speed up the change, because a one-hour fix is useless if validating it takes days. Caching keyed on the exact output string is cheap and deterministic, and it suits any eval suite with an LLM judge, including evals of agents.</p>
+<p><strong>Caveat:</strong> this is the team's own account. Apart from the evaluation noise figures, it reports no before-and-after numbers.</p>
+<p><strong>Related:</strong> R357 (pin the model and gate upgrades statistically), R404 (a reading list that names an earlier Airbnb result), R099 (Amazon's three-layer agent evaluation).</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/your-model-is-a-dependency/">Your model is a dependency: a lockfile, a statistical upgrade gate and an exit plan for LLMs</a><span class="label">R357 · Infrastructure for agents at scale</span><span class="why">both gate model changes statistically, but Airbnb first stabilizes the measurement itself: cached references and judge scores keyed on the exact output, so a re-run cannot move the number.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/stripe-integration-evals-strict-pass/">Stripe&#x27;s integration evals: 78% average criteria, 29% when every MUST has to pass</a><span class="label">R492 · Agent principles and patterns</span><span class="why">both are company evals for agents; Stripe adds the strict-pass vs average gap as the headline metric.</span></li></ul><p><a href="/research/map/#R436">See R436 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<p><strong>Source:</strong> Arjun Kumar, Hatchery, 2026-12-02 (<a href="https://hatchery.build/blog/the-bitter-lesson-for-agent-memory">hatchery.build</a>); harness at <a href="https://github.com/clavia-labs/agent-memory-benchmarks">clavia-labs/agent-memory-benchmarks</a>. Surfaced by TLDR AI 2026-12-03. Hatchery sells agent-benchmark tooling, so these are vendor-reported results.</p>
+<h2 id="claim">Claim</h2>
+<p>Memory systems compress at write time (extract facts, summarize, consolidate), and the compression throws away information that later turns out to matter. The alternative: keep an immutable event log and let the agent search it at query time with list, full-text search, read and SQL tools. Compression is deferred until the agent knows what it is looking for, and the approach improves as models improve.</p>
+<h2 id="numbers">Numbers</h2>
+<ul><li><p>DolphinBench (600 tasks), GPT-5.6/6 Luna: raw logs 85.7% at $4.73, vs Graphon 84.0% (self-reported, $11.84) and Mem0 70.7% ($96.21).</p></li><li><p>LongMemEval V1: 94.6% (S), 92.2% (M). LongMemEval V2: 79.8%, behind a grep-based system at 81.2%.</p></li><li><p>Continual Learning Bench, Opus 5.5: 0.422 stateless vs 0.768 with raw logs.</p></li><li><p>A dreaming wiki layer on top: +0.134 for Haiku 5.5, -0.011 for Opus 5.5. Consolidation helps weak models and stops helping strong ones.</p></li></ul>
+<h2 id="caveats-stated">Caveats (stated)</h2>
+<p>Prompts tuned on 20 BEAM questions; one competitor score is self-reported; tool setups differ between single- and multi-session tests; the model naming is inconsistent on the page. Vendor post.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>This is a direct counterpoint to curated memory banks: for strong models, the raw record plus good query tools matches or beats summarised memory at a fraction of the cost, and summaries can hurt. The wiki result echoes R147's finding that memory gains depend heavily on model strength.</p>
+

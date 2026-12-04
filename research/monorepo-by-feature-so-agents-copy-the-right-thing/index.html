@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reorganizing a monorepo by feature so agents copy the right thing: 55 bugs and 145 merge conflicts · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R493 · Harness tips › Harness tips</span>
+  <h1>Reorganizing a monorepo by feature so agents copy the right thing: 55 bugs and 145 merge conflicts</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-20</span><span>Summarized 2026-12-02</span></div>
+  <p><a href="https://www.devas.life/how-i-fixed-55-bugs-in-a-week-by-making-my-monorepo-more-agent-friendly/" rel="noopener">Read the original</a></p>
+  
+  <div class="tags"><span class="tag">repo-structure</span><span class="tag">lint-boundaries</span><span class="tag">agent-friendly-code</span><span class="tag">testing</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Takuya Matsuyama (creator of Inkdrop), <em>How I fixed 55 bugs in a week by making my monorepo more agent-friendly</em>, 2026-11-20 (<a href="https://www.devas.life/how-i-fixed-55-bugs-in-a-week-by-making-my-monorepo-more-agent-friendly/">devas.life</a>). Surfaced by TLDR Dev 2026-12-02.</p>
+<h2 id="what-he-changed">What he changed</h2>
+<ul><li><p><strong>Structure:</strong> the Electron desktop app moved from kind-based folders (<code>browser/</code>, <code>main/</code>, <code>shared/</code>, with a flat 330-file <code>components/</code>) to feature folders (<code>renderer/features/*</code>, domain folders under <code>main/</code>, <code>shared/ipc/</code>). Each feature exposes only an <code>index.ts</code>; main and renderer may not import each other. The mobile app and web editor got the same shape.</p></li><li><p><strong>Lint as a boundary:</strong> adopted Christoph Nakazawa's strict <code>@nkzw/oxlint-config</code>, which opened with 11,589 findings in 2,422 files. <code>rules-of-hooks</code> alone found 18 real bugs. Moved ESLint to Oxlint and Jest to Vitest.</p></li><li><p><strong>Tests before fixes:</strong> wrote component tests before applying lint fixes, each fix paired with a test that failed first. About 55 bugs fixed, all in code he had written by hand; 13 more mobile bugs are pinned by tests awaiting fixes.</p></li><li><p><strong>Cost:</strong> merging <code>main</code> into the lint branch after the moves produced 145 merge conflicts.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The argument is that agents imitate whatever nearby code looks like, so the repository's layout is a prompt. Feature folders with a single public entry point give the agent a coherent example to copy, and lint-enforced import boundaries make the architecture checkable instead of advisory. One developer's experience, with no measurement of agent output before and after; the bug count comes from the testing discipline as much as from the reorganization.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t4)"><a class="to" href="/research/instruction-files-cost-more-and-fix-little/">Instruction files cost more and fix little: the ETH AGENTS.md study behind a decision-map pitch</a><span class="label">R489 · Knowledge for agents</span><span class="why">R489 finds instruction files help little; this argues the code layout itself is the instruction.</span></li></ul><p><a href="/research/map/#R493">See R493 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
