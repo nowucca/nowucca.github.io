@@ -11,6 +11,7 @@ this `_src` folder, so only the generated pages are served.
 | `diagrams/<node id>.svg` | Static SVG rendered by `render_diagrams.js` |
 | `authors.py` | Credits each entry to its authors from the `by` line and scores reputation; `build.py` calls it |
 | `authors.json` | Author display names, aliases, short public specialties, per-entry overrides and ignored names |
+| `search.py` | Writes `research/search-index.json` for `/research/search/` and the box on `/research/`; `build.py` calls it, so every publish refreshes it |
 | `quality.json` | Generated snapshot of Reviewer verdicts (public entries only) and trusted-author names; refreshed by `build.py` when /mnt/project-files/research is present |
 
 ## Adding or updating an entry
@@ -48,3 +49,14 @@ asked for a revision, +0.5 if a published field guide cites it), times 1.25
 for authors on the trusted-author list. Weights live in `authors.py` `QUALITY`.
 Only guides listed in `guides.json` (approved) count, so private guides never
 show up as tags.
+
+## Search (/research/search/)
+
+`build.py` calls `search.py`, which writes `research/search-index.json`: one record per
+entry, field guide and author, with each page body split into sections at its `<h2>`s.
+It reads only what the built pages show (entries.json metadata without the `artifact`
+link, the cleaned entry bodies, the approved guides in `guides.json`, the credited
+authors), so it is exactly as public as the site. Commit it with the rest of the build
+output. `research/search.js` loads it on first use and ranks results in the browser;
+each result links to the matching section with a `#:~:text=` fragment that highlights
+the words.
