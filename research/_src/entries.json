@@ -562,6 +562,10 @@
       {
        "id": "R589",
        "why": "depth as a runtime knob that no part of the output records, so the same weights can be two different models across environments"
+      },
+      {
+       "id": "R605",
+       "why": "three documents doing three different jobs - the government statement sets the frame and the threat assessment, the NSA release carries the actions, and only the labs' statement says which discoveries are in scope; any one alone produces a worse understanding than all three"
       }
      ]
     },
@@ -771,6 +775,10 @@
       {
        "id": "R586",
        "why": "vendor numbers for curated learnings against carrying raw team history: 7,012 vs 47,675 tokens per task for 96% vs 94% first-try accuracy on changed rules, and twice the tokens of the bare model"
+      },
+      {
+       "id": "R606",
+       "why": "the cost being optimised is not tokens spent but tokens resident: a file read into the expensive model's context is permanent for the session, while the cheap worker re-reading the same corpus on every stateless call is nearly free - which is why the plugin refuses the conversational follow-up that would have saved the worker's tokens"
       }
      ]
     },
@@ -2361,7 +2369,8 @@
       "R529",
       "R554",
       "R566",
-      "R598"
+      "R598",
+      "R606"
      ],
      "also": [
       {
@@ -2801,6 +2810,10 @@
       {
        "id": "R604",
        "why": "the plugin trust boundary tabulated honestly - panels get a sandbox and a CSP, native code gets \"Nothing: it is fully trusted\" and reaches \"Everything the person's account can\", `tool.beforeCall` can refuse but \"cannot change arguments or approve on the person's behalf\", and the hooks are \"workflow controls, not an OS sandbox\"; a closing \"Not covered yet\" section names unsandboxed native code, unencrypted plugin settings and one extension host shared by all of a project's native plugins"
+      },
+      {
+       "id": "R606",
+       "why": "a PreToolUse hook used as a capability gate rather than a logger, with the exemptions that keep it from making the agent worse: ranged reads, sub-threshold files, nonexistent paths, pipes and redirections"
       }
      ]
     },
@@ -3539,6 +3552,10 @@
       {
        "id": "R604",
        "why": "a verification actuator bounded by construction rather than by policy: five typed verbs, 30-second calls that abort with the turn, a four-session cap justified as bounding resource use \"if an Agent misses cleanup\", main-frame navigation pinned to one origin, popups and downloads blocked and all permissions denied except pointer and keyboard lock"
+      },
+      {
+       "id": "R605",
+       "why": "two vendors restricting a shipped capability in their own products - \"increasing safeguards around our commercial and internal models to prevent them from helping to develop new attacks on widely used cryptography\" - on the basis of findings whose methods and timelines they have deliberately not published"
       }
      ]
     },
@@ -3961,7 +3978,8 @@
       "R530",
       "R557",
       "R570",
-      "R596"
+      "R596",
+      "R605"
      ],
      "also": [
       {
@@ -15903,6 +15921,47 @@
    ],
    "summary": "",
    "file": "entries/the-agent-plays-its-own-game.html"
+  },
+  {
+   "id": "R605",
+   "slug": "months-not-years-what-two-ai-labs-told-the-us-government",
+   "title": "Months, not years: what two AI labs actually told the US government, and the migration date they committed to",
+   "by": "",
+   "source": "[Anthropic and OpenAI, joint statement on recent advances in cryptography](https://www.anthropic.com/news/joint-statement-cryptography) (2026-12-05); [ONCD, NSA and CISA, Joint Statement on Recent Advances in Cryptographic and Cybersecurity Capabilities](https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities) (2026-12-02); [NSA Advises Immediate Transition to Post-Quantum Cryptography](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) (2026-12-02); [Joint statement on transition to post-quantum cryptography](https://www.anthropic.com/news/joint-statement-post-quantum-cryptography) (2026-12-02)",
+   "published": "labs 2026-12-05; government 2026-12-02",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/GfWKcP2kKwQfPnX19vuYui",
+   "tags": [
+    "cryptography",
+    "post-quantum",
+    "disclosure",
+    "risk-communication",
+    "vendor-claims",
+    "claim-checking",
+    "policy"
+   ],
+   "summary": "",
+   "file": "entries/months-not-years-what-two-ai-labs-told-the-us-government.html"
+  },
+  {
+   "id": "R606",
+   "slug": "a-hook-that-blocks-the-read",
+   "title": "A hook that blocks the read: delegating an agent's I/O to a cheap model, and the half of it that has no enforcement",
+   "by": "",
+   "source": "[spotify/portal-ai-plugins](https://github.com/spotify/portal-ai-plugins) (top-level README and `plugins/shunt/README.md` read at main; metadata from the GitHub API); [Portal by Spotify cut my Claude Code token usage by 90%](https://engineering.atspotify.com/2026/9/portal-by-spotify-cut-my-claude-code-token-usage-by-90/) (Dimitri Mazmanov, read in full)",
+   "published": "write-up 2026-09-03; repository created 2026-07-23, last push 2026-10-23",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/2XSvqo7FqDzKpqUp1UpvPF",
+   "tags": [
+    "harness-tips",
+    "context-economics",
+    "agent-tools",
+    "open-source",
+    "developer-tools",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/a-hook-that-blocks-the-read.html"
   }
  ],
  "edges": [
@@ -24581,6 +24640,54 @@
    "b": "R601",
    "strength": "strong",
    "why": "two projects that write an anti-theatre rule into their own docs. relore excludes bot documents from reads so that \"nothing an agent produces becomes evidence\"; OhMyGame states that \"An editor MCP connection alone is not a runtime adapter and must not be presented as gameplay verification.\" Both are governance written as architecture."
+  },
+  {
+   "a": "R605",
+   "b": "R518",
+   "strength": "strong",
+   "why": "the direct continuation, and it resolves what R518 could only report as a reversal. R518 read a 36-hour swing from \"no practical threat\" to \"assume RSA and ECC are affected\" without access to what caused it; this statement names the cause as a separate, non-public disclosure and says in one sentence that it is unrelated to the lattice papers everyone was reading. R518's nine-signatory observation also holds: the list went nine with SpaceX in the quoted draft, eight as published, and nine with Meta on the signatory's own page by 5 December."
+  },
+  {
+   "a": "R605",
+   "b": "R486",
+   "strength": "strong",
+   "why": "the cryptographers' incident review group read the lattice repository and concluded the alarm was misdirected. This statement, from one of the authors, agrees in a single clause - the weaknesses that moved the government are \"unrelated to Anthropic's recent papers on lattice cryptography\" - which is the confirmation R486's reading was waiting for."
+  },
+  {
+   "a": "R605",
+   "b": "R448",
+   "strength": "strong",
+   "why": "R448 read the four Lean-checked lattice papers and predicted the press would misread them. It was right, and the correction took five days and a second joint statement to arrive. The cost of that gap is the entry's own argument for publishing scope alongside a result."
+  },
+  {
+   "a": "R605",
+   "b": "R485",
+   "strength": "strong",
+   "why": "the HAWK cryptanalysis was the published, costed, inspectable version of this capability - sixty hours and $100,000, with the method shown. The December findings are the opposite posture from the same lab: no method, no timeline, restricted access. Together they are the clearest available picture of when a lab publishes cryptanalysis and when it does not."
+  },
+  {
+   "a": "R606",
+   "b": "R604",
+   "strength": "strong",
+   "why": "two systems that bound what an agent may do by construction and then publish the gap. One narrows the actuator the agent verifies with; this one narrows the tool the agent reads with. Both ship a \"Known limitations\" or \"Not covered yet\" section naming the part that is unenforced, and in both cases that section is more useful than the feature list."
+  },
+  {
+   "a": "R606",
+   "b": "R214",
+   "strength": "strong",
+   "why": "the same economics from the opposite end. Code Mode has the agent write one script instead of making many tool calls, so intermediate results never enter context; shunt has a second model read the files so their contents never enter context. Both are the realisation that the agent's context, not its token spend, is the scarce resource."
+  },
+  {
+   "a": "R606",
+   "b": "R476",
+   "strength": "strong",
+   "why": "an eviction policy cannot evict its own recovery path, and a read hook cannot block the read the agent needs to make an edit. Both entries turn on the exemption that keeps a context-saving mechanism from breaking the work it is saving context for - here, ranged reads with `offset` or `limit`."
+  },
+  {
+   "a": "R606",
+   "b": "R449",
+   "strength": "strong",
+   "why": "instructions travel, enforcement does not - stated by a team that lived it. Routing rules in the agent instruction file were ignored, so they were replaced with a hook; and the repository then admits that the code-writer half is still governed by a skill description, which is the same unenforced prose under another name."
   }
  ]
 }
