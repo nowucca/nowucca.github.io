@@ -21,7 +21,9 @@
   
   <div class="tags"><span class="tag">project-memory</span><span class="tag">retrieval</span><span class="tag">coding-agents</span><span class="tag">evaluation</span><span class="tag">permissions</span><span class="tag">open-source</span><span class="tag">prompt-injection</span></div>
 </header>
-<article class="article"><h2 id="what-it-is">What it is</h2>
+<article class="article"><p><img alt="Post image" loading="lazy" src="/research/img/3798810d-fad6.png" style="max-width:100%;height:auto"/></p>
+<p><em>Image: from Andre Lindenberg&#x27;s LinkedIn post this entry was filed from, December 2026.</em></p>
+<h2 id="what-it-is">What it is</h2>
 <p><code>relore</code> indexes one repository's complete issue and pull-request history into Postgres, keeps a full git clone beside it, and serves both over a single HTTP JSON API with a CLI an agent calls from its shell. The pitch in one line from the repository itself: search the decisions behind the code.</p>
 <p>The docs organise it as three questions, in the order an agent hits them.</p>
 <ol><li><p><strong>Is somebody already doing this?</strong> <code>inflight &lt;issue&gt;</code> returns every open claimant with <code>state</code>, <code>draft</code> and <code>merged</code>. The docs call duplicating work already in review an agent's most expensive failure mode, and this the query that prevents it.</p></li><li><p><strong>Why is it like this?</strong> <code>thread</code>, <code>search</code> and <code>why PATH:LINE</code> return results at <em>comment</em> level with the author attached. <code>search --symbol &lt;Name&gt;</code> asks what has been <em>said</em> about a function — a question <code>grep</code> structurally cannot answer, because the discussion is not in the checkout.</p></li><li><p><strong>Is that still true?</strong> <code>grep</code>, <code>symbol</code> and <code>copies</code> run server-side against the daemon's clone at HEAD, no checkout on the caller's side.</p></li></ol>
