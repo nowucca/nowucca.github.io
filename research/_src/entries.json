@@ -1528,6 +1528,10 @@
       {
        "id": "R397",
        "why": "a composite benchmark metric with a latency component, run under a wall-clock cap, cannot tell worse output from interrupted output"
+      },
+      {
+       "id": "R592",
+       "why": "what a codebase needs on day one for a long unattended run: a consistent shape to check against, rules an agent can read, checks that fail the build, and tests as evidence"
       }
      ]
     },
@@ -1599,7 +1603,8 @@
       "R359",
       "R461",
       "R515",
-      "R573"
+      "R573",
+      "R592"
      ],
      "also": [
       {
@@ -1816,6 +1821,10 @@
       {
        "id": "R590",
        "why": "the independence requirement as an oracle rule: whatever defines correctness must not come from the process that produced the code under test"
+      },
+      {
+       "id": "R592",
+       "why": "three concrete ways an agent manufactures its own green: its own unit test as the oracle, a mocked integration standing in for a missing dependency, and a TBD resolved in its favour"
       }
      ]
     },
@@ -15521,6 +15530,26 @@
    ],
    "summary": "",
    "file": "entries/the-valid-tail-sets-the-architecture.html"
+  },
+  {
+   "id": "R592",
+   "slug": "bigger-loops-instead-of-more-tickets",
+   "title": "Bigger loops instead of more tickets: one-shot builds, and the rule whose cost inverted",
+   "by": "",
+   "source": "[11x Engineering, Engineering the One Shot, 16 Sep 2026](https://11xengineering.substack.com/p/engineering-the-one-shot)",
+   "published": "2026-09-16",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/PMfHLNv4hdpKANLVqnJU39",
+   "tags": [
+    "agent-workflows",
+    "test-oracles",
+    "code-review",
+    "guardrails",
+    "specifications",
+    "developer-productivity"
+   ],
+   "summary": "",
+   "file": "entries/bigger-loops-instead-of-more-tickets.html"
   }
  ],
  "edges": [
@@ -23857,6 +23886,30 @@
    "b": "R169",
    "strength": "strong",
    "why": "both make the record rather than the runtime the governed object, and both hold prompt content under a retention window instead of redacting it."
+  },
+  {
+   "a": "R592",
+   "b": "R590",
+   "strength": "strong",
+   "why": "the same argument from both ends - R590 states the spec-over-code principle with no evidence at all, R592 reports a team running it with one favourable measurement and names the failure modes R590 leaves abstract."
+  },
+  {
+   "a": "R592",
+   "b": "R310",
+   "strength": "strong",
+   "why": "two practitioner accounts of replacing human review with automated checks, and the same missing arm - R310 a solo developer with 159 checks and no code review, R592 a team with checks that fail the build and an unsolved review problem at scale."
+  },
+  {
+   "a": "R592",
+   "b": "R020",
+   "strength": "strong",
+   "why": "R020 is the principle that the model proposes and the harness enforces; R592 prices it, finding that enforcement gets cheaper precisely because the thing being constrained is not a person."
+  },
+  {
+   "a": "R592",
+   "b": "R525",
+   "strength": "strong",
+   "why": "both land on review as the bottleneck once generation is cheap - R525 from the vendor side, R592 from inside a team that chose bigger diffs and has no instrument for reviewing them."
   }
  ]
 }
