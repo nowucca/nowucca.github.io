@@ -263,7 +263,8 @@
       "R564",
       "R574",
       "R578",
-      "R586"
+      "R586",
+      "R587"
      ],
      "also": [
       {
@@ -3059,6 +3060,10 @@
       {
        "id": "R583",
        "why": "a benchmark ranking measured against the context sizes it was taken at - official folds reaching 800K rows, evaluation protocols truncating to 19K, 1K and 100"
+      },
+      {
+       "id": "R587",
+       "why": "acceptance criteria run against the reference before any trial is judged, because three of four apparent failures were bugs in the probes rather than in the student"
       }
      ]
     },
@@ -3752,6 +3757,10 @@
       {
        "id": "R563",
        "why": "the human loop is the instrument the judge is measured against, and the acceptance band is the raters' own disagreement on the same weekly sample rather than a fixed threshold - with the test repeated on the newest slice of the catalogue, where drift appears first"
+      },
+      {
+       "id": "R587",
+       "why": "an automated judge that scored three outputs 8.5 to 9 while the human rejected them instantly, and the corrective rules derived from that gap"
       }
      ]
     },
@@ -15372,6 +15381,27 @@
    ],
    "summary": "",
    "file": "entries/sensei-self-improving-model.html"
+  },
+  {
+   "id": "R587",
+   "slug": "teacher-student-and-the-judge-that-was-wrong",
+   "title": "Teacher, student, and the judge that was wrong: distilling a frontier session into a skill a cheap model can follow",
+   "by": "",
+   "source": "[sybil-solutions/skill-distill](https://github.com/sybil-solutions/skill-distill); [operator skill](https://raw.githubusercontent.com/sybil-solutions/skill-distill/main/skills/skill-distill/SKILL.md); [adapter contract](https://raw.githubusercontent.com/sybil-solutions/skill-distill/main/skills/skill-distill/adapters/README.md); surfaced by [LinkedIn, Andre Lindenberg](https://www.linkedin.com/in/andrelindenberg/) (permalink not recovered)",
+   "published": "2026-11-21",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/TA12Xo2A18Tmy91WoVtLBU",
+   "tags": [
+    "skill-design",
+    "knowledge-distillation",
+    "open-weights",
+    "coding-agents",
+    "evaluation",
+    "human-in-the-loop",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/teacher-student-and-the-judge-that-was-wrong.html"
   }
  ],
  "edges": [
@@ -23564,6 +23594,42 @@
    "b": "R059",
    "strength": "strong",
    "why": "the same trade measured from opposite sides - R059 finds memory can lose to searching raw history, R586 reports curated learnings matching full history at a seventh of the tokens on short rule-change tasks."
+  },
+  {
+   "a": "R586",
+   "b": "R158",
+   "strength": "strong",
+   "why": "both turn captured agent sessions into reusable lessons; R158 puts a human review step before anything becomes memory, Sensei scores and injects learnings automatically with no review stage documented."
+  },
+  {
+   "a": "R586",
+   "b": "R147",
+   "strength": "strong",
+   "why": "Sensei's learnings layer is one of the memory components R147 names (injected context distilled from past turns), sold as a hosted service rather than built into the harness."
+  },
+  {
+   "a": "R587",
+   "b": "R563",
+   "strength": "strong",
+   "why": "two judging pipelines that found their own judge wanting - R563 added a meta-judge that examines the judge reason, R587 found the human overruling a 9-out-of-10 score outright, and both conclude the rubric is the artifact to maintain."
+  },
+  {
+   "a": "R587",
+   "b": "R511",
+   "strength": "strong",
+   "why": "the same loop at different resolutions: R511 names nine steps from trace to optimisation, R587 is one of those steps carried out until it broke and the breakages written down."
+  },
+  {
+   "a": "R587",
+   "b": "R085",
+   "strength": "strong",
+   "why": "the same author on the two ways to pay less for a capable model - R085 routes a request to the cheap one when signals allow, R587 teaches the cheap one to do the job unaided."
+  },
+  {
+   "a": "R587",
+   "b": "R469",
+   "strength": "strong",
+   "why": "both score a learning harness without ground truth, from opposite directions - R469 has a stronger model answer the benchmark, R587 has the stronger model judge the weaker one output and finds the judgement unreliable where it matters most."
   }
  ]
 }
