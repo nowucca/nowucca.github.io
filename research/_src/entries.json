@@ -896,7 +896,8 @@
       "R547",
       "R559",
       "R565",
-      "R582"
+      "R582",
+      "R591"
      ],
      "also": [
       {
@@ -1003,6 +1004,10 @@
       {
        "id": "R509",
        "why": "an agentic KV cache on local NVMe matched host DRAM within 1% at the same 1.8 TB pool size, with direct I/O through io_uring and DRAM cut to under 5% of the pool"
+      },
+      {
+       "id": "R591",
+       "why": "object storage as a write-ahead log for short-lived in-memory segments, and the same path for bodies too large to send inline, addressed by URI inside the event"
       }
      ]
     },
@@ -1112,6 +1117,10 @@
       {
        "id": "R585",
        "why": "the control-plane arithmetic of background delegation: one worker slot per concurrent run, threads that persist until swept, and a per-subagent webhook as the alternative to waking the parent"
+      },
+      {
+       "id": "R591",
+       "why": "one capture path at the proxy in front of a model gateway and an MCP tool gateway, chosen so no application team has to adopt a logging schema"
       }
      ]
     },
@@ -15491,6 +15500,27 @@
    ],
    "summary": "",
    "file": "entries/tests-from-the-spec-not-from-the-code.html"
+  },
+  {
+   "id": "R591",
+   "slug": "the-valid-tail-sets-the-architecture",
+   "title": "The valid tail sets the architecture: capturing GenAI request bodies at the mesh proxy",
+   "by": "",
+   "source": "[Netflix Technology Blog, How Netflix Sees Inside GenAI Requests](https://netflixtechblog.com/how-netflix-sees-inside-genai-requests-09a835d6335a)",
+   "published": "2026-12-05",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/BjvtmmT94voWKuzktX4TE7",
+   "tags": [
+    "observability",
+    "gateways",
+    "telemetry",
+    "opentelemetry",
+    "streaming",
+    "storage",
+    "security"
+   ],
+   "summary": "",
+   "file": "entries/the-valid-tail-sets-the-architecture.html"
   }
  ],
  "edges": [
@@ -23803,6 +23833,30 @@
    "b": "R321",
    "strength": "strong",
    "why": "R321 on what a specification costs to write; R590 leaves exactly that cost comparison open as its central unanswered question."
+  },
+  {
+   "a": "R591",
+   "b": "R580",
+   "strength": "strong",
+   "why": "both put one proxy in front of every model call for a reason other than routing - R580 to govern spend and tiering, R591 to capture the bodies - and both accept that the proxy must read what it normally would not."
+  },
+  {
+   "a": "R591",
+   "b": "R575",
+   "strength": "strong",
+   "why": "the same bet that governance arrives by ingestion rather than migration, and the same unmeasured blind spot - R575 only sees agents that emit traces, R591 only keeps interactions whose capture did not fail open."
+  },
+  {
+   "a": "R591",
+   "b": "R168",
+   "strength": "strong",
+   "why": "two gateways for the same agent traffic examined from opposite ends - R168 the identity and audit of each tool call going out, R591 the full request and response bodies coming back."
+  },
+  {
+   "a": "R591",
+   "b": "R169",
+   "strength": "strong",
+   "why": "both make the record rather than the runtime the governed object, and both hold prompt content under a retention window instead of redacting it."
   }
  ]
 }
