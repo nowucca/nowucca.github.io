@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The model id in your methods section is not a citation: what a router&#x27;s catalogue says about reproducibility · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R608 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The model id in your methods section is not a citation: what a router&#x27;s catalogue says about reproducibility</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-05</span><span>Summarized 2026-12-05</span></div>
+  <p><a href="https://openrouter.ai/api/v1/models" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> LinkedIn post URL not recovered)</p>
+  <div class="tags"><span class="tag">reproducibility</span><span class="tag">model-routing</span><span class="tag">inference-providers</span><span class="tag">evaluation-methodology</span><span class="tag">model-deprecation</span><span class="tag">research-practice</span></div>
+</header>
+<article class="article"><p>A paper that says "we used GPT-4" is making a claim nobody can check any more. Not because the figures are wrong, but because the string <code>gpt-4</code> no longer resolves to the thing it resolved to when the paper was written — and in some places it no longer resolves to anything at all.</p>
+<p>A researcher reported this week that an inference router's endpoints labelled GPT-4 and GPT-3.5 were in practice serving GPT-4.1-mini and GPT-4o. Reading the router's own public catalogue gives a sharper version of the same problem, and a second finding that is more useful than the first.</p>
+<hr/>
+<h2 id="what-the-catalogue-says">What the catalogue says</h2>
+<p>The router publishes its full model list as unauthenticated JSON. Read on 5 December 2026, it holds <strong>464 models</strong>, 99 of them in the OpenAI namespace.</p>
+<p>Every id matching <code>gpt-3</code> or <code>gpt-4</code>, exhaustively — thirteen of them:</p>
+<pre><code>openai/gpt-4.1              openai/gpt-4o-2024-11-20    openai/gpt-4o-mini:batch
+openai/gpt-4.1:batch        openai/gpt-4o-2024-08-06    openai/gpt-4o
+openai/gpt-4.1-mini         openai/gpt-4o-mini          openai/gpt-4o-2024-05-13
+openai/gpt-4.1-mini:batch   openai/gpt-4o-mini-2024-07-18   openai/gpt-4o:batch
+openai/gpt-4.1-nano</code></pre>
+<p><strong>There is no <code>openai/gpt-4</code>. There is no <code>openai/gpt-3.5-turbo</code>.</strong> Not listed as deprecated, not listed with a sunset notice. Absent.</p>
+<p>The oldest OpenAI model in the catalogue is <code>openai/gpt-4o</code>, dated 2024-05-13. The oldest model of any vendor is a community Llama-2 fine-tune from July 2023. GPT-4 shipped in March 2023 and GPT-3.5 before it; both predate everything from that vendor the router still carries.</p>
+<p>So there are two distinct failure modes here, and they are worth separating because they break different things:</p>
+<ul><li><p><strong>The one that was observed:</strong> a familiar label still accepts requests and quietly serves a successor model. Your code runs, your results come back, and they are not the results the paper reported. This is the dangerous one, because nothing fails.</p></li><li><p><strong>The one the catalogue shows:</strong> the id is simply gone. Your code errors. This is the benign one — loud, immediate, and impossible to publish by accident.</p></li></ul>
+<p>The first cannot be verified without an API key, so take it as reported. The second is checkable by anyone with a browser, and it is enough on its own to establish the consequence: a method section that pins <code>gpt-3.5-turbo</code> on this route is not re-runnable, and no amount of care by the original authors would have prevented that.</p>
+<h2 id="the-second-finding-which-is-the-useful-one">The second finding, which is the useful one</h2>
+<p>Each model object in the catalogue carries these fields:</p>
+<pre><code>id, canonical_slug, hugging_face_id, is_open_weight, name, created, description,
+context_length, architecture, pricing, top_provider, per_request_limits,
+supported_parameters, default_parameters, supported_voices, knowledge_cutoff,
+expiration_date, links, endpoints, benchmarks</code></pre>
+<p><code>expiration_date</code> is the interesting one. <strong>It is populated on 17 of 464 models — 3.7% of the catalogue.</strong> Among those read:</p>
+<div class="table-scroll"><table><thead><tr><th>Model</th><th>Expires</th></tr></thead><tbody><tr><td><code>openai/gpt-5-image</code></td><td>2026-12-11</td></tr><tr><td><code>openai/gpt-5-pro</code></td><td>2026-12-11</td></tr><tr><td><code>openai/gpt-5-pro:batch</code></td><td>2026-12-11</td></tr><tr><td><code>z-ai/glm-4.5v</code></td><td>2026-12-31</td></tr><tr><td><code>mistralai/mistral-medium-3-5</code></td><td>2027-01-31</td></tr><tr><td><code>mistralai/mistral-medium-3-5:batch</code></td><td>2027-01-31</td></tr></tbody></table></div>
+<p>A current flagship carries a published expiry <strong>six days out</strong>.</p>
+<p>That is genuinely good practice, and it is the thing to build on: the router has a machine-readable field for "this id stops working on this date", it is in the public listing, and anyone can poll it. It is also populated on under four percent of the catalogue — so for 96% of models, the absence of an expiry date means nothing at all. It does not mean the model is stable. It means nobody filled the field in.</p>
+<p>That asymmetry is exactly how GPT-4 and GPT-3.5 disappeared without a line in anyone's method section.</p>
+<p><code>canonical_slug</code> also exists, and for <code>openai/gpt-4o</code> its value is just <code>openai/gpt-4o</code> — so the field is not being used to expose aliasing in the public listing, and a catalogue read will not tell you which ids are fronts for other ids.</p>
+<h2 id="why-this-is-a-research-infrastructure-problem-not-a-vendor-complaint">Why this is a research-infrastructure problem, not a vendor complaint</h2>
+<p>Routers are not doing anything unusual. An aggregator's catalogue tracks what its upstreams serve, and upstreams retire models. The problem is on the consuming side: the field adopted a citation format — a bare model id — that has none of the properties a citation needs.</p>
+<p>A DOI resolves forever. A commit hash is content-addressed. A model id is a <em>name a vendor is currently using for something</em>, with no guarantee of stability, no version in the string, and no archive behind it. Three separate things can change under a fixed id:</p>
+<ol><li><p><strong>The weights</strong>, when a vendor updates a model in place behind an unversioned alias.</p></li><li><p><strong>The routing</strong>, when an intermediary maps a legacy name to a successor.</p></li><li><p><strong>The defaults</strong> — note <code>default_parameters</code> sitting right there in the schema. Sampling defaults can move under a stable id and stable weights, and almost no paper records the ones it ran with.</p></li></ol>
+<p>All three are invisible in the string that gets written down.</p>
+<p>There is a sharper version of this problem than irreproducibility, and it is worth naming. A large body of published comparisons — model A beats model B on task T — was run against ids that have since been remapped. A reader re-running one today may get <em>better</em> numbers for the losing model and conclude the original was sloppy, when what actually changed is which weights answered. A silent remap does not just block replication; it manufactures false refutations.</p>
+<h2 id="what-to-do-instead">What to do instead</h2>
+<p>For anyone publishing results against a hosted model:</p>
+<ul><li><p><strong>Record the dated id, not the family alias.</strong> <code>gpt-4o-2024-08-06</code>, never <code>gpt-4o</code>. Every dated variant in the catalogue above is a real, separately addressable id; the undated one is a pointer.</p></li><li><p><strong>Record the route.</strong> "GPT-4o via a router" and "GPT-4o direct from the vendor" are not the same experiment, and the router's own catalogue is evidence that an id's meaning is route-dependent.</p></li><li><p><strong>Snapshot the catalogue entry.</strong> The listing is unauthenticated JSON. Fetching it and committing the object for every model you used costs one HTTP request and preserves <code>created</code>, <code>context_length</code>, <code>default_parameters</code>, <code>knowledge_cutoff</code> and <code>expiration_date</code> as of your run. That is the closest thing to a citation currently available.</p></li><li><p><strong>Record the sampling parameters you actually sent</strong>, including the ones you left at default, because the default is part of the system under test and it is not pinned by the id.</p></li><li><p><strong>Poll <code>expiration_date</code> for ids you depend on</strong> — and do not read its absence as a promise.</p></li><li><p><strong>Prefer open-weight models where the question permits it.</strong> The schema's <code>is_open_weight</code> and <code>hugging_face_id</code> fields point at the only ids in the catalogue that are content-addressable and archivable. For work that must still be checkable in three years, that is not a preference, it is the requirement.</p></li></ul>
+<p>And for anyone reading older work: treat a bare model id in a methods section as a description of an experiment that can no longer be performed. That is not a criticism of the authors. It is a property of the field's citation practice, and it will apply to everything published this year as well.</p>
+<hr/>
+<p><em>Primary source: the router's public model catalogue at <code>https://openrouter.ai/api/v1/models</code>, read as unauthenticated JSON on 5 December 2026 — 464 models, 99 in the <code>openai/</code> namespace, 13 ids matching <code>gpt-3</code>/<code>gpt-4</code>, 17 models carrying <code>expiration_date</code>. The report of legacy labels resolving to successor models is a researcher's first-hand observation and requires an authenticated call to verify, which was not made.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/tool-call-index/">The Tool-call index: the same model breaks tool calls at very different rates by provider</a><span class="label">R027 · Infrastructure for agents at scale</span><span class="why">the same router read as evidence twice, for two different failures of the model id. R027 shows one id behaving differently by provider endpoint at the same moment; R608 shows one id ceasing to mean anything over time. Both say the id is a routing label, not a specification, and both are checkable only because the router publishes per-model data.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/one-key-two-tiers/">One key, two tiers: a governed model gateway and the 70/30 flip</a><span class="label">R580 · Infrastructure for agents at scale</span><span class="why">a gateway in front of many models is where a pin could be enforced, and neither entry finds one. R580 is the governed internal gateway with routing and tiers; R608 is the public one, where the only published commitment to a model&#x27;s continued existence covers 3.7% of the catalogue.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/twelve-public-evals-grader-weakest-link/">Twelve public evals, audited: the grader is now the weakest link</a><span class="label">R287 · Agent principles and patterns</span><span class="why">both are about what a published evaluation actually fixes. R287 audits twelve public benchmarks and finds the grader the weakest link; R608 points at the layer below it - if the model behind the id moved, the grader&#x27;s verdict is about a different system, and the paper cannot say which.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/ai-stack-40000-companies-vendor-disclosures/">The AI stack of 40,000 companies, as described in vendor disclosures</a><span class="label">R281 · Infrastructure for agents at scale<span class="weak-tag">weak</span></span><span class="why">reading a vendor&#x27;s own machine-readable disclosure as the primary rather than taking a summary of it. R281 reconstructs a market from subprocessor filings; R608 reconstructs a deprecation from a model listing, and in both the interesting number is the one the vendor published without commentary.</span></li></ul><p><a href="/research/map/#R608">See R608 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
