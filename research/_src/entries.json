@@ -206,6 +206,10 @@
       {
        "id": "R532",
        "why": "Managed Agents' dreaming: an offline scheduled pass that reconciles greedy hot-path memories against past session logs, made safe by versioned memory with an audit trail"
+      },
+      {
+       "id": "R586",
+       "why": "a learnings store that belongs to the project rather than the model, injected into every routed call so a correction made under one model reaches sessions served by another"
       }
      ]
     },
@@ -258,7 +262,8 @@
       "R531",
       "R564",
       "R574",
-      "R578"
+      "R578",
+      "R586"
      ],
      "also": [
       {
@@ -743,6 +748,14 @@
       {
        "id": "R584",
        "why": "an objective function of dollars only, which traded 44 of 67 minutes of wall clock for a few cents by routing three languages to free local models"
+      },
+      {
+       "id": "R585",
+       "why": "task metadata kept in a non-message state channel so compaction cannot summarise away the ids of running jobs, and a fork mode whose prompt-cache reuse is documented as necessary but not sufficient"
+      },
+      {
+       "id": "R586",
+       "why": "vendor numbers for curated learnings against carrying raw team history: 7,012 vs 47,675 tokens per task for 96% vs 94% first-try accuracy on changed rules, and twice the tokens of the bare model"
       }
      ]
     },
@@ -1090,6 +1103,10 @@
       {
        "id": "R584",
        "why": "a dependency-free routing policy that reads a versioned measurement feed with provenance, rather than a clever router over unmeasured capability guesses"
+      },
+      {
+       "id": "R585",
+       "why": "the control-plane arithmetic of background delegation: one worker slot per concurrent run, threads that persist until swept, and a per-subagent webhook as the alternative to waking the parent"
       }
      ]
     },
@@ -3181,7 +3198,8 @@
       "R094",
       "R123",
       "R263",
-      "R452"
+      "R452",
+      "R585"
      ],
      "also": [
       {
@@ -15313,6 +15331,47 @@
    ],
    "summary": "",
    "file": "entries/routing-by-lookup-table.html"
+  },
+  {
+   "id": "R585",
+   "slug": "five-tools-two-sources-one-disagreement",
+   "title": "Five tools, two sources, one disagreement: async subagents as shipped versus as documented",
+   "by": "",
+   "source": "[Agents Are Going Async](https://www.langchain.com/blog/agents-are-going-async); [reference repo README](https://raw.githubusercontent.com/langchain-ai/async-deep-agents/main/README.md); [shipped middleware](https://raw.githubusercontent.com/langchain-ai/deepagents/main/libs/deepagents/deepagents/middleware/async_subagents.py); surfaced by [LinkedIn, Sydney Runkle](https://www.linkedin.com/company/langchain/) (permalink not recovered)",
+   "published": "2026-11-05 (article), re-promoted 2026-12-04",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/WYfGtk84ZM3pd9oSL6ub7y",
+   "tags": [
+    "agent-harness",
+    "multi-agent",
+    "durable-execution",
+    "context-management",
+    "human-in-the-loop",
+    "documentation-drift",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/five-tools-two-sources-one-disagreement.html"
+  },
+  {
+   "id": "R586",
+   "slug": "sensei-self-improving-model",
+   "title": "Sensei: a 'self-improving model' whose measured win is a shared learnings layer",
+   "by": "",
+   "source": "[try-sensei.ai](https://try-sensei.ai/); [SenseLab docs: Routing](https://docs.sense-lab.ai/sensei/routing/overview); surfaced by [LinkedIn, Piyush Ranjan](https://www.linkedin.com/posts/piyush-ranjan-9297a632_aiagents-enterpriseai-llmops-share-7533401349095391232-6tDH/)",
+   "published": "2026-12-01",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/HNG7tfy7YS2UFb47hxM123",
+   "tags": [
+    "self-improving-agents",
+    "agent-memory",
+    "model-routing",
+    "inference-cost",
+    "context-engineering",
+    "competitive-analysis"
+   ],
+   "summary": "",
+   "file": "entries/sensei-self-improving-model.html"
   }
  ],
  "edges": [
@@ -23463,6 +23522,48 @@
    "b": "R321",
    "strength": "strong",
    "why": "the same author, with the evidence inverted: R321 is a process claim with no measurement at all, R584 is a measurement-first result whose weakest part is the comparison it chose to headline."
+  },
+  {
+   "a": "R585",
+   "b": "R476",
+   "strength": "strong",
+   "why": "the same vendor and the same defect class a month apart - a public description that does not match the code it points at; there the surfacing post misstated a default, here the vendor own reference repository is ten days older than the feature it claims to demonstrate."
+  },
+  {
+   "a": "R585",
+   "b": "R123",
+   "strength": "strong",
+   "why": "the same author on the two halves of one agent design - R123 on keeping a proactive agent useful to the person, R585 on keeping it reachable while its work runs elsewhere."
+  },
+  {
+   "a": "R585",
+   "b": "R532",
+   "strength": "strong",
+   "why": "two takes on hosting delegated work, from opposite ends: R532 a platform account of brain-and-hands separation, R585 the thread, slot and sweep arithmetic that separation actually costs."
+  },
+  {
+   "a": "R585",
+   "b": "R584",
+   "strength": "strong",
+   "why": "both put the transferable engineering outside the headline - R584 in a measurement feed rather than its router, R585 in a stale README rather than the launch article."
+  },
+  {
+   "a": "R586",
+   "b": "R584",
+   "strength": "strong",
+   "why": "two routers that put cost-vs-accuracy routing in front of coding agents; R584 publishes the measurement feed its lookup reads, R586 keeps the evidence per rule inside a hosted service and adds a learnings layer every routed model reads."
+  },
+  {
+   "a": "R586",
+   "b": "R469",
+   "strength": "strong",
+   "why": "both ask what a continual-learning layer is worth; R469 compares memory, few-shot and lesson variants under a fixed correction budget, while R586's only detailed test isolates injected learnings and leaves its fine-tuning claim unmeasured."
+  },
+  {
+   "a": "R586",
+   "b": "R059",
+   "strength": "strong",
+   "why": "the same trade measured from opposite sides - R059 finds memory can lose to searching raw history, R586 reports curated learnings matching full history at a seventh of the tokens on short rule-change tasks."
   }
  ]
 }
