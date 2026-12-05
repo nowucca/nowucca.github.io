@@ -523,6 +523,10 @@
       {
        "id": "R577",
        "why": "a human approval gate shown against current cloud state, with a dedicated least-privilege identity and post-mutation verification as the record"
+      },
+      {
+       "id": "R601",
+       "why": "a store with no write path for anyone, where excluding machine-authored documents from reads is treated as a security property rather than a ranking preference."
       }
      ]
     },
@@ -2065,7 +2069,8 @@
       "R380",
       "R402",
       "R414",
-      "R489"
+      "R489",
+      "R601"
      ],
      "also": [
       {
@@ -2294,6 +2299,10 @@
       {
        "id": "R540",
        "why": "only 10% of surveyed organisations give all their agents a common view of codebase, dependencies and history"
+      },
+      {
+       "id": "R601",
+       "why": "the inverse index to a code graph: discussion indexed exactly, code parsed only for a durable name, and a measured argument that exact evidence should outrank topical similarity."
       }
      ]
     }
@@ -15781,6 +15790,27 @@
    ],
    "summary": "",
    "file": "entries/two-websocket-messages-per-user.html"
+  },
+  {
+   "id": "R601",
+   "slug": "nothing-an-agent-produces-becomes-evidence",
+   "title": "Nothing an agent produces becomes evidence: a repository-history index, and the benchmark its own docs refuse to let you quote",
+   "by": "",
+   "source": "[huggingface/relore](https://github.com/huggingface/relore) (primary, README and six docs read at main); surfaced by [Andre Lindenberg on LinkedIn](https://www.linkedin.com/in/andrelindenberg/) (post URL NOT RECOVERED)",
+   "published": "repo created 2026-09-09",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/PCuZKbVNR7UuLQZu1KjFDJ",
+   "tags": [
+    "project-memory",
+    "retrieval",
+    "coding-agents",
+    "evaluation",
+    "permissions",
+    "open-source",
+    "prompt-injection"
+   ],
+   "summary": "",
+   "file": "entries/nothing-an-agent-produces-becomes-evidence.html"
   }
  ],
  "edges": [
@@ -24351,6 +24381,30 @@
    "b": "R231",
    "strength": "weak",
    "why": "R231 compares delivery-guarantee wirings for one event reaching many consumers under injected failure. R600 is the same problem at the fan-out tier of a live product, where the guarantee question becomes a capacity question: 100 reactions scaled and 18 thread replies did not."
+  },
+  {
+   "a": "R601",
+   "b": "R199",
+   "strength": "strong",
+   "why": "R199 writes team decisions into the repository as files checked before every commit, authoring the record deliberately. R601 takes the opposite route and indexes the record that already exists in the tracker, on the grounds that the reasons are already written and nobody will author them twice. The pair bounds the design space: authored memory is clean and incomplete, indexed memory is complete and needs trust tiers."
+  },
+  {
+   "a": "R601",
+   "b": "R561",
+   "strength": "strong",
+   "why": "R561 measured that a deterministic index beside the agent cut tokens for every model and effort level, and raised the question of who hosts the resident daemon. R601 is the same architecture for a different corpus and answers the hosting question explicitly - Postgres plus a clone per repository, worth its cost only where the history is queried many times a day."
+  },
+  {
+   "a": "R601",
+   "b": "R365",
+   "strength": "strong",
+   "why": "R365 coordinates agents through the repository's own issue tracker, so \"is somebody already doing this\" is answered by the board. R601 answers the same question by indexing the tracker instead of writing to it, and its no-write-path rule is the stronger form of R365's \"no agent merges on its own judgment\"."
+  },
+  {
+   "a": "R601",
+   "b": "R039",
+   "strength": "strong",
+   "why": "R039 found that reliability layers sort answers without fixing them. R601 avoids that trap deliberately by making trust a filter rather than a weight, and its own benchmark supplies the evidence - a weight can only discriminate over evidence the filter did not already require."
   }
  ]
 }
