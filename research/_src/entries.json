@@ -970,6 +970,10 @@
       {
        "id": "R577",
        "why": "one connector that signs any AWS API call with SigV4, replacing a per-service function shim in the alerting path"
+      },
+      {
+       "id": "R600",
+       "why": "a load-testing harness as owned infrastructure: thin Go clients instead of headless browsers, behaviour frequencies calibrated from production telemetry, and setup cost named as the reason it ran before launches and never on deploys."
       }
      ]
     },
@@ -1015,6 +1019,10 @@
       {
        "id": "R591",
        "why": "object storage as a write-ahead log for short-lived in-memory segments, and the same path for bodies too large to send inline, addressed by URI inside the event"
+      },
+      {
+       "id": "R600",
+       "why": "why a shard count stops growing: queries issued without the sharding key must run on every shard, capping one system at 16, and an ORM that hid about 100 queries across three clusters from the developers creating them."
       }
      ]
     },
@@ -1483,7 +1491,8 @@
       "R232",
       "R405",
       "R442",
-      "R538"
+      "R538",
+      "R600"
      ],
      "also": [
       {
@@ -15751,6 +15760,27 @@
    ],
    "summary": "",
    "file": "entries/seven-of-eight-links-official.html"
+  },
+  {
+   "id": "R600",
+   "slug": "two-websocket-messages-per-user",
+   "title": "Two WebSocket messages per user: a synthetic-client load tester, and the bug only a human found inside it",
+   "by": "",
+   "source": "[Slack engineering, Load Testing with Koi Pond](https://slack.engineering/load-testing-with-koi-pond/) (primary, read in full); [The Pragmatic Engineer, Scaling Slack and GitHub with Maude Lemaire](https://newsletter.pragmaticengineer.com/p/scaling-slack-and-github-with-maude) (secondary, free portion); surfaced by [The Pragmatic Engineer on LinkedIn](https://www.linkedin.com/company/the-pragmatic-engineer/) (post URL NOT RECOVERED)",
+   "published": "2021-04-23, updated 2023-06-27",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/JeqacunC5RZNiuyKctsWTr",
+   "tags": [
+    "load-testing",
+    "reliability",
+    "distributed-systems",
+    "websockets",
+    "sharding",
+    "test-strategy",
+    "cost-engineering"
+   ],
+   "summary": "",
+   "file": "entries/two-websocket-messages-per-user.html"
   }
  ],
  "edges": [
@@ -24297,6 +24327,30 @@
    "b": "R404",
    "strength": "strong",
    "why": "R404's rule was to treat every one-line summary as a pointer and never as a finding, after two checked claims failed as stated. Here the post's own summary lines understate (seven prep courses, not thirteen) and mislead by omission (one link unofficial, one step a prerequisite), which is the same rule arriving from the curation side rather than the write-up side."
+  },
+  {
+   "a": "R600",
+   "b": "R538",
+   "strength": "strong",
+   "why": "R538 load-tests by taking capacity away under live traffic, which needs no harness and inherits perfect fidelity but can only probe the load you already have. R600 adds synthetic load and so can probe a customer that has not signed yet, at the price of a fidelity gap it must cover with manual QA. The pair is the complete answer: remove capacity to validate failover, add synthetic clients to validate headroom."
+  },
+  {
+   "a": "R600",
+   "b": "R101",
+   "strength": "strong",
+   "why": "R101 has agents drive end-to-end tests of their own changes. R600 supplies the slot those agents should occupy - the highest-value defect here was found by a human exercising a real flow inside 400,000 synthetic clients, which is exactly what an automated E2E driver could do continuously."
+  },
+  {
+   "a": "R600",
+   "b": "R440",
+   "strength": "strong",
+   "why": "R440 retired 77 database instances under live traffic, carrying the risk in the migration itself. R600 shows the rehearsal that de-risks such a move: the large customer's storage-layer migration was enabled on the load-test workspace first, under a million synthetic clients, before being enabled for them."
+  },
+  {
+   "a": "R600",
+   "b": "R231",
+   "strength": "weak",
+   "why": "R231 compares delivery-guarantee wirings for one event reaching many consumers under injected failure. R600 is the same problem at the fan-out tier of a live product, where the guarantee question becomes a capacity question: 100 reactions scaled and 18 thread replies did not."
   }
  ]
 }
