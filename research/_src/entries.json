@@ -571,7 +571,8 @@
       "R458",
       "R476",
       "R483",
-      "R567"
+      "R567",
+      "R594"
      ],
      "also": [
       {
@@ -786,7 +787,8 @@
       "R445",
       "R479",
       "R522",
-      "R579"
+      "R579",
+      "R593"
      ],
      "also": [
       {
@@ -1266,6 +1268,10 @@
       {
        "id": "R589",
        "why": "an advertised early-exit mechanism that the common high-throughput engine does not implement, leaving a fixed per-token step multiplier and no way to measure what the adaptive path would have cost"
+      },
+      {
+       "id": "R594",
+       "why": "why single-stream decode throughput tracks memory bandwidth and not FLOPs, and why cache scales per session while weights are paid once."
       }
      ]
     },
@@ -1454,6 +1460,10 @@
       {
        "id": "R588",
        "why": "what a hardware generation actually looks like in the software that has to support it: one compile target in one library on one operating system, against an announcement claiming general availability"
+      },
+      {
+       "id": "R595",
+       "why": "three capability step changes in coding agents in a year, per Willison: Opus 4.5/GPT-5.1, Fable 5, Opus 5.5; one practitioner’s account, not a benchmark."
       }
      ]
     },
@@ -1502,7 +1512,8 @@
      "primary": [
       "R264",
       "R429",
-      "R525"
+      "R525",
+      "R595"
      ],
      "also": [
       {
@@ -1902,6 +1913,10 @@
       {
        "id": "R554",
        "why": "a 62-rule deterministic UI slop detector that runs as an agent hook before the agent calls work done, and in CI as SARIF; it reports, the agent fixes"
+      },
+      {
+       "id": "R593",
+       "why": "a reviewer agent's value is independence, not capacity: withhold the writer's assumptions; distinct from using agents for parallelism."
       }
      ]
     },
@@ -3950,6 +3965,10 @@
       {
        "id": "R557",
        "why": "two of the seven asks are labour-market asks: instrument displacement using the AI companies' own usage data, and adjust tax law to favour employment over automation"
+      },
+      {
+       "id": "R595",
+       "why": "delegating easy engineering work leads to attempting more ambitious work, not working less: Willison says he is working harder than ever."
       }
      ]
     },
@@ -4145,6 +4164,10 @@
       {
        "id": "R454",
        "why": "Hassid's Claude Code for non-coders: ultracode, /goal and the new Projects"
+      },
+      {
+       "id": "R594",
+       "why": "a learn-by-building trace of one token through a real model, usable as the worked example for teaching the prefill/decode split."
       }
      ]
     }
@@ -15550,6 +15573,64 @@
    ],
    "summary": "",
    "file": "entries/bigger-loops-instead-of-more-tickets.html"
+  },
+  {
+   "id": "R593",
+   "slug": "brookss-law-for-coding-agents",
+   "title": "Brooks's Law for coding agents: split parallelism from independence",
+   "by": "",
+   "source": "[YouTube Short, Agentic Engineering, 4 Dec 2026](https://www.youtube.com/shorts/Pwd37-Ut0Ew); [Hacker News, Multiagent coding is the future](https://news.ycombinator.com/item?id=50645541)",
+   "published": "2026-12-04",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/YZvEwLY2UYrcGPgB8KcAqk",
+   "tags": [
+    "multi-agent",
+    "coordination",
+    "code-review",
+    "evals",
+    "coding-agents"
+   ],
+   "summary": "",
+   "file": "entries/brookss-law-for-coding-agents.html"
+  },
+  {
+   "id": "R594",
+   "slug": "two-bytes-per-layer-per-head",
+   "title": "Two bytes per layer per head: deriving a model's per-user memory budget from its config",
+   "by": "",
+   "source": "[Qwen3-4B config.json](https://huggingface.co/Qwen/Qwen3-4B/raw/main/config.json) (read at source to check the post arithmetic; the write-up itself sits behind a comment link and was NOT read)",
+   "published": "2026-12-05",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/NjRawYNS3kc6rw9q5jjDLj",
+   "tags": [
+    "kv-cache",
+    "token-cost",
+    "inference",
+    "benchmark-methodology",
+    "hardware",
+    "teaching"
+   ],
+   "summary": "",
+   "file": "entries/two-bytes-per-layer-per-head.html"
+  },
+  {
+   "id": "R595",
+   "slug": "three-coding-agent-inflection-points",
+   "title": "Three coding-agent inflection points in a year, measured against Willison's own posts",
+   "by": "",
+   "source": "[YouTube Short, Agentic Engineering, 1 Dec 2026](https://www.youtube.com/shorts/gtKIuLFleMM); [Simon Willison, Three LLM inflection points in twelve months](https://simonwillison.net/2026/Nov/24/llm-inflection-points/); [beep finder](https://simonwillison.net/2026/Nov/9/mysterious-beeps/); [Battle Drones](https://simonwillison.net/2026/Oct/20/battledrones/)",
+   "published": "2026-12-01",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/4wjafvejy3N2c1MCdNHBtt",
+   "tags": [
+    "coding-agents",
+    "model-releases",
+    "ai-built-software",
+    "future-of-work",
+    "agent-harness"
+   ],
+   "summary": "",
+   "file": "entries/three-coding-agent-inflection-points.html"
   }
  ],
  "edges": [
@@ -23910,6 +23991,66 @@
    "b": "R525",
    "strength": "strong",
    "why": "both land on review as the bottleneck once generation is cheap - R525 from the vendor side, R592 from inside a team that chose bigger diffs and has no instrument for reviewing them."
+  },
+  {
+   "a": "R593",
+   "b": "R298",
+   "strength": "strong",
+   "why": "the Short argues from Brooks's Law that agent teams pay coordination overhead; R298's matched-budget runs measure it - teams of 8 finish about 6x sooner and score about 7% lower, and a restarted single agent beats the swarm."
+  },
+  {
+   "a": "R593",
+   "b": "R362",
+   "strength": "strong",
+   "why": "both say the comparison that matters is a team against one agent at equal cost; R362 gives the ladder for when a team really is smarter, the Short gives the rule to baseline first."
+  },
+  {
+   "a": "R593",
+   "b": "R132",
+   "strength": "strong",
+   "why": "the Short's single-capable-agent baseline is R132's finding that one agent with skills often matches multi-agent designs, with fewer handoffs."
+  },
+  {
+   "a": "R594",
+   "b": "R581",
+   "strength": "strong",
+   "why": "two single-machine measurements of the same bottleneck from opposite ends - R581 sweeps draft length and finds acceptance rate the wrong target, R594 derives the bandwidth ceiling that bounds what any such sweep can win."
+  },
+  {
+   "a": "R594",
+   "b": "R509",
+   "strength": "strong",
+   "why": "R509 measures where the KV cache can live once it stops fitting in DRAM, R594 gives the arithmetic that says when that happens, and both land on capacity rather than medium as the governing variable."
+  },
+  {
+   "a": "R594",
+   "b": "R191",
+   "strength": "strong",
+   "why": "both treat the KV cache as the scarce object rather than an implementation detail - R191 keeps it addressable past its own size, R594 prices it per token from the config."
+  },
+  {
+   "a": "R594",
+   "b": "R589",
+   "strength": "strong",
+   "why": "the same lesson that a published number needs the configuration beside it - R589 a feature inert at its own default, R594 a throughput cap resting on a bandwidth that does not match the hardware named."
+  },
+  {
+   "a": "R595",
+   "b": "R593",
+   "strength": "strong",
+   "why": "same channel two days apart; R593 asks whether more agents help, R595 argues a single stronger agent now takes a goal and runs for 12 hours - both put the single capable agent first."
+  },
+  {
+   "a": "R595",
+   "b": "R324",
+   "strength": "strong",
+   "why": "R595 groups models into a \"Fable class\" by what they let a practitioner do; R324 argues a model's name cannot carry a capability level and the harness must be measured with it."
+  },
+  {
+   "a": "R595",
+   "b": "R429",
+   "strength": "strong",
+   "why": "both are Simon Willison's late-2026 reports from his own projects, one on what coding agents can now build and one on images written as code."
   }
  ]
 }
