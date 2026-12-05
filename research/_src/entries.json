@@ -587,7 +587,8 @@
       "R483",
       "R567",
       "R594",
-      "R597"
+      "R597",
+      "R616"
      ],
      "also": [
       {
@@ -2002,6 +2003,10 @@
       {
        "id": "R615",
        "why": "review cost as the binding constraint - median review time at five times its earlier level on 22,000 developers, pull requests 51% larger, incidents per pull request tripled - and the spec offered as the artifact a person reads instead of the diff"
+      },
+      {
+       "id": "R616",
+       "why": "a production security code-review system's cost rules: plain-code pattern matching before any model, diff plus surrounding code, a once-mined codebase knowledge pack, and a skip-if-reviewed key that should be wider than the commit hash"
       }
      ]
     },
@@ -2021,7 +2026,8 @@
       "R477",
       "R484",
       "R546",
-      "R577"
+      "R577",
+      "R617"
      ],
      "also": [
       {
@@ -2930,6 +2936,10 @@
       {
        "id": "R613",
        "why": "measured at scale: 67.3% of 443 deployed LangGraph systems are workflows or one agent, and 71 of 208 “multi-agent” READMEs describe a fixed workflow; the control-based test is whether a model output picks the next node"
+      },
+      {
+       "id": "R617",
+       "why": "the same job as R612, built the other way round: an agent skill with a deterministic scanner bolted on, where R612 is a deterministic program with the model kept out. The skill is the more careful artifact and the program is the one that published its recall."
       }
      ]
     },
@@ -3263,6 +3273,10 @@
       {
        "id": "R612",
        "why": "what a careful evaluation of a code analyser contains and what the surfacing summary keeps: blind baseline, frozen and release columns, held-out targets, negative controls, and an explicit \"not blind\" label on the rerun that fixed a defect the held-out set found"
+      },
+      {
+       "id": "R617",
+       "why": "38 unit tests over one hand-written fixture app, exact rule/path/line/severity, with no labelled corpus and no measured miss rate; the two hint-invariance tests are the strongest thing in the repository."
       }
      ]
     },
@@ -16222,6 +16236,46 @@
    ],
    "summary": "",
    "file": "entries/nine-lines-over-three-thousand.html"
+  },
+  {
+   "id": "R616",
+   "slug": "the-cheapest-call-is-the-one-you-skip",
+   "title": "The cheapest call is the one you skip: nine LLM cost techniques from a review system, checked against the caching docs",
+   "by": "",
+   "source": "[LinkedIn, Johnathan Ensell](https://www.linkedin.com/posts/johnathan-ensell-70b5a8297_ai-agenticai-llm-share-7534291083640360960-nCGL/) (read in full with comments and image; no repository); [Prompt caching documentation](https://platform.claude.com/docs/en/build-with-claude/prompt-caching) (read 2026-12-05)",
+   "published": "2026-12-03",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/QYEjBifDztpvAMSmwVhChH",
+   "tags": [
+    "context-economics",
+    "prompt-caching",
+    "cost",
+    "multi-agent",
+    "code-review",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-cheapest-call-is-the-one-you-skip.html"
+  },
+  {
+   "id": "R617",
+   "slug": "precision-on-a-fixture-you-wrote",
+   "title": "Precision on a fixture you wrote: a post-quantum migration skill with 38 tests and no recall number",
+   "by": "",
+   "source": "[DrCintas/quantum-safe README and SKILL.md at main](https://raw.githubusercontent.com/DrCintas/quantum-safe/main/README.md), [scripts/pqc_scan.py](https://raw.githubusercontent.com/DrCintas/quantum-safe/main/skills/quantum-safe/scripts/pqc_scan.py), [tests/test_pqc_scan.py](https://raw.githubusercontent.com/DrCintas/quantum-safe/main/tests/test_pqc_scan.py); repo metadata via gh api search/repositories",
+   "published": "2026-12-05",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/SiMRqQRJ94UFhZHojshMp2",
+   "tags": [
+    "post-quantum",
+    "cryptography",
+    "agent-skills",
+    "static-analysis",
+    "evaluation",
+    "security"
+   ],
+   "summary": "",
+   "file": "entries/precision-on-a-fixture-you-wrote.html"
   }
  ],
  "edges": [
@@ -25218,6 +25272,78 @@
    "b": "R612",
    "strength": "strong",
    "why": "both are entries where the headline number survived checking and the denominator did not. R612's runtime and false-finding figures came from the best column of a published table; R615's compression ratio omits the lemma file that a contract-reading reviewer must also trust. In both the fix is to count every artifact the claim depends on."
+  },
+  {
+   "a": "R616",
+   "b": "R606",
+   "strength": "strong",
+   "why": "technique 6 of the post is the published shunt hook: large reads intercepted and handed to a cheap model. The post adds a zero-token alternative, a plain-code structural summary; the shunt README adds the exemptions, ranged reads for edits, that keep the hook from breaking the work."
+  },
+  {
+   "a": "R616",
+   "b": "R118",
+   "strength": "strong",
+   "why": "both say a cache hit needs a byte-identical prefix; the post adds the fan-out case, where agents launched in parallel before the first response starts all miss, so one warm-up call is what moves the hit rate."
+  },
+  {
+   "a": "R616",
+   "b": "R113",
+   "strength": "strong",
+   "why": "\"never re-review the same commit\" as a rule of thumb, and a profiler that found 30% of coding-agent tool calls repeated earlier actions in the same repository."
+  },
+  {
+   "a": "R616",
+   "b": "R032",
+   "strength": "strong",
+   "why": "avoid the call by not using a generative model at all. R032 replaces an LLM with a pointer-head decision model for labelling; R616's first move sends only unknown cases past plain-code pattern matching. Both price the cheapest call as the one a model never makes."
+  },
+  {
+   "a": "R616",
+   "b": "R567",
+   "strength": "strong",
+   "why": "the harness sets the bill. R567 measures the same turns costing twice as much under a heavier harness from the first call; R616's shrink-the-call techniques - shared prefix first, diff plus context, a knowledge pack - are the levers that tax is made of."
+  },
+  {
+   "a": "R616",
+   "b": "R116",
+   "strength": "strong",
+   "why": "enterprise cost data and one team's recipe. R116 reports coding-agent cost across thousands of companies; R616 is a single review system's account of cutting cost per review by about two thirds, with only its caching figure stated."
+  },
+  {
+   "a": "R616",
+   "b": "R085",
+   "strength": "strong",
+   "why": "bound the call by routing it. R085 picks the model per turn from tool-result signals; R616 sends routine checks to small models by rule. Both assume most turns do not need the frontier model, and both need a check that the cheap path is not silently wrong."
+  },
+  {
+   "a": "R616",
+   "b": "R612",
+   "strength": "strong",
+   "why": "a program before a model. R612 writes a crypto inventory as a deterministic workflow with no model at all; R616's first technique does pattern matching in plain code and sends only the unknown cases on. Determinism is the saving and the audit trail at once."
+  },
+  {
+   "a": "R617",
+   "b": "R612",
+   "strength": "strong",
+   "why": "the same task - inventory a codebase's classical cryptography - shipped twice in two days, once as a TypeScript program with its recall published on labelled repositories (2% to 52%, 7% blind) and once as an agent skill with 38 fixture tests and no recall number at all. R612 argues the job should be a program because reading the code into a model costs tokens every run; R617 answers with a deterministic scanner inside the skill, which concedes the point and leaves the measurement question open."
+  },
+  {
+   "a": "R617",
+   "b": "R605",
+   "strength": "strong",
+   "why": "R617's skill definition dates its own facts against the 2 December advisory and the same-day joint statement, ranks 256-bit curve uses above P-384 ones, and instructs the agent not to tell users their cryptography is broken - a correct reading of what R605 records the labs and agencies as having actually said."
+  },
+  {
+   "a": "R617",
+   "b": "R518",
+   "strength": "strong",
+   "why": "R518 is the 36-hour reversal on whether RSA and elliptic curve were broken; R617 is what a tool built in the aftermath looks like when it refuses to inherit the panic, hedging on urgency rather than on the state of the mathematics."
+  },
+  {
+   "a": "R617",
+   "b": "R607",
+   "strength": "strong",
+   "why": "both are artifacts whose announcement is accurate and whose validation section is the finding. R607 ships three unfilled TODOs in a validation table; R617 uses a marked TODO deliberately, as the honest output when a stack cannot do post-quantum yet, while leaving the harder number - how much of the crypto the scanner finds - unmeasured."
   }
  ]
 }
