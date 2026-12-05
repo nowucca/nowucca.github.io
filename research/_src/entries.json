@@ -550,6 +550,10 @@
       {
        "id": "R422",
        "why": "a model's account of its own state measured instead of assumed: about 20% detection with zero false positives over 100 control trials, and the judgement “did I mean to say that?” shown to be a comparison against a forgeable trace"
+      },
+      {
+       "id": "R589",
+       "why": "depth as a runtime knob that no part of the output records, so the same weights can be two different models across environments"
       }
      ]
     },
@@ -1249,6 +1253,10 @@
       {
        "id": "R583",
        "why": "cubic exact conditioning nearly doubling runtime at the same ensemble size, and a linear-cost approximation whose error has a direction"
+      },
+      {
+       "id": "R589",
+       "why": "an advertised early-exit mechanism that the common high-throughput engine does not implement, leaving a fixed per-token step multiplier and no way to measure what the adaptive path would have cost"
       }
      ]
     },
@@ -1350,7 +1358,8 @@
       "R534",
       "R543",
       "R549",
-      "R583"
+      "R583",
+      "R589"
      ],
      "also": [
       {
@@ -15432,6 +15441,27 @@
    ],
    "summary": "",
    "file": "entries/one-mention-of-the-new-silicon.html"
+  },
+  {
+   "id": "R589",
+   "slug": "the-adaptive-compute-feature-that-ships-switched-off",
+   "title": "The adaptive-compute feature that ships switched off: measuring a looped model card against the advice to deploy it",
+   "by": "",
+   "source": "[ByteDance/Ouro-1.4B model card](https://huggingface.co/ByteDance/Ouro-1.4B) (Apache-2.0, read in full); [LoopLM paper arXiv:2510.25741](https://arxiv.org/abs/2510.25741) (referenced, not read); surfaced by [LinkedIn, Rich Miller](https://www.linkedin.com/in/richmiller/) (roundup; its full analysis was behind a comment link and not read)",
+   "published": "2026-10 (paper), card current",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/5TmPF4GXbWyFenTuZQGoKC",
+   "tags": [
+    "looped-models",
+    "recurrent-depth",
+    "open-weights",
+    "edge-inference",
+    "inference-serving",
+    "claim-checking",
+    "model-cards"
+   ],
+   "summary": "",
+   "file": "entries/the-adaptive-compute-feature-that-ships-switched-off.html"
   }
  ],
  "edges": [
@@ -23684,6 +23714,42 @@
    "b": "R581",
    "strength": "strong",
    "why": "the same gap between a quotable figure and a usable one - R581 an acceptance rate that stops short of the win, R588 a 1.7x on an emulation path that also carries an open wrong-results issue."
+  },
+  {
+   "a": "R588",
+   "b": "R450",
+   "strength": "strong",
+   "why": "both measure GPU-platform plumbing against its announcement; R450 finds the announced storage path at parity and the costs left out, R588 finds the announced platform support absent from the release notes."
+  },
+  {
+   "a": "R588",
+   "b": "R027",
+   "strength": "strong",
+   "why": "wrong answers that arrive as answers rather than errors - R027 tool-call breakage that varies by provider, R588 library paths that return incorrect numbers on specific GPUs."
+  },
+  {
+   "a": "R589",
+   "b": "R408",
+   "strength": "strong",
+   "why": "two looped models examined from their own documentation, and both hide the compute control - R408 fixes the loop count at two and does not expose it to callers, R589 exposes it in a config file and then removes the adaptive path on the engine most people serve with."
+  },
+  {
+   "a": "R589",
+   "b": "R385",
+   "strength": "strong",
+   "why": "the research result and the shipped artifact for the same idea - R385 shows deeper passes mainly reordering the top of the distribution, R589 shows what survives into a release where that depth cannot vary per token."
+  },
+  {
+   "a": "R589",
+   "b": "R581",
+   "strength": "strong",
+   "why": "the same discovery in two tuning problems - the value a model was trained or tuned for is not the value to deploy, and the sweep belongs on the target hardware."
+  },
+  {
+   "a": "R589",
+   "b": "R279",
+   "strength": "strong",
+   "why": "both separate an architecture capability from what a given runtime permits, which is where the planning error lives rather than in the architecture itself."
   }
  ]
 }
