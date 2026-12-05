@@ -1785,7 +1785,8 @@
       "R451",
       "R455",
       "R491",
-      "R572"
+      "R572",
+      "R604"
      ],
      "also": [
       {
@@ -2796,6 +2797,10 @@
       {
        "id": "R579",
        "why": "what crosses a subagent boundary in each direction, the keys excluded for grading and reducer reasons, and recursion refused at call time"
+      },
+      {
+       "id": "R604",
+       "why": "the plugin trust boundary tabulated honestly - panels get a sandbox and a CSP, native code gets \"Nothing: it is fully trusted\" and reaches \"Everything the person's account can\", `tool.beforeCall` can refuse but \"cannot change arguments or approve on the person's behalf\", and the hooks are \"workflow controls, not an OS sandbox\"; a closing \"Not covered yet\" section names unsandboxed native code, unencrypted plugin settings and one extension host shared by all of a project's native plugins"
       }
      ]
     },
@@ -3530,6 +3535,10 @@
       {
        "id": "R564",
        "why": "capability expansion gated individually rather than scored - new `unsafe`, a new dependency, a new build script or proc-macro, and each new capability reject on their own, before any of the candidate's code is built - with promotion bound to an Ed25519 evaluator receipt and a trusted key supplied from outside the workspace"
+      },
+      {
+       "id": "R604",
+       "why": "a verification actuator bounded by construction rather than by policy: five typed verbs, 30-second calls that abort with the turn, a four-session cap justified as bounding resource use \"if an Agent misses cleanup\", main-frame navigation pinned to one origin, popups and downloads blocked and all permissions denied except pointer and keyboard lock"
       }
      ]
     },
@@ -15873,6 +15882,27 @@
    ],
    "summary": "",
    "file": "entries/ninety-minutes-old-with-a-limitations-section.html"
+  },
+  {
+   "id": "R604",
+   "slug": "the-agent-plays-its-own-game",
+   "title": "The agent plays its own game: a bounded verification runtime, and the page that says what it does not protect",
+   "by": "",
+   "source": "[WhiteTowerAI/ohmygame](https://github.com/WhiteTowerAI/ohmygame) (README, docs/runtime.md, docs/plugin-security.md, docs/README.md and CONTRIBUTING.md read at main; repository metadata from the GitHub API)",
+   "published": "repository created 2026-08-11; last push 2026-12-04",
+   "added": "2026-12-05",
+   "artifact": "https://claude.ai/artifact/FjgtHzM7FR2VFTUy4avrtm",
+   "tags": [
+    "test-oracles",
+    "verification",
+    "agent-tools",
+    "sandboxing",
+    "open-source",
+    "developer-tools",
+    "game-development"
+   ],
+   "summary": "",
+   "file": "entries/the-agent-plays-its-own-game.html"
   }
  ],
  "edges": [
@@ -24509,6 +24539,48 @@
    "b": "R525",
    "strength": "strong",
    "why": "R525 framed the asymmetry that generation is cheap and verification is not, with nobody resolving the circularity. R603 is one concrete answer to it: write the specification separately, in a form checked automatically at every call, so the verification cost does not scale with the volume of generated code."
+  },
+  {
+   "a": "R602",
+   "b": "R134",
+   "strength": "strong",
+   "why": "both build a code graph from parsers rather than from a model; R134 serves it to agents over MCP, Archify's Code Analysis module renders it for people, and neither benchmark shows the graph staying current."
+  },
+  {
+   "a": "R602",
+   "b": "R540",
+   "strength": "strong",
+   "why": "R540 measures understanding existing code as the dominant cost; Archify is a tool aimed squarely at that cost, with its agent-authored diagrams still unverified against the code."
+  },
+  {
+   "a": "R602",
+   "b": "R012",
+   "strength": "weak",
+   "why": "both are public-good tooling claims carried by a popular post, where the repository or paper behind it says less than the post does."
+  },
+  {
+   "a": "R604",
+   "b": "R600",
+   "strength": "strong",
+   "why": "both are synthetic actors standing in for players, and both sources are honest about the gap. Koi Pond's half-million synthetic clients never uploaded a file, so the two-WebSocket-messages-per-user bug arrived from a human QA engineer; OhMyGame's agent plays the loop it just wrote, which is the same blind spot one level up. A synthetic player is a background, not a test."
+  },
+  {
+   "a": "R604",
+   "b": "R101",
+   "strength": "strong",
+   "why": "Uber SLATE and `game_use` answer the same question - what actuator does an agent get to check its own change end to end - and both resolve it by giving the agent a narrow, environment-owned harness rather than the general tooling a human would reach for."
+  },
+  {
+   "a": "R604",
+   "b": "R603",
+   "strength": "strong",
+   "why": "the independence requirement, from the other side. A contract is a specification written outside the body it checks; a playtest is an observation taken outside the code that produced it. Both entries also turn on a vendor publishing its own limitations section - \"Limitations (v1)\" there, \"Not covered yet\" here - which is the part the surfacing post dropped in each case."
+  },
+  {
+   "a": "R604",
+   "b": "R601",
+   "strength": "strong",
+   "why": "two projects that write an anti-theatre rule into their own docs. relore excludes bot documents from reads so that \"nothing an agent produces becomes evidence\"; OhMyGame states that \"An editor MCP connection alone is not a runtime adapter and must not be presented as gameplay verification.\" Both are governance written as architecture."
   }
  ]
 }
