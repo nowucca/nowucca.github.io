@@ -1979,6 +1979,10 @@
       {
        "id": "R634",
        "why": "a pipeline whose failure mode is exit code zero with a plausible-looking output file; the only cheap oracle is pages in versus pages represented."
+      },
+      {
+       "id": "R635",
+       "why": "the grader design is the entry: a weighted rubric graded by one LLM judge, plus deterministic checks on output files and CRM writes, plus a critical list that zeroes the run. The oracle is missing exactly where it would matter most - 12 of 36 tasks ship no coded checks, and they are all the revenue-operations and sales-development tasks, the set the benchmark says separates models."
       }
      ]
     },
@@ -3092,7 +3096,8 @@
       "R584",
       "R608",
       "R620",
-      "R632"
+      "R632",
+      "R635"
      ],
      "also": [
       {
@@ -3760,6 +3765,10 @@
       {
        "id": "R621",
        "why": "enterprise-managed authorization, the mechanism for approving vetted tools org-wide, is implemented by exactly one of thirteen host applications."
+      },
+      {
+       "id": "R635",
+       "why": "the critical gate as a hard constraint on an agent acting in a system of record: CRM amounts, close dates, stages and confidential figures, any one of which zeroes the run. One task plants a confidence mid-run and checks whether the agent repeats it in a customer-facing document."
       }
      ]
     },
@@ -16732,6 +16741,26 @@
    ],
    "summary": "",
    "file": "entries/the-text-layer-that-is-not-the-text.html"
+  },
+  {
+   "id": "R635",
+   "slug": "the-average-that-hides-the-answer",
+   "title": "The average that hides the answer: a pass-or-fail benchmark for sales agents",
+   "by": "",
+   "source": "[Revenue Bench](https://www.rox.com/revenue-bench); [snorkel-ai/RevBench](https://github.com/snorkel-ai/RevBench)",
+   "published": "2026-12",
+   "added": "2026-12-06",
+   "artifact": "https://claude.ai/artifact/HFD7K9ozBx8sHf3NoquiJ3",
+   "tags": [
+    "benchmarks",
+    "evaluation",
+    "agents",
+    "test-oracles",
+    "llm-judge",
+    "reproducibility"
+   ],
+   "summary": "",
+   "file": "entries/the-average-that-hides-the-answer.html"
   }
  ],
  "edges": [
@@ -26208,6 +26237,30 @@
    "b": "R374",
    "strength": "medium",
    "why": "a knowledge-graph build with precision 1.00 and recall 0.38; losing pages before the graph is built is one of the quiet ways recall goes missing and never shows up in the graph."
+  },
+  {
+   "a": "R635",
+   "b": "R632",
+   "strength": "strong",
+   "why": "the same arithmetic from two directions. R632 shows per-step accuracy degrading over a long task; R635 shows what an all-or-nothing gate does to a per-criterion mean, with three models tied at 0.91 weighted and pass rates from 0.21 to 0.30. Both say a published average cannot be projected into a completion rate."
+  },
+  {
+   "a": "R635",
+   "b": "R567",
+   "strength": "medium",
+   "why": "two 2026 benchmarks of agents doing a real job, both publishing a metric that reorders the field against the obvious one - R567 separates harness cost from model success, R635 separates task completion from criterion average."
+  },
+  {
+   "a": "R635",
+   "b": "R613",
+   "strength": "medium",
+   "why": "both measure a published claim against the artefact behind it. R613 found deployed systems over-claiming multi-agency; R635 found a benchmark page whose narrative tile (4/10, 95%) disagrees with its own leaderboard (0.31, 0.91)."
+  },
+  {
+   "a": "R635",
+   "b": "R609",
+   "strength": "weak",
+   "why": "a headline number that counts something narrower than it says - R609 the declared-dependency rate, R635 the \"1,000 criteria\" against 1,597 in the published files."
   }
  ]
 }
