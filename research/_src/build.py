@@ -169,13 +169,15 @@ MD_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^\s)]+)\)")
 def source_links(src):
     """Render the Source cell: a bare URL, or one or more markdown links.
 
-    Surfacing links (LinkedIn) are dropped in favour of the primary source."""
+    Surfacing links (a LinkedIn feed post) are dropped in favour of the primary
+    source; a LinkedIn Pulse article is itself a publication and is kept."""
     src = (src or "").strip()
     pairs = MD_LINK.findall(src)
     if not pairs:
         return f'<p><a href="{e(src)}" rel="noopener">Read the original</a></p>' if src else ""
     primary = [(lbl, url) for lbl, url in pairs
-               if not re.search(r"linkedin\.com|lnkd\.in", url, re.I)] or pairs
+               if not re.search(r"linkedin\.com|lnkd\.in", url, re.I)
+               or re.search(r"linkedin\.com/pulse/", url, re.I)] or pairs
     first = f'<a href="{e(primary[0][1])}" rel="noopener">Read the original</a>'
     rest = "".join(
         f' · <a href="{e(url)}" rel="noopener">{e(lbl)}</a>' for lbl, url in primary[1:]
