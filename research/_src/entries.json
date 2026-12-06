@@ -1910,6 +1910,10 @@
       {
        "id": "R611",
        "why": "agent-claimed speedups need an oracle: human-confirmed correctness assertions checked before every benchmark run, byte-identical output as the strong form, and a noise bar the benchmark harness must supply"
+      },
+      {
+       "id": "R618",
+       "why": "the measured version of \"a search is only as good as its verifier\": gains vanish on single-view metric depth because one image offers almost nothing to check a hypothesis against, and the authors name calibrated verification signals as the missing piece."
       }
      ]
     },
@@ -2886,7 +2890,8 @@
       "R386",
       "R388",
       "R495",
-      "R612"
+      "R612",
+      "R618"
      ],
      "also": [
       {
@@ -3277,6 +3282,10 @@
       {
        "id": "R617",
        "why": "38 unit tests over one hand-written fixture app, exact rule/path/line/severity, with no labelled corpus and no measured miss rate; the two hint-invariance tests are the strongest thing in the repository."
+      },
+      {
+       "id": "R618",
+       "why": "four frontier models, one harness, one untuned prompt, and a column spread wider than the gap to the published state of the art; the per-sample oracle (12 of 15) and the agent’s own fixed program (13 of 15) are the controls that make the result mean anything."
       }
      ]
     },
@@ -16276,6 +16285,26 @@
    ],
    "summary": "",
    "file": "entries/precision-on-a-fixture-you-wrote.html"
+  },
+  {
+   "id": "R618",
+   "slug": "when-the-agent-is-the-method",
+   "title": "One model’s result, four models’ table: when the agent is the method, the frontier model is the method",
+   "by": "",
+   "source": "[arXiv:2612.06322v1, Agentic Geometric Perception, 3 Dec 2026](https://arxiv.org/abs/2612.06322), [full text](https://arxiv.org/html/2612.06322v1)",
+   "published": "2026-12-03",
+   "added": "2026-12-06",
+   "artifact": "https://claude.ai/artifact/YXrQjpn93bz2yo8jZNneRo",
+   "tags": [
+    "agents",
+    "evaluation",
+    "inference",
+    "computer-vision",
+    "test-time-compute",
+    "model-comparison"
+   ],
+   "summary": "",
+   "file": "entries/when-the-agent-is-the-method.html"
   }
  ],
  "edges": [
@@ -25344,6 +25373,30 @@
    "b": "R607",
    "strength": "strong",
    "why": "both are artifacts whose announcement is accurate and whose validation section is the finding. R607 ships three unfilled TODOs in a validation table; R617 uses a marked TODO deliberately, as the honest output when a stack cannot do post-quantum yet, while leaving the harder number - how much of the crypto the scanner finds - unmeasured."
+  },
+  {
+   "a": "R618",
+   "b": "R617",
+   "strength": "strong",
+   "why": "both turn on evidence the announcement does not carry. R617’s scanner publishes no recall at all; R618’s paper publishes the full four-model table and the travelling claim quietly takes one column of it. The lesson is the same in both directions - for an artifact whose value is a measurement, read the table the authors printed, not the number the post chose."
+  },
+  {
+   "a": "R618",
+   "b": "R612",
+   "strength": "strong",
+   "why": "R612 argues an inventory should be a deterministic program because paying a model to read the code every run is waste; R618 is the case where paying per sample is the whole point, and prices it honestly at minutes to tens of minutes against seconds. Together they bound the question: run the model per input only where a fixed procedure demonstrably fails and a verifier can tell you it did."
+  },
+  {
+   "a": "R618",
+   "b": "R228",
+   "strength": "strong",
+   "why": "R228 collected the mid-November frontier-lab work on test-time compute and vision in agent work; R618 is that line of work carried into a domain with hard metrics, where the gain is attributable to per-sample program search rather than to more tokens."
+  },
+  {
+   "a": "R618",
+   "b": "R290",
+   "strength": "strong",
+   "why": "\"ask the environment, not the model\" is the harness discipline; R618 measures what happens when the environment cannot answer. Where the input admits a consistency check the agent wins by up to 5.8x, and where it does not - one image, one depth hypothesis - the search returns nothing."
   }
  ]
 }
