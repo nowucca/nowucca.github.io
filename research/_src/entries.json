@@ -1404,6 +1404,10 @@
       {
        "id": "R646",
        "why": "the shared-noise relay is the serving-side finding: a sampling-level watermark survives a drafter/verifier stack when both draw from the same keyed noise field, and acceptance holds at the unwatermarked rate - but the published throughput gap is attributed to the relay engine (a 30% smaller KV cache pool), so acceptance rate and served throughput are two different numbers."
+      },
+      {
+       "id": "R655",
+       "why": "the serving arithmetic of a compressed MoE: halving total parameters while holding active parameters constant buys memory and placement (2x H200 instead of 4, FP8 on one) rather than compute, and the like-for-like throughput gain at fixed hardware is 20-23%, not the 1.8x per-GPU figure."
       }
      ]
     },
@@ -1518,7 +1522,8 @@
       "R543",
       "R549",
       "R583",
-      "R589"
+      "R589",
+      "R655"
      ],
      "also": [
       {
@@ -3479,6 +3484,10 @@
       {
        "id": "R644",
        "why": "a search graded by a 693-byte total checker that its own searchers are never shown."
+      },
+      {
+       "id": "R655",
+       "why": "what an accuracy band conceals: \"within 3 points on 28 of 35\" passes a benchmark that fell 44% relative, because the benchmark’s scale is single digits; recompute every delta as a proportion of the base score before accepting an aggregate."
       }
      ]
     },
@@ -17268,6 +17277,26 @@
    ],
    "summary": "",
    "file": "entries/the-model-never-sees-a-joint-angle.html"
+  },
+  {
+   "id": "R655",
+   "slug": "halving-a-mixture-of-experts",
+   "title": "Halving a Mixture-of-Experts: what Comet 60B actually buys",
+   "by": "",
+   "source": "[Comet 60B model card](https://huggingface.co/MultiverseComputingCAI/Comet_60B_A12B_BF16)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/RvKj94rx3dY3VGkmLPLFbK",
+   "tags": [
+    "model-compression",
+    "inference",
+    "benchmarks",
+    "open-weights",
+    "evaluation",
+    "moe"
+   ],
+   "summary": "",
+   "file": "entries/halving-a-mixture-of-experts.html"
   }
  ],
  "edges": [
@@ -27242,6 +27271,30 @@
    "b": "R568",
    "strength": "weak",
    "why": "both put a control in the path the agent cannot route around, and both are cheap; the honeytoken stops an agent that has already gone wrong, the intent vocabulary stops it going wrong in that direction at all."
+  },
+  {
+   "a": "R655",
+   "b": "R400",
+   "strength": "strong",
+   "why": "R400 separates six serving numbers by what each one actually measured; R655 is a live case of the same confusion, where a per-GPU throughput figure on half the hardware sits beside a like-for-like figure three times smaller."
+  },
+  {
+   "a": "R655",
+   "b": "R153",
+   "strength": "strong",
+   "why": "R153 serves a frontier MoE on consumer GPUs by exploiting the gap between total and active parameters; R655 closes that gap in the weights themselves, halving what is resident while the active count stays put."
+  },
+  {
+   "a": "R655",
+   "b": "R446",
+   "strength": "medium",
+   "why": "R446 measured where FP8 still wins and where it does not; R655's card runs FP8 and BF16 over the same 35 scores and finds the quantized variant ahead on several agentic rows and far behind on OCR reasoning."
+  },
+  {
+   "a": "R655",
+   "b": "R174",
+   "strength": "medium",
+   "why": "R174 scores a quantization recipe by KL divergence rather than task accuracy; R655 shows why that matters - a task-accuracy band in absolute points declares a 44% relative regression a pass."
   }
  ]
 }
