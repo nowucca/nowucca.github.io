@@ -1,0 +1,23 @@
+<p><strong>Source:</strong> Flavio Copes, <a href="https://flaviocopes.com/framework-agent-skills">"Every framework should ship agent skills"</a>, 5 Dec 2026. Surfaced by <a href="https://tldr.tech/dev/2026-12-07">TLDR Dev 2026-12-07</a>.</p>
+<h2 id="the-problem">The problem</h2>
+<p>Coding agents keep writing Astro 4/5 idioms (<code>src/content/config.ts</code>, <code>entry.render()</code>, <code>Astro.glob()</code>, <code>@astrojs/tailwind</code>) into Astro 7 apps. A fresh <code>create-astro</code> scaffold ships a ~20-line <code>AGENTS.md</code> of links to docs.astro.build, no skills, no <code>CLAUDE.md</code>, and no Markdown docs in the package. His thesis: "Agent skills are the new framework documentation."</p>
+<p><img alt="A fresh Astro scaffold: AGENTS.md of links, no skills" loading="lazy" src="/research/img/dcd38b06-96bf.webp" style="max-width:100%;height:auto"/></p>
+<p><em>Source figure: what a fresh Astro scaffold gives an agent.</em></p>
+<p><img alt="Laravel Go scaffold with agent skills" loading="lazy" src="/research/img/4dd61d06-fe69.webp" style="max-width:100%;height:auto"/></p>
+<p><em>Source figure: the agent files a Laravel Go scaffold ships.</em></p>
+<h2 id="what-laravel-go-ships">What Laravel Go ships</h2>
+<p><code>laravel new --go</code> produces 10 agent files (759 lines):</p>
+<ul><li><p>a 48-line <code>AGENTS.md</code> (layout, commands, conventions, skill index) and a one-line <code>CLAUDE.md</code> containing <code>@AGENTS.md</code>;</p></li><li><p>eight skills under <code>.agents/skills/</code> (writing apps, database and models, validation, auth, queues and workflows, testing, Inertia frontend, upgrading), 38-207 lines each;</p></li><li><p>a four-line <code>docs-path.sh</code> that prints the module-cache path of <strong>69 version-matched Markdown guides</strong> (1.9 MB) shipped inside the Go module, plus an <code>upgrade.md</code> with grep patterns and before/after diffs.</p></li></ul>
+<p>Laravel Rust ships the same pattern through Cargo (8 skills, 68 guides).</p>
+<h2 id="the-experiment">The experiment</h2>
+<p>Codex CLI 0.174.0 (model not named) built the same Webhook resource (model, migration, owner-only policy, endpoints, validation, feature tests) in two identical Laravel Go apps, one with the agent files deleted. One run each.</p>
+<table><thead><tr><th></th><th>With skills</th><th>Without</th></tr></thead><tbody><tr><td>Bundled docs read</td><td>10 <code>docs-path.sh</code> calls</td><td>0 of 69 guides</td></tr><tr><td>Raw source greps</td><td>6</td><td>12</td></tr><tr><td>Web searches</td><td>0</td><td>1</td></tr><tr><td>Tests and vet</td><td>pass</td><td>pass</td></tr><tr><td>Time / input tokens</td><td>169 s / 1.92M</td><td>148 s / 1.78M</td></tr><tr><td>Framework conventions</td><td>all 6 correct</td><td>6 drifts</td></tr></tbody></table>
+<p><img alt="Diff of the two experiment runs" loading="lazy" src="/research/img/6e58ccc6-a18f.webp" style="max-width:100%;height:auto"/></p>
+<p><em>Source figure: the with-skills and without-skills runs compared.</em></p>
+<p>The drifts: policy in a new package instead of colocated, missing default and relation struct tags, no factory, a starter-prefix migration name, unnamed routes. The key line: "Bundling Markdown docs inside a package does nothing if there is no skill pointing at them." Skills did not help with a product decision (whether clients may supply a webhook secret).</p>
+<h2 id="his-recommendations-for-framework-authors">His recommendations for framework authors</h2>
+<ol><li><p>A root <code>AGENTS.md</code> under 60 lines plus a one-line <code>CLAUDE.md</code> importing it.</p></li><li><p>Modular skills in <code>.agents/skills/</code> using the open Agent Skills format.</p></li><li><p>Version-matched Markdown docs inside the package, with a script in the main skill that prints their path.</p></li><li><p>An upgrade skill with exact grep symbols and before/after code.</p></li><li><p>Skills as a release requirement, tested in CI against each release, since stale skills produce "wrong code even faster".</p></li></ol>
+<h2 id="caveats">Caveats</h2>
+<p>One run per condition, one agent, one task, and correctness judged by the author without a rubric. Both runs passed tests; the difference is idiom, not function. The author sells Astro courses and handbooks.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The finding generalises past frameworks: retrieval material is not used unless something in the agent's instructions routes to it. Shipping docs is necessary but not sufficient; the pointer (a skill with a script that resolves the version-matched path) is what changes behaviour. The same holds for internal libraries and design systems.</p>

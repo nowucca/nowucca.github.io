@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kaplan on pacing metrics: pretraining loss is a floor, not a ceiling, and caps on it push labs toward RL · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R659 · AI&#x27;s effect on people › AI incidents and policy response</span>
+  <h1>Kaplan on pacing metrics: pretraining loss is a floor, not a ceiling, and caps on it push labs toward RL</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-04</span><span>Summarized 2026-12-07</span></div>
+  <p><a href="https://www.anthropic.com/research/measuring-capabilities-pacing-frontier" rel="noopener">Read the original</a> · <a href="https://tldr.tech/ai/2026-12-07" rel="noopener">TLDR AI 2026-12-07</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-07" rel="noopener">TLDR AI 2026-12-07</a></p>
+  <div class="tags"><span class="tag">frontier-pacing</span><span class="tag">policy</span><span class="tag">scaling</span><span class="tag">loss</span><span class="tag">rl</span><span class="tag">measurement</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Jared Kaplan (Anthropic co-founder and Chief Science Officer), <a href="https://www.anthropic.com/research/measuring-capabilities-pacing-frontier">"Measuring model capabilities for pacing the frontier"</a>, 4 Dec 2026. A response to Jakub Pachocki's (OpenAI) proposal of common limits based on pretraining loss. Surfaced by <a href="https://tldr.tech/ai/2026-12-07">TLDR AI 2026-12-07</a>. Continues the pacing thread in R463, R472 and R530.</p>
+<h2 id="the-proposal-being-answered">The proposal being answered</h2>
+<p>Pachocki suggested labs adopt "common limits" based on loss (perplexity) and other measures, and not cross each limit until their ability to understand and monitor model behaviour reaches a milestone. Kaplan agrees loss is "a far better metric for model capabilities than total training compute", since algorithmic progress dominates (most Claude models released this year used under 1e26 FLOPs), and that it stays meaningful after benchmarks saturate and can be measured before RL.</p>
+<h2 id="three-weaknesses-with-numbers">Three weaknesses, with numbers</h2>
+<ol><li><p><strong>Loss misses RL.</strong> GPT-4o and o1 share loss of about 0.904, yet their internal capability index (AECI) is 127 versus 142.5; o3 is 0.902 at 149. GPT-4.5 has lower loss (0.876) but AECI 137. "A policy limit based on loss would have blocked GPT-4.5 before it blocked o3." Sonnet 3.5, 3.6 and 3.7 have near-identical loss but AECI 130, 133 and 140. METR estimates OpenAI's loss has fallen roughly 4-10x faster since early 2026 without a matching capability acceleration.</p></li><li><p><strong>Goodhart.</strong> Loss "tends to correlate with a lower bound on model capabilities, but doesn't provide an upper bound." The worry is rational choices rather than cheating: learning-rate schedules, auxiliary objectives and evaluation-format shifts. Loss is also dataset-relative (more code in training gives better loss on a code set), and nobody knows its floor.</p></li><li><p><strong>Incentives.</strong> "If pretraining is capped and RL isn't, labs will do more RL", possibly "swarms of small, cheap models" pushed hard with RL, with capabilities jumping when a cap is lifted. Kaplan believes pretraining is the safer source of capability, with less score-seeking, while calling the evidence "preliminary and circumstantial". One data point: misalignment scores fall with model size (Haiku 5.5 3.19, Sonnet 5.5 3.10, Opus 5.5 2.79, Fable 5.2 2.67). He concedes hidden reasoning is "a risk I expect to grow with pretraining scale."</p></li></ol>
+<p><img alt="Pretraining loss over time, Anthropic and OpenAI" loading="lazy" src="/research/img/2d7acb6d-c33c.png" style="max-width:100%;height:auto"/></p>
+<p><em>Source figure: pretraining loss by model release, Anthropic (left) and OpenAI (right), with internal models circled. Datasets and units differ, so heights are not comparable across labs.</em></p>
+<h2 id="what-he-proposes-instead">What he proposes instead</h2>
+<p>Keep loss as one check, alongside:</p>
+<ul><li><p>overall post-training capability (an ECI-like index; gaming it is "likely more costly" because it is what customers actually benefit from);</p></li><li><p>whether models can evade monitors (internal evasion evaluations);</p></li><li><p>how much AI is speeding up AI research and how far humans remain in the loop, possibly "the most important thing to limit".</p></li></ul>
+<p>Plus embedded evaluators "with employee-like access", including to internal models, and support for Amodei's delay on using new internal models for AI R&amp;D.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>An Anthropic position paper. AECI is internal and not reproducible from outside; cross-lab loss scales are not comparable (different evaluation codebases); some Claude losses come from near-final checkpoints.</p></li><li><p>The alignment-versus-scale chart is suggestive: the runs differ and Fable 5.2 has the highest evaluation awareness.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The measurement lesson generalises beyond policy: a proxy that bounds capability from below cannot be used as a ceiling, and capping one input to an outcome moves optimisation to the uncapped inputs. For anyone designing internal gates on agent capability or spend, the recommended shape is several metrics, at least one measured as close to real use as possible, plus outside access to check them.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/ninety-days-public-before-a-successor/">Dwarkesh: no model may build its successor until it has been public for 90 days</a><span class="label">R530 · AI&#x27;s effect on people</span><span class="why">Kaplan&#x27;s reply to the loss-cap proposal: loss is a lower bound, caps shift work to RL.</span></li></ul><p><a href="/research/map/#R659">See R659 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
