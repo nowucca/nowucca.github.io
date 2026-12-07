@@ -1078,6 +1078,10 @@
       {
        "id": "R651",
        "why": "the same JDK 28 freeze one JEP deeper: what finalising structured concurrency changes for code written against the preview."
+      },
+      {
+       "id": "R671",
+       "why": "a build-time dependency changes custodian: new Maven coordinates break every build file at once, several pre-releases are missing from Maven Central because the publishing pipeline left with the person who ran it, and native-image binaries quietly replace a JVM start-up on every pre-commit and CI invocation."
       }
      ]
     },
@@ -2086,6 +2090,10 @@
       {
        "id": "R664",
        "why": "a verification command with a third exit state for \"could not decide\", and the documented rule that nothing to check is never a pass."
+      },
+      {
+       "id": "R671",
+       "why": "a linter is one of the few deterministic oracles that runs over agent-written code, and this release shows two ways the oracle silently does nothing: a rule identifier that only the release notes spell wrong, and experimental rules that stay off until a separate property is set."
       }
      ]
     },
@@ -2329,7 +2337,8 @@
       "R402",
       "R414",
       "R489",
-      "R601"
+      "R601",
+      "R671"
      ],
      "also": [
       {
@@ -17711,6 +17720,25 @@
    ],
    "summary": "",
    "file": "entries/seventeen-thousand-actions-and-the-undefined-unit.html"
+  },
+  {
+   "id": "R671",
+   "slug": "a-linter-changes-hands",
+   "title": "A linter changes hands, and the release notes disagree with the code",
+   "by": "",
+   "source": "[ktlint/ktlint 2.0.0](https://github.com/ktlint/ktlint/releases/tag/2.0.0), [CHANGELOG.md](https://raw.githubusercontent.com/ktlint/ktlint/master/CHANGELOG.md)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/CWyBrskWCJgyNbq2Nr4seX",
+   "tags": [
+    "docs-as-code",
+    "devtools",
+    "dev-infra",
+    "testing",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/a-linter-changes-hands.html"
   }
  ],
  "edges": [
@@ -27979,6 +28007,30 @@
    "b": "R617",
    "strength": "medium",
    "why": "R617 showed a security tool measuring precision on a fixture it wrote itself; R670 is the opposite gap, a finding with no precision figure at all, and both leave the defender without the false-positive number the control needs."
+  },
+  {
+   "a": "R671",
+   "b": "R634",
+   "strength": "strong",
+   "why": "R634 found a recommended flag whose own documentation page said it silently drops pages, so the pipeline fed on it loses text with exit code zero; R671 is the same failure one layer up, where the release notes rather than the flag carry the wrong string and the misconfigured rule reports nothing. Both say: open the document that defines the thing, not the one that recommends it."
+  },
+  {
+   "a": "R671",
+   "b": "R631",
+   "strength": "medium",
+   "why": "R631 separated what a format spec declares from what an implementation checks; R671 separates what a release note names from what the code registers, and in both cases the authoritative text is the one nobody quotes."
+  },
+  {
+   "a": "R671",
+   "b": "R664",
+   "strength": "medium",
+   "why": "R664 probed a repository for the accuracy section it never wrote; R671 shows the opposite failure in a project that documents everything, where the defect is two of its own documents disagreeing rather than a missing one."
+  },
+  {
+   "a": "R671",
+   "b": "R669",
+   "strength": "weak",
+   "why": "published the same day from the same kind of source, a library maintainer describing their own release; R669 found a size metric restated as a comprehension cost, R671 found an identifier restated wrongly, and in both the repository settled it in one file read."
   }
  ]
 }
