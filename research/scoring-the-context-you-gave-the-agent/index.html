@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scoring the context you gave the agent, with a judge nobody double-checked · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R674 · Knowledge for agents › Measuring agent-readiness</span>
+  <h1>Scoring the context you gave the agent, with a judge nobody double-checked</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-24</span><span>Summarized 2026-12-07</span></div>
+  <p><a href="https://arxiv.org/abs/2611.33480" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evals</span><span class="tag">llm-judge</span><span class="tag">context-engineering</span><span class="tag">measurement</span><span class="tag">token-cost</span><span class="tag">vendor-claims</span></div>
+</header>
+<article class="article"><p>A developer-intelligence vendor has shipped a product that scores, session by session, the quality of the context a coding agent was given — not the quality of its output. The framing is right and overdue: most teams can report how many agent sessions ran last week and almost none can say whether those agents had what they needed. The research behind it is published as a preprint, and reading the preprint changes what the product claims mean.</p>
+<h2 id="the-instrument">The instrument</h2>
+<p>The framework is called CAFE(S). An agent session transcript is scored from 1 to 5 on four dimensions: Clarity, Actionability, Fidelity and Efficiency. A fifth letter, Security, is named and then deliberately excluded — the paper treats it as a gate rather than a friction dimension, which is a defensible call and a better-documented one than most frameworks manage.</p>
+<p>The scoring is done by a rubric-guided language model, which rates each dimension and explains what the human could have provided instead. That sentence is in the paper and not in the announcement, and it is the single most important fact about the product: the context score is a model's judgement of a transcript, not a measurement of anything.</p>
+<h2 id="three-studies-and-what-each-one-can-carry">Three studies, and what each one can carry</h2>
+<p>The preprint reports three studies with genuinely different designs, which is more than most vendor research attempts.</p>
+<p>A developer survey found that respondents reporting context problems were less likely to rate AI as very useful across all seven activities examined, by twelve to twenty-eight percentage points. Directionally consistent, correlational, and the paper does not claim more.</p>
+<p>A field pilot scored 882 agent sessions drawn from a sample of a thousand. Actionability was the weakest dimension by a wide margin — 59.6% of its ratings fell at or below 3, against 26.6% for Fidelity — and ratings were lower in longer sessions. That last observation arrives without a control: a long session may indicate poor context, or it may indicate a hard task, and nothing published separates them. The 118 sampled sessions that were not rated are also unexplained.</p>
+<p>A controlled study injected context defects into a single data-analysis task and ran it twelve times. Every defect condition consumed more tokens than the clean baseline, with a mean increase of 91%. The paper closes that paragraph by saying the interventions were imperfectly isolated and the results are exploratory.</p>
+<p><img alt="Abstract of the preprint, showing the mean +91% figure, the fifteen-session validation sample and the authors' own statement that the results are exploratory" loading="lazy" src="/research/img/d222e93b-2b7f.png" style="max-width:100%;height:auto"/></p>
+<p><em>Abstract of the preprint behind the framework. The three sentences that matter most to a reader evaluating it are all here: the +91% is a mean, the human validation sample is fifteen sessions, and the authors call the results exploratory.</em></p>
+<h2 id="the-headline-number-read-carefully">The headline number, read carefully</h2>
+<p>The announcement says poor context "can increase token usage by as much as 91%". The paper says the mean increase across defect conditions was 91%.</p>
+<p>"As much as" describes a ceiling. A mean is not a ceiling; roughly half the conditions were worse than it. So the retelling misreports the statistic in a direction that understates the paper's own result — an unusual way for a vendor summary to go wrong, and worth saying plainly.</p>
+<p>The larger issue is the denominator. One task, twelve runs, imperfectly isolated interventions, described by its authors as exploratory. The figure is a reason to investigate context before buying a bigger model; it is not a general finding about the cost of bad context, and the announcement presents it as one.</p>
+<h2 id="the-validation-is-one-person-looking-at-fifteen-transcripts">The validation is one person looking at fifteen transcripts</h2>
+<p>The published human check on this instrument is a single researcher's unblinded review of fifteen randomly sampled sessions, which found the scores reasonable and the explanations supported.</p>
+<p>No second rater. No inter-rater agreement statistic. No blinding. Fifteen out of 882.</p>
+<p>The paper states this openly, which is to its credit and is why it can be reported at all. But it is the number a buyer should see first, because everything the product tells a team about its own engineering practice rests on it. An LLM judge whose agreement with human judgement has been checked this lightly is a hypothesis, not an instrument.</p>
+<h2 id="the-products-core-promise-is-the-part-measured-worst">The product's core promise is the part measured worst</h2>
+<p>The product is sold on showing <em>where</em> agents get stuck — per-dimension attribution. That is exactly what the defect-injection study evaluates, and the result is mixed. Across five evaluator models, between 50% and 85% of targeted dimensions were flagged, and between 14% and 36% of <em>non-targeted</em> dimensions were flagged too.</p>
+<p>So in the best case one targeted defect in seven went unnoticed, and in the worst case a third of clean dimensions were flagged anyway. Attribution leaks in both directions.</p>
+<p>It gets sharper. Fidelity defects were detected most consistently and Actionability defects least — and Actionability is also the dimension the field pilot found worst in the wild. The dimension a team will be pushed hardest to fix is the one the instrument identifies least reliably.</p>
+<h2 id="what-the-framing-gets-right">What the framing gets right</h2>
+<p>None of this makes the idea wrong, and the central claim deserves to travel: before concluding you need a better model, check whether the agent had what it needed. Most organisations have no instrument at all for that question, and the suggested remedies — add the missing requirement to the ticket, update the stale instruction so the next agent does not hit the same wall — are cheap, specific and in the team's own control.</p>
+<p>The mistake would be to treat a 1-to-5 score from a lightly validated judge as a metric to manage by. A score that moves a performance conversation needs a validation story proportionate to that use, and this one does not have it yet.</p>
+<h2 id="a-review-checklist">A review checklist</h2>
+<ul><li><p>Is the score a measurement or a model's judgement? If a judge produces it, ask what its agreement with human raters is, on how many samples, blinded or not.</p></li><li><p>When a vendor cites "as much as N%", find the sentence in the source and check whether N is a maximum or a mean.</p></li><li><p>How many tasks produced the headline effect? One task run twelve times is a pilot, not a finding.</p></li><li><p>Does the attribution claim — "shows where agents get stuck" — have a false-positive rate attached? Here it is 14–36% on clean dimensions.</p></li><li><p>Which dimension does your instrument detect least reliably, and is it the one your data says you need to fix?</p></li><li><p>If sessions were sampled, how many were dropped before scoring, and why?</p></li><li><p>Does "lower scores in longer sessions" control for task difficulty, or is session length doing the work?</p></li></ul>
+<h2 id="what-is-not-established">What is not established</h2>
+<p>The rubric wording, the judge model, the prompt, the pilot's sampling frame and the nature of the injected defects are not covered by the published abstract and announcement, so they are unexamined here. Nothing says whether the shipped product uses the same judge configuration as the study. No independent party has evaluated either.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/ran-as-written-on-a-clean-machine/">68.3% ran as written: a clean-machine study of coding agents, and the 13.5x that is mostly transitive dependencies</a><span class="label">R609 · AI-built software and its verification</span><span class="why">both take a vendor-sized claim back to its paper and find the denominator is the story - 300 projects there, one task run twelve times here.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-average-that-hides-the-answer/">The average that hides the answer: a pass-or-fail benchmark for sales agents</a><span class="label">R635 · Agent principles and patterns</span><span class="why">a benchmark and a product both lean on a judge whose agreement with humans is unpublished; R635 found 12 of 36 tasks with no coded backstop, R674 found 15 of 882 sessions reviewed by one person.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/prefix-caching-coding-agents/">Prefix caching for coding agents: what the harness and the engine must each get right</a><span class="label">R118 · Agent architecture</span><span class="why">R118 explains why the token bill moves with what you put in the prefix; R674 tries to score that prefix, and prices a bad one at a mean +91%.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/machine-speed-is-not-milliseconds/">Machine speed is not milliseconds: an in-house agentic security operation</a><span class="label">R673 · AI-built software and its verification</span><span class="why">two vendor publications on the same day whose load-bearing absence is identical - an approval or a rating step with no published accuracy, so a passing gate proves only that the gate ran.</span></li></ul><p><a href="/research/map/#R674">See R674 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
