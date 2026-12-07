@@ -1004,7 +1004,8 @@
       "R582",
       "R591",
       "R649",
-      "R650"
+      "R650",
+      "R672"
      ],
      "also": [
       {
@@ -1511,6 +1512,10 @@
       {
        "id": "R637",
        "why": "licence contamination through a fine-tuning mixture. Apache-2.0 code and a CC0 dataset, but CC-BY-NC-4.0 weights, because two corpora in the SFT blend are non-commercial. A repository badge cannot express a per-artefact restriction, so the output licence has to be computed from a per-source licence column on the mixture rather than inherited from the repo."
+      },
+      {
+       "id": "R672",
+       "why": "the same trust problem one layer over from model weights: the artifact was never tampered with, but the key that vouches for it left the building, so signature verification stops discriminating and provenance has to be re-established from tag, changelog and announcement instead."
       }
      ]
     },
@@ -2213,7 +2218,8 @@
       "R577",
       "R617",
       "R626",
-      "R670"
+      "R670",
+      "R673"
      ],
      "also": [
       {
@@ -2283,6 +2289,10 @@
       {
        "id": "R643",
        "why": "crypto-agility as a procurement contract term, and the one question that settles it fastest: what is the alarmed agency actually deploying."
+      },
+      {
+       "id": "R672",
+       "why": "the detection question this incident poses is behavioural, not signature-based: a release-automation account opening test pull requests in repositories it never touches, with branches on a `probe-NNNN-*` pattern, all closed within minutes. Every signal was in GitHub’s own event stream and the window to act on it was under twenty minutes."
       }
      ]
     },
@@ -3597,6 +3607,10 @@
       {
        "id": "R670",
        "why": "what a measurement of agent activity would need to be worth quoting: a defined unit, a non-automated baseline for the same chain, the reconstruction choices that set the count, and a false-positive rate for the proposed indicators against legitimate automation, which also retries and also leaves harness identifiers in logs."
+      },
+      {
+       "id": "R673",
+       "why": "a worked case of measuring the wrong side: the only numbers with a method behind them describe attacking agents (27 trials, ~103-minute median run, ~10 s between commands), while the defensive claim that agents do \"nearly all\" the work carries no accuracy, escalation or rejection rate at all."
       }
      ]
     },
@@ -3982,6 +3996,10 @@
       {
        "id": "R652",
        "why": "a destructive action kept outside the model entirely: the analyst is spawned with a declared allowlist and can only veto, while the deletion predicate is code with a readable proof per path."
+      },
+      {
+       "id": "R673",
+       "why": "approval as the boundary on an otherwise autonomous loop: consequential tools (query, quarantine, send) sit behind a gate the account says is enforced deterministically rather than by instruction. The number that would show whether the gate is real - how often the human declines - is not published, and that is the question to ask of any such design."
       }
      ]
     },
@@ -17739,6 +17757,44 @@
    ],
    "summary": "",
    "file": "entries/a-linter-changes-hands.html"
+  },
+  {
+   "id": "R672",
+   "slug": "when-the-signature-stops-proving-anything",
+   "title": "When the signature stops proving anything: the HashiCorp release-key theft",
+   "by": "",
+   "source": "[Corgea reconstruction](https://corgea.com/research/hashicorp-ci-bot-accounts-release-signing-secrets-theft-december-2026), [terraform-provider-hcp PR 1560](https://github.com/hashicorp/terraform-provider-hcp/pull/1560)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/6pLiCogMGJinbhCsNw6yw8",
+   "tags": [
+    "appsec",
+    "dev-infra",
+    "ci",
+    "supply-chain",
+    "incident-response"
+   ],
+   "summary": "",
+   "file": "entries/when-the-signature-stops-proving-anything.html"
+  },
+  {
+   "id": "R673",
+   "slug": "machine-speed-is-not-milliseconds",
+   "title": "Machine speed is not milliseconds: an in-house agentic security operation",
+   "by": "",
+   "source": "[How Perplexity defends at machine speed](https://www.perplexity.ai/hub/blog/how-perplexity-defends-at-machine-speed)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/TK5YKVxbgCZ1TZjgdjKm7R",
+   "tags": [
+    "agent-security",
+    "incident-response",
+    "human-oversight",
+    "agent-workflows",
+    "evals"
+   ],
+   "summary": "",
+   "file": "entries/machine-speed-is-not-milliseconds.html"
   }
  ],
  "edges": [
@@ -28031,6 +28087,54 @@
    "b": "R669",
    "strength": "weak",
    "why": "published the same day from the same kind of source, a library maintainer describing their own release; R669 found a size metric restated as a comprehension cost, R671 found an identifier restated wrongly, and in both the repository settled it in one file read."
+  },
+  {
+   "a": "R672",
+   "b": "R671",
+   "strength": "strong",
+   "why": "R671 is a dependency changing custodian in the ordinary way and still forcing every build file to move; R672 is the same dependency surface attacked, and the two remediations are the same instruction read at different temperatures - pin the version, commit the lock file, and do not let an automatic upgrade decide for you."
+  },
+  {
+   "a": "R672",
+   "b": "R626",
+   "strength": "medium",
+   "why": "R626 collected open detection rules for agent-driven intrusion whose one framework-agnostic rule keys on rate across a short window; R672 is a real intrusion whose only reliable signal was a known account doing something out of character for twenty minutes, which is exactly the rule shape R626 said survives signature decay."
+  },
+  {
+   "a": "R672",
+   "b": "R670",
+   "strength": "medium",
+   "why": "R670 reported an attack tempo with no unit behind it; R672 has units and timestamps for everything - 13:59 to 19:54 UTC, three pull requests open 18, 7 and 7 minutes, 23 checks on one of them - and shows what a tempo claim looks like when the underlying events are individually citable."
+  },
+  {
+   "a": "R672",
+   "b": "R308",
+   "strength": "weak",
+   "why": "both turn on the gap between an artifact being clean and the process that produced it being trustworthy, and in both the control that normally answers the question is the one the attack disables."
+  },
+  {
+   "a": "R673",
+   "b": "R670",
+   "strength": "strong",
+   "why": "R670 reported an attack tempo as a bare count over four days with no unit; R673 gives the same quantity with its method attached - 27 trials, a median run of about 103 minutes, about ten seconds between commands - and then argues from it that tempo is the wrong thing to defend against. Taken together they show what a tempo number needs before it can carry an argument."
+  },
+  {
+   "a": "R673",
+   "b": "R626",
+   "strength": "medium",
+   "why": "R626 collected detection rules for agent-driven intrusion and found the surviving one keys on rate across a window; R673 comes at the same problem from the defender's own operation and reaches a compatible conclusion, that the thing to match is persistence and concurrency rather than latency."
+  },
+  {
+   "a": "R673",
+   "b": "R161",
+   "strength": "medium",
+   "why": "both are about automating the judgement step rather than the detection step, and both leave the accuracy of that judgement unmeasured, which is the gap that decides whether the automation is a control or a throughput improvement."
+  },
+  {
+   "a": "R673",
+   "b": "R672",
+   "strength": "medium",
+   "why": "published the same hour from opposite sides - R672 is an intrusion whose only reliable signal was a known account acting out of character for twenty minutes, R673 an operation whose stated target is to triage any finding within five. R672 is the test case R673's objectives would have to pass."
   }
  ]
 }
