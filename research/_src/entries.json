@@ -950,6 +950,10 @@
       {
        "id": "R532",
        "why": "Managed Agents' Flows: Claude writes the multi-agent workflow code at runtime and picks each subagent's model, rather than a fixed coordinator-messaging pattern"
+      },
+      {
+       "id": "R651",
+       "why": "the sibling-cancellation problem stated as a language primitive: when one subtask fails, who stops the others, and who pays for the ones nobody stopped."
       }
      ]
     }
@@ -1047,6 +1051,10 @@
       {
        "id": "R600",
        "why": "a load-testing harness as owned infrastructure: thin Go clients instead of headless browsers, behaviour frequencies calibrated from production telemetry, and setup cost named as the reason it ran before launches and never on deploys."
+      },
+      {
+       "id": "R651",
+       "why": "the same JDK 28 freeze one JEP deeper: what finalising structured concurrency changes for code written against the preview."
       }
      ]
     },
@@ -1602,7 +1610,8 @@
       "R405",
       "R442",
       "R538",
-      "R600"
+      "R600",
+      "R651"
      ],
      "also": [
       {
@@ -17128,6 +17137,27 @@
    ],
    "summary": "",
    "file": "entries/same-data-new-meter.html"
+  },
+  {
+   "id": "R651",
+   "slug": "cancellation-as-a-guarantee",
+   "title": "Cancellation as a guarantee: reading the JDK 28 structured-concurrency numbers",
+   "by": "",
+   "source": "[JEP 543 Structured Concurrency](https://openjdk.org/jeps/543), [JEP 533 seventh preview](https://openjdk.org/jeps/533), [JEP 525 sixth preview](https://openjdk.org/jeps/525), [lukas-grigis/java-foundations structured-concurrency brick](https://github.com/lukas-grigis/java-foundations/tree/main/bricks/structured-concurrency)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/78ajqDgxAG3jvRSg2QvDez",
+   "tags": [
+    "java",
+    "jvm",
+    "concurrency",
+    "reliability",
+    "migration-risk",
+    "claim-checking",
+    "measurement"
+   ],
+   "summary": "",
+   "file": "entries/cancellation-as-a-guarantee.html"
   }
  ],
  "edges": [
@@ -26982,6 +27012,30 @@
    "b": "R046",
    "strength": "weak",
    "why": "R046's read scheduler optimises a lake file format for bytes fetched, which is exactly the optimisation target this billing change demotes - worth weighing together, because a format tuned for minimal bytes is not automatically tuned for minimal compute seconds."
+  },
+  {
+   "a": "R651",
+   "b": "R517",
+   "strength": "strong",
+   "why": "R517 read the JDK 28 freeze as a release - twelve JEPs, a GA date, value objects as the one real change - and listed 543 among the two finalisers; R651 is what finalising 543 costs a caller, which is the migration detail a release roundup cannot carry."
+  },
+  {
+   "a": "R651",
+   "b": "R442",
+   "strength": "medium",
+   "why": "both are JVM guarantees with unlisted exceptions - R442 on a carrier thread that never unmounts, R651 on a scope that cannot interrupt a subtask blocked in a non-interruptible call, so the leak becomes a blocked close() rather than disappearing."
+  },
+  {
+   "a": "R651",
+   "b": "R647",
+   "strength": "medium",
+   "why": "the same failure in two layers - ForkTide places sibling agent sandboxes that branch and are abandoned, R651 is the language primitive that decides whether an abandoned sibling stops; in both the cost of the orphan is paid after nobody is waiting for its answer."
+  },
+  {
+   "a": "R651",
+   "b": "R593",
+   "strength": "weak",
+   "why": "adding parallel workers without separating responsibility is the agent version of a fan-out nobody cancels; R651 gives the question to ask of either - how many children are still running one second after the caller gave up."
   }
  ]
 }
