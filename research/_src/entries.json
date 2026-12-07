@@ -837,6 +837,10 @@
       {
        "id": "R650",
        "why": "a non-token worked example of the same economics: for high-frequency small queries the **per-query floor** decides the bill, not the rate (a 10 MB minimum against a 100 ms minimum at a quarter DPU, roughly 20x apart), which is the analytics analogue of a cache-hit floor dominating a priced session."
+      },
+      {
+       "id": "R653",
+       "why": "the token cost of bookkeeping, measured by removing the mechanism that avoids it: withdrawing the state projection leaves the score unchanged while model calls rise 23% and cost 38%."
       }
      ]
     },
@@ -2765,7 +2769,8 @@
       "R550",
       "R558",
       "R571",
-      "R627"
+      "R627",
+      "R653"
      ],
      "also": [
       {
@@ -3680,6 +3685,10 @@
       {
        "id": "R578",
        "why": "an hour-long self-generated rollout held together by a two-chunk cache and external controls, and the drift that short training rollouts never see"
+      },
+      {
+       "id": "R653",
+       "why": "the restart guarantee from the agent side: 15 fault injections across five kill points, no reissued call and no replayed step, which a transcript-only harness cannot offer because the process that held the state is the process that died."
       }
      ]
     },
@@ -17188,6 +17197,26 @@
    ],
    "summary": "",
    "file": "entries/cleaning-up-after-the-agent.html"
+  },
+  {
+   "id": "R653",
+   "slug": "perdura-runtime-keeps-state",
+   "title": "Perdura: when the runtime owns the task's state instead of the transcript",
+   "by": "",
+   "source": "[arXiv:2612.05288](https://arxiv.org/abs/2612.05288), [R0k1e/perdura-agent](https://github.com/R0k1e/perdura-agent)",
+   "published": "2026-12-03",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/2wZGvdEdNAaKu35ipbsJvx",
+   "tags": [
+    "agent-harness",
+    "durable-execution",
+    "context-engineering",
+    "evaluation",
+    "codeact",
+    "cost"
+   ],
+   "summary": "",
+   "file": "entries/perdura-runtime-keeps-state.html"
   }
  ],
  "edges": [
@@ -27090,6 +27119,30 @@
    "b": "R512",
    "strength": "weak",
    "why": "the delivery shape of a skill dropped into an agent CLI's skills directory, here carrying rules that forbid the calling agent from doing the destructive step itself."
+  },
+  {
+   "a": "R653",
+   "b": "R441",
+   "strength": "strong",
+   "why": "R441 takes four production harnesses apart and finds the same loop under each; Perdura keeps that loop and moves the state out of the transcript, and two of R441's subjects are among its four baselines."
+  },
+  {
+   "a": "R653",
+   "b": "R627",
+   "strength": "medium",
+   "why": "R627's agenda names state outside the context window as an open problem; Perdura is an implementation of one answer, measured, and its inconclusive half shows how much of the problem the answer does not settle."
+  },
+  {
+   "a": "R653",
+   "b": "R035",
+   "strength": "strong",
+   "why": "R035 is durable execution as infrastructure - the replay-safe step; R653 is the same guarantee raised to the agent, with the fault-injection table that infrastructure papers rarely run against a model in the loop."
+  },
+  {
+   "a": "R653",
+   "b": "R118",
+   "strength": "medium",
+   "why": "R118 prices the loop by prefix caching; R653 attacks the same bill from the other side by shrinking what the prefix has to contain, and bills cached input at the cached rate so the two are comparable."
   }
  ]
 }
