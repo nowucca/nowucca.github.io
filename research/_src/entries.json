@@ -286,7 +286,8 @@
       "R578",
       "R586",
       "R587",
-      "R611"
+      "R611",
+      "R665"
      ],
      "also": [
       {
@@ -849,6 +850,10 @@
       {
        "id": "R662",
        "why": "judge what a session did, not how many tokens it spent: a cheap statistical screen, then a judge reading the trace for whether turns return to sources."
+      },
+      {
+       "id": "R666",
+       "why": "why part of a coding agent’s prompt is permanently uncached: product and privacy policy bound two thirds of it, and cost bounds the rest."
       }
      ]
     },
@@ -1294,7 +1299,8 @@
       "R581",
       "R588",
       "R607",
-      "R619"
+      "R619",
+      "R666"
      ],
      "also": [
       {
@@ -2070,6 +2076,10 @@
       {
        "id": "R660",
        "why": "guard hooks, a milestone check table and a stop gate that turns \"done\" into \"checks pass\", at 1.6x the time and 1.8x the tokens."
+      },
+      {
+       "id": "R664",
+       "why": "a verification command with a third exit state for \"could not decide\", and the documented rule that nothing to check is never a pass."
       }
      ]
     },
@@ -2537,7 +2547,8 @@
       "R134",
       "R353",
       "R544",
-      "R561"
+      "R561",
+      "R664"
      ],
      "also": [
       {
@@ -2786,6 +2797,10 @@
       {
        "id": "R652",
        "why": "ships as a skill file dropped into an agent CLI’s skills directory, whose rules tell the calling agent to go through the tool rather than run rm itself."
+      },
+      {
+       "id": "R664",
+       "why": "what the shipped edit hook actually checks (declared promises) versus what a one-line recommendation says it checks (stale callers after a signature change)."
       }
      ]
     }
@@ -3087,6 +3102,14 @@
       {
        "id": "R621",
        "why": "the extension-by-extension adoption count (MCP Apps 9 of 13 hosts, Skills 5, enterprise authorization 1, client credentials 0) is a parts-list view of which harness building blocks a server can actually rely on today."
+      },
+      {
+       "id": "R665",
+       "why": "evidence that a harness and the model that uses it drift apart when only one is updated, and that pooled trajectory updates are worse than routed ones."
+      },
+      {
+       "id": "R666",
+       "why": "the stage a harness owns before the model is involved at all: assembling the request context, named as a significant share of perceived latency."
       }
      ]
     },
@@ -3534,6 +3557,10 @@
       {
        "id": "R657",
        "why": "qualifiers that thin at each hop from model card to release page to announcement: five-of-six becomes best, 14 evaluated languages becomes a benchmark, three languages of timestamp evaluation disappears."
+      },
+      {
+       "id": "R665",
+       "why": "a judge that is also the policy, calibrated against counterfactual labels humans agree with 71% of the time; its shifting self-attribution is often quoted as measured causation."
       }
      ]
     },
@@ -17513,6 +17540,65 @@
    ],
    "summary": "",
    "file": "entries/deepmind-formal-papers.html"
+  },
+  {
+   "id": "R664",
+   "slug": "diffing-entities-instead-of-lines",
+   "title": "Diffing entities instead of lines, and the number the tool does not publish",
+   "by": "",
+   "source": "[Ataraxy-Labs/sem](https://github.com/Ataraxy-Labs/sem)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/X5y6h2gkCi2Cjhwdh6wCAj",
+   "tags": [
+    "code-intelligence",
+    "tree-sitter",
+    "mcp",
+    "code-review",
+    "developer-tools",
+    "eval-gap"
+   ],
+   "summary": "",
+   "file": "entries/diffing-entities-instead-of-lines.html"
+  },
+  {
+   "id": "R665",
+   "slug": "a-self-improvement-paper",
+   "title": "A self-improvement paper that tells you what it is not",
+   "by": "",
+   "source": "[arXiv:2612.06756](https://arxiv.org/abs/2612.06756)",
+   "published": "2026-12-04",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/5RQ9U63uSVcEUVkTmntbzj",
+   "tags": [
+    "self-improvement",
+    "harness",
+    "rl",
+    "benchmarks",
+    "llm-judge",
+    "measurement"
+   ],
+   "summary": "",
+   "file": "entries/a-self-improvement-paper.html"
+  },
+  {
+   "id": "R666",
+   "slug": "the-request-path-of-a-coding-agent",
+   "title": "Before the model sees anything: the request path of a coding agent",
+   "by": "",
+   "source": "[Episode page](https://newsletter.pragmaticengineer.com/p/scaling-slack-and-github-with-maude)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/TsT2RQw294RRLKrGvtfc2e",
+   "tags": [
+    "latency",
+    "caching",
+    "coding-agents",
+    "serving",
+    "practitioner"
+   ],
+   "summary": "",
+   "file": "entries/the-request-path-of-a-coding-agent.html"
   }
  ],
  "edges": [
@@ -27589,6 +27675,102 @@
    "b": "R630",
    "strength": "strong",
    "why": "kernel checks the proof, not the translation of the statement."
+  },
+  {
+   "a": "R659",
+   "b": "R463",
+   "strength": "strong",
+   "why": "R463 is Amodei's pacing-laws proposal from the same lab; R659 is Kaplan arguing that a loss-based pacing metric is a floor that misses RL, which is the gap any pacing law tied to pretraining scale would leave open."
+  },
+  {
+   "a": "R659",
+   "b": "R472",
+   "strength": "medium",
+   "why": "both reject a single scalar as the pacing control - R472 prefers capping AI R&D use over safety cases, R659 proposes loss plus a post-training capability index and AI-accelerated-R&D limits, which converges on the same lever."
+  },
+  {
+   "a": "R661",
+   "b": "R092",
+   "strength": "strong",
+   "why": "R092 is browser vendors shipping skills against legacy web code; R661 measures why that delivery shape matters - with skills the agent read the bundled docs and kept all six conventions, without them it read none."
+  },
+  {
+   "a": "R663",
+   "b": "R237",
+   "strength": "medium",
+   "why": "both are DeepMind work where a Lean kernel is the oracle for AI-generated output - verified quantum programs there, formalised papers here - and in both the checked object is only as good as the statement a human must still read."
+  },
+  {
+   "a": "R664",
+   "b": "R076",
+   "strength": "strong",
+   "why": "both replace reading files with structured queries over code entities; R076 publishes savings that grow with repo size, this one publishes no recall figure for the queries themselves."
+  },
+  {
+   "a": "R664",
+   "b": "R602",
+   "strength": "medium",
+   "why": "a generated artefact that validates as well-formed proves form, not truth - a rendered diagram there, a review certificate here."
+  },
+  {
+   "a": "R664",
+   "b": "R634",
+   "strength": "medium",
+   "why": "a recommended feature that silently omits content with nothing downstream to detect the omission; the sidecar there, static-only caller lists here."
+  },
+  {
+   "a": "R664",
+   "b": "R182",
+   "strength": "weak",
+   "why": "the gap between what an agent-facing check claims and what it establishes."
+  },
+  {
+   "a": "R665",
+   "b": "R233",
+   "strength": "strong",
+   "why": "the benchmark for model-harness co-evolution and a framework evaluated against four external benchmarks; same problem statement, opposite artifact."
+  },
+  {
+   "a": "R665",
+   "b": "R298",
+   "strength": "strong",
+   "why": "matched-budget evidence - this paper holds GPU-hours within 11% across arms, which is exactly the control that makes a self-improvement delta mean anything."
+  },
+  {
+   "a": "R665",
+   "b": "R632",
+   "strength": "medium",
+   "why": "long-horizon execution and self-conditioning; a 40-round loop whose judge is its own policy is the setting where per-step degradation compounds."
+  },
+  {
+   "a": "R665",
+   "b": "R574",
+   "strength": "weak",
+   "why": "both are improvement loops whose published appendix material reframes the headline result."
+  },
+  {
+   "a": "R666",
+   "b": "R600",
+   "strength": "medium",
+   "why": "the same engineer's earlier work, on synthetic-client load testing and the bug only a human found inside the tester."
+  },
+  {
+   "a": "R666",
+   "b": "R400",
+   "strength": "strong",
+   "why": "six serving numbers and what each one measured; this adds the stages that sit before the model and are missing from all of them."
+  },
+  {
+   "a": "R666",
+   "b": "R118",
+   "strength": "strong",
+   "why": "prompt-caching mechanics and the cost of the uncached tail, here given its operational bound - part of the prompt can never be cached at all."
+  },
+  {
+   "a": "R666",
+   "b": "R657",
+   "strength": "weak",
+   "why": "both show a latency or throughput figure that depends on the measurement path rather than on the model."
   }
  ]
 }
