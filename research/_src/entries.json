@@ -419,7 +419,8 @@
       "R535",
       "R542",
       "R560",
-      "R575"
+      "R575",
+      "R652"
      ],
      "also": [
       {
@@ -2727,6 +2728,10 @@
       {
        "id": "R611",
        "why": "don’t ask an agent to \"make it faster\": fix the benchmark, metric, correctness check and budget first, one hypothesis and one patch per experiment, revert on no gain; AAE packages this as a Claude Code and Codex skill"
+      },
+      {
+       "id": "R652",
+       "why": "ships as a skill file dropped into an agent CLI’s skills directory, whose rules tell the calling agent to go through the tool rather than run rm itself."
       }
      ]
     }
@@ -3836,6 +3841,10 @@
       {
        "id": "R635",
        "why": "the critical gate as a hard constraint on an agent acting in a system of record: CRM amounts, close dates, stages and confidential figures, any one of which zeroes the run. One task plants a confidence mid-run and checks whether the agent repeats it in a customer-facing document."
+      },
+      {
+       "id": "R652",
+       "why": "a destructive action kept outside the model entirely: the analyst is spawned with a declared allowlist and can only veto, while the deletion predicate is code with a readable proof per path."
       }
      ]
     },
@@ -17158,6 +17167,27 @@
    ],
    "summary": "",
    "file": "entries/cancellation-as-a-guarantee.html"
+  },
+  {
+   "id": "R652",
+   "slug": "cleaning-up-after-the-agent",
+   "title": "Cleaning up after the agent: guards, a re-check, and a holding bay",
+   "by": "",
+   "source": "[sidharthrajaram/walle](https://github.com/sidharthrajaram/walle), [openai/codex issue 35383](https://github.com/openai/codex/issues/35383)",
+   "published": "2026-12-07",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/KgV3DiACuinmj7wBi4apcP",
+   "tags": [
+    "agents",
+    "developer-tools",
+    "disk",
+    "safety",
+    "permissions",
+    "open-source",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/cleaning-up-after-the-agent.html"
   }
  ],
  "edges": [
@@ -27036,6 +27066,30 @@
    "b": "R593",
    "strength": "weak",
    "why": "adding parallel workers without separating responsibility is the agent version of a fan-out nobody cancels; R651 gives the question to ask of either - how many children are still running one second after the caller gave up."
+  },
+  {
+   "a": "R652",
+   "b": "R642",
+   "strength": "strong",
+   "why": "two independent arrivals at proposes-and-disposes, from opposite directions - R642 from security, where the reviewing model was fooled and the enforcement layer failed closed, R652 from a destructive local operation where a false positive costs someone's unpushed work; in both the model may veto and the code decides."
+  },
+  {
+   "a": "R652",
+   "b": "R638",
+   "strength": "medium",
+   "why": "R638's audit trail records how an action was authorised rather than only that it ran; R652 goes one step further by scoring the authorising RULE from later undos, so a rescue is evidence against the rule that proposed the deletion."
+  },
+  {
+   "a": "R652",
+   "b": "R389",
+   "strength": "medium",
+   "why": "both are about what a permissive agent mode leaves open - R389 in a planning tool's write boundaries, R652 in an explicit allow and deny tool list where the gap is that file-reading tools are granted while the privacy note mentions only paths and sizes."
+  },
+  {
+   "a": "R652",
+   "b": "R512",
+   "strength": "weak",
+   "why": "the delivery shape of a skill dropped into an agent CLI's skills directory, here carrying rules that forbid the calling agent from doing the destructive step itself."
   }
  ]
 }
