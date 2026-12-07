@@ -1201,6 +1201,10 @@
       {
        "id": "R591",
        "why": "one capture path at the proxy in front of a model gateway and an MCP tool gateway, chosen so no application team has to adopt a logging schema"
+      },
+      {
+       "id": "R642",
+       "why": "the control-plane shape behind R030's runtime: two machines, one inward channel, credentials bound by the supervisor rather than handed to the agent."
       }
      ]
     },
@@ -2169,6 +2173,10 @@
       {
        "id": "R612",
        "why": "a read-only analyser whose secret-handling claim is tested rather than asserted: key and secret files excluded from file iteration by glob with a fixture test, quoted evidence redacted, and a leak scan of all 22 outputs against 4,145 key-like literals from the targets’ own files returning zero hits"
+      },
+      {
+       "id": "R642",
+       "why": "two recorded failures of a model-on-model reviewer, and the enforcement layer that caught both."
       }
      ]
     },
@@ -3643,7 +3651,8 @@
       "R521",
       "R537",
       "R568",
-      "R638"
+      "R638",
+      "R642"
      ],
      "also": [
       {
@@ -16901,6 +16910,27 @@
    ],
    "summary": "",
    "file": "entries/a-harness-that-publishes-its-own-trial-log.html"
+  },
+  {
+   "id": "R642",
+   "slug": "the-sandbox-never-dials-out",
+   "title": "The sandbox never dials out: a reference architecture for agents on live systems",
+   "by": "",
+   "source": "[Protecting frontier agent workloads with OpenShell, Alex Watson](https://raw.githubusercontent.com/NVIDIA/OpenShell-Research/main/docs/dev-notes/posts/2026-11-06-protecting-frontier-agent-workloads.md); [NVIDIA/OpenShell-Research](https://github.com/NVIDIA/OpenShell-Research); [NVIDIA/OpenShell-Community](https://github.com/NVIDIA/OpenShell-Community) (dev note read in full at main; repo metadata via gh api search/repositories; the surfacing LinkedIn event promo read in full)",
+   "published": "2026-11-06 (dev note), 2026-12-07 (promo)",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/J49ef3LwX7bzsdZAe8Sry1",
+   "tags": [
+    "agent-sandboxing",
+    "agent-permissions",
+    "formal-verification",
+    "security",
+    "human-oversight",
+    "vendor",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-sandbox-never-dials-out.html"
   }
  ],
  "edges": [
@@ -26545,6 +26575,30 @@
    "b": "R498",
    "strength": "weak",
    "why": "verification that a mesh matches a reference is the geometry analogue of a patch passing tests - necessary, and not the question the user actually has."
+  },
+  {
+   "a": "R642",
+   "b": "R030",
+   "strength": "strong",
+   "why": "R030 is the runtime this architecture deploys; R642 is the deployment shape around it, naming what the runtime alone does not decide - which machine initiates, who holds the credential, and what to do after a breach."
+  },
+  {
+   "a": "R642",
+   "b": "R614",
+   "strength": "medium",
+   "why": "R614 argues the bounding of agents lives in the deployment stack rather than in the model; R642 is that claim written out as an architecture, including the part R614 does not reach - that the reviewing model is assumed to lose."
+  },
+  {
+   "a": "R642",
+   "b": "R604",
+   "strength": "medium",
+   "why": "both publish their own scope limits rather than their capabilities, and both name a check that is not automated; R604's is a missing engine adapter, R642's is that \"stop actually stops\" is tested by hand."
+  },
+  {
+   "a": "R642",
+   "b": "R142",
+   "strength": "weak",
+   "why": "R142 measures how far a monitoring model can be blinded; R642 records a reviewing model being fooled in production-shaped runs and concludes the enforcement layer must fail closed independently of it."
   }
  ]
 }
