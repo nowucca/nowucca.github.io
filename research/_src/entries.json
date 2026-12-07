@@ -832,6 +832,10 @@
       {
        "id": "R633",
        "why": "the economics framing: Stigler's marginal-return rule applied to intelligence, decision engines deciding when to invoke a model at all, and routing by task difficulty."
+      },
+      {
+       "id": "R650",
+       "why": "a non-token worked example of the same economics: for high-frequency small queries the **per-query floor** decides the bill, not the rate (a 10 MB minimum against a 100 ms minimum at a quarter DPU, roughly 20x apart), which is the analytics analogue of a cache-hit floor dominating a priced session."
       }
      ]
     },
@@ -971,7 +975,9 @@
       "R559",
       "R565",
       "R582",
-      "R591"
+      "R591",
+      "R649",
+      "R650"
      ],
      "also": [
       {
@@ -1091,6 +1097,10 @@
       {
        "id": "R600",
        "why": "why a shard count stops growing: queries issued without the sharding key must run on every shard, capping one system at 16, and an ORM that hid about 100 queries across three clusters from the developers creating them."
+      },
+      {
+       "id": "R650",
+       "why": "the tuning-advice half: under a bytes-scanned meter, partitioning, compression and columnar conversion cut cost and latency as one thing; under a compute-time meter they decouple, and a query that scans little but computes a lot starts paying for work that used to be free."
       }
      ]
     },
@@ -1210,6 +1220,10 @@
       {
        "id": "R642",
        "why": "the control-plane shape behind R030's runtime: two machines, one inward channel, credentials bound by the supervisor rather than handed to the agent."
+      },
+      {
+       "id": "R649",
+       "why": "a provisioning control plane measured rather than described: 173 operations over 116 paths, and a `POST /v1/projects` throttled per organisation rather than per caller, which is the ceiling on agent-driven database creation."
       }
      ]
     },
@@ -2215,6 +2229,10 @@
       {
        "id": "R338",
        "why": "A short, versioned skill file as the scaffold every agent run reads before it builds."
+      },
+      {
+       "id": "R649",
+       "why": "a public API as a substitute for a partner-engineering function the company could not staff, and the product consequence of a dashboard team outrunning an API team."
       }
      ]
     }
@@ -17070,6 +17088,46 @@
    ],
    "summary": "",
    "file": "entries/write-your-decisions-in.html"
+  },
+  {
+   "id": "R649",
+   "slug": "dashboards-dont-scale",
+   "title": "Dashboards don't scale: an API team whose only goal was parity, and what the parity looks like six years on",
+   "by": "",
+   "source": "[Y Combinator, \"How To Build The Future: Supabase\"](https://www.youtube.com/watch?v=B73FE9Pypt0) · [Founder Signal Short](https://youtube.com/shorts/EQ1Rxxikk0I) · [Management API reference](https://supabase.com/docs/reference/api/introduction) · [OpenAPI document](https://api.supabase.com/api/v1-json)",
+   "published": "2026-11-30",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/XkPTPPbiCUrarEbG1QM7iS",
+   "tags": [
+    "dev-infra",
+    "agents-at-scale",
+    "agent-platforms",
+    "api-design",
+    "rate-limiting",
+    "competitive-analysis"
+   ],
+   "summary": "",
+   "file": "entries/dashboards-dont-scale.html"
+  },
+  {
+   "id": "R650",
+   "slug": "same-data-new-meter",
+   "title": "Same data, new meter: what changes when Athena bills compute time instead of bytes scanned",
+   "by": "",
+   "source": "[AWS announcement](https://aws.amazon.com/about-aws/whats-new/2026/12/amazon-athena-now-powered-by-duckdb/) · [Athena pricing](https://aws.amazon.com/athena/pricing/) · [DuckLabs joins AWS](https://duckdb.org/2026/08/26/ducklabs-to-join-aws)",
+   "published": "2026-12-01",
+   "added": "2026-12-07",
+   "artifact": "https://claude.ai/artifact/L1kSTJr9bCKawq27nnAEVS",
+   "tags": [
+    "pricing",
+    "data-infrastructure",
+    "agent-infrastructure",
+    "aws",
+    "vendor-claims",
+    "storage"
+   ],
+   "summary": "",
+   "file": "entries/same-data-new-meter.html"
   }
  ],
  "edges": [
@@ -26852,6 +26910,78 @@
    "b": "R327",
    "strength": "strong",
    "why": "both lean on Van Clief's Ethics Engine paper; R648 checks it, and its persona-swing finding supports steering by context more than 'models have their own opinions'."
+  },
+  {
+   "a": "R648",
+   "b": "R377",
+   "strength": "medium",
+   "why": "the same author's two halves of where value sits - R377 says the vendor absorbs any generic, packageable step, R648 says what is left is the judgement you write down, so the decisions file is the part no vendor can ship for you."
+  },
+  {
+   "a": "R648",
+   "b": "R628",
+   "strength": "strong",
+   "why": "five weeks apart on the same thesis - R628 says ship the folder rather than the agent, R648 says what must be in the folder: the decisions, understanding and opinions a model would otherwise fill with its defaults."
+  },
+  {
+   "a": "R648",
+   "b": "R109",
+   "strength": "medium",
+   "why": "R109 profiles Van Clief and lists his central theses; R648 is one of them argued on its own and checked against the paper he cites, which supports steering by context more than the 'models have opinions' framing."
+  },
+  {
+   "a": "R648",
+   "b": "R222",
+   "strength": "weak",
+   "why": "R222 maps his folder workflow onto Managed Agents' session log and tools; R648 is the reason the folder carries more than instructions - a written record of decisions the harness itself cannot supply."
+  },
+  {
+   "a": "R649",
+   "b": "R001",
+   "strength": "strong",
+   "why": "both are a platform rebuilding its public interface because agent fan-out, not human use, became the load that set the design - Git refs and packfiles in one case, a project-provisioning API and its per-endpoint limits in the other."
+  },
+  {
+   "a": "R649",
+   "b": "R547",
+   "strength": "strong",
+   "why": "two database vendors' answers to agents creating databases. Atlas removes the account from the cluster; Supabase keeps the account and puts the creation endpoint behind an organisation-scoped rate limit. Credential design against control-plane design."
+  },
+  {
+   "a": "R649",
+   "b": "R193",
+   "strength": "strong",
+   "why": "a service whose traffic stopped being human-paced and whose bill followed - model downloads pulled by GPU clusters there, logs polled continuously by agents here, both breaking a cost model that assumed a human reader."
+  },
+  {
+   "a": "R649",
+   "b": "R565",
+   "strength": "weak",
+   "why": "two developer platforms rebuilt around agents as the primary caller - Hugging Face's container registry tuned for agent pulls, Supabase's control plane tuned for agent provisioning - and in both the operational rule that bites (garbage collection there, per-endpoint rate limits here) sits in the docs, not the launch."
+  },
+  {
+   "a": "R650",
+   "b": "R647",
+   "strength": "strong",
+   "why": "both are about what a meter does to behaviour in agent infrastructure, approached from opposite directions - R647 shows a placement system whose byte savings are solid and whose latency case inverts once the model decodes slowly, R650 shows an analytics engine whose per-millisecond compute meter makes a decade of byte-minimising advice only half-right; in both, the unit of billing and the unit of optimisation have come apart."
+  },
+  {
+   "a": "R650",
+   "b": "R625",
+   "strength": "medium",
+   "why": "the same vendor's agent story told at two layers - R625 reads an AWS agent-hosting architecture against the vendor's own documentation, R650 does it for the data layer underneath, and in both cases the published page is vaguer than the keynote the claim actually came from."
+  },
+  {
+   "a": "R650",
+   "b": "R118",
+   "strength": "medium",
+   "why": "the floor-beats-the-rate finding generalises: R118's prefix caching is cheap only because the cached prefix is priced at a fraction, and R650's small-query case is cheap only because the 100 ms minimum at a quarter DPU sits below a 10 MB-per-query floor - in both, the headline rate is the wrong number to reason from."
+  },
+  {
+   "a": "R650",
+   "b": "R046",
+   "strength": "weak",
+   "why": "R046's read scheduler optimises a lake file format for bytes fetched, which is exactly the optimisation target this billing change demotes - worth weighing together, because a format tuned for minimal bytes is not automatically tuned for minimal compute seconds."
   }
  ]
 }
