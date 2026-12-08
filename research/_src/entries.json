@@ -912,6 +912,14 @@
       {
        "id": "R700",
        "why": "a proof that a response depends only on the current request, with earlier requests' buffers unable to affect it - the property a shared cache quietly puts at risk."
+      },
+      {
+       "id": "R701",
+       "why": "raising the per-turn output cap from 8,192 to 24,576 tokens moved 31 of 56 tasks out of all-fail, so an output budget shows up as a capability ceiling."
+      },
+      {
+       "id": "R702",
+       "why": "the cached-input read price halves and the long-prompt premium goes, and the relative cost-per-token curve flattens from 13.1x to 1.9x across 32K to 1M."
       }
      ]
     },
@@ -1625,7 +1633,8 @@
       "R589",
       "R655",
       "R657",
-      "R700"
+      "R700",
+      "R702"
      ],
      "also": [
       {
@@ -2952,6 +2961,10 @@
       {
        "id": "R696",
        "why": "the one placement that works is restating the rule immediately before the task (1.7% against 38.1% in AGENTS.md), and a call-level checker buys deletion safety while leaving attempt rates unchanged."
+      },
+      {
+       "id": "R701",
+       "why": "the published control for a token-saving harness adapter is simply lowering reasoning effort, which matches it on one benchmark and beats it on another."
       }
      ]
     }
@@ -3428,7 +3441,8 @@
       "R684",
       "R692",
       "R693",
-      "R699"
+      "R699",
+      "R701"
      ],
      "also": [
       {
@@ -3806,6 +3820,10 @@
       {
        "id": "R698",
        "why": "five temperature-0 runs of the same long prompt give five different answers, which breaks any eval, regression test or agent replay that assumes greedy decoding repeats."
+      },
+      {
+       "id": "R702",
+       "why": "a twelve-benchmark vendor table that marks a row it loses, and whose two closest rows take the rival at a lower reasoning-effort setting."
       }
      ]
     },
@@ -18585,6 +18603,47 @@
    ],
    "summary": "",
    "file": "entries/formally-verified-zero-data-retention.html"
+  },
+  {
+   "id": "R701",
+   "slug": "raising-the-token-cap",
+   "title": "Raising the token cap unlocked 55% of the unsolvable: an open terminal-task RL dataset",
+   "by": "",
+   "source": "[harness-hub/UltraTerminal dataset card](https://huggingface.co/datasets/harness-hub/UltraTerminal)",
+   "published": "2026-12-08",
+   "added": "2026-12-08",
+   "artifact": "https://claude.ai/artifact/KxA4Fsjad52gN1jN3AKsFC",
+   "tags": [
+    "evals",
+    "benchmarks",
+    "agent-harness",
+    "claim-checking",
+    "open-source",
+    "sandboxing",
+    "measurement"
+   ],
+   "summary": "",
+   "file": "entries/raising-the-token-cap.html"
+  },
+  {
+   "id": "R702",
+   "slug": "half-the-cost-per-task",
+   "title": "Half the cost per task, and most of it was a price cut",
+   "by": "",
+   "source": "[Muse Ember 1.1 release blog](https://research.meta.ai/blog/muse-ember-1-1)",
+   "published": "2026-12-08",
+   "added": "2026-12-08",
+   "artifact": "https://claude.ai/artifact/XHwhUuMnhdMURcdqRAR4oP",
+   "tags": [
+    "vendor",
+    "benchmarks",
+    "claim-checking",
+    "inference-cost",
+    "cost",
+    "evals"
+   ],
+   "summary": "",
+   "file": "entries/half-the-cost-per-task.html"
   }
  ],
  "edges": [
@@ -29513,6 +29572,54 @@
    "b": "R663",
    "strength": "strong",
    "why": "machine-checked guarantees that stop at the boundary of the model: confine effects, not logic."
+  },
+  {
+   "a": "R701",
+   "b": "R693",
+   "strength": "strong",
+   "why": "both turn on the harness rather than the model - one benchmark partitioned its field by harness, and here the adapter-versus-base comparison carries no significant solve-rate difference while the token saving is measured only on the tasks both solve."
+  },
+  {
+   "a": "R701",
+   "b": "R691",
+   "strength": "medium",
+   "why": "a score implies a measurement, and here the measurement is explicitly conditional on an output budget the score does not carry."
+  },
+  {
+   "a": "R701",
+   "b": "R696",
+   "strength": "medium",
+   "why": "two releases whose published limits are more useful than their headlines - a checker that changes what runs but not what is attempted, and a dataset whose own experiment complicates its framing."
+  },
+  {
+   "a": "R701",
+   "b": "R632",
+   "strength": "medium",
+   "why": "long-horizon execution fails when the budget runs out rather than when the model runs out, and this card measures that directly by moving the cap."
+  },
+  {
+   "a": "R702",
+   "b": "R657",
+   "strength": "strong",
+   "why": "the disclosed-but-uncontrolled confound, now in effort settings rather than inference engines - the parenthetical naming a rival at high rather than max sits on exactly the two rows with the thinnest margins."
+  },
+  {
+   "a": "R702",
+   "b": "R695",
+   "strength": "medium",
+   "why": "two releases whose headline configuration is the only one shown, and in both cases the reader cannot see the curve the claim sits on."
+  },
+  {
+   "a": "R702",
+   "b": "R690",
+   "strength": "medium",
+   "why": "weigh the unit before the number - here cost per task at list pricing moved because the price list moved, not only because the model did."
+  },
+  {
+   "a": "R702",
+   "b": "R118",
+   "strength": "weak",
+   "why": "a 50% cut on cached input reads is the price change that compounds across turns, which is where a long session's bill actually lives."
   }
  ]
 }
