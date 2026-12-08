@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Formally verified zero data retention: proving what an inference enclave can do with your prompt · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R700 · Infrastructure for agents at scale › Frontier model releases</span>
+  <h1>Formally verified zero data retention: proving what an inference enclave can do with your prompt</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-07</span><span>Summarized 2026-12-08</span></div>
+  <p><a href="https://ddkang.substack.com/p/formally-verified-zdr-ai-inference" rel="noopener">Read the original</a> · <a href="https://github.com/uiuc-kang-lab/verify-zdr" rel="noopener">uiuc-kang-lab/verify-zdr</a> · <a href="https://github.com/intrinsic-technologies/provable-zdr" rel="noopener">intrinsic-technologies/provable-zdr</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-08" rel="noopener">TLDR AI 2026-12-08</a></p>
+  <div class="tags"><span class="tag">privacy</span><span class="tag">zero-data-retention</span><span class="tag">formal-verification</span><span class="tag">tee</span><span class="tag">lean</span><span class="tag">verus</span><span class="tag">security</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Daniel Kang, <a href="https://ddkang.substack.com/p/formally-verified-zdr-ai-inference">"Formally Verified ZDR AI Inference"</a>, 7 Dec 2026. Repos: <a href="https://github.com/uiuc-kang-lab/verify-zdr">uiuc-kang-lab/verify-zdr</a> and <a href="https://github.com/intrinsic-technologies/provable-zdr">intrinsic-technologies/provable-zdr</a>. Bastion was built with Intrinsic Technologies. Surfaced by <a href="https://tldr.tech/ai/2026-12-08">TLDR AI 2026-12-08</a>.</p>
+<h2 id="the-problem">The problem</h2>
+<p>OpenAI, Anthropic, Fireworks AI, MiniMax and others offer zero data retention (ZDR), but "users still have no evidence that the software handling their requests enforces ZDR". The post cites recent failures, as the author reports them: OpenRouter removed 125 endpoints from ZDR eligibility, Notion disclosed that Fireworks retained data despite a ZDR commitment, and MiniMax said a security system saved and opened links from ZDR-flagged prompts. TEEs do not close the gap on their own: attestation proves which software is loaded, not that it respects ZDR, and the author's earlier audit found nine failure classes across six TEE-based AI systems.</p>
+<p><img alt="How proofs connect to the running service through attestation" loading="lazy" src="/research/img/25303a6e-8d37.png" style="max-width:100%;height:auto"/></p>
+<p><em>Source figure 1: formal proofs tied to the deployed service; attestation binds the communication key and the client checks evidence against its policy.</em></p>
+<h2 id="two-designs-the-confine-project">Two designs (the "Confine" project)</h2>
+<p><strong>Verity</strong>: verify the inference code itself.</p>
+<ul><li><p>Qwen3-0.6B inference and response delivery, proved in Verus (Rust) for the cache, decoder, tokenizer, greedy generation and detokenisation; CryptoVerif for the Noise protocol; machine-code proofs for selected ARM64 builds.</p></li><li><p>Claimed properties: a response depends only on the current request, the model and the tokenizer; earlier requests' buffers cannot affect it; responses are bound to the session and encrypted to the client; selected compiled routines take the same branches and memory addresses whatever the private input (one request per enclave, prompts up to 64 bytes, a fixed 262-round budget with dummy rounds).</p></li></ul>
+<p><strong>Bastion</strong>: confine an unmodified engine instead.</p>
+<ul><li><p>The stock llama2.c engine running 8-bit Llama-2-7B, x86-64 with musl. A Lean proof over the exact executable bytes, libc included, shows the engine can use only 15 kinds of system call with restricted arguments, can read the model and tokenizer but cannot create, modify or delete files, cannot open network connections or start processes, and can write only to a private pipe of at most 13,848 bytes.</p></li><li><p>Whole-enclave theorems restrict outgoing bytes to fixed-size frames and bind replies to the actual engine run. It does not prove the output matches a transformer specification.</p></li></ul>
+<p>Both run in AWS Nitro Enclaves; the client checks attestation against an auditor-signed release record and a fresh nonce, and the attestation binds a single-use key.</p>
+<p><img alt="Verity and Bastion request paths" loading="lazy" src="/research/img/aa270c42-473c.png" style="max-width:100%;height:auto"/></p>
+<p><em>Source figure 2: Verity's service calls a verified inference core in one worker; Bastion's gateway starts a fresh engine per request; VSOCK links host and enclave.</em></p>
+<h2 id="what-is-not-proven">What is not proven</h2>
+<ul><li><p>Whole-service side channels: timing and cache observations are not shown independent of private data.</p></li><li><p>Verity's decoder left 8,168 bytes of stack uncleared in two ARM64 binaries (the author says this does not show an outsider can read them).</p></li><li><p>The trusted base still includes the TEE hardware, the proof checkers, the CPU, OS and crypto models, and the enclave OS and gateway.</p></li><li><p>Tiny scope: one 0.6B model with 2,048 total tokens, or one Llama-2-7B layout. No latency or throughput figures. The end-to-end test was three enclave launches answering "2 + 2 equals 4.", with the client on the same host.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>The useful idea is Bastion's: you do not need to verify a transformer to verify a retention policy. Confining an unmodified engine to a proven syscall and I/O envelope, then attesting to that exact binary, turns ZDR from a contract into a checkable property. It is a research prototype far from production models, but it shows what an auditable data-handling claim could look like, and the same pattern (prove the effects envelope, not the logic) applies to agent sandboxes.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/deepmind-formal-papers/">DeepMind Formal Papers: AI-written Lean formalisations of papers, kernel-checked, with statements left to the reader</a><span class="label">R663 · AI-built software and its verification</span><span class="why">machine-checked guarantees that stop at the boundary of the model: confine effects, not logic.</span></li></ul><p><a href="/research/map/#R700">See R700 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
