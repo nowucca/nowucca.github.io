@@ -874,6 +874,10 @@
       {
        "id": "R669",
        "why": "the token-reduction case made structurally rather than at the prompt: shrink what the agent reads by rewriting the dependency. The published figure is source size excluding tests, non-code files and unchanged files, not a measured reading cost, and the break-even against the rewrite’s own cost is not published."
+      },
+      {
+       "id": "R682",
+       "why": "cost control moved before the call: a reservation priced at the worst-case input rate plus the whole `max_tokens` allowance, pessimistic settlement, no refund on failure, and a shared cap across stages, which is what a tally cannot give."
       }
      ]
     },
@@ -2127,6 +2131,10 @@
       {
        "id": "R671",
        "why": "a linter is one of the few deterministic oracles that runs over agent-written code, and this release shows two ways the oracle silently does nothing: a rule identifier that only the release notes spell wrong, and experimental rules that stay off until a separate property is set."
+      },
+      {
+       "id": "R682",
+       "why": "a compiler as the oracle - a candidate proof must build on every pinned Lean toolchain and beat the incumbent under the competition formula - and a submission assembled from two runs with a per-problem fallback to the supplied starting proof."
       }
      ]
     },
@@ -2897,7 +2905,8 @@
       "R571",
       "R627",
       "R653",
-      "R661"
+      "R661",
+      "R682"
      ],
      "also": [
       {
@@ -18028,6 +18037,26 @@
    ],
    "summary": "",
    "file": "entries/two-spreads-two-scoring-rules.html"
+  },
+  {
+   "id": "R682",
+   "slug": "a-budget-you-reserve-before-the-call",
+   "title": "A budget you reserve before the call",
+   "by": "",
+   "source": "[arXiv:2612.07926](https://arxiv.org/abs/2612.07926); [Xinyu-XC/underpar](https://github.com/Xinyu-XC/underpar); [README](https://raw.githubusercontent.com/Xinyu-XC/underpar/main/README.md); LinkedIn digest, rUv Cohen",
+   "published": "2026-12-04",
+   "added": "2026-12-08",
+   "artifact": "https://claude.ai/artifact/LGYqEipwTrzR7nmdSyx6TU",
+   "tags": [
+    "agent-harness",
+    "cost",
+    "evaluation",
+    "test-oracle",
+    "formal-methods",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/a-budget-you-reserve-before-the-call.html"
   }
  ],
  "edges": [
@@ -28566,6 +28595,36 @@
    "b": "R667",
    "strength": "strong",
    "why": "R681's spreads come from GitHub's HydraFusion research preview; R667 is the December general-availability post for the same Single, Cascade and Critique router, checked against a public coding-agent index."
+  },
+  {
+   "a": "R681",
+   "b": "R118",
+   "strength": "medium",
+   "why": "per-task routing and the prompt cache pull against each other; R118 sets out what a stable prefix saves, and every model switch R681 recommends re-bills the history it was caching."
+  },
+  {
+   "a": "R682",
+   "b": "R118",
+   "strength": "strong",
+   "why": "R118 gives the harness rules that make a prompt cache hit; R682 prices the same cache from the other side, reserving the worst-case input rate before a call is sent and reporting a run where uncached input per call fell from 5,793 tokens to 175."
+  },
+  {
+   "a": "R682",
+   "b": "R667",
+   "strength": "medium",
+   "why": "both publish the cost arithmetic of a per-call decision, but R667 chooses a model inside a budget it reports afterwards while R682 refuses the call whose reservation will not fit."
+  },
+  {
+   "a": "R682",
+   "b": "R681",
+   "strength": "medium",
+   "why": "R681 routes a task by stake and spread with the test suite as the check; R682 is that loop with a hard cap in front of it and a compiler as the check."
+  },
+  {
+   "a": "R682",
+   "b": "R679",
+   "strength": "medium",
+   "why": "two gates published days apart whose published score is a ratio the reader cannot reconstruct - R679 because a judge-only dimension leaves both numerator and denominator, R682 because the submitted proofs come from more than one run."
   }
  ]
 }
