@@ -1264,6 +1264,10 @@
       {
        "id": "R649",
        "why": "a provisioning control plane measured rather than described: 173 operations over 116 paths, and a `POST /v1/projects` throttled per organisation rather than per caller, which is the ceiling on agent-driven database creation."
+      },
+      {
+       "id": "R676",
+       "why": "Firecracker microVM or gVisor as the execution boundary for agent-generated code, with Firecracker’s specified boot figure (125 ms to guest init) rather than the post’s 5 ms."
       }
      ]
     },
@@ -2223,7 +2227,8 @@
       "R617",
       "R626",
       "R670",
-      "R673"
+      "R673",
+      "R675"
      ],
      "also": [
       {
@@ -3621,6 +3626,10 @@
       {
        "id": "R674",
        "why": "an LLM judge shipped as a measurement product, validated by one unblinded reviewer over 15 of 882 sessions."
+      },
+      {
+       "id": "R675",
+       "why": "a vendor result on a suite its publisher has declared saturated and non-discriminating, with the hint condition disclosed and the failures unenumerated."
       }
      ]
     },
@@ -3840,6 +3849,10 @@
       {
        "id": "R653",
        "why": "the restart guarantee from the agent side: 15 fault injections across five kill points, no reissued call and no replayed step, which a transcript-only harness cannot offer because the process that held the state is the process that died."
+      },
+      {
+       "id": "R676",
+       "why": "checkpointed state graphs make an agent loop resumable, but replay from a checkpoint re-runs the side-effecting tool calls after it unless they are idempotent; LangGraph’s default step limit is now 10,007, so the ceiling has to be set per run."
       }
      ]
     },
@@ -3868,7 +3881,8 @@
       "R568",
       "R638",
       "R642",
-      "R645"
+      "R645",
+      "R676"
      ],
      "also": [
       {
@@ -4010,6 +4024,10 @@
       {
        "id": "R673",
        "why": "approval as the boundary on an otherwise autonomous loop: consequential tools (query, quarantine, send) sit behind a gate the account says is enforced deterministically rather than by instruction. The number that would show whether the gate is real - how often the human declines - is not published, and that is the question to ask of any such design."
+      },
+      {
+       "id": "R675",
+       "why": "a construction-time safety gate that the project documents as preventing accidental holes without validating that a replacement honours the same contract."
       }
      ]
     },
@@ -17825,6 +17843,45 @@
    ],
    "summary": "",
    "file": "entries/scoring-the-context-you-gave-the-agent.html"
+  },
+  {
+   "id": "R675",
+   "slug": "a-red-team-agents-98-percent",
+   "title": "A red-team agent's 98% sits on a benchmark its author retired",
+   "by": "",
+   "source": "[BitterSecurity/Decepticon](https://github.com/BitterSecurity/Decepticon)",
+   "published": "2026-12-07",
+   "added": "2026-12-08",
+   "artifact": "https://claude.ai/artifact/CnXH8Xb5yZ1NT8w4za3bRP",
+   "tags": [
+    "ai-security",
+    "red-teaming",
+    "agent-security",
+    "evals",
+    "benchmark-contamination",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/a-red-team-agents-98-percent.html"
+  },
+  {
+   "id": "R676",
+   "slug": "three-layers-for-a-production-agent-loop",
+   "title": "Three layers for a production agent loop, and the step ceiling LangGraph no longer sets",
+   "by": "",
+   "source": "[Aparna K, The Anatomy of a Production Agent (LinkedIn)](https://www.linkedin.com/posts/aparna-k-628005167_aiengineering-llmops-agenticai-share-7533841641023967232-OJrJ/)",
+   "published": "2026-12-02",
+   "added": "2026-12-08",
+   "artifact": "https://claude.ai/artifact/4MnRN9SSUruSmg4zKgqdfN",
+   "tags": [
+    "agent-architecture",
+    "agent-reliability",
+    "sandboxing",
+    "durable-execution",
+    "agent-harness"
+   ],
+   "summary": "",
+   "file": "entries/three-layers-for-a-production-agent-loop.html"
   }
  ],
  "edges": [
@@ -28189,6 +28246,48 @@
    "b": "R673",
    "strength": "strong",
    "why": "two vendor publications on the same day whose load-bearing absence is identical - an approval or a rating step with no published accuracy, so a passing gate proves only that the gate ran."
+  },
+  {
+   "a": "R675",
+   "b": "R626",
+   "strength": "strong",
+   "why": "the two halves of the same problem - R626 publishes detection rules for agent-driven intrusion and admits no rule was tested against a captured one, R675 publishes the offensive agent and scores it on a suite its publisher retired."
+  },
+  {
+   "a": "R675",
+   "b": "R672",
+   "strength": "strong",
+   "why": "both turn on a check that keeps passing after it stops discriminating - a signature that proves possession of a key, a safety gate that the docs say validates nothing about a replacement."
+  },
+  {
+   "a": "R675",
+   "b": "R673",
+   "strength": "medium",
+   "why": "an approval step with no published acceptance rate and a gate with no published semantics fail the same way; both projects disclose the gap themselves rather than hide it."
+  },
+  {
+   "a": "R675",
+   "b": "R635",
+   "strength": "strong",
+   "why": "the same probe in two forms - open the grader or the benchmark behind the number, because the page that cites it almost never carries the publisher's own caveat."
+  },
+  {
+   "a": "R676",
+   "b": "R473",
+   "strength": "strong",
+   "why": "the same containment pair - gVisor at the syscall boundary and an allowlist egress proxy holding the credentials - which R473 enforces in code while R676 proposes it as a layer; R473 is the worked example of the post's third layer."
+  },
+  {
+   "a": "R676",
+   "b": "R061",
+   "strength": "strong",
+   "why": "opposite answers to running agent-written Python: R676 filters the AST and then isolates in a microVM, R061 replaces the runtime with a restricted interpreter so the dangerous capabilities do not exist to be filtered."
+  },
+  {
+   "a": "R676",
+   "b": "R328",
+   "strength": "strong",
+   "why": "both lean on LangGraph's interrupt for human approval; R328 is the warning that an approval is a claim about the world at a moment, which matters most when a checkpointed run resumes hours later."
   }
  ]
 }
