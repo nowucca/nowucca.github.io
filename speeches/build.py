@@ -70,7 +70,7 @@ def speech_page(sp, prev_sp, next_sp):
         f'<a href="/speeches/{next_sp["date"]}/">{e(next_sp["title"])} &rarr;</a>' if next_sp else "<span></span>",
     ]
     return head(f"{sp['title']} · Weekly pep talk") + f"""<main class="wrap">
-<nav class="crumbs label"><a href="/speeches/">&larr; All speeches</a><a href="/library/">Library</a></nav>
+<nav class="crumbs label"><a href="/speeches/">&larr; All speeches</a><a href="/sayings/">Sayings</a><a href="/library/">Library</a></nav>
 <header class="masthead">
   <span class="label">nowucca.com · Weekly pep talk</span>
   <h1>{e(sp['title'])}</h1>
@@ -105,7 +105,7 @@ def archive_page(eds):
   <span class="label">nowucca.com · Weekly pep talk</span>
   <h1>{e(SECTION_TITLE)}</h1>
   <p class="lede">{e(SECTION_LEDE)}</p>
-  <div class="meta label"><span>{len(eds)} speech{'es' if len(eds) != 1 else ''}</span><span>Updated {latest}</span>{f'<a href="/speeches/{latest}/">Read the latest &rarr;</a>' if latest else ""}</div>
+  <div class="meta label"><span>{len(eds)} speech{'es' if len(eds) != 1 else ''}</span><span>Updated {latest}</span>{f'<a href="/speeches/{latest}/">Read the latest &rarr;</a>' if latest else ""}<a href="/sayings/">Sayings worth keeping &rarr;</a></div>
 </header>
 <ol class="rows">
 {chr(10).join(rows)}
