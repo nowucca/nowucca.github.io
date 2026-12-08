@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Are your tests slop? Agents took mutation survivors from 566 to 110, and wrote 11,938 lines of tests to do it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R692 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Are your tests slop? Agents took mutation survivors from 566 to 110, and wrote 11,938 lines of tests to do it</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-07</span><span>Summarized 2026-12-08</span></div>
+  <p><a href="https://varoa.net/2026/12/07/are-your-tests-slop.html" rel="noopener">Read the original</a> · <a href="https://tldr.tech/dev/2026-12-08" rel="noopener">TLDR Dev 2026-12-08</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/dev/2026-12-08" rel="noopener">TLDR Dev 2026-12-08</a></p>
+  <div class="tags"><span class="tag">mutation-testing</span><span class="tag">test-quality</span><span class="tag">coverage</span><span class="tag">coding-agents</span><span class="tag">ci</span><span class="tag">go</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Galo Navarro, <a href="https://varoa.net/2026/12/07/are-your-tests-slop.html">"Are your tests slop?"</a>, 7 Dec 2026. No employer is named; the post describes "our team" and a pilot repo. Surfaced by <a href="https://tldr.tech/dev/2026-12-08">TLDR Dev 2026-12-08</a>. Companion to R572 (TanStack Oracles' mutation gaps).</p>
+<h2 id="the-setup">The setup</h2>
+<ul><li><p>A pilot repo written mostly by coding agents: a Go backend (40k lines of production code, 72k of tests) and a UI (~35k production, 75k tests). Both sat above 90% line coverage.</p></li><li><p>The question: does that coverage mean the tests would catch a bug? The team ran mutation testing nightly, using Gremlins for Go and Stryker for the UI (mutmut for a separate Python tool).</p></li><li><p>The agent and model that wrote the fixes are not named.</p></li></ul>
+<h2 id="numbers-go-backend">Numbers (Go backend)</h2>
+<div class="table-scroll"><table><thead><tr><th></th><th>First run</th><th>After agent fixes</th></tr></thead><tbody><tr><td>Survived</td><td>566</td><td>110</td></tr><tr><td>Not covered</td><td>487</td><td>310</td></tr><tr><td>Timed out</td><td>33</td><td>29</td></tr><tr><td>Efficacy, killed / (killed + lived)</td><td>91%</td><td>98%</td></tr><tr><td>Stricter, killed / total</td><td>83%</td><td>93%</td></tr></tbody></table></div>
+<p>Out of 6,496 mutants in the first run. To kill the survivors, agents added <strong>11,938 lines, of which only 16 were production code</strong>, nearly a third of the Go production codebase again. The first nightly job took nearly 3 hours; splitting it into 10 parallel groups brought it to ~85 minutes, but ten Go build caches filled a 250 GB runner disk (one reached 56 GB). A PR gate with <code>--diff</code> runs a few tens of mutants in minutes.</p>
+<h2 id="what-the-survivors-were">What the survivors were</h2>
+<ul><li><p><strong>False positives:</strong> constant declarations Go's coverage tool cannot see, log-message text (intentionally untested), and paths that need a real environment (sudo, kernel settings, GPU drivers).</p></li><li><p><strong>Real boundary gaps:</strong> an HTTP retry condition tested only with 200, 404, 502 and 503, so mutants of <code>&gt;= 400</code>, <code>!= 408</code> and <code>!= 429</code> survived.</p></li><li><p><strong>A latent sign bug</strong> in a Python tool: tests covered only time zones east of UTC, so <code>else "-"</code> could become <code>else "+"</code> unnoticed, which would have put maintenance windows 10 hours off.</p></li><li><p><strong>One real production bug:</strong> a parser used a character column as a byte index and would fail on non-ASCII input.</p></li></ul>
+<h2 id="the-workflow">The workflow</h2>
+<p>The nightly report posts to an alerts channel that agents already watch for CI failures; agents were dispatched on survivors within hours and submit fixes automatically. Accepted survivors are marked accepted, with the reason recorded where agents can read it. An agent was then asked to read every mutation fix and propose changes to the team's coding and review agent prompts. The author expects the PR mutation gate to disappear, since nightly runs on main catch new gaps and agents fix them the next morning.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>One team, one repo, no named model, no cost figures; the 91%/98% efficacy uses the tool's lenient definition.</p></li><li><p>The author says the mutants "mostly exposed narrow corner cases that taken individually are of low value", and that mutation testing only complements unit, integration, e2e, canary and long-running tests.</p></li><li><p>11,938 lines of new tests are a maintenance liability in their own right.</p></li></ul>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>Agents can push coverage past 90% cheaply, so coverage stops being evidence. Mutation testing is the next cheap signal, and agents are good at closing the gaps it finds, but the price is a large test suite whose value per line is low. The useful pattern is the loop, not the gate: nightly mutation on main, agents on the survivors, accepted survivors documented, and the fixes mined to improve the agents' own prompts.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/tanstack-oracles-laws-and-mutation-gaps/">TanStack Oracles: laws, independent models and mutation gaps as the test oracle for agent-written code</a><span class="label">R572 · AI-built software and its verification</span><span class="why">mutation testing as the check on agent-written tests, run as a nightly agent loop.</span></li></ul><p><a href="/research/map/#R692">See R692 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
