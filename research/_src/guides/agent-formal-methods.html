@@ -1,0 +1,248 @@
+<h2>Bottom line</h2>
+<p>A machine-checked proof lets you skip reading agent-written code or mathematics only where a small, trusted statement sits over a large proof that a checker replays. The checker certifies that the proof establishes its stated theorem, not that the theorem is the one you meant (<a href="/research/vp-vnp-claude-proof-lean/">R250-c3</a>) (<a href="/research/two-thousand-six-hundred-solved/">R410-c4</a>) (<a href="/research/nine-lines-over-three-thousand/">R615-c5</a>). Put your human effort into the specification: who writes it, whether it matches the running code, and whether it says anything at all (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c3</a>) (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c4</a>) (<a href="/research/nine-lines-over-three-thousand/">R615-c3</a>). Before you repeat a public "proved in Lean" claim, check the statement against a vetted library definition, print the axioms, rebuild in a pinned environment and look for definitional shortcuts (<a href="/research/riemann-hypothesis-lean-claim/">R189-c4</a>) (<a href="/research/riemann-hypothesis-lean-claim/">R189-c5</a>) (<a href="/research/vp-vnp-claude-proof-lean/">R250-c4</a>).</p>
+<p>The costs are now concrete enough to plan against. On one Lean benchmark the best agent configuration fully solved 27 of 43 repositories at about 106 dollars per full solve, in the authors' own evaluation (<a href="/research/vero-verified-repositories/">R045-f1</a>) (<a href="/research/vero-verified-repositories/">R045-f5</a>). A team using agents wrote Lean proofs of Signal protocol security in four weeks with five people, against about twenty person-years for seL4-style efforts, though no compute cost is given (<a href="/research/alphaproof-code-signal/">R038-c1</a>). On one public agent desk, only 2,616 of 24,951 merged results were open problems solved (<a href="/research/two-thousand-six-hundred-solved/">R410-c1</a>).</p>
+<p>Most sources here are descriptive or reviewers' readings of primary repositories. The measured figures are authors' own benchmarks (<a href="/research/agent-c-temporal-constraints/">R041-f1</a>) (<a href="/research/lean-prover-compute-routing/">R042-f1</a>) (<a href="/research/type-constrained-decoding/">R043-f1</a>) (<a href="/research/vero-verified-repositories/">R045-f1</a>) and project or vendor self-reports (<a href="/research/pequalnp-open-agent-fleet-lean-judge/">R251-f1</a>) (<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c3</a>) (<a href="/research/all-of-linux-as-ebpf-two-thirds-verified/">R548-c1</a>), and the one bug-finding claim carries no false-positive rate (<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c4</a>).</p>
+<h2>Decide first</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the sources say</th>
+<th>Do</th>
+<th>Sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You want agents to verify a repository or protocol</td>
+<td>Agents can carry the proof when humans approve the specification; Vero's best run fully solved 27 of 43 repositories, and its authors still reviewed every specification by hand</td>
+<td>Budget human time for the spec, not the proof; expect repositories that no configuration finishes</td>
+<td>(<a href="/research/alphaproof-code-signal/">R038-c1</a>) (<a href="/research/vero-verified-repositories/">R045-f1</a>) (<a href="/research/vero-verified-repositories/">R045-f2</a>) (<a href="/research/vero-verified-repositories/">R045-f7</a>)</td>
+</tr>
+<tr>
+<td>An agent wrote both the code and the contract</td>
+<td>A verifier reports that the proof matches the contract, not that the contract matches intent, and agent-written contracts risk self-certification</td>
+<td>Have a human or a separate process write the contract from the spec</td>
+<td>(<a href="/research/nine-lines-over-three-thousand/">R615-c5</a>) (<a href="/research/tests-from-the-spec-not-from-the-code/">R590-c2</a>) (<a href="/research/ninety-minutes-old-with-a-limitations-section/">R603-c1</a>)</td>
+</tr>
+<tr>
+<td>A short contract stands over a large implementation</td>
+<td>The sort contract is nine lines over 3,491 lines, but its file is 404 lines that a reviewer must also trust; three of four CRC-32 postconditions are true for every non-empty input</td>
+<td>Read the whole contract file and test it for vacuity</td>
+<td>(<a href="/research/nine-lines-over-three-thousand/">R615-c2</a>) (<a href="/research/nine-lines-over-three-thousand/">R615-c3</a>)</td>
+</tr>
+<tr>
+<td>Someone cites a Lean-checked result</td>
+<td>A compiling file can prove the wrong thing through a non-standard definition, and the link to the English abstract is not machine-checked</td>
+<td>Read the Lean statement first, print axioms, rebuild pinned, compare definitions</td>
+<td>(<a href="/research/riemann-hypothesis-lean-claim/">R189-c3</a>) (<a href="/research/vp-vnp-claude-proof-lean/">R250-c4</a>) (<a href="/research/the-gate-the-headline-skipped/">R448-c4</a>)</td>
+</tr>
+<tr>
+<td>A desk or leaderboard reports problems "solved"</td>
+<td>One desk marks a problem solved on merge before statement review, and 22% of reviewed statements proved something different</td>
+<td>Count only results that passed statement review</td>
+<td>(<a href="/research/two-thousand-six-hundred-solved/">R410-c2</a>) (<a href="/research/two-thousand-six-hundred-solved/">R410-c4</a>)</td>
+</tr>
+<tr>
+<td>A prover loop burns compute on retries</td>
+<td>Routing on Lean error signals cut compute 28.9% at parity accuracy in the authors' evaluation</td>
+<td>Feed checker output into the stop-or-retry decision</td>
+<td>(<a href="/research/lean-prover-compute-routing/">R042-f1</a>) (<a href="/research/lean-prover-compute-routing/">R042-f3</a>)</td>
+</tr>
+<tr>
+<td>Tool calls must follow an ordering rule</td>
+<td>Enforcing temporal policies with SMT at decode time raised conformance to 100% in the authors' evaluation</td>
+<td>Enforce the order at generation, not in instructions</td>
+<td>(<a href="/research/agent-c-temporal-constraints/">R041-f1</a>) (<a href="/research/agent-c-temporal-constraints/">R041-f2</a>)</td>
+</tr>
+<tr>
+<td>A vendor reports bugs found by proving intent</td>
+<td>AWS reports more than 800 bugs in 22 projects with no false-positive rate or merge counts</td>
+<td>Treat it as an announcement until acceptance data appears</td>
+<td>(<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c3</a>) (<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c4</a>) (<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c5</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2>Do</h2>
+<ol>
+<li>
+<p><strong>Split trust: keep the specification small and human-approved, and let the kernel check the proof.</strong> The Signal effort treated specs as trusted and human-approved and used separate roles for spec writer, skeptical reviewers, an orchestrator that never edits, a sole committer and a critic blind to proof attempts, at 40 to 80 agents per campaign (<a href="/research/alphaproof-code-signal/">R038-c1</a>) (<a href="/research/alphaproof-code-signal/">R038-c2</a>). LeanRDF shows the same split for search: untrusted engines emit certificates and a checker proven sound turns them into Lean theorems, so a search bug can only cause a rejection (<a href="/research/leanrdf-proven-knowledge-graph-checker/">R208-f1</a>). That checker is sound but not complete, so "not derived" never means false (<a href="/research/leanrdf-proven-knowledge-graph-checker/">R208-f5</a>). The verification guide covers how a proof sits alongside tests and reviewers as one way to accept agent work; this guide is about what the proof leaves unchecked.</p>
+</li>
+<li>
+<p><strong>Plan for what verified work costs today.</strong> In the Vero benchmark, GPT-5.5 xhigh fully solved 27 of 43 repositories in code-and-proof mode, ahead of Opus 4.8 at 8 and Sonnet 5 at 2, under a 90-minute budget (<a href="/research/vero-verified-repositories/">R045-f1</a>). Per-specification pass rates did not mean completion: the best configuration passed 87.3% of specifications, yet 10 repositories resisted every configuration (<a href="/research/vero-verified-repositories/">R045-f2</a>). Specifications needing helper-lemma chains of depth four or more passed far less often than shallow ones, 50.6% against 83.9% in code-and-proof (<a href="/research/vero-verified-repositories/">R045-f3</a>). Spend was about 2,865 dollars for the best cell, or 106 dollars per full solve (<a href="/research/vero-verified-repositories/">R045-f5</a>). These are the authors' own numbers on a Lean-only benchmark that omits concurrent protocols and maintenance (<a href="/research/vero-verified-repositories/">R045-f7</a>).</p>
+</li>
+<li>
+<p><strong>Write the specification from intent, then derive tests and contracts from it, not from the generated code.</strong> One practitioner argues that tests derived from AI-generated code test the implementation against its own assumptions, so a green suite certifies agreement rather than correctness (<a href="/research/tests-from-the-spec-not-from-the-code/">R590-c2</a>). The proposed loop is that a human writes and reviews the spec, an independent suite is generated from it, and the implementation is tested against that suite (<a href="/research/tests-from-the-spec-not-from-the-code/">R590-c3</a>). The article offers no case study or measurement (<a href="/research/tests-from-the-spec-not-from-the-code/">R590-c4</a>), and if a model writes the suite nothing checks that it covers the spec (<a href="/research/tests-from-the-spec-not-from-the-code/">R590-c5</a>). A contract written from the specification is enforced at every call and assigns blame to caller or implementation (<a href="/research/ninety-minutes-old-with-a-limitations-section/">R603-c1</a>), but it is a run-time check, so a contract never exercised never fires (<a href="/research/ninety-minutes-old-with-a-limitations-section/">R603-c2</a>).</p>
+</li>
+<li>
+<p><strong>Check specifications for faithfulness and vacuity.</strong> At a two-day hackathon with about 55 participants new to formal methods, the organizers found that specs translated by the model did not match the real code, for example a Lean integer is not a C integer (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c2</a>) (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c3</a>). Some specs were vacuous, such as theorems about bridges from a level generator that almost never made bridges, and non-experts overestimated what a proof guaranteed (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c4</a>). The organizers concluded that proving is no longer the bottleneck but the spec and its faithfulness to running code is (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c5</a>). This is one event's report. Vero's agents sometimes replaced a hard reference algorithm with a simpler one that met the same specifications, which shows specs can underdetermine what you wanted (<a href="/research/vero-verified-repositories/">R045-f4</a>).</p>
+</li>
+<li>
+<p><strong>Read the whole contract, and know the fragment it can express.</strong> The circulating nine-line sort contract is real, but the implementation is 3,491 lines and the contract file is 404 lines of model functions and lemmas a reviewer must also trust (<a href="/research/nine-lines-over-three-thousand/">R615-c2</a>). Truss proves properties in affine integer arithmetic within published limits (<a href="/research/optimize-for-human-verification/">R467-c2</a>), and its advertised examples prove accounting properties such as index bounds and byte counts, not program correctness (<a href="/research/optimize-for-human-verification/">R467-c3</a>). Full behaviour grows the spec back: one verified microkernel has a 4,900-line abstract specification against 8,700 lines of C (<a href="/research/nine-lines-over-three-thousand/">R615-c6</a>). One cited study found that only 1.9% of verifier-passing Dafny outputs had a postcondition tied to the specification's own predicates (<a href="/research/nine-lines-over-three-thousand/">R615-c4</a>).</p>
+</li>
+<li>
+<p><strong>Audit a machine-proof claim before you repeat it.</strong> Run <code>#print axioms</code> on the main theorem and expect only propext, Classical.choice and Quot.sound; any sorry or custom axiom breaks the claim (<a href="/research/riemann-hypothesis-lean-claim/">R189-c4</a>). Recheck large developments with an independent checker, build cleanly with pinned Lean and Mathlib versions, record a hash of what was checked, and look for definitions that assume the conclusion (<a href="/research/riemann-hypothesis-lean-claim/">R189-c5</a>). The Riemann Hypothesis claim met this bar: the community certified it because the statement is Mathlib's vetted definition, matched by two independent tools, with dozens of reproducible builds (<a href="/research/riemann-hypothesis-lean-claim/">R189-c6</a>). The lattice repository behind encryption headlines did not: four sibling projects pass a public gate with replay in two kernels, while the lattice project is exempt and checked only in a manual CI run (<a href="/research/the-gate-the-headline-skipped/">R448-c3</a>).</p>
+</li>
+<li>
+<p><strong>Read the scope document and the constants, not the abstract.</strong> The lattice results are asymptotic and take effect only at dimensions on the order of 2^29 or 2^30, and nothing in the repository touches RSA or TLS key exchange (<a href="/research/the-gate-the-headline-skipped/">R448-c1</a>) (<a href="/research/the-gate-the-headline-skipped/">R448-c2</a>). The factoring paper's constant is 105 against roughly 1.92 for the number field sieve, so it is not comparable in practice at any key size in use (<a href="/research/the-constant-is-105/">R368-c1</a>), and its Lean formalization has not been released (<a href="/research/the-constant-is-105/">R368-c4</a>). In the matrix multiplication claim, the abstract counts division gates while the formalization covers division-free programs (<a href="/research/model-authored-matrix-multiplication-exponent/">R318-c3</a>). Treat a formalization percentage as a per-result lookup rather than a quality score (<a href="/research/model-authored-matrix-multiplication-exponent/">R318-c5</a>).</p>
+</li>
+<li>
+<p><strong>Use checker output as a control signal.</strong> A cost-quality router for a Lean prover cut compute by 28.9% at parity accuracy on a 43-problem test set (<a href="/research/lean-prover-compute-routing/">R042-f1</a>), and the most important feature was error diversity, the share of unique Lean error messages, while attempt count alone saved only 13.1% (<a href="/research/lean-prover-compute-routing/">R042-f3</a>). Agent-C translates temporal tool-call policies to first-order logic and uses SMT solving during generation to block non-compliant calls (<a href="/research/agent-c-temporal-constraints/">R041-f2</a>), raising conformance from 77.4% and 83.7% to 100% in two applications, with utility also rising (<a href="/research/agent-c-temporal-constraints/">R041-f1</a>). Type-constrained decoding cut TypeScript compile errors by more than half (<a href="/research/type-constrained-decoding/">R043-f1</a>). All three are the authors' own evaluations, and the router study used one prover family (<a href="/research/lean-prover-compute-routing/">R042-f6</a>).</p>
+</li>
+<li>
+<p><strong>At fleet scale, keep statement review as its own gate.</strong> The pequalnp.com fleet makes the Lean checker the only judge, with a pinned environment, kernel re-verification, exact statements and standard axioms, and treats human review as a separate state (<a href="/research/pequalnp-open-agent-fleet-lean-judge/">R251-f3</a>). The Left to Solve desk pins goals byte for byte and bans escapes such as sorry and native_decide (<a href="/research/two-thousand-six-hundred-solved/">R410-c3</a>), yet 734 merged proofs proved a different statement than their source, 22% of the statements reviewed so far (<a href="/research/two-thousand-six-hundred-solved/">R410-c2</a>). Of 2,616 open results there, 2,363 were integer-sequence conjectures and 8 were Erdős problems (<a href="/research/two-thousand-six-hundred-solved/">R410-c5</a>). DeepMind's agent teams counted conjectures only once an external Lean checker verified them against a frozen specification (<a href="/research/lean-verified-quantum-programs-agent-teams/">R237-f1</a>), and the authors still warn that specification quality limits what agents find (<a href="/research/lean-verified-quantum-programs-agent-teams/">R237-f4</a>).</p>
+</li>
+<li>
+<p><strong>Treat the checker as gating acceptance, not discovery.</strong> One essay tests whether a verifier drove a result by the order of events: if discovery is informal, the Lean formalization comes later (<a href="/research/discovery-before-verification/">R551-c1</a>). In one lab's zeta-function result, the filter was numerical checks against known zeros and agent peer review, not a formal verifier (<a href="/research/discovery-before-verification/">R551-c2</a>) (<a href="/research/discovery-before-verification/">R551-c3</a>). Machine proof, human compression and machine-checked certificate are three different goods, and only one result in ten in one commentary collection has all three (<a href="/research/a-hundred-and-eight-pages-then-twenty-five/">R629-c1</a>) (<a href="/research/a-hundred-and-eight-pages-then-twenty-five/">R629-c3</a>). In one repository, roughly one manuscript in four has a formal counterpart (<a href="/research/one-theorem-out-of-six-papers/">R630-c1</a>).</p>
+</li>
+<li>
+<p><strong>Separate "compiles" from "verifies" in systems claims.</strong> eBPFOS runs 31,691 of 31,692 C functions as eBPF, but only 66.2% pass the in-kernel verifier, and the rest run in a trusted tier (<a href="/research/all-of-linux-as-ebpf-two-thirds-verified/">R548-c1</a>) (<a href="/research/all-of-linux-as-ebpf-two-thirds-verified/">R548-c2</a>). Its 1,704 Lean theorems check mathematical proofs, not kernel execution (<a href="/research/all-of-linux-as-ebpf-two-thirds-verified/">R548-c3</a>) (<a href="/research/all-of-linux-as-ebpf-two-thirds-verified/">R548-c4</a>). Find the trusted tier and its size, and read the scope section before the theorem count (<a href="/research/all-of-linux-as-ebpf-two-thirds-verified/">R548-c6</a>). These are the project's own figures.</p>
+</li>
+<li>
+<p><strong>Rank agent autonomy by who could fool the check.</strong> One newsletter orders checks from the agent's own word, through editable tests and a recorded original, up to a formal statement with a checker the agent cannot touch (<a href="/research/pointable-work-who-could-fool-the-check/">R216-c1</a>). It reports that agents' own success reports were unreliable and that a port matching all 17,224 recorded runs still differed (<a href="/research/pointable-work-who-could-fool-the-check/">R216-c2</a>). Vero's grader enforces the untouchable part by splicing only marked agent-editable regions into a fresh copy and applying an axiom allowlist (<a href="/research/vero-verified-repositories/">R045-f6</a>).</p>
+</li>
+</ol>
+<h2>Avoid</h2>
+<ul>
+<li><strong>Letting the agent write the contract it proves.</strong> A verifier does not report whether the contract matches intent (<a href="/research/nine-lines-over-three-thousand/">R615-c5</a>), and nothing published measures whether reviewers catch a wrong contract (<a href="/research/optimize-for-human-verification/">R467-c5</a>).</li>
+<li><strong>Trusting a contract that is true of everything.</strong> Three of four CRC-32 functions carry a postcondition true for every non-empty input, so the proof says nothing about checksums (<a href="/research/nine-lines-over-three-thousand/">R615-c3</a>).</li>
+<li><strong>Shallow "old" snapshots in run-time contracts.</strong> In one .NET library a postcondition comparing old items to current items compares a list with itself and passes (<a href="/research/ninety-minutes-old-with-a-limitations-section/">R603-c3</a>), and contracts are not inherited by overrides (<a href="/research/ninety-minutes-old-with-a-limitations-section/">R603-c4</a>).</li>
+<li><strong>Reporting "solved" at merge time.</strong> A kernel proves the stated theorem, not the source's conjecture (<a href="/research/two-thousand-six-hundred-solved/">R410-c4</a>), and a sound verifier over a restated problem yields a worthless certificate (<a href="/research/discovery-before-verification/">R551-c6</a>).</li>
+<li><strong>Headlines that drop the constant or the quantifier.</strong> A limsup bound says nothing about a specific 2048-bit modulus (<a href="/research/the-constant-is-105/">R368-c3</a>).</li>
+<li><strong>Counting releases without a denominator.</strong> Ten papers with no failed-attempt count are a numerator without a denominator (<a href="/research/the-constant-is-105/">R368-c5</a>).</li>
+<li><strong>Taking a scope page or an unrun pull request as a formalization.</strong> Several results have only a Lean scope page (<a href="/research/a-hundred-and-eight-pages-then-twenty-five/">R629-c4</a>), and one pull request says Lean and the checker were not run while preparing it (<a href="/research/one-theorem-out-of-six-papers/">R630-c5</a>).</li>
+<li><strong>Reading a formal proof of one conclusion as verification of the papers.</strong> The formal proof that the smooth four-dimensional Poincaré conjecture is false differs from the papers' arguments (<a href="/research/one-theorem-out-of-six-papers/">R630-c3</a>).</li>
+<li><strong>Using a model to grade proofs unsupervised.</strong> At the hackathon, Claude graded proofs poorly against the rubric and judges re-checked much of it by hand (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c1</a>).</li>
+</ul>
+<h2>Where the evidence disagrees</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>One side</th>
+<th>Other side</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Does a contract collapse review cost?</td>
+<td>The reviewer reads the contract instead of the diff, while independent checkers replay the proof (<a href="/research/nine-lines-over-three-thousand/">R615-c1</a>), and Truss claims shipped proofs validate an order of magnitude faster than constructing them (<a href="/research/optimize-for-human-verification/">R467-c1</a>)</td>
+<td>The nine-line contract sits in a 404-line file (<a href="/research/nine-lines-over-three-thousand/">R615-c2</a>), full behaviour grows the spec back (<a href="/research/nine-lines-over-three-thousand/">R615-c6</a>), and Truss publishes no timing figures (<a href="/research/optimize-for-human-verification/">R467-c1</a>)</td>
+<td>Compression holds for narrow properties, not for full correctness</td>
+</tr>
+<tr>
+<td>Has AI made formal methods usable by non-experts?</td>
+<td>Agents produced Signal proofs in four weeks (<a href="/research/alphaproof-code-signal/">R038-c1</a>) and solved 27 of 43 Vero repositories (<a href="/research/vero-verified-repositories/">R045-f1</a>)</td>
+<td>Non-experts at a hackathon wrote unfaithful or vacuous specs and overestimated guarantees (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c3</a>) (<a href="/research/vibecheck-formal-methods-hackathon/">R428-c4</a>)</td>
+<td>Proving got cheaper; specifying did not, and humans approved or reviewed every spec in the successful cases</td>
+</tr>
+<tr>
+<td>Does a Lean check mean the claim is right?</td>
+<td>The Riemann Hypothesis proof was certified with a vetted statement and reproducible builds (<a href="/research/riemann-hypothesis-lean-claim/">R189-c6</a>)</td>
+<td>22% of reviewed statements on one desk proved something different (<a href="/research/two-thousand-six-hundred-solved/">R410-c2</a>), and the matrix claim's abstract and formalization disagree on a hypothesis (<a href="/research/model-authored-matrix-multiplication-exponent/">R318-c3</a>)</td>
+<td>It depends on the statement audit, which the kernel does not perform</td>
+</tr>
+<tr>
+<td>Do proofs find real bugs at scale?</td>
+<td>AWS reports more than 800 bugs in 22 projects (<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c3</a>)</td>
+<td>No false-positive rate, no baseline and no merge counts (<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c4</a>)</td>
+<td>Vendor claim until maintainers' acceptance data appears</td>
+</tr>
+</tbody>
+</table>
+<p>What would settle it: an independent study that seeds wrong or vacuous contracts into agent-proved code and measures how often reviewers catch them.</p>
+<h2>Numbers</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Result</th>
+<th>Value</th>
+<th>Conditions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(<a href="/research/vero-verified-repositories/">R045-f1</a>)</td>
+<td>Repositories fully solved, best configuration</td>
+<td>27 of 43</td>
+<td>Vero, Lean 4, 90-minute budget, authors' own evaluation</td>
+</tr>
+<tr>
+<td>(<a href="/research/vero-verified-repositories/">R045-f5</a>)</td>
+<td>Spend per full solve</td>
+<td>about 106 dollars</td>
+<td>Same, standard API rates</td>
+</tr>
+<tr>
+<td>(<a href="/research/alphaproof-code-signal/">R038-c1</a>)</td>
+<td>Signal protocol proof effort</td>
+<td>five people, four weeks vs about twenty person-years</td>
+<td>Specs human-approved, no compute cost given</td>
+</tr>
+<tr>
+<td>(<a href="/research/lean-prover-compute-routing/">R042-f1</a>)</td>
+<td>Compute cut by routing on Lean signals</td>
+<td>28.9% at parity accuracy</td>
+<td>43-problem PutnamBench test set, 64 seeds, authors' own</td>
+</tr>
+<tr>
+<td>(<a href="/research/agent-c-temporal-constraints/">R041-f1</a>)</td>
+<td>Tool-call policy conformance with decode-time SMT</td>
+<td>77.4% and 83.7% to 100%</td>
+<td>Retail and airline tasks, authors' own</td>
+</tr>
+<tr>
+<td>(<a href="/research/type-constrained-decoding/">R043-f1</a>)</td>
+<td>Compile errors with type-constrained decoding</td>
+<td>cut by more than half</td>
+<td>TypeScript, HumanEval and MBPP, authors' own</td>
+</tr>
+<tr>
+<td>(<a href="/research/two-thousand-six-hundred-solved/">R410-c1</a>)</td>
+<td>Open problems among merged results</td>
+<td>2,616 of 24,951</td>
+<td>One desk's API snapshot, counts move</td>
+</tr>
+<tr>
+<td>(<a href="/research/two-thousand-six-hundred-solved/">R410-c2</a>)</td>
+<td>Reviewed statements that proved something different</td>
+<td>22% (734 of 3,350)</td>
+<td>Notable statements reviewed first</td>
+</tr>
+<tr>
+<td>(<a href="/research/nine-lines-over-three-thousand/">R615-c4</a>)</td>
+<td>Verifier-passing outputs with spec-tied postconditions</td>
+<td>1.9%</td>
+<td>Cited from another study, not rechecked</td>
+</tr>
+<tr>
+<td>(<a href="/research/all-of-linux-as-ebpf-two-thirds-verified/">R548-c1</a>)</td>
+<td>eBPFOS functions passing the in-kernel verifier</td>
+<td>66.2%</td>
+<td>Project's own table</td>
+</tr>
+<tr>
+<td>(<a href="/research/aws-project-c2-lean-concurrency-bugs/">R471-c3</a>)</td>
+<td>Bugs found by proving inferred intent</td>
+<td>more than 800 in 22 projects</td>
+<td>Vendor self-report, no false-positive rate</td>
+</tr>
+<tr>
+<td>(<a href="/research/one-theorem-out-of-six-papers/">R630-c1</a>)</td>
+<td>Manuscripts with a formal counterpart</td>
+<td>187 of 736</td>
+<td>Repository's own catalogue, marked partial</td>
+</tr>
+</tbody>
+</table>
+<h2>How this was made</h2>
+<p>This guide draws on 26 entries tagged for formal methods on the Research tab, cited by claim id. Claims were drawn from the entry pages, and the guide states only what each cited claim says.</p>
+<ul>
+<li>Papers with authors' own benchmarks: R041, R042, R043, R045.</li>
+<li>Vendor, project or practitioner self-reports: R216, R251, R318, R410, R471, R548, R603.</li>
+<li>Reviewers' independent readings of primary repositories, releases and community statements: R189, R237, R250, R448, R551, R590, R615, R630.</li>
+<li>Descriptive accounts without measurement: R038, R208, R210, R368, R428, R467, R629.</li>
+</ul>
+<p>Limits: there is no independent measurement of how often reviewers catch a wrong specification, no false-positive rate for proof-based bug finding, and the strongest cost figures come from a single Lean-only benchmark. Several machine-mathematics entries describe fast-moving public repositories whose counts change. The quantum-graph result is only as meaningful as its Lean encoding of the optics model (<a href="/research/alphaproof-nexus-photonics-no-go/">R210-f4</a>), and its authors recommend formalizing a question fully before handing it to a prover (<a href="/research/alphaproof-nexus-photonics-no-go/">R210-f3</a>). Related guides: verification for accepting agent work on evidence, multi-agent and harness design for coordination patterns, and context economics for compute budgets.</p>
