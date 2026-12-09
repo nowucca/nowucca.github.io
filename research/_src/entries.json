@@ -312,7 +312,8 @@
       "R587",
       "R611",
       "R665",
-      "R697"
+      "R697",
+      "R741"
      ],
      "also": [
       {
@@ -954,6 +955,10 @@
       {
        "id": "R740",
        "why": "cost arithmetic in bytes rather than tokens: a content-addressed write path turning a 1,425 MB append into 9.4 MB, and the write patterns under which that saving disappears."
+      },
+      {
+       "id": "R742",
+       "why": "a 48% cut in API spend attributed to batching replacing multi-turn prompt replay, plus output distillation returning a structural map under 8.8 KB instead of a full page."
       }
      ]
     },
@@ -1192,6 +1197,10 @@
       {
        "id": "R740",
        "why": "the I/O layer under dataset-scale work: what an engine upgrade changes for a corpus scan, and why a figure measured on someone else’s instance type does not transfer to yours."
+      },
+      {
+       "id": "R742",
+       "why": "a Windows-specific tax on agent tool calls, decomposed: ~150 ms of shell startup per command, and a 25-60 second stall caused by an inherited pipe handle no one is writing to."
       }
      ]
     },
@@ -3121,7 +3130,8 @@
       "R627",
       "R653",
       "R661",
-      "R682"
+      "R682",
+      "R742"
      ],
      "also": [
       {
@@ -3435,6 +3445,10 @@
       {
        "id": "R735",
        "why": "a vendor treating skills for somebody else's agent as a distribution channel: 52 of them, installed one at a time by a CLI into a named agent or wholesale through two self-hosted plugin marketplace manifests, with the skill text licensed as documentation rather than as code."
+      },
+      {
+       "id": "R741",
+       "why": "skills as a harness building block, measured against the configuration most teams never run: the same agent with no skill at all, which won."
       }
      ]
     },
@@ -4008,6 +4022,10 @@
       {
        "id": "R739",
        "why": "SWE Refactor Bench as benchmark design: a three-stage protocol that separates did the migration happen from does it still work, after the authors identify blindness in behaviour-only evaluation."
+      },
+      {
+       "id": "R741",
+       "why": "a pass-rate gate as an evaluation instrument: it kept none of the 40 candidate repairs that removed a planted defect, because the defect was not currently breaking the verifier."
       }
      ]
     },
@@ -19383,6 +19401,44 @@
    ],
    "summary": "",
    "file": "entries/filling-the-pipe.html"
+  },
+  {
+   "id": "R741",
+   "slug": "the-gate-kept-none-of-them",
+   "title": "The gate kept none of them: when a pass-rate verifier discards every repair it cannot see",
+   "by": "",
+   "source": "https://arxiv.org/abs/2612.08318",
+   "published": "2026-12-04",
+   "added": "2026-12-09",
+   "artifact": "TzUMsZeFjZf3nVyXBFAQWJ",
+   "tags": [
+    "skills",
+    "optimizers",
+    "gates",
+    "benchmarks",
+    "negative-results"
+   ],
+   "summary": "",
+   "file": "entries/the-gate-kept-none-of-them.html"
+  },
+  {
+   "id": "R742",
+   "slug": "a-resident-shell-for-windows-agents",
+   "title": "Tools got forty times faster and the task got twice as fast: a resident shell for Windows coding agents",
+   "by": "",
+   "source": "https://github.com/QwinkleTee/fastsh",
+   "published": "2026-12-06",
+   "added": "2026-12-09",
+   "artifact": "GhXfbas6BZfp1t5y9QfBPC",
+   "tags": [
+    "mcp",
+    "tooling",
+    "latency",
+    "windows",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/a-resident-shell-for-windows-agents.html"
   }
  ],
  "edges": [
@@ -30965,6 +31021,54 @@
    "b": "R737",
    "why": "both are resource arithmetic where the saving follows a count rather than a volume - objects there, shared chunks here - and in both the shipped demo runs the configuration that flatters the number.",
    "strength": "medium"
+  },
+  {
+   "a": "R741",
+   "b": "R709",
+   "why": "one compared three open skill libraries on a single task and found adoption and shipped evaluation ranking in opposite orders; the other runs the comparison that settles it, including the no-skill arm, and the no-skill arm wins.",
+   "strength": "strong"
+  },
+  {
+   "a": "R741",
+   "b": "R735",
+   "why": "one counted a vendor skill toolkit whose evaluations cannot run; the other shows what happens when they do run, and that the gate they run against can discard the repair it was built to find.",
+   "strength": "medium"
+  },
+  {
+   "a": "R741",
+   "b": "R654",
+   "why": "both measure what loading more skill material costs rather than what it promises - a stacking tax there, a negative return on optimizing the stack here.",
+   "strength": "medium"
+  },
+  {
+   "a": "R741",
+   "b": "R661",
+   "why": "one argues a skill is what makes bundled documentation get read; the other bounds that argument by showing a strong model solving the task with no skill at all.",
+   "strength": "weak"
+  },
+  {
+   "a": "R742",
+   "b": "R708",
+   "why": "the same arithmetic in a different domain - one found a 4.52x headline hiding a 1.12x floor because the optimised part was a small share of the step, and the other reports 38x on tool time against 2.9x on wall time for exactly that reason.",
+   "strength": "strong"
+  },
+  {
+   "a": "R742",
+   "b": "R653",
+   "why": "both are runtime components that take state out of the transcript and into a resident process, and both trade per-call isolation for continuity.",
+   "strength": "medium"
+  },
+  {
+   "a": "R742",
+   "b": "R627",
+   "why": "one catalogued harness problems with no general solution; the inherited-handle stall here is one of them with a specific, measured fix.",
+   "strength": "medium"
+  },
+  {
+   "a": "R742",
+   "b": "R735",
+   "why": "both are new tool surfaces offered to somebody elses agent, and both are best judged by what their published material declines to claim.",
+   "strength": "weak"
   }
  ]
 }
