@@ -602,6 +602,10 @@
       {
        "id": "R707",
        "why": "per-environment agent identity, permissions as the intersection of agent and principal, tools scoped by surface, and shared agent-scoped memory as an unexamined cross-user write channel."
+      },
+      {
+       "id": "R743",
+       "why": "a trust tier computed from two timestamps rather than stored as a flag, so an agent edit silently demotes a human-reviewed concept instead of silently preserving the review; plus lifecycle fields that fail closed on an unknown status or an unparseable staleness date."
       }
      ]
     },
@@ -2554,7 +2558,8 @@
       "R414",
       "R489",
       "R601",
-      "R671"
+      "R671",
+      "R743"
      ],
      "also": [
       {
@@ -4454,6 +4459,10 @@
       {
        "id": "R688",
        "why": "the constraint half: a declared access surface, explicit confirmation before contacting an external URL, fetched pages treated as untrusted data, and a first-run gate."
+      },
+      {
+       "id": "R743",
+       "why": "the attested-computation contract: the agent may fill only typed parameter holes, a deterministic attester re-binds the sanctioned computation and compares it against what actually ran, and a value must not be displayed as attested when no attester is declared."
       }
      ]
     },
@@ -19439,6 +19448,27 @@
    ],
    "summary": "",
    "file": "entries/a-resident-shell-for-windows-agents.html"
+  },
+  {
+   "id": "R743",
+   "slug": "trust-that-decays-on-edit",
+   "title": "Trust that decays on edit: the Open Knowledge Format's provenance model and its attested computations",
+   "by": "",
+   "source": "https://github.com/open-knowledge-format/open-knowledge-format",
+   "published": "v0.3, repositories last pushed 2026-11-18",
+   "added": "2026-12-09",
+   "artifact": "BpLE4bg2cQwBDXcU7MgPyU",
+   "tags": [
+    "knowledge-management",
+    "docs-as-code",
+    "agent-memory",
+    "agent-governance",
+    "provenance",
+    "test-oracles",
+    "standards"
+   ],
+   "summary": "",
+   "file": "entries/trust-that-decays-on-edit.html"
   }
  ],
  "edges": [
@@ -31069,6 +31099,30 @@
    "b": "R735",
    "why": "both are new tool surfaces offered to somebody elses agent, and both are best judged by what their published material declines to claim.",
    "strength": "weak"
+  },
+  {
+   "a": "R743",
+   "b": "R380",
+   "why": "the same substrate, markdown files in git as an agent-maintained knowledge graph, with the discipline in different places - one keeps the corpus small with a two-source rule, while the other fixes a vocabulary for who confirmed a claim and when that confirmation expires.",
+   "strength": "strong"
+  },
+  {
+   "a": "R743",
+   "b": "R265",
+   "why": "memory as governed state, now written down as a format - validity windows become `stale_after`, curator edits as reviewed proposals become the generated-versus-verified split, and superseded facts get `superseded_by`.",
+   "strength": "strong"
+  },
+  {
+   "a": "R743",
+   "b": "R376",
+   "why": "both pair a semantic layer with a claim about checking it; one ships an eval harness and a number that does not survive examination, while the other ships conformance rules and no suite to test them against.",
+   "strength": "medium"
+  },
+  {
+   "a": "R743",
+   "b": "R256",
+   "why": "two answers to serving governed knowledge to agents - an ontology over live warehouse tables behind a tool protocol, against a directory of files any consumer can read without one.",
+   "strength": "medium"
   }
  ]
 }
