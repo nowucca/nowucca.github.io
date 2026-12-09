@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Workload Authorization Grant: per-agent OAuth tokens without registering each agent · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R749 · Agent principles and patterns › Agent interaction protocols</span>
+  <h1>Workload Authorization Grant: per-agent OAuth tokens without registering each agent</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-08</span><span>Summarized 2026-12-09</span></div>
+  <p><a href="https://claude.com/resources/articles/workload-authorization-grant" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-09" rel="noopener">TLDR AI 2026-12-09</a></p>
+  <div class="tags"><span class="tag">oauth</span><span class="tag">agent-identity</span><span class="tag">mcp</span><span class="tag">ietf</span><span class="tag">security</span><span class="tag">anthropic</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Sources:</strong> <a href="https://claude.com/resources/articles/workload-authorization-grant">Workload Authorization Grant: an open standard for secure agent access</a>, Anthropic, 8 Dec 2026, and the Internet-Draft <a href="https://datatracker.ietf.org/doc/draft-carleton-workload-authz-grant/">draft-carleton-workload-authz-grant-02</a> (2 Nov 2026). Found via TLDR AI, 9 Dec 2026.</p>
+<h2 id="the-problem">The problem</h2>
+<p>Agents that call third-party systems usually share one credential per installation, because registering every agent with every authorization server is an admin step nobody does. The draft: "In practice every agent of an installation ends up sharing one credential, at the cost of any attribution of an individual agent's actions." The article adds the consequences: agents get more access than they need, systems "can't tell which agent is calling," and "Cutting off one agent means replacing the key for all of them."</p>
+<h2 id="what-wag-is">What WAG is</h2>
+<p>A profile of the RFC 7523 JWT bearer grant. The platform runs a Workload Identity Provider that signs a short-lived JWT naming one agent; the agent trades it for an access token at the target's own OAuth server.</p>
+<ul><li><p><strong>Once per platform and authorization server:</strong> an admin registers the platform's identity provider (issuer and keys). Nothing about individual agents is exchanged.</p></li><li><p><strong>Per agent:</strong> the platform creates the agent and gives it an opaque, immutable Agent Identifier (<code>sub</code>). Nothing is sent to the authorization server.</p></li><li><p><strong>Per access:</strong> the agent sends <code>grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer</code> with the WAG as <code>assertion</code> and the target as <code>resource</code> (RFC 8707). The server matches the issuer, verifies the signature and issues a token under its own policy. It must not reject an agent just because it has not seen it before.</p></li></ul>
+<p>Profile details: JWT <code>typ</code> is <code>oauth-wag+jwt</code>; required claims <code>iss</code>, <code>sub</code>, <code>aud</code>, <code>exp</code>, <code>iat</code>, <code>jti</code>, optional <code>scope</code> and a display-only <code>nickname</code>; servers advertise <code>urn:ietf:params:oauth:grant-profile:wag</code>; no per-agent client registration, client authentication may be omitted, and no refresh tokens. How the agent gets its WAG is out of scope, though token exchange (RFC 8693) with a new <code>urn:ietf:params:oauth:token-type:wag</code> is sketched.</p>
+<h2 id="who-is-behind-it">Who is behind it</h2>
+<p>Draft authors: Paul Carleton (Anthropic, editor), Nick Steele (OpenAI), Aaron Parecki (Okta), Arndt Schwenkschuster (Defakto Security), Brian Campbell (Ping Identity). Per the article, Claude Tag (public beta) and Claude Managed Agents (private beta) issue WAGs; Datadog and PostHog accept them in their MCP servers; Defakto supports it and Okta is building support; CVS Health uses it for Managed Agents talking to internal MCP servers. There is also an experimental MCP auth extension for workload identity federation.</p>
+<h2 id="why-it-matters-for-a-staff-engineer">Why it matters for a staff engineer</h2>
+<p>This is the missing piece between "agents use OAuth" (R062) and per-agent accountability: one trust relationship per platform instead of one registration per agent, with each token traceable to a single agent and revocable on its own. If you run an MCP server or internal API that agents call, the work on your side is small: trust a platform's issuer, read <code>sub</code>, and apply your own scopes. The two-vendor author list (Anthropic and OpenAI) plus three identity vendors makes it more likely to stick than a single-vendor scheme.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>An individual Internet-Draft with no IETF standing: "an early, exploratory individual draft" that "does not describe a shipped or committed design." The article's "open standard" overstates that.</p></li><li><p>Open issues: agent ownership, proof of possession (it is a bearer assertion), and <code>jti</code> replay handling. Security considerations are incomplete, and acting on behalf of a user is out of scope.</p></li><li><p>Adoption claims come from the vendor article.</p></li><li><p>The article's one in-body diagram is not reproduced here.</p></li></ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/mcp-authorization-oauth/">MCP authorization: OAuth 2.1 for remote tool servers</a><span class="label">R062 · Agent principles and patterns</span><span class="why">from OAuth for MCP servers to a per-agent identity in each token.</span></li></ul><p><a href="/research/map/#R749">See R749 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

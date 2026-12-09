@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shopify&#x27;s 90-day Ruby-to-Rust renderer rewrite: 34,000 byte-equality specs and a lease board for agents · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R744 · AI-built software and its verification › Agents building production systems</span>
+  <h1>Shopify&#x27;s 90-day Ruby-to-Rust renderer rewrite: 34,000 byte-equality specs and a lease board for agents</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-08</span><span>Summarized 2026-12-09</span></div>
+  <p><a href="https://shopify.engineering/rust" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/dev/2026-12-09" rel="noopener">TLDR Dev 2026-12-09</a></p>
+  <div class="tags"><span class="tag">agentic-coding</span><span class="tag">legacy-migration</span><span class="tag">differential-testing</span><span class="tag">test-oracles</span><span class="tag">multi-agent</span><span class="tag">rust</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://shopify.engineering/rust">90 days to Black Friday: Rewriting Shopify's Storefront Renderer in Rust</a>, Logan Martel, Shopify Engineering, 8 Dec 2026. Found via TLDR Dev, 9 Dec 2026.</p>
+<h2 id="what-happened">What happened</h2>
+<p>Shopify rewrote its Storefront Renderer (about 140 endpoints including the GraphQL Storefront API; Liquid has been in production since 2006) from Ruby to Rust in twelve weeks, and served Black Friday and Cyber Monday on it. The Ruby renderer had run out of headroom: every shop-object read crossed a Rust-to-Ruby FFI boundary, the global VM lock serialized work, and more than a third of request time was spent waiting for data. "Porting one more piece to native code would only have moved the boundary." The cutover used the Strangler Fig pattern at Envoy, with both renderers live side by side.</p>
+<p>Most of the code was written by agents. The article does not name the models or give the number of agents or engineers.</p>
+<h2 id="the-oracle-byte-equality-with-ruby">The oracle: byte equality with Ruby</h2>
+<p>Correctness was defined as "rendering the same bytes as the Ruby renderer for the same request against the same state." Every requirement is a language-agnostic JSON spec (Given-When-Then: a fixed baseline of database rows, a request, the expected response). Each check keeps the Ruby file and line of the assertion it came from.</p>
+<ul><li><p>About half the library was imported from Ruby integration tests (parsed with Prism, plus white-box assertions), each re-run against an unchanged Ruby renderer to record its full request and state.</p></li><li><p>The other half came from a discovery lane: the Verifier, a differential-testing pipeline against deployed Rust builds. Only candidates that passed in Ruby and failed in Rust were kept.</p></li><li><p>A spec Rust cannot pass yet carries a <code>known_failure</code> mark. The first 20 passed on day one; more than 34,000 passed by Black Friday.</p></li></ul>
+<h2 id="the-agent-setup">The agent setup</h2>
+<ul><li><p><strong>Two lanes.</strong> Fix lane: take a known-failing spec, write code, remove the mark, open a PR. Discovery lane: run the Verifier and distill differences into new specs.</p></li><li><p><strong>A message board called Usenet</strong> (week 3), shared across machines. A task post names the specs it will close and the paths it expects to touch. "A claim on a task was a lease that lapsed unless its agent kept posting. A post only informed: it locked no file and blocked no merge."</p></li><li><p><strong>A code checker</strong> (announced week 4, required by week 5): deterministic lints over each diff plus yes/no questions to a small classifier model, about half a second each. Each question is asked twice, the second time with the code's comments removed, so a comment cannot talk the checker into a yes.</p></li><li><p><strong>Review:</strong> every spec and check must pass, then a second agent on a different model reviews, then a merge queue. Human attention moved to improving the guardrails and owning the riskiest tradeoffs.</p></li></ul>
+<p>By week 5 they merged hundreds of PRs a day with a median of about an hour from open to merge. By Black Friday: nearly 20,000 PRs, averaging 1.4 million lines changed per week.</p>
+<h2 id="production-verification">Production verification</h2>
+<p>Envoy request mirroring sent read-only copies to Rust while Ruby answered the buyer, from week 5: more than 50 million mirrored requests and, by the end, more than a billion live comparisons. Load tests in week 7, company-wide scale tests in weeks 8 and 11 (the second with a deliberate Rust-to-Ruby failover and back), canary in week 9, the largest shops in week 12.</p>
+<h2 id="results-self-reported">Results (self-reported)</h2>
+<ul><li><p>Less than half the CPU and about half the memory of Ruby.</p></li><li><p>Median server response time down 48%; p90 on freshly rendered pages down about 40%. No absolute figures.</p></li><li><p>Some large merchants saw up to 3x faster FCP and LCP.</p></li><li><p>80 billion requests on Black Friday, over a million requests a second for the first time, about 350 billion over five days. One shop's flash sale hit 49x its traffic of ten minutes earlier with an 18 ms median in that minute.</p></li><li><p>"without a single incident."</p></li></ul>
+<h2 id="what-went-wrong">What went wrong</h2>
+<ul><li><p><strong>The slow loop.</strong> "Every guess cost us a deploy of more than 40 minutes," and diffs were not sorted by cause.</p></li><li><p><strong>A copied breaker rule</strong> (count failures in a window) was too sensitive at Rust's volume; it was replaced with a binomial test, run in shadow beside the old rule first.</p></li><li><p><strong>Mirroring sent copies to a region that could not read the shop's data,</strong> and a retry wrapper turned the network error into "circuit open," so the logs named the wrong cause.</p></li><li><p><strong>Retries:</strong> Ruby failed fast on a refused connection; Rust retried blindly. The retries were removed.</p></li><li><p><strong>A cache connection pool ran dry before the CPU did.</strong></p></li><li><p><strong>Green but wrong:</strong> agents re-implemented Ruby routines and got edge cases wrong (treating <code>..png</code> as having an extension, which Ruby does not). The structural fix: an endpoint that reads an input it has not declared fails to compile, before any spec runs.</p></li></ul>
+<h2 id="why-it-matters-for-a-staff-engineer">Why it matters for a staff engineer</h2>
+<p>This is the strongest public account yet of agents doing a production rewrite at scale, and its leverage is all in the oracle. The Ruby system was the spec: byte equality against recorded state turns "is this correct?" into a mechanical check, and both the imported tests and the differential lane only kept cases Ruby passes and Rust fails. The coordination design is also worth copying: leases that expire instead of locks, and posts that inform but never block. The checker's ask-twice-without-comments trick is a cheap defence against code that argues for itself.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>First-party, self-published account; no independent verification, no baselines, no sample sizes for the relative claims.</p></li><li><p>Models, agent count and human headcount are not disclosed, so the cost of the 20,000 PRs is unknown.</p></li><li><p>"Without a single incident" is Shopify's own measure.</p></li><li><p>The byte-equality oracle depends on having a working system to copy; it says nothing about greenfield work.</p></li></ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/eleven-days-64-agents/">Eleven days, 64 agents, and the test suite that made it possible</a><span class="label">R451 · AI-built software and its verification</span><span class="why">agent-built production systems whose leverage is the test suite, not the agents.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/record-the-behaviour-or-trace-the-rules/">Two ways to build a grader for a legacy rewrite: record the behaviour, or trace the rules</a><span class="label">R739 · AI-built software and its verification</span><span class="why">recording the legacy system&#x27;s behaviour as the grader for a rewrite.</span></li></ul><p><a href="/research/map/#R744">See R744 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

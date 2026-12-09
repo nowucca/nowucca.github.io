@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unhobbling agent harnesses: nine patches that now cost money without buying accuracy · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R748 · Harness tips › Harness tips</span>
+  <h1>Unhobbling agent harnesses: nine patches that now cost money without buying accuracy</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-08</span><span>Summarized 2026-12-09</span></div>
+  <p><a href="https://claude.dev/blog/unhobbling-agent-harnesses/" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-09" rel="noopener">TLDR AI 2026-12-09</a></p>
+  <div class="tags"><span class="tag">harness-design</span><span class="tag">prompting</span><span class="tag">system-prompts</span><span class="tag">sub-agents</span><span class="tag">cost</span><span class="tag">anthropic</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://claude.dev/blog/unhobbling-agent-harnesses/">Unhobbling agent harnesses</a>, Lance Martin, claude.dev blog (Playbooks), 8 Dec 2026. Found via TLDR AI, 9 Dec 2026.</p>
+<h2 id="the-thesis">The thesis</h2>
+<p>A harness has to balance "adding structure" against "getting out of Claude's way." Structure added to patch older models' gaps now often adds cost without adding accuracy. The right amount is a "goldilocks" zone that moves with each model release. The evidence is a toy support-desk benchmark (cost per ticket, small samples) plus Anthropic's own experience.</p>
+<h2 id="nine-anti-patterns">Nine anti-patterns</h2>
+<p><strong>Patching a gap Claude no longer has</strong></p>
+<ol><li><p><strong>Verification rituals</strong> ("double-check your work"). Opus 5 checks its own work unprompted. A ritual to re-look up the order after any refund or escalation raised cost from 1.59¢ to 1.95¢ per ticket (+23%) with no accuracy gain (44 tickets, Opus 5.5).</p></li><li><p><strong>Redundant review steps.</strong> A reviewer on every tool call raised cost from 1.81¢ to 3.42¢ (+89%) with no gain. One final check is enough.</p></li><li><p><strong>Reasoning scaffolds</strong> (<code>&lt;brainstorm&gt;</code> tags, "think" tools). Interleaved thinking has been native since Claude 4; with Opus 5.5, "instructions that ask Claude to write out its reasoning may even cause a request to be declined."</p></li></ol>
+<p><strong>Telling Claude how to solve problems</strong></p>
+<ol start="4"><li><p><strong>Fixed process guidance.</strong> Claude Code removed "over 80%" of its system prompt for Opus 5 and Fable 5 "with no measurable loss on coding evaluations." An old "avoid comments" rule became: match the codebase's comment density, naming and idiom.</p></li><li><p><strong>Narrow tools.</strong> A single-purpose tool "can become a ceiling because its author decides in advance what it can do." A 1,000-agent team coordinated through a shared SQL database rather than a messaging tool (36,612 writes and 311,734 reads over 30 hours); a later run with general tools (git, SQL) finished faster on a third of the output tokens.</p></li><li><p><strong>Mis-calibrated sub-agents.</strong> Mandatory delegation to a fact-finding specialist raised cost from 1.63¢ to 2.52¢ (+55%). In enterprise deployments a single agent with skills "often outperformed" a predefined specialist team (no numbers).</p></li></ol>
+<p><strong>Hiding or distorting resource signals</strong></p>
+<ol start="7"><li><p><strong>Undersized token budgets.</strong> A 6,000-token budget with a visible countdown for a 12-ticket shift left Claude writing hand-off notes nobody read: it resolved 41% of the last five tickets (37 of 90 over 18 shifts) against 100% with 40,000 tokens.</p></li><li><p><strong>No sense of time.</strong> Without an elapsed-time clock Claude may start work it cannot finish or stop early; Opus 5.5 is "highly responsive to elapsed time" when shown it.</p></li><li><p><strong>Boosters</strong> (IMPORTANT, MUST, CRITICAL) are now "a secondary, uncalibrated effort signal." "Be extra careful on every ticket" added a refund-history check: +11% cost.</p></li></ol>
+<h2 id="the-audit-result">The audit result</h2>
+<p>The authors planted eight anti-patterns one at a time and ran their audit tooling on each. Cost fell from 2.23¢ to 1.72¢ per ticket (about 23%) and accuracy rose from 99.1% to 99.9%. The authors call this "illustrative," since they planted the patterns.</p>
+<h2 id="what-to-do-instead">What to do instead</h2>
+<ul><li><p>Give a goal, the reasons and completion criteria. "Avoid prescribing steps unless their order or completeness matters." Remove outdated rules; for rules you keep, say when they apply and why.</p></li><li><p>Verify against clear completion criteria, send specific failures back, and cap retries. Drop intermediate quality reviews.</p></li><li><p>Use the effort parameter rather than boosters; try higher effort before adding instructions.</p></li><li><p>"Give Claude general tools with simple interfaces (e.g., shell or SQL)." Keep a narrow tool only when it enforces a boundary or is useful as a test.</p></li><li><p>"Avoid mandatory delegation"; split work by the context each part needs, not by an org chart.</p></li><li><p>Show real time and token limits; keep hard limits as backstops, not as the working budget. Give unattended runs a tool to report problems.</p></li><li><p>Tooling: <code>/doctor prompt-audit</code> in Claude Code; <code>/claude-api prompt-audit</code> and <code>/claude-api harness-audit</code> for custom harnesses.</p></li></ul>
+<h2 id="why-it-matters-for-a-staff-engineer">Why it matters for a staff engineer</h2>
+<p>Harness instructions are technical debt with a model-version expiry date. The article gives a concrete audit list and, more usefully, a habit: re-run your own evals on score and cost at each model upgrade and delete what no longer pays. The 80% system-prompt cut in Claude Code is the strongest single data point.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>The benchmark is a toy with small samples (44 tickets; 90 late-shift tickets) and single-point numbers with no dispersion; the model and harness behind most of it are not stated.</p></li><li><p>Several claims (sub-agents, time awareness, the 1,000-agent run) are qualitative.</p></li><li><p>It is vendor guidance tuned to Claude models; the article says it "may not apply to every harness."</p></li></ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t5)"><a class="to" href="/research/rethinking-claude-code-best-practices/">Rethinking Claude Code best practices: the five jobs that moved off your plate</a><span class="label">R139 · Harness tips</span><span class="why">the vendor&#x27;s own data that harness instructions expire with model versions.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/instruction-files-cost-more-and-fix-little/">Instruction files cost more and fix little: the ETH AGENTS.md study behind a decision-map pitch</a><span class="label">R489 · Knowledge for agents</span><span class="why">instruction files that cost tokens and fix little.</span></li></ul><p><a href="/research/map/#R748">See R748 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
