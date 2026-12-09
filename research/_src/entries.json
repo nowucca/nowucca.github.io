@@ -950,6 +950,10 @@
       {
        "id": "R737",
        "why": "a break-even rather than a recommendation: a per-object saving of 24 bytes against a per-process cost of about 11 MB, which scale with different things, so the honest output is the crossover near 500,000 objects and an explicit note that the two sides are measured in different quantities."
+      },
+      {
+       "id": "R740",
+       "why": "cost arithmetic in bytes rather than tokens: a content-addressed write path turning a 1,425 MB append into 9.4 MB, and the write patterns under which that saving disappears."
       }
      ]
     },
@@ -1180,6 +1184,14 @@
       {
        "id": "R694",
        "why": "an agent that runs as an ephemeral platform task against a deployed environment's own profiling data, and the included-retention floor that bounds its analysis window."
+      },
+      {
+       "id": "R739",
+       "why": "two shipped modernisation toolchains compared as infrastructure: what each one records or traces, what it gates on, and what counter it keeps for how much was actually replaced."
+      },
+      {
+       "id": "R740",
+       "why": "the I/O layer under dataset-scale work: what an engine upgrade changes for a corpus scan, and why a figure measured on someone else’s instance type does not transfer to yours."
       }
      ]
     },
@@ -1196,7 +1208,8 @@
       "R440",
       "R450",
       "R481",
-      "R631"
+      "R631",
+      "R740"
      ],
      "also": [
       {
@@ -2121,7 +2134,8 @@
       "R669",
       "R679",
       "R688",
-      "R734"
+      "R734",
+      "R739"
      ],
      "also": [
       {
@@ -3990,6 +4004,10 @@
       {
        "id": "R736",
        "why": "golden datasets from snapshots of every production system for all cases in a period, served through mock MCP servers, with a held-out set, versioned locked sets and graders weighted by error cost."
+      },
+      {
+       "id": "R739",
+       "why": "SWE Refactor Bench as benchmark design: a three-stage protocol that separates did the migration happen from does it still work, after the authors identify blindness in behaviour-only evaluation."
       }
      ]
     },
@@ -19327,6 +19345,44 @@
    ],
    "summary": "",
    "file": "entries/the-copy-paste-test.html"
+  },
+  {
+   "id": "R739",
+   "slug": "record-the-behaviour-or-trace-the-rules",
+   "title": "Two ways to build a grader for a legacy rewrite: record the behaviour, or trace the rules",
+   "by": "",
+   "source": "https://arxiv.org/abs/2608.23564",
+   "published": "2026-12-09",
+   "added": "2026-12-09",
+   "artifact": "LfhTXnrNaGNRy3aQqD6gNY",
+   "tags": [
+    "oracles",
+    "legacy-modernisation",
+    "benchmarks",
+    "eval-harness",
+    "code-migration"
+   ],
+   "summary": "",
+   "file": "entries/record-the-behaviour-or-trace-the-rules.html"
+  },
+  {
+   "id": "R740",
+   "slug": "filling-the-pipe",
+   "title": "Filling the pipe: an adaptive concurrency controller for object-store reads, and what content addressing does to writes",
+   "by": "",
+   "source": "https://pola.rs/posts/fast-object-store-reads/",
+   "published": "2026-12-08",
+   "added": "2026-12-09",
+   "artifact": "1AeD1gZPs3y6HybrzDKXsU",
+   "tags": [
+    "object-storage",
+    "parquet",
+    "throughput",
+    "benchmarks",
+    "data-infrastructure"
+   ],
+   "summary": "",
+   "file": "entries/filling-the-pipe.html"
   }
  ],
  "edges": [
@@ -30861,6 +30917,54 @@
    "b": "R182",
    "why": "both propose a concrete, cheap, repo- or draft-local checklist as the verification gate rather than a model-based judgement of quality.",
    "strength": "weak"
+  },
+  {
+   "a": "R739",
+   "b": "R734",
+   "why": "both say the grader is the component the work now turns on - there, a weak assertion passes an agent that did nothing; here, a behaviour-only suite passes a migration that never happened, and both name the control that catches it.",
+   "strength": "strong"
+  },
+  {
+   "a": "R739",
+   "b": "R715",
+   "why": "one found every gate checking the artifact’s form rather than its truth; the other is the same shape measured, with 30 of 520 runs satisfying a behaviour suite by not migrating at all.",
+   "strength": "strong"
+  },
+  {
+   "a": "R739",
+   "b": "R719",
+   "why": "one distinguishes handling a failure mode from removing it; the other distinguishes recording behaviour from tracing rules, and in both the cheaper option carries the original problem forward in a form that looks like success.",
+   "strength": "medium"
+  },
+  {
+   "a": "R739",
+   "b": "R681",
+   "why": "same author, and both entries are about choosing the rule by which work is judged before the work starts rather than after.",
+   "strength": "weak"
+  },
+  {
+   "a": "R740",
+   "b": "R046",
+   "why": "one named the shape - a remote file reader is really a scheduler - and the other is that thesis implemented and measured, with an adaptive in-flight byte budget replacing a hand-tuned concurrency heuristic.",
+   "strength": "strong"
+  },
+  {
+   "a": "R740",
+   "b": "R450",
+   "why": "both measure a storage path rather than a model, and both turn on reading what the published figure actually bounded: a bandwidth tier here, a transfer path there.",
+   "strength": "medium"
+  },
+  {
+   "a": "R740",
+   "b": "R631",
+   "why": "both are Parquet-layer entries where the interesting detail is what the format and its engine hook permit without changing the core.",
+   "strength": "weak"
+  },
+  {
+   "a": "R740",
+   "b": "R737",
+   "why": "both are resource arithmetic where the saving follows a count rather than a volume - objects there, shared chunks here - and in both the shipped demo runs the configuration that flatters the number.",
+   "strength": "medium"
   }
  ]
 }
