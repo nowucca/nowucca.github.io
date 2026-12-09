@@ -946,6 +946,10 @@
       {
        "id": "R717",
        "why": "per-app attribution exists only as a CSV join, per-app budgets do not exist at all, and the organization budget stops spending only if a separate setting is enabled."
+      },
+      {
+       "id": "R737",
+       "why": "a break-even rather than a recommendation: a per-object saving of 24 bytes against a per-process cost of about 11 MB, which scale with different things, so the honest output is the crossover near 500,000 objects and an explicit note that the two sides are measured in different quantities."
       }
      ]
     },
@@ -1093,7 +1097,8 @@
       "R649",
       "R650",
       "R672",
-      "R718"
+      "R718",
+      "R737"
      ],
      "also": [
       {
@@ -1360,6 +1365,10 @@
       {
        "id": "R680",
        "why": "the three control planes side by side - subscription-scoped governance console, tenant-scoped agent catalog and per-resource telemetry - and what each one refuses to tell you about the other two."
+      },
+      {
+       "id": "R736",
+       "why": "one shared agent runtime and MCP gateway per enterprise or business unit, not one per use case; hosting follows data residency and who maintains the agent after handover."
       }
      ]
     },
@@ -1802,6 +1811,10 @@
       {
        "id": "R719",
        "why": "four production failure modes removed by design rather than handled, with the worst-rated class being two stores that can disagree about the same fact."
+      },
+      {
+       "id": "R737",
+       "why": "a default that changes on upgrade with no flag and no log line: a small container that ran Serial yesterday runs G1 today and pays about 11 MB resident, so a service near its memory limit meets the change as a kill rather than as a warning."
       }
      ]
     },
@@ -2472,7 +2485,8 @@
       "R321",
       "R516",
       "R545",
-      "R691"
+      "R691",
+      "R736"
      ],
      "also": [
       {
@@ -3481,6 +3495,10 @@
       {
        "id": "R617",
        "why": "the same job as R612, built the other way round: an agent skill with a deterministic scanner bolted on, where R612 is a deterministic program with the model kept out. The skill is the more careful artifact and the program is the one that published its recall."
+      },
+      {
+       "id": "R736",
+       "why": "rule out ML, an OR solver, plain code or one API call step by step before scoping an agent; the named failure is an agent built for work that is deterministic once the rules are written down."
       }
      ]
     },
@@ -3968,6 +3986,10 @@
       {
        "id": "R734",
        "why": "a hand-built scheduling fixture whose decoys and resets are each chosen for a specific false pass, with the grader itself tested before the agent is."
+      },
+      {
+       "id": "R736",
+       "why": "golden datasets from snapshots of every production system for all cases in a period, served through mock MCP servers, with a held-out set, versioned locked sets and graders weighted by error cost."
       }
      ]
     },
@@ -19235,6 +19257,48 @@
    ],
    "summary": "",
    "file": "entries/fifty-two-skills-one-runner.html"
+  },
+  {
+   "id": "R736",
+   "slug": "the-build-is-rarely-the-long-pole",
+   "title": "Anthropic's FDE playbook: the build is rarely the long pole",
+   "by": "",
+   "source": "https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents",
+   "published": "2026-12-07",
+   "added": "2026-12-09",
+   "artifact": "7ak4uxhYhBQEDEK13a91KZ",
+   "tags": [
+    "product-management",
+    "evals",
+    "agent-evals",
+    "enterprise-adoption",
+    "acceptance-criteria",
+    "agent-platforms",
+    "mcp"
+   ],
+   "summary": "",
+   "file": "entries/the-build-is-rarely-the-long-pole.html"
+  },
+  {
+   "id": "R737",
+   "slug": "the-jdk-27-footprint-arithmetic",
+   "title": "Two defaults flipped in opposite directions: the JDK 27 footprint arithmetic",
+   "by": "",
+   "source": "https://lukasgrigis.dev/blog/jdk-27-jvm-defaults/",
+   "published": "2026-12-06",
+   "added": "2026-12-09",
+   "artifact": "VS1Ec19eXkvSwWmZyDCryn",
+   "tags": [
+    "java",
+    "jvm",
+    "garbage-collection",
+    "memory",
+    "measurement",
+    "migration-risk",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-jdk-27-footprint-arithmetic.html"
   }
  ],
  "edges": [
@@ -30685,6 +30749,54 @@
    "b": "R713",
    "why": "the opposite choice to security by environment precondition that fails open - a loopback-binding assertion and a fail-closed login assertion placed inside functional evals.",
    "strength": "medium"
+  },
+  {
+   "a": "R736",
+   "b": "R225",
+   "why": "R225 is the training path that teaches Anthropic's FDE pilot method in 100 minutes; this is the full public method, with the acceptance-criteria gate and the eval rules the path only names.",
+   "strength": "strong"
+  },
+  {
+   "a": "R736",
+   "b": "R511",
+   "why": "both run trace review, SME correction and failure clustering into a growing eval set; both need a held-out split that the growing set does not quietly absorb.",
+   "strength": "strong"
+  },
+  {
+   "a": "R736",
+   "b": "R532",
+   "why": "the agent-platform step's hosting option; one runtime per business unit is the reuse argument Managed Agents is sold on.",
+   "strength": "medium"
+  },
+  {
+   "a": "R736",
+   "b": "R734",
+   "why": "code-based graders that check the system of record rather than the agent's claim are what this method's acceptance criteria turn into.",
+   "strength": "medium"
+  },
+  {
+   "a": "R737",
+   "b": "R651",
+   "why": "the same author, and the same shape of honesty - the number his own demo prints is the least representative one, and the write-up says so rather than letting the reader quote it.",
+   "strength": "strong"
+  },
+  {
+   "a": "R737",
+   "b": "R513",
+   "why": "the ergonomics threshold recorded there as a post's claim is measured here to the mebibyte, 1791 Serial against 1792 G1, and checked against the proposal's own wording.",
+   "strength": "medium"
+  },
+  {
+   "a": "R737",
+   "b": "R685",
+   "why": "both bound a saving by arithmetic before measuring it - there a share of the bill that no compressor can exceed, here a per-object delta against a per-process cost.",
+   "strength": "medium"
+  },
+  {
+   "a": "R737",
+   "b": "R517",
+   "why": "both examine what a JDK release actually changes for existing code rather than what its headline announces.",
+   "strength": "weak"
   }
  ]
 }
