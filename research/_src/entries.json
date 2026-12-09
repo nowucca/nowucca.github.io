@@ -1790,6 +1790,10 @@
       {
        "id": "R440",
        "why": "two incidents with transferable shapes: a global rate limiter that throttles the production workload rather than the tool that saturated it, and a replacement-safety invariant whose partition input was silently empty"
+      },
+      {
+       "id": "R719",
+       "why": "four production failure modes removed by design rather than handled, with the worst-rated class being two stores that can disagree about the same fact."
       }
      ]
     },
@@ -2265,7 +2269,8 @@
       "R462",
       "R470",
       "R536",
-      "R694"
+      "R694",
+      "R719"
      ],
      "also": [
       {
@@ -2789,6 +2794,19 @@
        "why": "a shared library agents must search before defining anything new, with tagged trust assumptions and per-paper axiom manifests."
       }
      ]
+    },
+    {
+     "n": "4.5",
+     "title": "Research knowledge accumulation and provenance",
+     "primary": [
+      "R720"
+     ],
+     "also": [
+      {
+       "id": "R721",
+       "why": "five chat assistants asked what the SE evidence says; the motivating study for grounding answers in evidence."
+      }
+     ]
     }
    ]
   },
@@ -3075,7 +3093,8 @@
       "R627",
       "R653",
       "R661",
-      "R682"
+      "R682",
+      "R725"
      ],
      "also": [
       {
@@ -4508,7 +4527,8 @@
       "R629",
       "R630",
       "R646",
-      "R683"
+      "R683",
+      "R721"
      ],
      "also": [
       {
@@ -4830,6 +4850,10 @@
       {
        "id": "R683",
        "why": "a 17-million-line proof nobody reads is the limit case of comprehension debt - and the follow-up announcement shows the debt can run the other way, with a human-readable summary and no machine-checkable artifact behind it."
+      },
+      {
+       "id": "R719",
+       "why": "the change that removes the most risk is often the smallest diff or a deletion, which is exactly the change a reader skims past."
       }
      ]
     },
@@ -19117,6 +19141,80 @@
    ],
    "summary": "",
    "file": "entries/startup-resources-stop-being-globals.html"
+  },
+  {
+   "id": "R719",
+   "slug": "design-the-failure-mode-out",
+   "title": "Design the failure mode out: a reviewers case for underwhelming code",
+   "by": "",
+   "source": "https://www.seangoedecke.com/great-software-design/",
+   "published": "2025-03-07",
+   "added": "2026-12-09",
+   "artifact": "Ak6pBELttPDxWikgDn5SV7",
+   "tags": [
+    "code-review",
+    "software-design",
+    "failure-modes",
+    "reliability",
+    "engineering-practice",
+    "state-management"
+   ],
+   "summary": "",
+   "file": "entries/design-the-failure-mode-out.html"
+  },
+  {
+   "id": "R720",
+   "slug": "papers-as-islands",
+   "title": "Papers as islands: four breakdowns in how software engineering accumulates knowledge, and four artifact principles",
+   "by": "",
+   "source": "https://arxiv.org/abs/2604.16208",
+   "published": "2026-04 (ICSE 2026 FoSE)",
+   "added": "2026-12-09",
+   "artifact": "NrFHNrPNqQFQuDadNKKRxj",
+   "tags": [
+    "research-provenance",
+    "knowledge-graphs",
+    "empirical-se",
+    "position-paper"
+   ],
+   "summary": "",
+   "file": "entries/papers-as-islands.html"
+  },
+  {
+   "id": "R721",
+   "slug": "asking-five-chat-assistants",
+   "title": "Asking five chat assistants what the evidence says: agreement on the easy claims, silence on the contested ones",
+   "by": "",
+   "source": "https://arxiv.org/abs/2407.13900",
+   "published": "2024-07 (v1); v5 current",
+   "added": "2026-12-09",
+   "artifact": "QY4jVZPjUzvcQzZy3YhCny",
+   "tags": [
+    "evidence-based-se",
+    "llm-evaluation",
+    "citations",
+    "replication"
+   ],
+   "summary": "",
+   "file": "entries/asking-five-chat-assistants.html"
+  },
+  {
+   "id": "R725",
+   "slug": "what-the-harness-contributes",
+   "title": "268 sources on what the harness contributes: a 23.8-point spread, a doubling of cost, and an attribution question that may have no outside answer",
+   "by": "",
+   "source": "https://jason.cusati.us/research/soa-agentic-se/agentic-harnesses/synthesis/",
+   "published": "2026-09-10",
+   "added": "2026-12-09",
+   "artifact": "2sG9CRzCBu1tWtiJFNghS4",
+   "tags": [
+    "agent-harness",
+    "literature-review",
+    "benchmarks",
+    "attribution"
+   ],
+   "summary": "",
+   "file": "entries/what-the-harness-contributes.html"
   }
  ],
  "edges": [
@@ -30470,6 +30568,72 @@
    "a": "R718",
    "b": "R707",
    "why": "the brain-and-hands split needs a place for process-lifetime resources to live, and this is that place given a type and an override hook rather than a dictionary in application state.",
+   "strength": "medium"
+  },
+  {
+   "a": "R719",
+   "b": "R714",
+   "why": "both locate the discipline where a skim does not look - thirteen negative tests asserting silence in one, a deletion or a smaller diff in the other, against prose and added code that read as effort.",
+   "strength": "strong"
+  },
+  {
+   "a": "R719",
+   "b": "R266",
+   "why": "a build-owned check lets the shape of a change decide the depth of review; this supplies the shape worth noticing, which is a diff that retires a component rather than guards one.",
+   "strength": "medium"
+  },
+  {
+   "a": "R719",
+   "b": "R694",
+   "why": "an agent that produces a diagnosis and opens no pull request leaves the remove-or-handle decision with a person, which is precisely the decision this rubric says a reviewer must make explicitly.",
+   "strength": "weak"
+  },
+  {
+   "a": "R719",
+   "b": "R715",
+   "why": "a gate that reads the form of an artifact cannot tell a guarded failure mode from an eliminated one, so the severity ordering here has to be carried by the reviewer rather than the check.",
+   "strength": "medium"
+  },
+  {
+   "a": "R720",
+   "b": "R721",
+   "why": "the same authors, the vision paper generalising the tools study from chat answers to the literature itself.",
+   "strength": "strong"
+  },
+  {
+   "a": "R720",
+   "b": "R212",
+   "why": "typed claims with provenance as working state, the agent-side version of the same artifact.",
+   "strength": "medium"
+  },
+  {
+   "a": "R720",
+   "b": "R159",
+   "why": "versioned knowledge graphs that say what they cannot answer, the long-lived principle in practice.",
+   "strength": "medium"
+  },
+  {
+   "a": "R721",
+   "b": "R288",
+   "why": "who writes a citation decides what a reviewer checks; the study shows assistants asserting claims with no evidence trail.",
+   "strength": "medium"
+  },
+  {
+   "a": "R721",
+   "b": "R437",
+   "why": "fact-checking whose error rate cannot be seen, the same opacity in a different product.",
+   "strength": "weak"
+  },
+  {
+   "a": "R725",
+   "b": "R415",
+   "why": "harness choice moving scores with the model fixed.",
+   "strength": "medium"
+  },
+  {
+   "a": "R725",
+   "b": "R693",
+   "why": "harness effects measured on one benchmark.",
    "strength": "medium"
   }
  ]
