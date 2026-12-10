@@ -615,6 +615,10 @@
       {
        "id": "R743",
        "why": "a trust tier computed from two timestamps rather than stored as a flag, so an agent edit silently demotes a human-reviewed concept instead of silently preserving the review; plus lifecycle fields that fail closed on an unknown status or an unparseable staleness date."
+      },
+      {
+       "id": "R760",
+       "why": "a workspace-scoped sandbox permission is stored on the Agent Host rather than in the repository, so code review never sees it."
       }
      ]
     },
@@ -3157,6 +3161,10 @@
       {
        "id": "R714",
        "why": "eight non-negotiable rules taken as harness configuration, the sharpest being record the baseline including the tests that already fail, then never reach green by weakening a test or disabling verification."
+      },
+      {
+       "id": "R760",
+       "why": "four settings that replace \"run outside the sandbox\" with a narrower grant: masked env vars, retry inside the sandbox, relayed credential prompts and host-pinned profiles."
       }
      ]
     }
@@ -4382,7 +4390,8 @@
       "R686",
       "R696",
       "R713",
-      "R717"
+      "R717",
+      "R760"
      ],
      "also": [
       {
@@ -19896,6 +19905,27 @@
    ],
    "summary": "",
    "file": "entries/why-1m-tokens-is-the-ceiling.html"
+  },
+  {
+   "id": "R760",
+   "slug": "vs-code-sandbox-credential-shaped",
+   "title": "The sandbox stops being a door: four VS Code releases that make agent permissions credential-shaped",
+   "by": "",
+   "source": "https://code.visualstudio.com/updates/v1_148",
+   "published": "2026-11 (1.146-1.148); roundup 2026-12-04",
+   "added": "2026-12-10",
+   "artifact": "2yeYmGVFUzDNJj9eEodwvS",
+   "tags": [
+    "agent-harness",
+    "sandboxing",
+    "permissions",
+    "secrets-management",
+    "governance",
+    "ide",
+    "microsoft"
+   ],
+   "summary": "",
+   "file": "entries/vs-code-sandbox-credential-shaped.html"
   }
  ],
  "edges": [
@@ -31694,6 +31724,48 @@
    "b": "R700",
    "strength": "strong",
    "why": "the same pattern: agents write the proofs, a kernel checks them, humans read the spec."
+  },
+  {
+   "a": "R753",
+   "b": "R744",
+   "strength": "strong",
+   "why": "agents building real systems, validated by a check planted in advance (fake objects here, byte-equality specs there)."
+  },
+  {
+   "a": "R754",
+   "b": "R569",
+   "strength": "strong",
+   "why": "third-party scheming assessments from inside the lab, and a lab's own white-box monitors in production."
+  },
+  {
+   "a": "R755",
+   "b": "R608",
+   "strength": "strong",
+   "why": "gateway usage data on model churn, and what a router catalogue says about models disappearing."
+  },
+  {
+   "a": "R760",
+   "b": "R710",
+   "strength": "strong",
+   "why": "One finds that unattended means approval off; the other is the vendor narrowing what an approval grants in the first place. Together they bound the problem from both ends: a narrower grant is worth little in a mode that asks for none."
+  },
+  {
+   "a": "R760",
+   "b": "R717",
+   "strength": "strong",
+   "why": "The same vendor, and the same gap between a control that exists and a control that covers what you think it does: one could watch and kill but not cap, the other can sandbox one harness in the editor but explicitly not the one beside it."
+  },
+  {
+   "a": "R760",
+   "b": "R146",
+   "strength": "medium",
+   "why": "One provisions a sandbox only when a shell is needed; the other is what happens inside that sandbox once the shell hits a restriction, and shows the escape hatch being replaced by a graded grant."
+  },
+  {
+   "a": "R760",
+   "b": "R449",
+   "strength": "medium",
+   "why": "Instructions travel and enforcement does not: the same finding restated as a settings fact, since a workspace-scoped sandbox permission is stored on the Agent Host rather than in the repository that review covers."
   }
  ]
 }
