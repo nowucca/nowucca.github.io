@@ -619,6 +619,10 @@
       {
        "id": "R760",
        "why": "a workspace-scoped sandbox permission is stored on the Agent Host rather than in the repository, so code review never sees it."
+      },
+      {
+       "id": "R762",
+       "why": "post-launch engineering time shifts to evaluation and observability, and only 31% use production data to catch regressions."
       }
      ]
     },
@@ -3678,7 +3682,8 @@
       "R712",
       "R733",
       "R735",
-      "R752"
+      "R752",
+      "R762"
      ],
      "also": [
       {
@@ -4570,6 +4575,10 @@
       {
        "id": "R761",
        "why": "names the small set of instructions that belong in an enforced control rather than in a file the model reads."
+      },
+      {
+       "id": "R762",
+       "why": "prompt instructions are explicitly named as insufficient control for an autonomous agent, and security is now the top blocker to production."
       }
      ]
     },
@@ -19957,6 +19966,28 @@
    ],
    "summary": "",
    "file": "entries/deterministic-or-not.html"
+  },
+  {
+   "id": "R762",
+   "slug": "security-overtakes-quality",
+   "title": "Security overtakes quality as the blocker, and only 12% can tell when an agent gets worse",
+   "by": "",
+   "source": "https://www.langchain.com/state-of-agent-engineering",
+   "published": "2026-12-10",
+   "added": "2026-12-10",
+   "artifact": "Sb2gEUP7kT5EYcb295dD3S",
+   "tags": [
+    "evaluation",
+    "survey-data",
+    "llm-as-judge",
+    "observability",
+    "security",
+    "governance",
+    "agent-harness",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/security-overtakes-quality.html"
   }
  ],
  "edges": [
@@ -31851,6 +31882,30 @@
    "b": "R741",
    "strength": "medium",
    "why": "One found a gate that discards a real repair it cannot measure; the advice to move an unbendable rule into a hook inherits exactly that risk, since a hook enforces what it can observe and nothing else."
+  },
+  {
+   "a": "R762",
+   "b": "R741",
+   "strength": "strong",
+   "why": "One careful experiment shows a pass-rate gate discarding real repairs it cannot measure; the survey is the population-level version of the same problem, with 87% of teams running evals and 12% believing those evals would catch a live regression."
+  },
+  {
+   "a": "R762",
+   "b": "R752",
+   "strength": "medium",
+   "why": "One says a harness comparison can point the wrong way if run at a single budget; the other reports that most teams never measure in production at all, which is the same defect without the controlled setting."
+  },
+  {
+   "a": "R762",
+   "b": "R710",
+   "strength": "medium",
+   "why": "One found that unattended means approval off; the survey supplies the matching fact, that prompt-level instructions are now explicitly named as insufficient control for an autonomous agent."
+  },
+  {
+   "a": "R762",
+   "b": "R615",
+   "strength": "weak",
+   "why": "Two industry reports a few weeks apart, both self-selected and vendor-adjacent; their denominators disagree, which matters before either is quoted as an industry number."
   }
  ]
 }
