@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A dwarf planet candidate in five hours: Claude wrote its own shift-and-stack search over public TESS data · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R753 · AI-built software and its verification › Agents building production systems</span>
+  <h1>A dwarf planet candidate in five hours: Claude wrote its own shift-and-stack search over public TESS data</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-08</span><span>Summarized 2026-12-10</span></div>
+  <p><a href="https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-10" rel="noopener">TLDR AI 2026-12-10</a></p>
+  <div class="tags"><span class="tag">agentic-science</span><span class="tag">astronomy</span><span class="tag">injection-recovery</span><span class="tag">anthropic</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://www.anthropic.com/research/new-dwarf-planet-hidden-in-public-data">A new dwarf planet, hidden in public data</a>, Nolan Koblischke, Anthropic Science, 8 Dec 2026. Found via TLDR AI, 10 Dec 2026.</p>
+<h2 id="what-happened">What happened</h2>
+<p>Koblischke is an astrophysics PhD student at the University of Toronto who studies galaxies and had never hunted for dwarf planets. He asked Claude Fable 5.2 to look for Planet 9 and, failing that, a dwarf planet candidate brighter than H_V 4.5. The prompt fenced the work in: stay in your directory, use at most 100 GB at a time, and be considerate of a shared server.</p>
+<p>In just under five hours Claude found a bright trans-Neptunian candidate in public TESS images. The article estimates it at 700 to 900 km across, depending on albedo (about a third of Pluto), and around 20th by estimated size among known bodies. At aphelion it is nearly twice as far out as Pluto. It is not Planet 9.</p>
+<h2 id="how-the-search-worked">How the search worked</h2>
+<ul><li><p>Claude wrote its own shift-and-stack software: it stacked hundreds of TESS frames along candidate motion paths so that a faint mover adds up while fixed stars do not.</p></li><li><p>It spent most of its effort on starlight subtraction, testing each method by planting fake objects in real images and checking it recovered them.</p></li><li><p>It chose northern Milky Way fields and tried up to 25,000 motion paths per sky patch. The article calls the path count "critical": a 2020 search of the same data might have found the object with more paths.</p></li><li><p>It first detected the object in a December 2019 TESS field, then again in 2022 and 2023 TESS images and in ZTF, then at predicted positions in Pan-STARRS 2010 to 2014 data.</p></li></ul>
+<h2 id="how-it-was-checked-mostly-by-people">How it was checked, mostly by people</h2>
+<p>Koblischke consulted Matt Holman and Mario Jurić. Jurić suggested searching archives beyond the surveys Claude had used, which turned up a Subaru Hyper Suprime-Cam image from 3 Dec 2019 with the object exactly where predicted. A Pan-STARRS stack of the same spot shows nothing there, ruling out a background star. Five Isaac Newton Telescope observations followed. The measurements were submitted to the Minor Planet Center.</p>
+<p>An MIT team (Han et al., arXiv 2611.18452) had independently found the same object a week later, using Claude and Codex for analysis code but not to drive the search. The combined orbit fit has about four times the precision of MIT's original, and Koblischke was invited to co-author.</p>
+<h2 id="why-it-matters-for-a-staff-engineer">Why it matters for a staff engineer</h2>
+<p>This is a clean example of what agentic science looks like when it works: a domain newcomer, a bounded resource envelope, and an agent that built its own validation (injection-recovery tests with planted objects) before trusting its detections. It also shows where the humans still mattered. The search found the candidate; the specialists' suggestion of another archive, the independent image, and the submission are what turned it into a result. The useful pattern to copy is injection testing as the agent's own gate.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>A company blog post, first person, not peer reviewed; the MIT paper is a preprint.</p></li><li><p>The object is a candidate: no MPC designation or confirmed orbit is reported, and size depends on assumed albedo.</p></li><li><p>No tokens, cost, code, image counts or false-positive rates are given, so the five hours cannot be reproduced or priced.</p></li><li><p>One researcher, one run; the MIT team found the same object independently, which confirms the object but means the discovery was not unique to the agent.</p></li></ul>
+</article>
+<p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

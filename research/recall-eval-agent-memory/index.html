@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>recall-eval: 676 questions that test whether an agent&#x27;s memory can find an answer in real coding sessions · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R756 · Agent architecture › Memory and context</span>
+  <h1>recall-eval: 676 questions that test whether an agent&#x27;s memory can find an answer in real coding sessions</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-09</span><span>Summarized 2026-12-10</span></div>
+  <p><a href="https://huggingface.co/blog/recall-eval" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-10" rel="noopener">TLDR AI 2026-12-10</a></p>
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">benchmarks</span><span class="tag">retrieval</span><span class="tag">coding-agents</span><span class="tag">reranking</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://huggingface.co/blog/recall-eval">Can Your Agent's Memory Find the Answer? Introducing recall-eval</a>, David Corvoysier and others, Hugging Face, 9 Dec 2026. Dataset, scorer and baseline: <a href="https://huggingface.co/datasets/huggingface/recall-eval">huggingface/recall-eval</a>. Found via TLDR AI, 10 Dec 2026.</p>
+<h2 id="why-a-new-benchmark">Why a new benchmark</h2>
+<p>Memory benchmarks like LongMemEval use chat histories. Coding-agent sessions are mostly tool calls and tool results, and the question you ask weeks later is "why did we decide X" or "what did we find when we investigated Y", not a chat fact. recall-eval measures whether a memory tool retrieves the message that answers such a question.</p>
+<h2 id="the-dataset">The dataset</h2>
+<p>Six sets, 676 questions over about 3,600 sessions:</p>
+<div class="table-scroll"><table><thead><tr><th>Set</th><th>Questions</th><th>Sessions</th><th>Messages</th><th>What</th></tr></thead><tbody><tr><td>funes-memory</td><td>240 (EN)</td><td>139</td><td>38,703</td><td>Building funes with Claude Code, Codex and pi</td></tr><tr><td>thomasmustier pi sessions</td><td>100 (EN)</td><td>715</td><td>161,068</td><td>One developer, 16 projects</td></tr><tr><td>SWE-chat (Chinese)</td><td>100</td><td>635</td><td>104,646</td><td>Claude Code, OpenCode, Cursor, Codex, pi-web</td></tr><tr><td>SWE-chat (Portuguese)</td><td>36</td><td>153</td><td>39,414</td><td>Claude Code, Gemini CLI</td></tr><tr><td>ShareGPT (EN, ZH)</td><td>100 + 100</td><td>2,000</td><td>6,738</td><td>Programming chats, no tools (control)</td></tr></tbody></table></div>
+<p>Questions are decisions, investigations or verdicts, phrased as someone would ask weeks later, naming their subject without containing the answer, and sharing no four-word run with the answer message. Each has gold message ids, including later restatements in summaries or commits.</p>
+<h2 id="scoring">Scoring</h2>
+<p>A standard-library Python scorer matches retrieved message ids against gold ids: hit@1, hit@5, found@8, MRR, and median reply size in characters. No LLM judge. The baseline is BM25 over SQLite full-text search, optionally reranked with an open cross-encoder.</p>
+<h2 id="results">Results</h2>
+<ul><li><p>On ShareGPT chats, BM25 already finds 96% within the top 8. On coding-agent sets, BM25's top 30 misses the answer entirely for 19% to 33% of questions, so reranking cannot help those.</p></li><li><p>On funes-memory, BM25 finds 47% within 8 hits; five open rerankers raise that to 54% to 58% against a 67% top-30 ceiling.</p></li><li><p>Hugging Face's own memory tool, funes 1.14.0, reaches 82% to 92% found@8 on the four coding-agent sets. Its biggest gain is "exchange framing" (indexing a request together with its tool results): +15 to 30 points on coding sets and almost nothing on chat.</p></li></ul>
+<h2 id="why-it-matters-for-a-staff-engineer">Why it matters for a staff engineer</h2>
+<p>It gives a number to a problem every long-running agent team has: tool-heavy transcripts are hard to search, and the lexical baseline that works on chat fails on a third of coding questions. The exchange-framing result is the practical takeaway: index what was asked with what the tools returned, not single messages. The scorer is cheap and deterministic, so it can run in CI against your own memory layer.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>funes "was tuned on this dataset", so its scores are not independent; the benchmark comes from the same team.</p></li><li><p>No full-context or no-memory baseline, and how questions were written (by hand or by model) is not stated.</p></li><li><p>The Portuguese set is small (36 questions); licence is on the dataset card, not in the post.</p></li></ul>
+</article>
+<p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
