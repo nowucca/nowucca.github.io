@@ -457,7 +457,8 @@
       "R560",
       "R575",
       "R652",
-      "R680"
+      "R680",
+      "R764"
      ],
      "also": [
       {
@@ -1943,6 +1944,10 @@
       {
        "id": "R592",
        "why": "what a codebase needs on day one for a long unattended run: a consistent shape to check against, rules an agent can read, checks that fail the build, and tests as evidence"
+      },
+      {
+       "id": "R764",
+       "why": "agents migrated more than 15,000 generated apps in under a week, with end-to-end checks standing in for review."
       }
      ]
     },
@@ -2492,7 +2497,8 @@
       "R673",
       "R675",
       "R689",
-      "R714"
+      "R714",
+      "R763"
      ],
      "also": [
       {
@@ -4579,6 +4585,10 @@
       {
        "id": "R762",
        "why": "prompt instructions are explicitly named as insufficient control for an autonomous agent, and security is now the top blocker to production."
+      },
+      {
+       "id": "R764",
+       "why": "destructive actions are not reachable from the agent’s tool surface at all: the tool records a request and a person confirms it within thirty minutes."
       }
      ]
     },
@@ -5161,6 +5171,10 @@
       {
        "id": "R754",
        "why": "a third-party assurance programme working inside frontier labs under per-developer agreements."
+      },
+      {
+       "id": "R763",
+       "why": "a published weakness is also a notification: the operators patched the exact flaw the previous write-up described."
       }
      ]
     },
@@ -19988,6 +20002,47 @@
    ],
    "summary": "",
    "file": "entries/security-overtakes-quality.html"
+  },
+  {
+   "id": "R763",
+   "slug": "phantompulse-closed-the-hole",
+   "title": "They read the research and closed the hole: PHANTOMPULSE patches the weakness a vendor published",
+   "by": "",
+   "source": "https://www.elastic.co/security-labs/threat-command/phantompulse-blockchain-c2-powershell",
+   "published": "2026-12-10",
+   "added": "2026-12-10",
+   "artifact": "Y3E3G29oTw9sEdo7xLuWey",
+   "tags": [
+    "threat-intel",
+    "detection",
+    "incident-response",
+    "disclosure",
+    "security",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/phantompulse-closed-the-hole.html"
+  },
+  {
+   "id": "R764",
+   "slug": "the-app-holds-no-credential",
+   "title": "The app holds no credential: identity passthrough under 30,000 agent-built internal apps",
+   "by": "",
+   "source": "https://www.uber.com/us/en/blog/ai-vibe-coding/",
+   "published": "2026-12-10",
+   "added": "2026-12-10",
+   "artifact": "SvdQAZxK66Rx7VgT5UwdKf",
+   "tags": [
+    "identity",
+    "permissions",
+    "governance",
+    "mcp",
+    "human-in-the-loop",
+    "agents-at-scale",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/the-app-holds-no-credential.html"
   }
  ],
  "edges": [
@@ -31906,6 +31961,36 @@
    "b": "R615",
    "strength": "weak",
    "why": "Two industry reports a few weeks apart, both self-selected and vendor-adjacent; their denominators disagree, which matters before either is quoted as an industry number."
+  },
+  {
+   "a": "R763",
+   "b": "R689",
+   "strength": "strong",
+   "why": "Both treat a vendor’s own security publication as an act with consequences: one on what a rule catalogue’s size does not tell you, the other on what publishing a weakness tells the adversary."
+  },
+  {
+   "a": "R763",
+   "b": "R670",
+   "strength": "medium",
+   "why": "the same lab’s threat reporting, and the same question of which number is an artifact of how it was counted rather than a fact about the attacker."
+  },
+  {
+   "a": "R764",
+   "b": "R575",
+   "strength": "strong",
+   "why": "One makes the agent the governed object; Vibe deliberately does the opposite, governing the person and letting the agent inherit, which is the cleanest statement of the two available designs."
+  },
+  {
+   "a": "R764",
+   "b": "R760",
+   "strength": "medium",
+   "why": "two different places to put a credential boundary — a harness that injects masked secrets only to named hosts, and a platform that gives the app no secret at all."
+  },
+  {
+   "a": "R764",
+   "b": "R456",
+   "strength": "medium",
+   "why": "shared agent state collapsing into a shared machine is exactly what identity passthrough is built to avoid, and the app’s own store is where Vibe reintroduces it."
   }
  ]
 }
