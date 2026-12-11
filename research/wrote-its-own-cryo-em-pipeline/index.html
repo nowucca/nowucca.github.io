@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The agent that skipped the field’s software, and the benchmark with no headline score · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R767 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The agent that skipped the field’s software, and the benchmark with no headline score</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-10</span><span>Summarized 2026-12-10</span></div>
+  <p><a href="https://openai.com/index/reconstructing-molecular-structures-with-ai/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">evals</span><span class="tag">claim-checking</span><span class="tag">agent-harness</span><span class="tag">vendor</span><span class="tag">measurement</span><span class="tag">verification</span></div>
+</header>
+<article class="article"><p><em>Summary of OpenAI's "Reconstructing molecular structures with AI" (10 December 2026) and the CryoAnalysisBench it introduces.</em></p>
+<h2 id="what-was-released">What was released</h2>
+<p>OpenAI published an account of running GPT-6.2 Astra on cryo-electron microscopy analysis, together with <strong>CryoAnalysisBench</strong>, a benchmark built with Ligo Biosciences. Cryo-EM turns tens of thousands of noisy two-dimensional micrographs of frozen protein particles into a three-dimensional density map and then an atomic model. The pipeline is long, highly manual, and normally measured in weeks of expert attention.</p>
+<p>The benchmark holds <strong>100 tasks</strong> in four groups: 50 map reconstructions, 30 model-building tasks, 10 end-to-end runs starting from raw movies, and 10 local-resolution improvement tasks. Each task runs in an isolated container with no internet access and is graded against structures produced by human experts. The specimens span <strong>40 kDa to 3.4 MDa</strong>, up to a whole adenovirus, and cover every point-group symmetry class. A preprint describing the benchmark is named on the release page.</p>
+<h2 id="the-result-that-carries-the-piece">The result that carries the piece</h2>
+<p>The interesting finding is not the resolution numbers. It is <strong>how the agent got them</strong>. Astra ran inside the standard coding harness with <strong>no specialised structural-biology tooling</strong> — no RELION, no cryoSPARC, no Coot. Instead of driving the field's established packages, it wrote its own GPU-native motion correction, particle classification and refinement code, and on map reconstruction it took <strong>roughly half as long without the specialised tools as with them</strong>.</p>
+<p>That inverts the usual assumption about agents in scientific domains. The expected path is to wrap a mature package in a tool interface and let the model orchestrate it. Here the wrapping was the slower path, because the established packages carry decades of interactive, human-paced design: checkpointed GUIs, manual particle picking, parameter dialogs. An agent that writes a narrow pipeline for one specimen pays none of that cost.</p>
+<p>The transferable form of the claim: <strong>a tool built for a human operator encodes the operator's tempo, and an agent that can write code may be faster re-implementing the algorithm than driving the tool.</strong> Whether that generalises past cryo-EM is untested here, and the economics only work where the underlying algorithms are published and the agent can verify its own output against a physical consistency criterion.</p>
+<h2 id="the-numbers-and-which-end-of-the-range-they-come-from">The numbers, and which end of the range they come from</h2>
+<p>On the headline reconstructions the agent lands within 0.1 A of the deposited structures:</p>
+<div class="table-scroll"><table><thead><tr><th>Specimen</th><th>Agent map</th><th>Note</th></tr></thead><tbody><tr><td>Apoferritin</td><td>1.50 A</td><td>within 0.1 A of deposited</td></tr><tr><td>Beta-galactosidase</td><td>1.76 A</td><td>within 0.1 A of deposited</td></tr><tr><td>20S proteasome</td><td>2.03 A</td><td>within 0.1 A of deposited</td></tr><tr><td>Influenza hemagglutinin trimer</td><td>3.17 A</td><td>150 kDa</td></tr><tr><td>Nitrite reductase</td><td>3.09 A</td><td>110 kDa</td></tr></tbody></table></div>
+<p>On model building, more than <strong>80% of complexes reached a C-alpha lDDT of 0.85 or better</strong>, and two cases — huntingtin-HAP40 and SPT-ORM1 — scored better than the deposited structures on MolProbity.</p>
+<p><strong>All three headline specimens are the field's standard calibration samples.</strong> Apoferritin, beta-galactosidase and the 20S proteasome are the specimens a facility images to prove a microscope is aligned: small, rigid, highly symmetric, abundant, and represented by enormous public datasets. They are chosen precisely because reconstruction is easy on them. The release says as much in its own words, noting that the system has mainly shown expert-level performance on easier complexes. Reading those three numbers as a general capability claim is the mistake the piece itself warns against.</p>
+<h2 id="what-the-figure-shows-that-the-prose-does-not">What the figure shows that the prose does not</h2>
+<p>The release's own scatter plot of agent map resolution against expert map resolution is the most informative artefact on the page, and it qualifies the framing. Both axes are logarithmic, with a y=x reference line. <strong>Most points sit above that line</strong>, meaning the agent's map is worse than the expert's, and the spread widens sharply at the difficult end — there are specimens where the expert reached roughly 7 A and the agent landed near 60 A, which is not a slightly worse map but no usable map at all.</p>
+<p>So the distribution has two regimes: a tight cluster at the easy end where the agent matches experts closely, and a long tail at the hard end where it fails outright. A table of five best-case rows shows only the first regime.</p>
+<h2 id="the-failure-mode-worth-naming">The failure mode worth naming</h2>
+<p>The release identifies early decisions propagating through the rest of the analysis as the characteristic failure. Cryo-EM processing is a cascade: particle picking feeds 2D classification, which feeds initial model generation, which feeds refinement. A bad choice at step one does not announce itself; it yields a map that is internally consistent and wrong. A human expert catches this by recognising that a density looks implausible for the molecule in question, which is exactly the kind of judgement that does not reduce to a score the agent can optimise.</p>
+<p>This is the same shape that shows up wherever an agent runs a long pipeline with no independent oracle: the pipeline's own metrics improve monotonically while the output drifts away from the thing being measured.</p>
+<h2 id="what-is-missing">What is missing</h2>
+<p><strong>No aggregate score across the 100 tasks appears in the release.</strong> A benchmark is introduced, its task composition is described, its grading is described — and the number that would summarise performance on it is absent. The reported results are a selection of individual specimens plus one threshold statistic (the 80% lDDT figure) that covers model building only. Anyone wanting to know how Astra did on CryoAnalysisBench as a whole has to go to the preprint.</p>
+<p>That is an unusual omission for a benchmark announcement, and it is the thing to check first when the preprint becomes readable. The other open questions: how many of the 100 tasks were attempted, what the failure rate was on the end-to-end group (the hardest of the four), and whether the comparison experts were working under the same compute budget.</p>
+<h2 id="why-it-matters">Why it matters</h2>
+<p>Two things are worth carrying forward independently of how the headline holds up.</p>
+<p>The first is the benchmark itself. Cryo-EM analysis has an unusually good property for evaluating agents: the ground truth is a deposited structure produced by an independent process, and the quality metrics (resolution, lDDT, MolProbity) were developed by the field for its own purposes rather than invented for the evaluation. That is rarer than it sounds — most agent benchmarks grade against something the benchmark's authors constructed.</p>
+<p>The second is the tooling result. If writing a pipeline beats driving one in a domain with forty years of mature software, the question for any team building agent tooling is which of their tool wrappers exist because the agent needs them and which exist because a human once did.</p>
+<h2 id="sources">Sources</h2>
+<ul><li><p>OpenAI, "Reconstructing molecular structures with AI", 10 December 2026: https://openai.com/index/reconstructing-molecular-structures-with-ai/</p></li><li><p>CryoAnalysisBench preprint, named on the release page: https://cdn.openai.com/pdf/cryoanalysisbench.pdf</p></li></ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/seventy-tasks-three-trials/">Seventy tasks, three trials, and the column nobody quotes</a><span class="label">R712 · Agent principles and patterns</span><span class="why">both are benchmark releases where the aggregate number the benchmark exists to produce is the one column not published, leaving selected rows to carry the claim.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-harness-that-publishes-its-own-trial-log/">A harness that publishes its own trial log: the CAD engine built for agents</a><span class="label">R641 · Agent principles and patterns</span><span class="why">an agent evaluated in a domain with decades of mature specialist software, where the open question is whether the agent should drive that software or replace it.</span></li></ul><p><a href="/research/map/#R767">See R767 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
