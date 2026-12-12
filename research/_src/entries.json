@@ -2218,6 +2218,10 @@
       {
        "id": "R772",
        "why": "Argues agents can take larger steps when the oracle is data a separate runner checks."
+      },
+      {
+       "id": "R787",
+       "why": "the compile step makes the agent's instructions a build input and the committed lock file the unit of review, which is a delivery-pipeline change before it is an agent design."
       }
      ]
     },
@@ -3637,7 +3641,8 @@
       "R618",
       "R628",
       "R648",
-      "R703"
+      "R703",
+      "R787"
      ],
      "also": [
       {
@@ -4710,6 +4715,10 @@
       {
        "id": "R764",
        "why": "destructive actions are not reachable from the agent’s tool surface at all: the tool records a request and a person confirms it within thirty minutes."
+      },
+      {
+       "id": "R787",
+       "why": "read-only sandboxed agent jobs plus buffered, validated safe outputs applied by separately scoped jobs are the constraint mechanism - and the project states the guarantee holds \"by default\", that is, in the configuration."
       }
      ]
     },
@@ -20646,6 +20655,27 @@
    ],
    "summary": "",
    "file": "entries/software-factory-as-a-repository.html"
+  },
+  {
+   "id": "R787",
+   "slug": "generally-available-at-your-own-risk",
+   "title": "Generally available, at your own risk: GitHub ships agentic workflows with the caution in the README",
+   "by": "",
+   "source": "https://docs.github.com/en/actions/tutorials/develop-agentic-workflows-in-github-actions",
+   "published": "2026-12-12",
+   "added": "2026-12-12",
+   "artifact": "RBVkW8aodue3KAbkuJ2gRg",
+   "tags": [
+    "agentic-workflows",
+    "github-actions",
+    "ci-cd",
+    "compilation",
+    "sandboxing",
+    "least-privilege",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/generally-available-at-your-own-risk.html"
   }
  ],
  "edges": [
@@ -33146,6 +33176,48 @@
    "b": "R462",
    "strength": "medium",
    "why": "both measure a pipeline stage with a model-judged oracle, so both inherit the question of what a model saying 'passed' actually measures."
+  },
+  {
+   "a": "R786",
+   "b": "R525",
+   "strength": "strong",
+   "why": "the software factory's verification stays circular, models checking models; Warp's spec writes that circularity into its schema, with gates and benchmark success judged by a model."
+  },
+  {
+   "a": "R786",
+   "b": "R141",
+   "strength": "strong",
+   "why": "both put an approval decision behind a policy; there the guards are explicit rules on the pull request, while the factory spec's human gates open on the orchestrating model's reading of a prose condition."
+  },
+  {
+   "a": "R786",
+   "b": "R484",
+   "strength": "strong",
+   "why": "two vendor artifacts read for what they leave out - there a risk catalog with no methodology, this a factory spec with no deterministic check, trial count or stop condition."
+  },
+  {
+   "a": "R787",
+   "b": "R457",
+   "strength": "strong",
+   "why": "both are a gate around agent-written changes, and they fail in opposite directions - there the merge gate is nondeterministic and silently skippable, where gh-aw makes the executing artifact a committed lock file and pushes the nondeterminism into a job that cannot write."
+  },
+  {
+   "a": "R787",
+   "b": "R141",
+   "strength": "medium",
+   "why": "auto-approving agent pull requests needs exactly what safe outputs provide, a validated channel between the agent's proposal and the privileged action, and both place the privilege in a separate step rather than in the agent."
+  },
+  {
+   "a": "R787",
+   "b": "R112",
+   "strength": "medium",
+   "why": "the catalogue of agents leaking data with no attacker present, which is the threat a read-only sandboxed agent job is sized against; the residual risk here is a configuration that widens it."
+  },
+  {
+   "a": "R787",
+   "b": "R568",
+   "strength": "medium",
+   "why": "honeytokens stop an agent when it reads a tripwire; safe outputs stop it when it tries to write. Detection at read time and validation at write time are complementary halves of the same containment problem."
   }
  ]
 }
