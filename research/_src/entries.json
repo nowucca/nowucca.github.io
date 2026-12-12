@@ -1744,6 +1744,10 @@
       {
        "id": "R785",
        "why": "a credential provisioned once into a shared hardware component and inherited by 303 products across 31 brands, with no path to replace it in the field."
+      },
+      {
+       "id": "R789",
+       "why": "the damage came from long-lived keys sitting in CI secrets and infrastructure state, one of them dating from 2022, and the response was to rotate every managed production credential and rebuild from trusted sources rather than rotate the known-affected subset"
       }
      ]
     },
@@ -1905,7 +1909,8 @@
       "R538",
       "R600",
       "R651",
-      "R783"
+      "R783",
+      "R789"
      ],
      "also": [
       {
@@ -5156,6 +5161,10 @@
       {
        "id": "R788",
        "why": "a reader's check is one step - find the benchmark's own metric names, and treat a quoted number whose label is not among them as unidentified until the publisher says what it is"
+      },
+      {
+       "id": "R789",
+       "why": "a reusable checklist for reading or writing an incident report - does each number carry its counting rule, is the impacted population a count or an adjective, are negatives stated as findings, is there a section on what could not be established, and are inferences labelled separately from observations"
       }
      ]
     },
@@ -20705,6 +20714,27 @@
    ],
    "summary": "",
    "file": "entries/score-is-not-a-metric-this-benchmark-defines.html"
+  },
+  {
+   "id": "R789",
+   "slug": "ten-minutes-to-the-first-stolen-key",
+   "title": "Ten minutes to the first stolen key: an incident report that grades its own evidence",
+   "by": "",
+   "source": "https://bitrise.io/artex-incident-report",
+   "published": "2026-12-12",
+   "added": "2026-12-12",
+   "artifact": "ULa7gJnGXJUQZv6xdsm4fo",
+   "tags": [
+    "incident-response",
+    "security",
+    "credentials",
+    "agentic-attacks",
+    "evidence-grading",
+    "disclosure",
+    "ci-cd"
+   ],
+   "summary": "",
+   "file": "entries/ten-minutes-to-the-first-stolen-key.html"
   }
  ],
  "edges": [
@@ -33270,6 +33300,30 @@
    "a": "R788",
    "b": "R767",
    "why": "one benchmark is introduced without the aggregate score it exists to produce; the other's published aggregate exists and is quietly replaced by a different one. The absence and the substitution are two ways the same figure goes missing.",
+   "strength": "medium"
+  },
+  {
+   "a": "R789",
+   "b": "R783",
+   "why": "the two halves of the same question, published four days apart. one disclosure partitions its customers on \"impacted\" and never defines it, so its negatives are uninterpretable; the other gives the count, the membership test and the explicit negatives, and still recommends rotation. Read together they show the gap is a choice, not a constraint of incident response.",
+   "strength": "strong"
+  },
+  {
+   "a": "R789",
+   "b": "R626",
+   "why": "one is the detection rule built to survive the tool being renamed; the other is the incident that rule was written against, from the target's side, and it reaches the same conclusion independently - the framework was taken down and a continuation has more than 14,000 forks, so behaviour is the only durable signal.",
+   "strength": "strong"
+  },
+  {
+   "a": "R789",
+   "b": "R672",
+   "why": "both are credential compromises at infrastructure vendors where the blast radius is set by what the stolen credential signs or opens rather than by what was read; one is a signing key, the other a long-lived service-account key.",
+   "strength": "medium"
+  },
+  {
+   "a": "R789",
+   "b": "R785",
+   "why": "a credential that outlives the context it was issued for - one is provisioned once into 303 models, the other sat in CI secrets since 2022 on an account nobody owned. The remedy in both cases is per-use, short-lived secrets, and in both the obstacle is that nothing tracks where the old one is honoured.",
    "strength": "medium"
   }
  ]
