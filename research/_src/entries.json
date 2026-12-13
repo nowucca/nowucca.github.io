@@ -1914,7 +1914,8 @@
       "R600",
       "R651",
       "R783",
-      "R789"
+      "R789",
+      "R792"
      ],
      "also": [
       {
@@ -2235,6 +2236,10 @@
       {
        "id": "R787",
        "why": "the compile step makes the agent's instructions a build input and the committed lock file the unit of review, which is a delivery-pipeline change before it is an agent design."
+      },
+      {
+       "id": "R792",
+       "why": "what a pipeline actually pins to: release-specific tags are lockable, the moving major tag every workflow references is not, and the documented maintenance step for it is a force-push"
       }
      ]
     },
@@ -20791,6 +20796,27 @@
    ],
    "summary": "",
    "file": "entries/one-internal-mcp-server-for-org-context.html"
+  },
+  {
+   "id": "R792",
+   "slug": "the-checkbox-and-the-tag-it-does-not-lock",
+   "title": "The checkbox and the tag it does not lock: nine months on a one-setting hardening, and the control it is not",
+   "by": "",
+   "source": "https://github.com/hashicorp/setup-terraform/issues/538",
+   "published": "2026-03-11",
+   "added": "2026-12-13",
+   "artifact": "DPp3htA5tKatcNWXa5nT77",
+   "tags": [
+    "supply-chain",
+    "github-actions",
+    "ci",
+    "security",
+    "provenance",
+    "vendor-response",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-checkbox-and-the-tag-it-does-not-lock.html"
   }
  ],
  "edges": [
@@ -33428,6 +33454,54 @@
    "a": "R791",
    "b": "R628",
    "why": "both ship the context rather than an agent and let each user's own harness be the agent. one leaves shared write access unmanaged; the other adds a server with per-user scopes, but inherits the same problem that no fixed runtime means no single place to eval.",
+   "strength": "medium"
+  },
+  {
+   "a": "R791",
+   "b": "R183",
+   "why": "the reel says access control is per-user read or write at the server; TrustGraph applies policy before the model reads, which is where a context gateway's control has to sit once the response leaves it.",
+   "strength": "medium"
+  },
+  {
+   "a": "R791",
+   "b": "R528",
+   "why": "two ways to hand an agent an organisation's context over MCP - one remote server per org, or servers mounted read-only into a sandbox - and only the second constrains what the agent can do with it.",
+   "strength": "weak"
+  },
+  {
+   "a": "R791",
+   "b": "R327",
+   "why": "both pitch moving skills out of vendor project features to avoid lock-in; this one shows what that move drops, the team-plan contract on retention, training and audit.",
+   "strength": "medium"
+  },
+  {
+   "a": "R791",
+   "b": "R456",
+   "why": "shared agent write access to a knowledge base everyone reads is the same hazard AWS documented for shared crew memory: a shared store is a shared machine.",
+   "strength": "medium"
+  },
+  {
+   "a": "R792",
+   "b": "R783",
+   "why": "that advisory left readers unable to tell safety from incompleteness because its partition word was undefined; this is the control one of its own repositories has had open since March - and the control's coverage is undefined in the same way until you read which tags it locks.",
+   "strength": "strong"
+  },
+  {
+   "a": "R792",
+   "b": "R789",
+   "why": "there the attacker reached a 2022 key, and the report's lesson was that shutting your own platform down does not revoke a credential already issued; this is the tag equivalent - enabling immutability does not protect a tag already published, stated in GitHub's own instructions.",
+   "strength": "strong"
+  },
+  {
+   "a": "R792",
+   "b": "R626",
+   "why": "one catalogues detections for post-exploitation in CI; the other is the prevention side of the same pipeline, and shows that the available prevention leaves the most-used reference path open by design.",
+   "strength": "medium"
+  },
+  {
+   "a": "R792",
+   "b": "R787",
+   "why": "there agentic workflows compile to a committed lock file so the gate is an artifact rather than an instruction; this is the same move one layer down - a release attestation is an artifact, and it is worth only what verifies it.",
    "strength": "medium"
   }
  ]
