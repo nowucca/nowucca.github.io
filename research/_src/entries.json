@@ -637,6 +637,10 @@
       {
        "id": "R776",
        "why": "discoverability as a permission: a catalog that lists org-shared artifacts by default without telling authors, and forks that carry saved data"
+      },
+      {
+       "id": "R791",
+       "why": "who may read and write shared skills and knowledge is enforced at one server, but only up to the response; agent writes to a shared KB need review and provenance"
       }
      ]
     },
@@ -2694,7 +2698,8 @@
       "R489",
       "R601",
       "R671",
-      "R743"
+      "R743",
+      "R791"
      ],
      "also": [
       {
@@ -4399,6 +4404,10 @@
       {
        "id": "R580",
        "why": "protocol translation as the migration mechanism: Anthropic Messages and OpenAI Responses served from Chat Completions backends, plus Bedrock, Azure and Vertex wire formats, with a published conformance report that names its own drift"
+      },
+      {
+       "id": "R791",
+       "why": "an internal MCP server as the org-wide context gateway: per-user OAuth sign-in, server instructions, skills and a knowledge base served from Git"
       }
      ]
     },
@@ -20761,6 +20770,27 @@
    ],
    "summary": "",
    "file": "entries/whose-deadline-is-it.html"
+  },
+  {
+   "id": "R791",
+   "slug": "one-internal-mcp-server-for-org-context",
+   "title": "One internal MCP server for skills, knowledge and data: an agency's org-context gateway",
+   "by": "",
+   "source": "https://www.facebook.com/reel/1441063578043872",
+   "published": "2026-08-14",
+   "added": "2026-12-13",
+   "artifact": "MMtujy1oqK1kHAV59pmeXW",
+   "tags": [
+    "mcp",
+    "knowledge-management",
+    "agent-skills",
+    "agent-auth",
+    "agent-governance",
+    "docs-as-code",
+    "vendor-lock-in"
+   ],
+   "summary": "",
+   "file": "entries/one-internal-mcp-server-for-org-context.html"
   }
  ],
  "edges": [
@@ -33374,6 +33404,30 @@
    "a": "R790",
    "b": "R617",
    "why": "the linked entry is a migration skill with 38 passing tests and no recall number; BaFin asks for the recall number instead - a stated estimate of how much of the estate the inventory missed, with a schedule for closing it.",
+   "strength": "medium"
+  },
+  {
+   "a": "R791",
+   "b": "R091",
+   "why": "the implementation path for the reel's skills layer. the FastMCP SkillCatalogProvider serves SKILL.md folders as skill:// resources from folders, packages or a database; this proposes exactly that with a GitHub repository behind it and per-user access on top.",
+   "strength": "strong"
+  },
+  {
+   "a": "R791",
+   "b": "R168",
+   "why": "two shapes of one gateway. one puts identity, policy and audit in front of every agent tool call; the other puts per-user read and write scopes in front of an organisation's skills and knowledge, and lacks that audit and those approval policies.",
+   "strength": "medium"
+  },
+  {
+   "a": "R791",
+   "b": "R743",
+   "why": "one stores its knowledge base in Open Knowledge Format and lets agents write to it; the other's derived trust tier, where human review decays when an agent edits, is the control that makes shared agent write access safe to read from.",
+   "strength": "medium"
+  },
+  {
+   "a": "R791",
+   "b": "R628",
+   "why": "both ship the context rather than an agent and let each user's own harness be the agent. one leaves shared write access unmanaged; the other adds a server with per-user scopes, but inherits the same problem that no fixed runtime means no single place to eval.",
    "strength": "medium"
   }
  ]
