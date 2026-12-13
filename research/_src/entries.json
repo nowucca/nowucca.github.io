@@ -450,6 +450,10 @@
       {
        "id": "R797",
        "why": "a self-refining loop: after every task the model folds the user feedback back into that task's skill, with no review step."
+      },
+      {
+       "id": "R806",
+       "why": "recursive self-improvement aimed at token cost rather than accuracy: the loop edits the harness graph and keeps edits that cut complete-task tokens at held success, with optimisation spend reported outside the per-task figure."
       }
      ]
     },
@@ -734,7 +738,8 @@
       "R685",
       "R708",
       "R759",
-      "R768"
+      "R768",
+      "R806"
      ],
      "also": [
       {
@@ -1850,7 +1855,8 @@
       "R655",
       "R657",
       "R700",
-      "R702"
+      "R702",
+      "R805"
      ],
      "also": [
       {
@@ -2032,7 +2038,8 @@
       "R316",
       "R581",
       "R594",
-      "R695"
+      "R695",
+      "R807"
      ],
      "also": []
     }
@@ -3757,6 +3764,10 @@
       {
        "id": "R297",
        "why": "moved to 2.9 Local AI: keep the frontier model in charge, give legwork to a small local model"
+      },
+      {
+       "id": "R806",
+       "why": "a guarded fast path as a harness primitive: a pre-authored literal action fires when its predecessor's receipt passes a guard, with a certificate naming the skipped model call, and control returns to the model otherwise."
       }
      ]
     },
@@ -5711,6 +5722,10 @@
       {
        "id": "R778",
        "why": "a free agent-eval workshop and the paid course behind it; the outline is mostly Anthropic’s evals guide, so the guide is the cheaper read"
+      },
+      {
+       "id": "R805",
+       "why": "one place to see which architectural primitives a current model is actually made of."
       }
      ]
     },
@@ -5826,6 +5841,10 @@
       {
        "id": "R738",
        "why": "a six-step review checklist for technical writing that is cheap to apply and does not penalise agent use, built around the copy-paste test and a reader-and-gap statement."
+      },
+      {
+       "id": "R805",
+       "why": "a curated 142-model reference whose front page states its count, its last-updated date, its scope and its correction channel."
       }
      ]
     }
@@ -21220,6 +21239,66 @@
    ],
    "summary": "",
    "file": "entries/day-three-of-a-suspended-control-plane.html"
+  },
+  {
+   "id": "R805",
+   "slug": "an-architecture-lineage-chart",
+   "title": "An architecture lineage chart, and what an arrow on it means",
+   "by": "",
+   "source": "https://sebastianraschka.com/llm-architecture-gallery/",
+   "published": "2026-12-13 (chart); gallery last updated 2026-12-10",
+   "added": "2026-12-13",
+   "artifact": "9KD6eiYnDLL2h72S85zznD",
+   "tags": [
+    "model-architecture",
+    "open-weights",
+    "reference",
+    "research",
+    "visualization"
+   ],
+   "summary": "",
+   "file": "entries/an-architecture-lineage-chart.html"
+  },
+  {
+   "id": "R806",
+   "slug": "skip-the-call-you-already-decided",
+   "title": "Skip the call you already decided: what HarnessMM's 87% is made of",
+   "by": "",
+   "source": "https://arxiv.org/abs/2610.32813",
+   "published": "2026-10-23 (v1); v3 2026-11-28",
+   "added": "2026-12-13",
+   "artifact": "YJPc2hma2jeSEYyqNgbuic",
+   "tags": [
+    "agent-harness",
+    "token-cost",
+    "caching",
+    "self-improvement",
+    "research",
+    "benchmark-skepticism"
+   ],
+   "summary": "",
+   "file": "entries/skip-the-call-you-already-decided.html"
+  },
+  {
+   "id": "R807",
+   "slug": "local-llms-on-a-130-dollar-pi-hat",
+   "title": "Local LLMs on a $130 Pi HAT: what the AI HAT+ 2 Short shows and what reviewers measured",
+   "by": "",
+   "source": "https://www.youtube.com/shorts/tu1amrfflb8",
+   "published": "2026-01-15",
+   "added": "2026-12-13",
+   "artifact": "R26cqKLv2QMi4ZoyNwKTSZ",
+   "tags": [
+    "local-inference",
+    "on-device",
+    "edge-ai",
+    "hardware",
+    "benchmarks",
+    "claim-checking",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/local-llms-on-a-130-dollar-pi-hat.html"
   }
  ],
  "edges": [
@@ -34242,6 +34321,72 @@
    "b": "R763",
    "why": "disclosure as an operational instrument: there a vendor publication that let defenders act, here two vendor pages a defender has to read together.",
    "strength": "weak"
+  },
+  {
+   "a": "R805",
+   "b": "R111",
+   "why": "both measure the open-weight field against the frontier - one as a capability gap in index points, the other as a diffusion lag in months.",
+   "strength": "medium"
+  },
+  {
+   "a": "R805",
+   "b": "R312",
+   "why": "the chart names fine-grained MoE and speculative drafters as techniques that travelled; the other measures what one of them costs at batch size 1.",
+   "strength": "medium"
+  },
+  {
+   "a": "R805",
+   "b": "R655",
+   "why": "the chart records total and active parameter counts side by side across a generation, which is the arithmetic the other works through for one compressed MoE.",
+   "strength": "medium"
+  },
+  {
+   "a": "R805",
+   "b": "R102",
+   "why": "two ways to make architectures comparable - a benchmark matrix run as CI there, a normalised card and diff tool here.",
+   "strength": "weak"
+  },
+  {
+   "a": "R806",
+   "b": "R113",
+   "why": "two Microsoft Research routes to coding agents spending fewer tokens - one by learning to call fewer tools, the other by letting the harness fire a pre-decided step without waking the model.",
+   "strength": "strong"
+  },
+  {
+   "a": "R806",
+   "b": "R616",
+   "why": "both make the skipped call the main cost lever; this one adds a per-skip certificate, and shows most of its headline saving came from a smaller prompt instead.",
+   "strength": "strong"
+  },
+  {
+   "a": "R806",
+   "b": "R201",
+   "why": "reusing a model's decision rather than its output text, which sidesteps the low hit rate that makes output caching unprofitable but inherits the staleness risk.",
+   "strength": "medium"
+  },
+  {
+   "a": "R806",
+   "b": "R164",
+   "why": "self-improving harness loops with an acceptance rule - one keeps edits that break nothing, the other keeps edits that cut tokens at held success.",
+   "strength": "medium"
+  },
+  {
+   "a": "R807",
+   "b": "R072",
+   "why": "the AI HAT+ 2 runs a compiled 1.5B-class model zoo behind an ollama-style server; llama.cpp on the host CPU is the baseline it has to beat, and in one independent review did.",
+   "strength": "strong"
+  },
+  {
+   "a": "R807",
+   "b": "R581",
+   "why": "both argue for measuring local inference on your own box: one for speculative decoding, the other for an accelerator whose TOPS headline did not predict tokens per second.",
+   "strength": "strong"
+  },
+  {
+   "a": "R807",
+   "b": "R316",
+   "why": "what edge hardware can run is set by the models shipped for it; one is a small on-device model, the other a board capped by its vendor's compiled catalog.",
+   "strength": "medium"
   }
  ]
 }
