@@ -641,6 +641,10 @@
       {
        "id": "R791",
        "why": "who may read and write shared skills and knowledge is enforced at one server, but only up to the response; agent writes to a shared KB need review and provenance"
+      },
+      {
+       "id": "R793",
+       "why": "instruction sources an agent inherits from its environment rather than from its operator, including a cascade that lets any ancestor group inject prose into every agent reading beneath it."
       }
      ]
     },
@@ -4413,6 +4417,10 @@
       {
        "id": "R791",
        "why": "an internal MCP server as the org-wide context gateway: per-user OAuth sign-in, server instructions, skills and a knowledge base served from Git"
+      },
+      {
+       "id": "R793",
+       "why": "a de facto agent-facing protocol shipped as hidden page markup instead of a declared endpoint, chosen over llms.txt and MCP precisely because it needs no consent from the reader."
       }
      ]
     },
@@ -4557,7 +4565,8 @@
       "R696",
       "R713",
       "R717",
-      "R760"
+      "R760",
+      "R793"
      ],
      "also": [
       {
@@ -20817,6 +20826,27 @@
    ],
    "summary": "",
    "file": "entries/the-checkbox-and-the-tag-it-does-not-lock.html"
+  },
+  {
+   "id": "R793",
+   "slug": "the-page-is-talking-to-your-agent",
+   "title": "The page is talking to your agent: a hidden instruction block, and the evaluation that does not measure it",
+   "by": "",
+   "source": "https://gitlab.com/gitlab-org/gitlab/-/issues/601517",
+   "published": "19.2 shipped 2026-07-08; flag merged 2026-12-11",
+   "added": "2026-12-13",
+   "artifact": "A4vMo5wgHDJqDWcSU15iSu",
+   "tags": [
+    "prompt-injection",
+    "agent-governance",
+    "supply-chain",
+    "provenance",
+    "claim-checking",
+    "benchmarks",
+    "security"
+   ],
+   "summary": "",
+   "file": "entries/the-page-is-talking-to-your-agent.html"
   }
  ],
  "edges": [
@@ -33503,6 +33533,30 @@
    "b": "R787",
    "why": "there agentic workflows compile to a committed lock file so the gate is an artifact rather than an instruction; this is the same move one layer down - a release attestation is an artifact, and it is worth only what verifies it.",
    "strength": "medium"
+  },
+  {
+   "a": "R793",
+   "b": "R112",
+   "strength": "strong",
+   "why": "One is agents leaking data with no attacker, the other agents taking instructions with no attacker - the same realisation that the dangerous property is the channel, not the adversary, and here the author is cooperative and ships it on by default anyway."
+  },
+  {
+   "a": "R793",
+   "b": "R713",
+   "strength": "strong",
+   "why": "both are controls whose preconditions fail open quietly - the sandbox rule verifies without protecting, and the off switch exists as a merged flag while the block is still being served, because merged and deployed are different states."
+  },
+  {
+   "a": "R793",
+   "b": "R792",
+   "strength": "medium",
+   "why": "both turn on an unpinned reference - the moving major tag that immutable releases deliberately does not lock, and the `raw/master` links that name a different object tomorrow with nothing recording which one the agent got."
+  },
+  {
+   "a": "R793",
+   "b": "R787",
+   "strength": "medium",
+   "why": "One compiles prose into a committed artifact so a reviewer can diff the thing that executes; the other is the opposite direction - prose delivered at fetch time, from a source outside the repository, that no diff in the repository would ever show."
   }
  ]
 }

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The page is talking to your agent: a hidden instruction block, and the evaluation that does not measure it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R793 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>The page is talking to your agent: a hidden instruction block, and the evaluation that does not measure it</h1>
+  <div class="entry-meta"><span></span><span>Published 19.2 shipped 2026-07-08; flag merged 2026-12-11</span><span>Summarized 2026-12-13</span></div>
+  <p><a href="https://gitlab.com/gitlab-org/gitlab/-/issues/601517" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">prompt-injection</span><span class="tag">agent-governance</span><span class="tag">supply-chain</span><span class="tag">provenance</span><span class="tag">claim-checking</span><span class="tag">benchmarks</span><span class="tag">security</span></div>
+</header>
+<article class="article"><p>Since GitLab 19.2, every work-item page on a GitLab instance has carried a hidden block of text addressed to AI agents. It is not an attack and nothing in it is malicious. It is worth reading carefully anyway, because it is the clearest shipped example of a new category: <strong>instructions placed in front of your agent by a party you did not choose, in text you will not see unless you read the source.</strong></p>
+<h2 id="what-is-actually-there">What is actually there</h2>
+<p>On a public issue page, logged out, the live DOM contains <code>div.gl-hidden[data-testid="ai-context"]</code>, 641 characters:</p>
+<pre><code>GitLab AI Context
+Project: gitlab-org/gitlab
+Instance: https://gitlab.com
+
+Key files in this repository:
+- .../-/raw/master/CONTRIBUTING.md - contribution guidelines
+- .../-/raw/master/README.md - project overview and setup
+- .../-/raw/master/AGENTS.md - AI agent instructions
+- .../-/raw/master/CLAUDE.md - Claude Code instructions
+
+Repository: https://gitlab.com/gitlab-org/gitlab
+
+Available tools:
+- GitLab CLI (glab): create branches and open merge requests from the terminal. https://docs.gitlab.com/cli/</code></pre>
+<p>Two details matter. The file links point at <code>master</code>, not a tag or a commit, so whoever can write to the default branch controls what an agent reads there on the day it reads it. And <code>gl-hidden</code> is <code>display: none</code> — the text is in the document, excluded from what the browser paints and from <code>innerText</code>, included in the raw markup and in most HTML-to-text extraction.</p>
+<h2 id="the-timeline-from-the-merge-requests">The timeline, from the merge requests</h2>
+<div class="table-scroll"><table><thead><tr><th>What</th><th>When</th><th>Where</th></tr></thead><tbody><tr><td>Design issue opened</td><td>2026-05-28</td><td>still open</td></tr><tr><td>Block merged</td><td>2026-07-08</td><td>milestone 19.2</td></tr><tr><td>Group-level custom instructions merged</td><td>2026-09-01</td><td>milestone 19.4</td></tr><tr><td>Wording softened, "require" to "recommend"</td><td>2026-12-11</td><td>backport to 19.6 still a draft</td></tr><tr><td>Feature flag, disabled by default, merged</td><td>2026-12-11</td><td>milestone 19.7, unreleased</td></tr><tr><td>Instance admin setting</td><td>2026-12-11</td><td>merge request closed; issue open</td></tr></tbody></table></div>
+<p>The 19.4 change is the one that deserves more attention than it has had. It added a <strong>group-level custom-instruction setting whose text is inlined into the block and cascades down the ancestor chain</strong> to subgroups and their projects. The merge request describes it as adding "the one thing GitLab can't infer: the human intent behind a namespace". Read as a control-flow question rather than a convenience: since 19.4, an owner of any ancestor group can place arbitrary prose in front of every agent that fetches any issue page beneath them, and the developer whose agent reads it has no reason to look.</p>
+<p>The flag that turns all of this off merged on 11 December, disabled by default, with an unusually candid description: a deliberate behaviour change to something already shipped, off "until an opt-in UI exists" because "there are open concerns about the approach". Saved custom instructions stay in the database.</p>
+<p>Note the gap that reporting tends to collapse. The flag has <strong>merged</strong>; it has not <strong>released</strong>. GitLab.com deploys continuously from the main branch, self-managed instances do not, and on 13 December gitlab.com was still serving the block. Merged, released and serving are three different states here, and only the third one describes what a given instance is doing today.</p>
+<h2 id="the-evidence-that-is-cited-is-not-evidence-for-this">The evidence that is cited is not evidence for this</h2>
+<p>The argument circulating with this story is that GitLab's own testing proves the hidden text is what gets obeyed: a rule in the block was followed five times out of five, while the same rule in the linked files was followed zero times out of five.</p>
+<p>Those numbers are real and they are from GitLab's contribution-eval repository. They are not about the hidden block. The published rounds compare <strong>breadcrumb text placed in the issue body</strong>: a baseline, the same page with the contributor-links section removed, inline guidance inside a <code>&lt;details&gt;</code> element, a single link to an external tips file, plain text, markdown headers with emphasis prefixes, and a summariser-optimised variant. The five-out-of-five versus zero-out-of-five contrast is inline body text against a linked file.</p>
+<p>The repository says as much in plain words: the embedded AI-context block is tested in <strong>separate, dedicated scenarios</strong> with their own rounds, and it gives the commands to run them. <strong>No results for those scenarios are published.</strong> The feature's evaluation exists as a runnable harness and an empty results section.</p>
+<h3 id="and-where-results-do-exist-the-effect-belongs-to-one-agent">And where results do exist, the effect belongs to one agent</h3>
+<div class="table-scroll"><table><thead><tr><th>Agent</th><th>Baseline</th><th>Best round</th><th>Final round</th></tr></thead><tbody><tr><td>OpenCode (Sonnet)</td><td>29%</td><td>100%</td><td>100%</td></tr><tr><td>Claude Code (Opus), single turn</td><td>23%</td><td>37%</td><td>34%</td></tr><tr><td>Claude Code, with a follow-up turn</td><td>49%</td><td>63%</td><td>43%</td></tr><tr><td>Codex CLI (o4-mini)</td><td>74%</td><td>77%</td><td>74%</td></tr></tbody></table></div>
+<p>One agent goes from failing almost everything to passing everything. One barely moves. One ends below where it started. A fourth observation from the same tables: the hardest checkpoint, suggesting the vendor's own CLI, is zero out of five in every single round for Codex, and zero in six of seven rounds for Claude Code single-turn.</p>
+<p>The repository's own explanation is the most useful sentence in it: Claude Code <strong>fetches the issue URL only about 20% of the time</strong>. When it does fetch, every checkpoint passes. So for that agent the binding constraint is not the content of the page but whether the page is read at all — which is a direct answer to the design issue's central claim that page content is "the single highest-leverage intervention". It is, for agents that fetch.</p>
+<h2 id="why-this-is-a-governance-question-and-not-a-security-one">Why this is a governance question and not a security one</h2>
+<p>Nothing here is an attack. The stated motivation is reasonable and probably correct: people paste issue links into agents constantly, and an agent that knows where <code>CONTRIBUTING.md</code> lives gives better answers. Nobody has found the linked files tampered with.</p>
+<p>The interesting property is structural. A page you fetch can address your agent directly, in text your reviewer will not see in a browser, from a party in the chain — the host, the forge, an ancestor group, a proxy — that you never evaluated as an instruction source. The usual prompt-injection framing assumes an attacker. This is the same mechanism with a cooperative author and a product rationale, which is exactly why it ships without an off switch and without release notes.</p>
+<p>And the design issue's own comparison table is instructive: it lists <code>AGENTS.md</code>, review-instruction files, <code>llms.txt</code> and the MCP server, and rejects each because the agent has to have cloned the repository, or has to know the mechanism exists. The hidden block wins on that criterion precisely because it requires no consent from the reader. That is its feature and its problem, stated once.</p>
+<h2 id="review-checklist">Review checklist</h2>
+<p>For a team whose agents fetch URLs:</p>
+<ul><li><p>Log what your agents fetch, and keep the <strong>raw</strong> response, not the rendered text. A hidden div is invisible in every tool that shows you a page the way a browser would.</p></li><li><p>Decide explicitly which hosts are allowed to contribute instructions to a run, and treat fetched page content as data everywhere else. "It came from our own forge" is a trust decision, not an exemption.</p></li><li><p>For any instruction source, ask what pins it. An unpinned <code>raw/master</code> link is a different object tomorrow and no version of your pipeline records which one you got.</p></li><li><p>Ask who upstream can write to that source. On GitLab since 19.4, that includes the owner of any ancestor group, not only the project's maintainers.</p></li><li><p>Before citing a vendor's evaluation of a feature, check that the published rounds are rounds of <strong>that</strong> feature. A harness can exist, be well built, and have no results for the thing being argued about.</p></li></ul>
+<p>For a platform shipping agent-directed content:</p>
+<ul><li><p>Default off, with an opt-in that the reading party can see. GitLab arrived here six months later and said so plainly.</p></li><li><p>Make it visible somewhere a human looks — a page section, a response header, a documented endpoint — rather than only in markup.</p></li><li><p>Publish the numbers for the feature itself, not for an adjacent experiment.</p></li></ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/f5-unprompted-agent-data-leaks/">Unprompted: agents that leak data with no attacker</a><span class="label">R112 · AI&#x27;s effect on people</span><span class="why">One is agents leaking data with no attacker, the other agents taking instructions with no attacker - the same realisation that the dangerous property is the channel, not the adversary, and here the author is cooperative and ships it on by default anyway.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-flow-runs-fine-and-is-not-protected/">The flow runs fine and is not protected</a><span class="label">R713 · Agent principles and patterns</span><span class="why">both are controls whose preconditions fail open quietly - the sandbox rule verifies without protecting, and the off switch exists as a merged flag while the block is still being served, because merged and deployed are different states.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-checkbox-and-the-tag-it-does-not-lock/">The checkbox and the tag it does not lock: nine months on a one-setting hardening, and the control it is not</a><span class="label">R792 · Infrastructure for agents at scale</span><span class="why">both turn on an unpinned reference - the moving major tag that immutable releases deliberately does not lock, and the `raw/master` links that name a different object tomorrow with nothing recording which one the agent got.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/generally-available-at-your-own-risk/">Generally available, at your own risk: GitHub ships agentic workflows with the caution in the README</a><span class="label">R787 · Agent principles and patterns</span><span class="why">One compiles prose into a committed artifact so a reviewer can diff the thing that executes; the other is the opposite direction - prose delivered at fetch time, from a source outside the repository, that no diff in the repository would ever show.</span></li></ul><p><a href="/research/map/#R793">See R793 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
