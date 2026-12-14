@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You cannot get the base model back: chat-model reversion closes the loss gap but undoes under 0.1% of the weights · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R831 · Infrastructure for agents at scale › Frontier model releases</span>
+  <h1>You cannot get the base model back: chat-model reversion closes the loss gap but undoes under 0.1% of the weights</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-12</span><span>Summarized 2026-12-14</span></div>
+  <p><a href="https://www.lesswrong.com/posts/DFQyysDAnMuhKm4ck/base-model-reversion-can-you-really-recover-a-base-model" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">open-weights</span><span class="tag">base-models</span><span class="tag">post-training</span><span class="tag">model-diffing</span><span class="tag">interpretability</span><span class="tag">olmo</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Sid Black, <a href="https://www.lesswrong.com/posts/DFQyysDAnMuhKm4ck/base-model-reversion-can-you-really-recover-a-base-model">Base Model Reversion: can you really recover a base model from its chat model?</a>, LessWrong, 12 Dec 2026. Code and per-run results: <a href="https://github.com/sdtblck/base-reversion">sdtblck/base-reversion</a>. Surfaced by TLDR AI, 14 Dec 2026.</p>
+<h2 id="the-question">The question</h2>
+<p>Most open labs ship only the post-trained chat model. Research on training dynamics, interpretability, model diffing and misalignment wants the base. A common shortcut is to fine-tune the chat model on plain text and call the result "base-recovered". Black tests that shortcut on a model whose real base is public: OLMo 3 7B Instruct, reverted toward Ai2's published OLMo 3 midtrain base (pinned revisions in the repo).</p>
+<h2 id="method">Method</h2>
+<p>Fine-tune Instruct on plain text (Dolma 3, Dolmino, a 50/50 mix, or FineWeb), with LoRA rank 16 or full fine-tuning, for 20M tokens. An "oracle" run trains on the real base's per-token distribution instead of the text, which you could not do in practice but which bounds what the recipe could achieve. Metrics: loss gap closed on text written after the data cutoff, KL to the base, the fraction of the post-training weight change undone, and the share of replies to chat prompts that still sound like an assistant.</p>
+<h2 id="results">Results</h2>
+<ul><li><p><strong>Loss:</strong> every recipe closes about 60 to 70% of the gap within the first 2 to 4M tokens, then stalls. The full-weight oracle reaches 70% at 20M tokens and 83% at 250M (12.6 hours on one B200), still improving.</p></li><li><p><strong>Weights:</strong> after 20M tokens the oracle undoes about 0.07% of the post-training weight change, with an update that points almost orthogonally to it (cosine 0.04). The 250M run undoes 1.4%. Black's extrapolation: about 10B tokens to undo half. The post-training change is high-rank (1,400 to 2,700 of 4,096 dimensions for 90% of its norm), so rank-16 LoRA can express only 2 to 6% of it.</p></li><li><p><strong>Behaviour:</strong> 10 to 20% of replies from reverted models still read like an assistant, against 0.3% for the real base. Almost all of those still emit the chat end-of-turn token.</p></li><li><p>Concurrent work (wassname/recover-base) fits a power law that predicts 70% only after 31 to 46B tokens.</p></li></ul>
+<h2 id="conclusions">Conclusions</h2>
+<p>A "base-recovered" loss carries an error of about a third of the gap, so published comparisons that rely on one (Black names Thinking Machines' Inkling 2 Small report, R067) need wide error bars. A reverted model should not stand in for the real base in research, and model diffing against one would miss most of what post-training changed. It is still useful for sampling base-like text in a known domain, for synthetic data, or for cheaply stripping post-training before red-teaming.</p>
+<h2 id="caveats">Caveats</h2>
+<p>One 7B model, reverted from the fully post-trained Instruct checkpoint. Most runs stop at 20M tokens, and the longest was still improving. Only a few recipes were tried.</p>
+<h2 id="why-this-matters-to-a-staff-engineer">Why this matters to a staff engineer</h2>
+<p>If your team evaluates or fine-tunes open models and only has the chat checkpoint, this sets expectations: fine-tuning on plain text makes the loss look base-like quickly but leaves the weights and much of the behaviour in place. Ask vendors for base checkpoints (R111 tracks who ships them), and treat any "we recovered the base" claim as a loss-only result. It also says something about safety fine-tuning: a cheap plain-text pass does not undo post-training at the weight level, but it does strip enough behaviour that red teams use it.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/inkling-2-small/">Inkling 2 Small: an open-weight 594B MoE built for agent loops and fine-tuning</a><span class="label">R067 · Infrastructure for agents at scale</span><span class="why">Inkling 2 Small&#x27;s base-recovered comparison is the case Black says needs a third-of-the-gap error bar.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/open-weights-gap-nov-2026/">No Fable-class open model yet: the open-weights gap in Nov 2026</a><span class="label">R111 · Infrastructure for agents at scale</span><span class="why">why shipping the real base checkpoint matters: it cannot be recovered from the chat model.</span></li></ul><p><a href="/research/map/#R831">See R831 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

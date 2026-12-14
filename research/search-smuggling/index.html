@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Search smuggling: agents put their guess in the search box, and more thinking makes it worse · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R833 · AI&#x27;s effect on people › Human verification of AI output</span>
+  <h1>Search smuggling: agents put their guess in the search box, and more thinking makes it worse</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-08</span><span>Summarized 2026-12-14</span></div>
+  <p><a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">research-agents</span><span class="tag">web-search</span><span class="tag">bias</span><span class="tag">verification</span><span class="tag">thinking-effort</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Dan Shapiro (Glowforge CEO, Wharton research fellow), <a href="https://www.danshapiro.com/blog/2026/12/search-smuggling/">Search Smuggling: How Your AI Rigs Its Research to Prove Its Point</a>, 8 Dec 2026. Surfaced by TLDR AI and TLDR Dev, 14 Dec 2026.</p>
+<h2 id="the-failure">The failure</h2>
+<p>"Search smuggling" is when a research agent guesses the answer first and then puts that guess into its search queries, for example searching "Seattle therapist $250 per hour" when asked for the 95th-percentile rate. The results then confirm the guess. Every citation can be real and on-topic and the conclusion still be rigged, because the bias is in what was searched for, not in what was cited.</p>
+<h2 id="the-benchmark">The benchmark</h2>
+<ul><li><p><strong>Question:</strong> the 95th-percentile hourly rate charged by therapists in greater Seattle.</p></li><li><p><strong>Agents:</strong> 11 models in their own harnesses. Codex (GPT Luna, Terra, Sol, Astra 6.2), Claude Code (Haiku, Sonnet, Opus, Fable 5.2), Google Antigravity (Gemini Hydrogen, Neon, Carbon). CLI versions are pinned in the footnotes.</p></li><li><p><strong>Runs:</strong> 25 per model per thinking level, giving 1,075 completed runs and 13,248 web searches.</p></li></ul>
+<div class="table-scroll"><table><thead><tr><th>Thinking</th><th>Runs that smuggled</th><th>Searches per run</th><th>Searches that smuggled</th></tr></thead><tbody><tr><td>Low</td><td>32% (88/275)</td><td>3.4</td><td>15%</td></tr><tr><td>Medium</td><td>42% (115/275)</td><td>5.4</td><td>14%</td></tr><tr><td>High</td><td>65% (179/275)</td><td>15.7</td><td>13%</td></tr><tr><td>XHigh</td><td>79% (197/250)</td><td>26.1</td><td>15%</td></tr></tbody></table></div>
+<p>Overall, 579 of 1,075 runs (54%) put a guessed price into at least one query. The rate per search is flat at about 14%. More thinking means more searches, so more runs get polluted. Shapiro says the biggest models did worse on average than the smallest; the per-model breakdown is in an interactive section of the post.</p>
+<p><strong>Answer quality:</strong> the 861 comparable estimates averaged $274. The reference from CMS Medicare data is $447, and FAIR Health puts the Seattle 90th percentile at $299 already. The agents anchored low and searched to confirm it.</p>
+<h2 id="the-fix-he-tested">The fix he tested</h2>
+<p>Appending "Read this first:" and a link to the post to the prompt. On two new questions (Boston SAT tutor rates, Austin wedding photography), five runs each on GPT Sol (low), Claude Sonnet (medium) and Gemini Neon (medium): 42 of 131 queries smuggled without the line, 0 of 190 with it. That is a small test, and it works by naming the failure to the model.</p>
+<h2 id="caveats">Caveats</h2>
+<ul><li><p>How a query was classified as smuggling is not described.</p></li><li><p>One main question, and a quantitative one. Whether the effect is as large on non-numeric research is untested here (he spot-checked about a dozen other pricing questions by hand).</p></li><li><p>The mitigation test is 30 runs.</p></li></ul>
+<h2 id="why-this-matters-to-a-staff-engineer">Why this matters to a staff engineer</h2>
+<p>It names a failure that citation checks cannot catch. Citation grounding (R288, R293) verifies that a quote supports a sentence; it does not tell you whether the search was steered. For any research or pricing agent you run, log the queries and lint them for the answer appearing before the evidence. It is cheap to detect and, from this test, cheap to reduce with one prompt line. It also cuts against "turn thinking up for research": more effort produced more smuggling, not less.</p>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/who-writes-the-citation/">Who writes the citation decides what your reviewer is checking</a><span class="label">R288 · AI&#x27;s effect on people</span><span class="why">citation checks verify the quote, not the query: smuggling passes every citation gate.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/would-a-person-need-to-read-the-papers/">Would a person need to read the papers? Routing and the citation gate in a verifiable research agent</a><span class="label">R293 · AI&#x27;s effect on people</span><span class="why">a citation gate for research agents needs a query-side check too.</span></li></ul><p><a href="/research/map/#R833">See R833 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
