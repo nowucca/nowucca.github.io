@@ -726,6 +726,10 @@
       {
        "id": "R684",
        "why": "vendor usage reports are what most people's picture of what AI is for is built from, and this is the first measurement of how much that picture omits: 48% of conversations fall outside the occupational filter the best-known index uses."
+      },
+      {
+       "id": "R823",
+       "why": "the four-stage picture of an LLM call surrounds the user message and the response, which is the part of the system where the inputs are already yours."
       }
      ]
     },
@@ -3496,7 +3500,8 @@
       "R742",
       "R750",
       "R773",
-      "R795"
+      "R795",
+      "R823"
      ],
      "also": [
       {
@@ -5017,6 +5022,10 @@
       {
        "id": "R795",
        "why": "an executed action must carry the id of the preview it was accepted as, and the controller rather than the agent enforces every bound."
+      },
+      {
+       "id": "R823",
+       "why": "a validation chain whose declaration scopes OVERRIDE rather than merge, so adding a method-level check silently removes the class-level ones - and tool-boundary checks are a separate mechanism the usual diagram omits."
       }
      ]
     },
@@ -21731,6 +21740,28 @@
    ],
    "summary": "",
    "file": "entries/always-allow-decides-more-than-the-call.html"
+  },
+  {
+   "id": "R823",
+   "slug": "one-framework-already-tried-the-others-design",
+   "title": "One framework already tried the other's design: Spring AI Advisors against LangChain4j guardrails",
+   "by": "",
+   "source": "https://docs.langchain4j.dev/tutorials/guardrails",
+   "published": "2026-12-14",
+   "added": "2026-12-14",
+   "artifact": "5mtZ1TdqZdugErECi5TwV9",
+   "tags": [
+    "harness",
+    "java",
+    "spring",
+    "guardrails",
+    "interceptors",
+    "prompt-injection",
+    "agent-boundaries",
+    "api-design"
+   ],
+   "summary": "",
+   "file": "entries/one-framework-already-tried-the-others-design.html"
   }
  ],
  "edges": [
@@ -35226,6 +35257,30 @@
    "a": "R822",
    "b": "R821",
    "why": "\"never let an agent run apply\" enforced by read-only credentials rather than by a prompt; the other is what happens when the enforcement is a dialog and its remember-me button is coarser than the question.",
+   "strength": "medium"
+  },
+  {
+   "a": "R823",
+   "b": "R822",
+   "why": "both are precedence ladders over a chain of checks. One is ordered so the operator's refusal cannot be clicked away; in the other, declaration scopes override rather than merge, so the outer baseline silently disappears.",
+   "strength": "strong"
+  },
+  {
+   "a": "R823",
+   "b": "R796",
+   "why": "the outcome vocabulary again - needs_validation there, failure-versus-fatal and retry-versus-reprompt here. A gate that returns a boolean has pushed every interesting decision back to its caller.",
+   "strength": "strong"
+  },
+  {
+   "a": "R823",
+   "b": "R743",
+   "why": "the stale-review-flag shape answered correctly: a result object derived from an output is discarded automatically when a later step rewrites that output, so invalidation is not a cleanup step anyone can forget.",
+   "strength": "medium"
+  },
+  {
+   "a": "R823",
+   "b": "R678",
+   "why": "a permission or check that lives in one declaration site is lost when another site takes precedence - the harness-swap problem reappearing inside a single framework.",
    "strength": "medium"
   }
  ]
