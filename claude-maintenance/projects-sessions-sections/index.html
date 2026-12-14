@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Projects, sessions, sections and scheduled tasks in Claude Code</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  --bg:#f7f4ee; --ink:#1d1b18; --muted:#5d574e; --rule:#d9d2c5; --card:#fffdf9;
+  --proj:#c2571a; --proj-bg:#fbe9dc; --sess:#2f6f8f; --sess-bg:#e2eff5; --loc:#2e7a64; --loc-bg:#dff1ea;
+  --sched:#8a5a00; --sched-bg:#f6ebcf; --sec:#6b4c9a; --sec-bg:#eee6f7; --ctx:#8a7a5c; --ctx-bg:#f1ece1; --loop:#c0265e;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#16151a; --ink:#ece8e1; --muted:#a8a197; --rule:#3a3732; --card:#1f1e23;
+    --proj:#f08a4b; --proj-bg:#3a2516; --sess:#6db6da; --sess-bg:#172c37; --loc:#6fd0b0; --loc-bg:#163128;
+    --sched:#e3b450; --sched-bg:#33290f; --sec:#b99be6; --sec-bg:#2b2238; --ctx:#c9b892; --ctx-bg:#2c281f; --loop:#ff6f9f;
+  }
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink)}
+body{margin:0;font:400 18px/1.6 "Source Serif 4",Georgia,serif}
+.wrap{max-width:880px;margin:0 auto;padding:32px max(18px,env(safe-area-inset-left,0px)) 80px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);margin:.2em 0 .3em}
+h2{font-size:26px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px solid var(--rule)}
+h3{font-size:19px;margin:1.6em 0 .3em}
+.label{font:500 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:21px;color:var(--muted);margin:.2em 0 1.2em}
+p{margin:.6em 0}
+a{color:var(--sess)}
+code{font:500 .85em "IBM Plex Mono",ui-monospace,monospace;background:var(--ctx-bg);padding:.05em .35em;border-radius:4px}
+.figure{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px;margin:1.4em 0;overflow-x:auto}
+.figure svg{display:block;width:100%;min-width:680px;height:auto}
+.caption{font-size:15px;color:var(--muted);margin:.6em 4px 0}
+.tablewrap{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;font-size:16px;min-width:640px}
+th,td{text-align:left;vertical-align:top;padding:.55em .6em;border-bottom:1px solid var(--rule)}
+th{font:500 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td:first-child{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:600}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:3px;margin-right:.4em;vertical-align:.02em}
+ul.tips,ol.tips{padding-left:1.2em}
+.tips li{margin:.45em 0}
+.callout{border-left:4px solid var(--proj);background:var(--proj-bg);padding:.8em 1em;border-radius:0 10px 10px 0;margin:1.2em 0}
+.callout.loop{border-color:var(--loop);background:var(--card)}
+.foot{margin-top:3em;font-size:15px;color:var(--muted)}
+svg text{font-family:"Bricolage Grotesque",system-ui,sans-serif;fill:var(--ink)}
+svg .s{font:500 11.5px "IBM Plex Mono",ui-monospace,monospace;fill:var(--muted)}
+svg .h{font-weight:700;font-size:16px}
+svg .b{font-size:13px}
+svg .band{font:500 11px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.12em;fill:var(--muted)}
+svg .card{fill:var(--card)}
+</style>
+</head>
+<body>
+<nav class="nwc-nav" aria-label="Site"><a href="/claude-maintenance/">&larr; Claude maintenance</a><a href="/library/">All pages</a></nav>
+<style>.nwc-nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;padding:.6rem max(16px,env(safe-area-inset-left,0px));font:500 13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;border-bottom:1px solid rgba(127,127,127,.3);background:inherit}.nwc-nav a{color:inherit;opacity:.75;text-decoration:none}.nwc-nav a:hover{opacity:1;text-decoration:underline}</style>
+
+<main class="wrap">
+
+<span class="label">Claude maintenance</span>
+<h1>Projects, sessions, sections and scheduled tasks</h1>
+<p class="lede">How the parts of Claude Code fit together, where each one runs, and how to arrange them so Claude keeps maintaining and reorganizing its own setup over time.</p>
+
+<p>The short version: a <strong>project</strong> is where ongoing work is coordinated. A <strong>session</strong> is one running Claude doing one piece of it, in the cloud or on your own computer. A <strong>scheduled task</strong> starts sessions without you asking. <strong>Sections</strong> are how all those sessions are grouped in the session list so you can find them. What turns this into a system that improves itself is the loop on the right of the diagram: every session writes what it learned back into the context the next session starts from.</p>
+
+<div class="figure" role="img" aria-label="Diagram: You talk to a project's coordinator, which starts threads. Each thread is a session, in the cloud or on your computer through Remote Control. Standing context, meaning instructions, memory, skills, repositories and the environment, feeds every new session, and sessions write what they learn back into it. Scheduled tasks start sessions on their own: cloud tasks as new threads, desktop tasks as local sessions, and /loop inside one open session. Every session appears in the sidebar's session list, grouped into sections.">
+<svg viewBox="0 0 900 800" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker>
+  </defs>
+
+  <!-- You -->
+  <text class="band" x="40" y="30">YOU</text>
+  <rect class="card" x="230" y="14" width="200" height="46" rx="23" stroke="var(--ink)" stroke-width="1.5"/>
+  <text class="h" x="330" y="43" text-anchor="middle">You</text>
+  <path d="M330 60 V100" stroke="var(--muted)" stroke-width="1.4" fill="none" marker-end="url(#ah)"/>
+  <text class="s" x="340" y="85">ask, paste, steer</text>
+
+  <!-- Project -->
+  <text class="band" x="40" y="96">PROJECT</text>
+  <rect x="40" y="104" width="560" height="112" rx="14" fill="var(--proj-bg)" stroke="var(--proj)" stroke-width="1.8"/>
+  <text class="h" x="60" y="130">Project</text>
+  <text class="s" x="130" y="130">one per ongoing goal</text>
+  <rect class="card" x="60" y="142" width="300" height="60" rx="9" stroke="var(--proj)"/>
+  <text class="b" x="74" y="164" font-weight="600">Project conversation (coordinator)</text>
+  <text class="b" x="74" y="184">routes each ask, starts and tracks threads</text>
+  <rect class="card" x="376" y="142" width="208" height="60" rx="9" stroke="var(--proj)"/>
+  <text class="b" x="390" y="164" font-weight="600">Overview pane</text>
+  <text class="b" x="390" y="184">threads by state, Context tab</text>
+
+  <!-- Standing context -->
+  <rect x="640" y="88" width="240" height="160" rx="12" fill="var(--ctx-bg)" stroke="var(--ctx)" stroke-width="1.4" stroke-dasharray="4 3"/>
+  <text class="h" x="656" y="113" font-size="15">Standing context</text>
+  <text class="b" x="656" y="137">• Project instructions</text>
+  <text class="b" x="656" y="157">• Project memory (MEMORY.md)</text>
+  <text class="b" x="656" y="177">• Skills, plugins, connectors</text>
+  <text class="b" x="656" y="197">• Repos and their CLAUDE.md</text>
+  <text class="b" x="656" y="217">• Cloud environment</text>
+  <text class="s" x="656" y="238">what every new session starts with</text>
+
+  <!-- project -> sessions -->
+  <path d="M150 216 V276" stroke="var(--proj)" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+  <path d="M330 216 V276" stroke="var(--proj)" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+  <path d="M500 216 C500 246 520 250 520 276" stroke="var(--proj)" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+  <text class="s" x="160" y="250">starts a thread per task</text>
+
+  <!-- context -> sessions -->
+  <path d="M680 248 C680 266 640 266 620 278" stroke="var(--ctx)" stroke-width="1.4" stroke-dasharray="3 3" fill="none" marker-end="url(#ah)"/>
+
+  <!-- Sessions -->
+  <text class="band" x="40" y="272">SESSIONS</text>
+  <rect x="40" y="280" width="220" height="114" rx="12" fill="var(--sess-bg)" stroke="var(--sess)" stroke-width="1.6"/>
+  <text class="h" x="56" y="305">Cloud session</text>
+  <text class="b" x="56" y="328">sandbox, fresh clone, branch</text>
+  <text class="b" x="56" y="347">keeps going with laptop shut</text>
+  <text class="s" x="56" y="368">a project thread, by default</text>
+
+  <rect x="280" y="280" width="200" height="114" rx="12" fill="var(--sess-bg)" stroke="var(--sess)" stroke-width="1.6"/>
+  <text class="h" x="296" y="305">Cloud session</text>
+  <text class="b" x="296" y="328">runs in parallel,</text>
+  <text class="b" x="296" y="347">reports back when done</text>
+
+  <rect x="500" y="280" width="200" height="114" rx="12" fill="var(--loc-bg)" stroke="var(--loc)" stroke-width="1.6"/>
+  <text class="h" x="516" y="305">Local session</text>
+  <text class="b" x="516" y="328">on your Mac: your files,</text>
+  <text class="b" x="516" y="347">tools and settings</text>
+  <text class="s" x="516" y="368">Remote Control thread,</text><text class="s" x="516" y="384">desktop app or terminal</text>
+
+  <!-- self-maintenance loop -->
+  <path d="M700 330 C820 330 860 300 860 252" stroke="var(--loop)" stroke-width="2.6" fill="none" marker-end="url(#ah)"/>
+  <text class="b" x="718" y="356" font-weight="700" style="fill:var(--loop)">writes back what</text>
+  <text class="b" x="718" y="374" font-weight="700" style="fill:var(--loop)">it learned</text>
+  <text class="s" x="718" y="394">the self-maintenance loop</text>
+
+  <!-- Scheduled tasks -->
+  <text class="band" x="40" y="450">SCHEDULED TASKS</text>
+  <rect x="40" y="458" width="260" height="96" rx="11" fill="var(--sched-bg)" stroke="var(--sched)" stroke-width="1.5"/>
+  <text class="h" x="56" y="482" font-size="15">Cloud scheduled task</text>
+  <text class="b" x="56" y="503">schedule, API or GitHub trigger;</text>
+  <text class="b" x="56" y="521">in a project, runs as a new thread</text>
+  <text class="s" x="56" y="541">machine off is fine · min 1 hour</text>
+
+  <rect x="320" y="458" width="260" height="96" rx="11" fill="var(--sched-bg)" stroke="var(--sched)" stroke-width="1.5"/>
+  <text class="h" x="336" y="482" font-size="15">Desktop scheduled task</text>
+  <text class="b" x="336" y="503">fresh local session each run,</text>
+  <text class="b" x="336" y="521">with your files and tools</text>
+  <text class="s" x="336" y="541">app open + Mac awake</text>
+
+  <rect x="600" y="458" width="260" height="96" rx="11" fill="var(--sched-bg)" stroke="var(--sched)" stroke-width="1.5"/>
+  <text class="h" x="616" y="482" font-size="15">/loop</text>
+  <text class="b" x="616" y="503">repeats a prompt inside one</text>
+  <text class="b" x="616" y="521">session that's already open</text>
+  <text class="s" x="616" y="541">quick polling, ends with it</text>
+
+  <path d="M210 458 V396" stroke="var(--sched)" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+  <path d="M450 458 C450 420 560 420 570 396" stroke="var(--sched)" stroke-width="1.6" fill="none" marker-end="url(#ah)"/>
+  <path d="M730 458 C730 420 660 420 650 396" stroke="var(--sched)" stroke-width="1.6" fill="none" stroke-dasharray="5 3" marker-end="url(#ah)"/>
+  <text class="s" x="220" y="430">starts a session</text>
+
+  <!-- Sections -->
+  <text class="band" x="40" y="612">SECTIONS: HOW THE SESSION LIST IS GROUPED</text>
+  <rect x="40" y="620" width="820" height="160" rx="14" fill="var(--sec-bg)" stroke="var(--sec)" stroke-width="1.6"/>
+  <text class="h" x="60" y="646">Sidebar session list</text>
+  <text class="s" x="230" y="646">every session above shows up here</text>
+
+  <rect class="card" x="60" y="660" width="185" height="104" rx="9" stroke="var(--sec)"/>
+  <text class="b" x="74" y="682" font-weight="600">Projects</text>
+  <text class="b" x="74" y="702">each project and</text>
+  <text class="b" x="74" y="720">its threads</text>
+
+  <rect class="card" x="259" y="660" width="185" height="104" rx="9" stroke="var(--sec)"/>
+  <text class="b" x="273" y="682" font-weight="600">Scheduled</text>
+  <text class="b" x="273" y="702">one row per task,</text>
+  <text class="b" x="273" y="720">opens its latest run</text>
+
+  <rect class="card" x="458" y="660" width="185" height="104" rx="9" stroke="var(--sec)"/>
+  <text class="b" x="472" y="682" font-weight="600">Your groups</text>
+  <text class="b" x="472" y="702">named groups (VS Code),</text>
+  <text class="b" x="472" y="720">Group and sort menu</text>
+  <text class="b" x="472" y="738">in the desktop app</text>
+
+  <rect class="card" x="657" y="660" width="185" height="104" rx="9" stroke="var(--sec)"/>
+  <text class="b" x="671" y="682" font-weight="600">Standalone + Archived</text>
+  <text class="b" x="671" y="702">sessions outside any</text>
+  <text class="b" x="671" y="720">project; archived ones</text>
+  <text class="b" x="671" y="738">kept, out of the way</text>
+</svg>
+<p class="caption">Orange: coordination. Blue and green: sessions in the cloud and on your computer. Amber: scheduled tasks, which start sessions on their own. Purple: the sections of the session list. The pink arrow is the part that makes the setup maintain itself.</p>
+</div>
+
+<div class="callout"><strong>A note on "sections".</strong> The docs don't define a "section" object. In practice it means the headed groups in the session list: the desktop app's <em>Group and sort</em> menu, the <em>Scheduled</em> group, named session groups in VS Code, and the status groups in agent view and in a project's Overview (<em>Ready for review</em>, <em>Waiting on you</em>, <em>Working</em>, <em>Idle</em>, <em>Resolved</em>). They organize sessions. They don't change how a session runs.</div>
+
+<h2>What each piece is</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Piece</th><th>What it is</th><th>Lives for</th><th>Carries forward</th></tr></thead>
+<tbody>
+<tr><td><span class="dot" style="background:var(--proj)"></span>Project</td><td>One long-running conversation where Claude coordinates a stream of related work and starts a thread for each task. At claude.ai/code, in the desktop Code tab or on mobile. Not the same as a classic claude.ai project, which only groups chats and files.</td><td>As long as the goal: weeks or months</td><td>Instructions, memory, repos, uploaded files, environment</td></tr>
+<tr><td><span class="dot" style="background:var(--sess)"></span>Session</td><td>One running Claude Code conversation with its own context window. Every project thread is a session, and so is the project conversation. Sessions can also stand alone: in the cloud, in the desktop app or in a terminal.</td><td>One task. Then it's resolved or archived</td><td>Only what it commits, saves to memory or writes into a file</td></tr>
+<tr><td><span class="dot" style="background:var(--sched)"></span>Scheduled task</td><td>A saved prompt and setup that starts sessions by itself: on a timer, on an API call or on a GitHub event (cloud only).</td><td>Until you turn it off</td><td>Its prompt; each run is a fresh session</td></tr>
+<tr><td><span class="dot" style="background:var(--sec)"></span>Section</td><td>A heading in the session list that groups sessions, such as a project, the Scheduled group, a group you named or a status group.</td><td>As long as you keep it</td><td>Nothing. It's only for finding things</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Cloud and local sessions</h2>
+<p>The same conversation can run in two very different places. Pick by what the task needs to reach, not by habit.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th></th><th><span class="dot" style="background:var(--sess)"></span>Cloud session</th><th><span class="dot" style="background:var(--loc)"></span>Local session</th></tr></thead>
+<tbody>
+<tr><td>Runs on</td><td>An Anthropic-managed sandbox (or your org's self-hosted environment)</td><td>Your computer: terminal, IDE, the desktop app, or a project thread through Remote Control</td></tr>
+<tr><td>Keeps running when</td><td>Your laptop is closed. The sandbox pauses between turns and resumes later</td><td>Only while the computer is awake and Claude Code or the app is running</td></tr>
+<tr><td>Code</td><td>A fresh clone of GitHub repos, worked on its own branch, usually ending in a PR. Push work in progress, because a resume can start from a fresh clone</td><td>Your working copy as it is, uncommitted changes included. Use a worktree to isolate it</td></tr>
+<tr><td>Config it reads</td><td>Each repo's <code>CLAUDE.md</code> and repo skills; skills, plugins and connectors enabled on your claude.ai account; the environment's network rules, secrets and setup script. Not your <code>~/.claude</code>, nor a repo's <code>.mcp.json</code> or <code>settings.json</code> hooks and permissions</td><td>Everything on that machine: <code>~/.claude</code> settings, hooks, permission rules, local skills, MCP servers, CLI tools and sign-ins</td></tr>
+<tr><td>Project memory</td><td>Loaded at the start of every project thread</td><td>A local project thread gets the project instructions, but not the memory files</td></tr>
+<tr><td>Permissions</td><td>Auto mode by default; prompts wait inside the thread</td><td>Your machine's settings decide</td></tr>
+<tr><td>Moving between them</td><td colspan="2"><code>claude --cloud "task"</code> starts a new cloud session from the terminal. <code>claude --teleport</code> pulls a cloud session down into your terminal (one way, so it becomes its own copy). <code>/remote-control</code> lets claude.ai and your phone steer a local session.</td></tr>
+</tbody>
+</table>
+</div>
+<p>Rule of thumb: <strong>cloud by default</strong>, local only when the task needs something that exists only on your machine. For self-maintenance this matters a lot. Anything you want cloud sessions to know has to live somewhere they can read it: project memory, project instructions, a repo's <code>CLAUDE.md</code> or skills enabled on your account. A tweak that only lives in <code>~/.claude</code> on your laptop is invisible to them.</p>
+
+<h2>Scheduled tasks</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th></th><th>Cloud task</th><th>Desktop task</th><th><code>/loop</code></th></tr></thead>
+<tbody>
+<tr><td>Runs on</td><td>Cloud</td><td>Your machine</td><td>Your machine, inside one session</td></tr>
+<tr><td>Needs machine on</td><td>No</td><td>Yes, plus the app open</td><td>Yes, plus the session open</td></tr>
+<tr><td>Triggers</td><td>Schedule, one-off time, API call, GitHub event</td><td>Schedule</td><td>Interval</td></tr>
+<tr><td>Local files</td><td>No (fresh clone)</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Shortest interval</td><td>1 hour</td><td>1 hour in the form, 1 minute when Claude sets it</td><td>1 minute</td></tr>
+<tr><td>Missed runs</td><td>Not an issue</td><td>One catch-up run on wake, for the latest missed time</td><td>Gone when the session ends</td></tr>
+<tr><td>Where runs appear</td><td>As threads in the project that created it, plus its run history</td><td>The Scheduled section of the session list</td><td>In the same session</td></tr>
+</tbody>
+</table>
+</div>
+<p>Create cloud tasks at claude.ai/code/routines, with <code>/schedule</code> in the CLI, or by asking a project for "a weekly task that…". Created from a project, a cloud task's runs show up as that project's threads and inherit its context.</p>
+
+<h2>Driving toward self-maintenance</h2>
+<p>The aim is a setup that gets tidier and smarter the longer it runs, without me remembering to tend it. That comes from four habits.</p>
+<ol class="tips">
+<li><strong>Write back every lesson.</strong> When I correct a session, I ask it to remember the correction. Project-wide notes go in project memory. Rules about one repo go in that repo's <code>CLAUDE.md</code>. A procedure I've done twice becomes a skill. The next session starts from all of it.</li>
+<li><strong>Keep the brief in project instructions.</strong> Instructions are the fixed part: what the project is for, how to check work, what needs my go-ahead. Memory is the part that grows. If a memory note keeps mattering, promote it into the instructions.</li>
+<li><strong>Schedule the maintenance itself.</strong> A weekly cloud task in each project can review memory and merge or delete stale notes, flag instructions that contradict memory, propose skills from repeated work, list threads idle more than a week and resolve the finished ones, and report what changed. Its runs appear as threads, so the upkeep is visible and reviewable like any other work.</li>
+<li><strong>Keep sections few and meaningful.</strong> One project per ongoing goal. Archive sessions that are done. Use groups for the handful of things that are live. When the list gets noisy, that's a signal to ask Claude to propose a reorganization: merge projects, split one that has two goals, or retire a scheduled task that nobody reads.</li>
+</ol>
+<div class="callout loop"><strong>The loop in one line:</strong> sessions do the work → they write what they learned into memory, instructions, <code>CLAUDE.md</code> and skills → scheduled maintenance sessions prune and reorganize that context → the next sessions start better.</div>
+
+<h2>How I use each one</h2>
+<h3>Projects</h3>
+<ul class="tips">
+<li>Make one when the work outlasts a session and keeps producing tasks. For a single task, just start a cloud session.</li>
+<li>Write the instructions before the first batch of work. Add only the repos most tasks need, because threads can attach others when a task calls for it.</li>
+<li>Drop work into the project conversation and let the coordinator route it. Steer a running thread from the thread's own message box, and answer approvals there too.</li>
+</ul>
+<h3>Sessions</h3>
+<ul class="tips">
+<li>Cloud for anything on GitHub or in uploaded files, and for anything that should keep going after I walk away.</li>
+<li>Local, or a project thread through Remote Control, for local folders, local tools and signed-in apps.</li>
+<li>On long cloud tasks, ask for commits and pushes along the way.</li>
+</ul>
+<h3>Scheduled tasks</h3>
+<ul class="tips">
+<li>Cloud tasks for anything that has to be reliable. Desktop tasks only when they need my machine, with guardrails in the prompt for late catch-up runs. <code>/loop</code> only for watching something during a working session.</li>
+<li>Give every recurring task a clear output and an owner project, so its runs land somewhere I'll actually look.</li>
+</ul>
+<h3>Sections</h3>
+<ul class="tips">
+<li>Let the Overview's status groups tell me what needs me: <em>Waiting on you</em> first, then <em>Ready for review</em>.</li>
+<li>Show the Scheduled group, so I can see recurring work at a glance and spot tasks that have gone stale.</li>
+</ul>
+
+<p class="foot">Written December 2026 against the Claude Code docs on <a href="https://code.claude.com/docs/en/claude-projects">Projects</a>, <a href="https://code.claude.com/docs/en/claude-code-on-the-web">cloud sessions</a>, <a href="https://code.claude.com/docs/en/routines">cloud scheduled tasks</a> and <a href="https://code.claude.com/docs/en/desktop-scheduled-tasks">desktop scheduled tasks</a>. Projects and cloud scheduled tasks are still in beta or preview, so where the product and this page disagree, the product wins.</p>
+
+</main>
+</body>
+</html>
