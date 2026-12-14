@@ -472,6 +472,10 @@
       {
        "id": "R820",
        "why": "learning with frozen weights, carried entirely by self-written memory files, and measured against a zero-experience control."
+      },
+      {
+       "id": "R843",
+       "why": "an agent searching weight space with measurement in the loop finds a far more targeted edit than a method applying one principled transformation; the same approach has been used to repair a model."
       }
      ]
     },
@@ -1794,7 +1798,8 @@
       "R413",
       "R420",
       "R555",
-      "R808"
+      "R808",
+      "R843"
      ],
      "also": [
       {
@@ -2038,6 +2043,10 @@
       {
        "id": "R316",
        "why": "moved to 2.9 Local AI: a 5.9 GB on-device model near its full-precision base"
+      },
+      {
+       "id": "R842",
+       "why": "cost per email spans 0.04 to 2.12 dollars with the top two within a tenth of a point of each other, and higher reasoning effort cut one model's attack recall from 77 to 45 percent."
       }
      ]
     },
@@ -2781,7 +2790,8 @@
       "R714",
       "R763",
       "R785",
-      "R796"
+      "R796",
+      "R841"
      ],
      "also": [
       {
@@ -4083,7 +4093,8 @@
       "R816",
       "R830",
       "R839",
-      "R840"
+      "R840",
+      "R842"
      ],
      "also": [
       {
@@ -4641,6 +4652,10 @@
       {
        "id": "R838",
        "why": "16 benchmark tasks and 64 held-out instances, where optimality is REPORTED by the agent's own program and the bound went unchecked on 15 of 16."
+      },
+      {
+       "id": "R843",
+       "why": "a safety property needs two measurements - whether the model answered at all, and whether the answer was sound - because the first can be driven to zero without the property being lost."
       }
      ]
     },
@@ -4782,6 +4797,10 @@
       {
        "id": "R840",
        "why": "the exploration stage reads tool schemas and then derives which values returned by one tool are inputs to another - the dependency map a schema alone omits."
+      },
+      {
+       "id": "R841",
+       "why": "the delivery path is an agent that lints attacker-supplied content after reading instructions, so prompt injection is the carrier rather than a separate problem."
       }
      ]
     },
@@ -5143,6 +5162,10 @@
       {
        "id": "R839",
        "why": "one tool to reply and a sibling tool to say nothing, with the posting rules written into the tool descriptions rather than the prompt."
+      },
+      {
+       "id": "R841",
+       "why": "the published mitigations are per-tool approval, disabling the two lint tools, and clearing the interpreter search path - containment at the launch, not at the filesystem."
       }
      ]
     },
@@ -5601,6 +5624,10 @@
       {
        "id": "R838",
        "why": "a three-item review checklist for agent-written solver code: verify the bound's derivation, ask for simplification then re-evaluate, refactor the ad hoc structure extraction."
+      },
+      {
+       "id": "R842",
+       "why": "a run-to-run variance column - one model changed 29 percent of its verdicts across three runs and another under 2 percent - so a single-run score is not a measurement."
       }
      ]
     },
@@ -22239,6 +22266,63 @@
    ],
    "summary": "",
    "file": "entries/teaching-a-model-to-call-tools.html"
+  },
+  {
+   "id": "R841",
+   "slug": "a-file-named-after-a-module",
+   "title": "A file named after a module: how linting a bundle ran the attacker’s code",
+   "by": "",
+   "source": "https://www.elastic.co/security-labs/threat-command/aws-healthomics-mcp-code-execution-cve-2026-142134",
+   "published": "2026-12-14",
+   "added": "2026-12-14",
+   "artifact": "4u5HLcUMxUUQgrMs8F8BNe",
+   "tags": [
+    "mcp",
+    "supply-chain",
+    "cve",
+    "prompt-injection",
+    "detection"
+   ],
+   "summary": "",
+   "file": "entries/a-file-named-after-a-module.html"
+  },
+  {
+   "id": "R842",
+   "slug": "a-refusal-is-a-miss",
+   "title": "A refusal is a miss: what a hard email benchmark shows about frontier models",
+   "by": "",
+   "source": "https://sublime.security/blog/introducing-bite-hard-benchmark-identifying-threats-email/",
+   "published": "2026-12-03",
+   "added": "2026-12-14",
+   "artifact": "YWEsGDH8atpYxCgAF3BEF1",
+   "tags": [
+    "benchmark",
+    "refusals",
+    "variance",
+    "cost",
+    "security"
+   ],
+   "summary": "",
+   "file": "entries/a-refusal-is-a-miss.html"
+  },
+  {
+   "id": "R843",
+   "slug": "when-refusal-goes-to-zero",
+   "title": "When refusal goes to zero and the defence still holds",
+   "by": "",
+   "source": "https://www.microsoft.com/en-us/research/blog/small-model-edits-can-remove-ai-refusal-behavior-but-a-training-based-defense-persists/",
+   "published": "2026-12-14",
+   "added": "2026-12-14",
+   "artifact": "TmrRUAKU12opWNJpV9mARN",
+   "tags": [
+    "safety",
+    "open-weights",
+    "interpretability",
+    "metrics",
+    "defence"
+   ],
+   "summary": "",
+   "file": "entries/when-refusal-goes-to-zero.html"
   }
  ],
  "edges": [
@@ -36131,6 +36215,78 @@
    "b": "R812",
    "why": "a vendor pipeline whose real contribution is the acceptance criteria rather than the volume figure in the announcement.",
    "strength": "weak"
+  },
+  {
+   "a": "R841",
+   "b": "R825",
+   "why": "the same publisher on the same beat, and both turn on what a surrounding harness does rather than what the model does - here the harness is a subprocess launch whose search order the tool author never considered.",
+   "strength": "medium"
+  },
+  {
+   "a": "R841",
+   "b": "R783",
+   "why": "two advisories read side by side on how they draw the affected set; this one names the boundary exactly (the package customers run, not the managed service) where the other partitioned on an undefined word.",
+   "strength": "strong"
+  },
+  {
+   "a": "R841",
+   "b": "R840",
+   "why": "both are about an MCP server executing something over untrusted input, from opposite sides - one generates training data by running tools deliberately, the other runs attacker code by accident through the same mechanism.",
+   "strength": "medium"
+  },
+  {
+   "a": "R841",
+   "b": "R839",
+   "why": "a tool’s blast radius is the process it runs in; one keeps credentials out of the agent entirely, the other shows what an attacker reaches when the process holds them.",
+   "strength": "medium"
+  },
+  {
+   "a": "R842",
+   "b": "R788",
+   "why": "the harness question answered the other way round - this benchmark states that each model works alone on the raw input with a generic prompt, so the measurement is of a model and not of a system, and says so before any score.",
+   "strength": "strong"
+  },
+  {
+   "a": "R842",
+   "b": "R838",
+   "why": "both publish the column that undercuts their own headline - an attack-recall figure far below the overall accuracy here, an unvalidated proof there.",
+   "strength": "medium"
+  },
+  {
+   "a": "R842",
+   "b": "R834",
+   "why": "never quote a refusal or control rate alone; one shows it is maximised by refusing everything, the other counts each refusal as a miss and finds two models losing most of their attack recall that way.",
+   "strength": "strong"
+  },
+  {
+   "a": "R842",
+   "b": "R841",
+   "why": "prompt injection appears here as a benchmark category where no model clearly leads, and there as the delivery path for a real code-execution bug.",
+   "strength": "weak"
+  },
+  {
+   "a": "R843",
+   "b": "R834",
+   "why": "the same metric failure from two directions - a control or refusal rate is maximised by refusing everything, and can also be driven to zero by an attacker, so neither a high value nor a low one carries the safety claim.",
+   "strength": "strong"
+  },
+  {
+   "a": "R843",
+   "b": "R842",
+   "why": "both insist on grading the CONTENT of the answers a system does produce rather than the rate at which it declines, and both count a refusal as a result rather than an abstention.",
+   "strength": "strong"
+  },
+  {
+   "a": "R843",
+   "b": "R827",
+   "why": "an optimisation process that improves one measured quantity while silently moving another; here the edit preserves general benchmarks within a tenth of a point, which is exactly what makes it hard to notice.",
+   "strength": "medium"
+  },
+  {
+   "a": "R843",
+   "b": "R838",
+   "why": "an agent given tools and a measurement loop, with no gradients, finding a result a principled method missed - the same shape in weight space as in solver search.",
+   "strength": "medium"
   }
  ]
 }

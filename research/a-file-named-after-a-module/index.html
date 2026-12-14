@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A file named after a module: how linting a bundle ran the attacker’s code · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R841 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>A file named after a module: how linting a bundle ran the attacker’s code</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-14</span><span>Summarized 2026-12-14</span></div>
+  <p><a href="https://www.elastic.co/security-labs/threat-command/aws-healthomics-mcp-code-execution-cve-2026-142134" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">mcp</span><span class="tag">supply-chain</span><span class="tag">cve</span><span class="tag">prompt-injection</span><span class="tag">detection</span></div>
+</header>
+<article class="article"><p>Elastic Security Labs published a write-up on 14 December 2026 of CVE-2026-142134 in the open-source AWS HealthOmics MCP Server. It is worth reading not for its severity — CVSS 7.8, affecting versions 0.0.9 through 0.1.9, fixed in 0.1.10 — but because the shape of the bug is one that any MCP server which shells out to a validator can reproduce, and because the defence that was present did not help.</p>
+<h2 id="the-setting">The setting</h2>
+<p>The HealthOmics MCP Server is a Python package that customers install in their own environment, exposing tools for an agent to create, lint, run, debug and optimise bioinformatics workflows. It runs with that process's local files and cloud credentials. Linting is the preflight check: it parses a workflow and its imports so errors surface before a managed run is submitted.</p>
+<p>The lint tool accepts several files, because real workflows import other workflow files. That is the opening, and it is a legitimate feature.</p>
+<h2 id="the-bug-in-one-line">The bug, in one line</h2>
+<p>The server launched the validator by <strong>module name</strong>, with its working directory set to the extracted bundle:</p>
+<pre><code>subprocess.run([sys.executable, "-m", "WDL", "check", str(main_file_path)])</code></pre>
+<p><code>python -m WDL</code> asks the interpreter to locate and start a module called <code>WDL</code>. In that launch mode the working directory is searched first. So a file named <code>WDL.py</code> sitting at the root of the submitted bundle is imported in place of the installed validator and executes as the server user, before the real validator starts. The second validator path makes the identical mistake with <code>python -m cwltool --validate</code>.</p>
+<p>The attacker's contribution is one extra file with the right name. Nothing is escaped, nothing is injected into a command line, and no parser is confused.</p>
+<p><img alt="Elastic Security Labs card: a workflow bundle holding main.wdl and an attacker-supplied WDL.py; the MCP server runs python -m WDL with the bundle as working directory, the working directory is searched first, and WDL.py runs as the server user, reaching local files, tokens and cloud credentials. Affected 0.0.9 to 0.1.9, fixed in 0.1.10, CVSS 3.1 7.8 High" loading="lazy" src="/research/img/b6e1d409-77fa.png" style="max-width:100%;height:auto"/></p>
+<h2 id="the-part-worth-internalising-the-path-checks-worked">The part worth internalising: the path checks worked</h2>
+<p>The lint tool resolves the supplied files into a temporary directory and checks that every path stays inside it. Both the valid workflow and the extra Python file pass, because neither escapes. Elastic's own framing is the lesson:</p>
+<blockquote><p>path confinement limited where the bundle files were written, but still left that untrusted directory on Python's module search path</p></blockquote>
+<p>A filesystem containment control was in place and was correct. It simply addressed a different question from the one that mattered. <strong>Confining <em>where untrusted input lands</em> says nothing about <em>what the interpreter will load from there</em>.</strong> The same gap exists wherever a runtime resolves names relative to a working directory — Python's <code>sys.path</code>, a shell's <code>PATH</code>, a loader's library search order, a module bundler's resolution root. Reviewing "can the attacker write outside the sandbox?" will never surface it.</p>
+<h2 id="impact-and-preconditions-as-stated">Impact and preconditions, as stated</h2>
+<p>Arbitrary execution inside the server process, inheriting its access to source, configuration, tokens, local files and cloud credentials. Effective reach depends on the IAM policy attached to those credentials and on any outer sandbox.</p>
+<p>Two preconditions deserve emphasis. The victim must lint the crafted content — <strong>"directly or through an agent following instructions it reads"</strong>, which makes prompt injection a delivery path rather than a separate problem. And in versions 0.1.1 through 0.1.8 the affected lint tools were also exposed over network transports, removing the local-only assumption for that range.</p>
+<p>The scope statement is unusually clean: the vulnerable boundary is the open-source package customers run, and the managed service is outside the CVE. That is how a partition should be drawn — a reader can tell immediately whether they are inside it. Compare any advisory whose scope rests on an undefined word like <em>impacted</em>, where a reader who was not contacted cannot distinguish safety from incomplete analysis.</p>
+<h2 id="the-demonstration">The demonstration</h2>
+<p>They ran the unmodified vulnerable package end to end: a normal workflow lints with no execution marker; the same request with the extra file present executes a native command; the payload exports a real short-lived test cloud session through the MCP response; and a separate attacker process replays that session to confirm identity. The workflow itself never ran.</p>
+<p>That last detail is the one that makes the finding concrete rather than theoretical. The chain terminates in a credential used from somewhere else, which is the outcome a reader actually has to reason about.</p>
+<h2 id="remediation-and-one-sentence-about-detection">Remediation, and one sentence about detection</h2>
+<p>Upgrade to 0.1.10 or later. If you cannot, the stated mitigations are: set the interpreter's safe-path environment flag (requires Python 3.11 or later), which stops imports from the working directory; accept workflow bundles only from trusted sources; disable the two lint tools or require per-tool approval in your MCP client; and audit existing deployments for bundle roots containing <code>WDL.py</code>, <code>cwltool.py</code>, or directories with those names.</p>
+<p>The detection caveat is the honest part:</p>
+<blockquote><p>Upgrading remains the reliable fix because malicious module code can run without launching a child process.</p></blockquote>
+<p>Process monitoring supports triage and cannot be the control. They publish a hunting query that correlates the file-creation event in a lint temporary directory with the validator-start event whose parent is the MCP server — a two-event correlation rather than a single indicator, which is the right shape when either half alone is ordinary.</p>
+<h2 id="the-review-question-to-carry-away">The review question to carry away</h2>
+<p>For every MCP server or agent tool that executes something over user-supplied input, ask what the runtime resolves relative to the working directory, and whether that directory ever contains attacker-controlled files. If the answer to the second is yes, the first is an execution surface no path check will close. Launch by absolute path, or clear the search path, or both.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/a-longer-prompt-can-be-the-cheaper-one/">A longer prompt can be the cheaper one: inside a 5.7x agent-architecture claim</a><span class="label">R825 · Agent architecture</span><span class="why">the same publisher on the same beat, and both turn on what a surrounding harness does rather than what the model does - here the harness is a subprocess launch whose search order the tool author never considered.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/what-an-incident-update-does-not-say/">What an incident update does not say: a disclosure-gap ladder for the HCP Terraform compromise</a><span class="label">R783 · Infrastructure for agents at scale</span><span class="why">two advisories read side by side on how they draw the affected set; this one names the boundary exactly (the package customers run, not the managed service) where the other partitioned on an undefined word.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/teaching-a-model-to-call-tools/">Teaching a model to call tools: an acceptance gate on the path, not the answer</a><span class="label">R840 · Agent principles and patterns</span><span class="why">both are about an MCP server executing something over untrusted input, from opposite sides - one generates training data by running tools deliberately, the other runs attacker code by accident through the same mechanism.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/testing-the-test-before-the-agent-runs/">Testing the test before the agent runs: inside a persistent-agent rebuild</a><span class="label">R839 · Agent principles and patterns</span><span class="why">a tool’s blast radius is the process it runs in; one keeps credentials out of the agent entirely, the other shows what an attacker reaches when the process holds them.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-refusal-is-a-miss/">A refusal is a miss: what a hard email benchmark shows about frontier models</a><span class="label">R842 · Agent principles and patterns<span class="weak-tag">weak</span></span><span class="why">prompt injection appears here as a benchmark category where no model clearly leads, and there as the delivery path for a real code-execution bug.</span></li></ul><p><a href="/research/map/#R841">See R841 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
