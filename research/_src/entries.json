@@ -769,7 +769,8 @@
       "R806",
       "R811",
       "R818",
-      "R825"
+      "R825",
+      "R837"
      ],
      "also": [
       {
@@ -1774,6 +1775,10 @@
       {
        "id": "R827",
        "why": "a training objective parameterised by the serving layer sampling budget, which makes a capacity or latency change into a model change."
+      },
+      {
+       "id": "R836",
+       "why": "ads run as separate services and models off the answer critical path, with an \"if ready in time\" gate - a latency budget enforced by dropping the work."
       }
      ]
     },
@@ -3500,6 +3505,10 @@
       {
        "id": "R818",
        "why": "the fourteen habits as operational advice, and the two parameters in them that do not survive the vendor's own pages."
+      },
+      {
+       "id": "R837",
+       "why": "the whole mechanism is two classification questions asked once per thread, with no escalation logic and no learned policy."
       }
      ]
     }
@@ -3919,7 +3928,8 @@
       "R628",
       "R648",
       "R703",
-      "R787"
+      "R787",
+      "R836"
      ],
      "also": [
       {
@@ -4612,6 +4622,14 @@
       {
        "id": "R835",
        "why": "a paired per-task design with confidence intervals and McNemar p-values on both benchmarks, which is what shows one of the two gains to be a null."
+      },
+      {
+       "id": "R836",
+       "why": "the orchestrator is trained against an LLM-as-a-judge loop that contains no user outcome; the team names measuring user value as near-term work."
+      },
+      {
+       "id": "R837",
+       "why": "two online evals read from implicit feedback, including a judge question asking whether the tool calls back up what the agent claimed."
       }
      ]
     },
@@ -22099,6 +22117,44 @@
    ],
    "summary": "",
    "file": "entries/a-3b-model-trained-for-one-agent.html"
+  },
+  {
+   "id": "R836",
+   "slug": "the-ad-loses-the-race",
+   "title": "The ad loses the race: how a fixed ad pipeline became an agent loop",
+   "by": "",
+   "source": "https://blog.bytebytego.com/p/how-openai-built-chatgpts-ad-stack",
+   "published": "2026-12-14",
+   "added": "2026-12-14",
+   "artifact": "JXkgXb4udyJCRn9QTBZuqS",
+   "tags": [
+    "agent-loop",
+    "ranking",
+    "latency-budget",
+    "llm-judge",
+    "advertising"
+   ],
+   "summary": "",
+   "file": "entries/the-ad-loses-the-race.html"
+  },
+  {
+   "id": "R837",
+   "slug": "two-yes-no-questions-per-thread",
+   "title": "Two yes/no questions per thread: a 42 percent cut and the baseline it is measured against",
+   "by": "",
+   "source": "https://www.langchain.com/blog/second-frontier-of-intelligence",
+   "published": "2026-12-12",
+   "added": "2026-12-14",
+   "artifact": "DEEi3usTwfnazNBPfDvnPq",
+   "tags": [
+    "model-routing",
+    "cost",
+    "llm-judge",
+    "online-eval",
+    "baselines"
+   ],
+   "summary": "",
+   "file": "entries/two-yes-no-questions-per-thread.html"
   }
  ],
  "edges": [
@@ -35864,6 +35920,60 @@
    "a": "R835",
    "b": "R748",
    "why": "harness and model are one system, so a gain measured inside one agent is a claim about that pairing, which is what makes the missing training compute and the harness-only evaluation the limits to read first.",
+   "strength": "medium"
+  },
+  {
+   "a": "R831",
+   "b": "R202",
+   "why": "what post-training changes in the weights: one finds RL mostly a low-dimensional steering shift in diffusion models, the other finds chat post-training in an LLM high-rank enough that LoRA cannot undo it.",
+   "strength": "medium"
+  },
+  {
+   "a": "R836",
+   "b": "R834",
+   "why": "both turn on what a stateful session retains between turns - MemCtrl on whether a control instruction reaches the stored state, the ad stack on how much prior-turn context an orchestrator should carry forward before it distorts the next retrieval.",
+   "strength": "medium"
+  },
+  {
+   "a": "R836",
+   "b": "R825",
+   "why": "a token and time budget per call, enforced differently: the other reports an estimated post-hoc token-budget view, while the ad stack enforces its budget at run time by dropping the ad when it misses the gate.",
+   "strength": "medium"
+  },
+  {
+   "a": "R836",
+   "b": "R748",
+   "why": "a fixed multi-stage pipeline replaced by a model deciding its own next step, with the same consequence - a stage that cannot retry becomes a loop that can.",
+   "strength": "strong"
+  },
+  {
+   "a": "R836",
+   "b": "R830",
+   "why": "both describe a judge model standing in for an outcome nobody measures; here the judge scores ad relevance with no signal from whether the user found the ad useful.",
+   "strength": "medium"
+  },
+  {
+   "a": "R837",
+   "b": "R085",
+   "why": "two model routers with opposite designs - the other decides per request from accumulated tool-result history, this one decides once from the opening message alone and never revisits it.",
+   "strength": "strong"
+  },
+  {
+   "a": "R837",
+   "b": "R825",
+   "why": "both report a cost saving whose size is a property of the baseline, and both name the baseline explicitly rather than leaving the reader to assume a tuned comparison.",
+   "strength": "medium"
+  },
+  {
+   "a": "R837",
+   "b": "R748",
+   "why": "a cheap model handling the easy majority with a frontier model held for the hard minority, here measured on live traffic rather than argued.",
+   "strength": "medium"
+  },
+  {
+   "a": "R837",
+   "b": "R218",
+   "why": "an evaluation read from how users behaved rather than from a labelled set, with the same trade - it tracks the real workload and cannot isolate a cause.",
    "strength": "medium"
   }
  ]
