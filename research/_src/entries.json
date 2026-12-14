@@ -1876,6 +1876,10 @@
       {
        "id": "R789",
        "why": "the damage came from long-lived keys sitting in CI secrets and infrastructure state, one of them dating from 2022, and the response was to rotate every managed production credential and rebuild from trusted sources rather than rotate the known-affected subset"
+      },
+      {
+       "id": "R840",
+       "why": "36,883 rows generated and 34,691 retained after an audit, with the 356-example first run and its empty multi-turn tier reported too."
       }
      ]
     },
@@ -2134,7 +2138,8 @@
       "R753",
       "R757",
       "R776",
-      "R801"
+      "R801",
+      "R838"
      ],
      "also": [
       {
@@ -4076,7 +4081,9 @@
       "R778",
       "R788",
       "R816",
-      "R830"
+      "R830",
+      "R839",
+      "R840"
      ],
      "also": [
       {
@@ -4630,6 +4637,10 @@
       {
        "id": "R837",
        "why": "two online evals read from implicit feedback, including a judge question asking whether the tool calls back up what the agent claimed."
+      },
+      {
+       "id": "R838",
+       "why": "16 benchmark tasks and 64 held-out instances, where optimality is REPORTED by the agent's own program and the bound went unchecked on 15 of 16."
       }
      ]
     },
@@ -4767,6 +4778,10 @@
       {
        "id": "R793",
        "why": "a de facto agent-facing protocol shipped as hidden page markup instead of a declared endpoint, chosen over llms.txt and MCP precisely because it needs no consent from the reader."
+      },
+      {
+       "id": "R840",
+       "why": "the exploration stage reads tool schemas and then derives which values returned by one tool are inputs to another - the dependency map a schema alone omits."
       }
      ]
     },
@@ -4890,6 +4905,10 @@
       {
        "id": "R830",
        "why": "a long-horizon benchmark whose scenarios span one to thirteen weeks on a shared clock, with compute budget and context compaction counted inside the pass bar."
+      },
+      {
+       "id": "R839",
+       "why": "the agent holds no credential and pauses itself to have a worker refresh the token, up to 20 times in a turn, because checkpointed input would record it twice."
       }
      ]
     },
@@ -5120,6 +5139,10 @@
       {
        "id": "R823",
        "why": "a validation chain whose declaration scopes OVERRIDE rather than merge, so adding a method-level check silently removes the class-level ones - and tool-boundary checks are a separate mechanism the usual diagram omits."
+      },
+      {
+       "id": "R839",
+       "why": "one tool to reply and a sibling tool to say nothing, with the posting rules written into the tool descriptions rather than the prompt."
       }
      ]
     },
@@ -5574,6 +5597,10 @@
       {
        "id": "R794",
        "why": "the proctored sitting is the verification step the automation cannot reach, and the reason the programme survives."
+      },
+      {
+       "id": "R838",
+       "why": "a three-item review checklist for agent-written solver code: verify the bound's derivation, ask for simplification then re-evaluate, refactor the ad hoc structure extraction."
       }
      ]
     },
@@ -22155,6 +22182,63 @@
    ],
    "summary": "",
    "file": "entries/two-yes-no-questions-per-thread.html"
+  },
+  {
+   "id": "R838",
+   "slug": "a-hundredfold-against-the-default",
+   "title": "A hundredfold against the default: an agent that writes solver algorithms",
+   "by": "",
+   "source": "https://developer.nvidia.com/blog/discover-reusable-mip-algorithms-with-coding-agents-and-nvidia-cuopt/",
+   "published": "2026-12-14",
+   "added": "2026-12-14",
+   "artifact": "DbA8gjqSx1i3uouNVVtiu5",
+   "tags": [
+    "agent-loop",
+    "optimization",
+    "baselines",
+    "held-out",
+    "verification"
+   ],
+   "summary": "",
+   "file": "entries/a-hundredfold-against-the-default.html"
+  },
+  {
+   "id": "R839",
+   "slug": "testing-the-test-before-the-agent-runs",
+   "title": "Testing the test before the agent runs: inside a persistent-agent rebuild",
+   "by": "",
+   "source": "https://www.langchain.com/blog/how-we-rebuilt-langsmith-chat-into-a-persistent-agent",
+   "published": "2026-12-14",
+   "added": "2026-12-14",
+   "artifact": "PZnUJg9bmMmz2xygqAhTm5",
+   "tags": [
+    "online-eval",
+    "llm-judge",
+    "identity",
+    "durable-execution",
+    "tool-design"
+   ],
+   "summary": "",
+   "file": "entries/testing-the-test-before-the-agent-runs.html"
+  },
+  {
+   "id": "R840",
+   "slug": "teaching-a-model-to-call-tools",
+   "title": "Teaching a model to call tools: an acceptance gate on the path, not the answer",
+   "by": "",
+   "source": "https://www.redhat.com/en/blog/open-telco-ai-teaching-otel-25-use-telecom-tools",
+   "published": "2026-12-03",
+   "added": "2026-12-14",
+   "artifact": "S7kNv727KbgQquvMLgnJnD",
+   "tags": [
+    "synthetic-data",
+    "tool-calling",
+    "mcp",
+    "acceptance-gate",
+    "distillation"
+   ],
+   "summary": "",
+   "file": "entries/teaching-a-model-to-call-tools.html"
   }
  ],
  "edges": [
@@ -35975,6 +36059,78 @@
    "b": "R218",
    "why": "an evaluation read from how users behaved rather than from a labelled set, with the same trade - it tracks the real workload and cannot isolate a cause.",
    "strength": "medium"
+  },
+  {
+   "a": "R838",
+   "b": "R837",
+   "why": "both report a multiple whose size is partly a property of the baseline, and both name the baseline - here default solver settings, there an all-frontier default - so the honest comparison is the one against a tuned system, which in the solver piece is the quietest row on the page.",
+   "strength": "strong"
+  },
+  {
+   "a": "R838",
+   "b": "R828",
+   "why": "an agent-produced artifact graded by a check the agent itself can satisfy; the remedy in both is an oracle a human or an expert supplies, and here the expert-validated results are stronger than the self-reported ones.",
+   "strength": "medium"
+  },
+  {
+   "a": "R838",
+   "b": "R781",
+   "why": "a near-perfect pass rate on a gate that proves less than it appears to - a reported optimality count is a yield figure until someone validates the dual bound.",
+   "strength": "medium"
+  },
+  {
+   "a": "R838",
+   "b": "R796",
+   "why": "a vendor recommending its own long-running expensive mode, where the project publishes enough of its own measurement for a reader to see what the mode did and did not establish.",
+   "strength": "medium"
+  },
+  {
+   "a": "R839",
+   "b": "R837",
+   "why": "same team, two weeks apart, and the second supplies what the first lacked - here the eval suite is described in full, including the step that validates each check against a plausible wrong answer before any run.",
+   "strength": "strong"
+  },
+  {
+   "a": "R839",
+   "b": "R828",
+   "why": "a gate is only a gate if something would fail it; one ships a falsifying Check per law, the other pairs every eval task with a decoy the check must reject.",
+   "strength": "strong"
+  },
+  {
+   "a": "R839",
+   "b": "R834",
+   "why": "both turn on what an agent carries forward between turns; keying a conversation on thread alone lets a second user inherit context their permissions never allowed them to fetch.",
+   "strength": "medium"
+  },
+  {
+   "a": "R839",
+   "b": "R838",
+   "why": "both grade the path and not only the outcome - one requires the trace to contain the mandatory tool calls, the other checks what the agent actually changed, so it cannot pass by describing the right action.",
+   "strength": "medium"
+  },
+  {
+   "a": "R840",
+   "b": "R839",
+   "why": "two acceptance gates that read the TRAJECTORY rather than the answer - mandatory tool calls here, code evaluators checking what the agent actually changed there - and both reject a trace that reaches a plausible conclusion without doing the work.",
+   "strength": "strong"
+  },
+  {
+   "a": "R840",
+   "b": "R838",
+   "why": "both publish the run that failed alongside the one that worked, which is what makes either number readable; the empty multi-turn tier is the data pipeline's equivalent of an unvalidated bound.",
+   "strength": "medium"
+  },
+  {
+   "a": "R840",
+   "b": "R828",
+   "why": "a lossy instrument that counts and names what it dropped is auditable - timeout rows to a separate file here, unrepresentable commands counted on the run's own output line there.",
+   "strength": "medium"
+  },
+  {
+   "a": "R840",
+   "b": "R812",
+   "why": "a vendor pipeline whose real contribution is the acceptance criteria rather than the volume figure in the announcement.",
+   "strength": "weak"
   }
  ]
 }
