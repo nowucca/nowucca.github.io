@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Projects, threads, sessions and sections: how my Claude setup fits together</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  --bg:#f7f4ee; --ink:#1d1b18; --muted:#5d574e; --rule:#d9d2c5; --card:#fffdf9;
+  --proj:#c2571a; --proj-bg:#fbe9dc; --thread:#2f6f8f; --thread-bg:#e2eff5;
+  --out:#5b7a2e; --out-bg:#e9f1dc; --site:#6b4c9a; --site-bg:#eee6f7; --ctx:#8a7a5c; --ctx-bg:#f1ece1;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#16151a; --ink:#ece8e1; --muted:#a8a197; --rule:#3a3732; --card:#1f1e23;
+    --proj:#f08a4b; --proj-bg:#3a2516; --thread:#6db6da; --thread-bg:#172c37;
+    --out:#a3c96a; --out-bg:#233019; --site:#b99be6; --site-bg:#2b2238; --ctx:#c9b892; --ctx-bg:#2c281f;
+  }
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink)}
+body{margin:0;font:400 18px/1.6 "Source Serif 4",Georgia,serif}
+.wrap{max-width:860px;margin:0 auto;padding:32px max(18px,env(safe-area-inset-left,0px)) 80px}
+h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;letter-spacing:-.01em}
+h1{font-size:clamp(30px,5vw,44px);margin:.2em 0 .3em}
+h2{font-size:26px;margin:2.2em 0 .5em;padding-top:.6em;border-top:1px solid var(--rule)}
+h3{font-size:19px;margin:1.6em 0 .3em}
+.label{font:500 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.lede{font-size:21px;color:var(--muted);margin:.2em 0 1.2em}
+p{margin:.6em 0}
+a{color:var(--thread)}
+code{font:500 .85em "IBM Plex Mono",ui-monospace,monospace;background:var(--ctx-bg);padding:.05em .35em;border-radius:4px}
+.figure{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px;margin:1.4em 0}
+.figure{overflow-x:auto}.figure svg{display:block;width:100%;min-width:660px;height:auto}
+.caption{font-size:15px;color:var(--muted);margin:.6em 4px 0}
+.tablewrap{overflow-x:auto;margin:1em 0}
+table{border-collapse:collapse;width:100%;font-size:16px;min-width:620px}
+th,td{text-align:left;vertical-align:top;padding:.55em .6em;border-bottom:1px solid var(--rule)}
+th{font:500 12px/1.4 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td:first-child{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:600;white-space:nowrap}
+.dot{display:inline-block;width:.7em;height:.7em;border-radius:3px;margin-right:.4em;vertical-align:.02em}
+ul.tips{padding-left:1.1em}
+ul.tips li{margin:.45em 0}
+.callout{border-left:4px solid var(--proj);background:var(--proj-bg);padding:.8em 1em;border-radius:0 10px 10px 0;margin:1.2em 0}
+.foot{margin-top:3em;font-size:15px;color:var(--muted)}
+/* svg */
+svg text{font-family:"Bricolage Grotesque",system-ui,sans-serif;fill:var(--ink)}
+svg .t-small{font:500 11.5px "IBM Plex Mono",ui-monospace,monospace;fill:var(--muted);letter-spacing:.02em}
+svg .t-head{font-weight:700;font-size:16px}
+svg .t-body{font-size:13px}
+svg .band{font:500 11px "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.12em;fill:var(--muted)}
+svg .you{fill:var(--card);stroke:var(--ink);stroke-width:1.5}
+svg .proj{fill:var(--proj-bg);stroke:var(--proj);stroke-width:1.8}
+svg .ctx{fill:var(--ctx-bg);stroke:var(--ctx);stroke-width:1.3;stroke-dasharray:4 3}
+svg .thr{fill:var(--thread-bg);stroke:var(--thread);stroke-width:1.6}
+svg .out{fill:var(--out-bg);stroke:var(--out);stroke-width:1.5}
+svg .site{fill:var(--site-bg);stroke:var(--site);stroke-width:1.6}
+svg .ln{stroke:var(--muted);stroke-width:1.4;fill:none}
+svg .ln-p{stroke:var(--proj);stroke-width:1.6;fill:none}
+svg .ln-t{stroke:var(--thread);stroke-width:1.5;fill:none}
+svg .ln-s{stroke:var(--site);stroke-width:1.8;fill:none;stroke-dasharray:6 4}
+svg .ln-c{stroke:var(--ctx);stroke-width:1.3;fill:none;stroke-dasharray:3 3}
+</style>
+</head>
+<body>
+<nav class="nwc-nav" aria-label="Site"><a href="/claude-maintenance/">&larr; Claude maintenance</a><a href="/library/">All pages</a></nav>
+<style>.nwc-nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;padding:.6rem max(16px,env(safe-area-inset-left,0px));font:500 13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;border-bottom:1px solid rgba(127,127,127,.3);background:inherit}.nwc-nav a{color:inherit;opacity:.75;text-decoration:none}.nwc-nav a:hover{opacity:1;text-decoration:underline}</style>
+
+<main class="wrap">
+
+<span class="label">Claude maintenance</span>
+<h1>Projects, threads, sessions and sections</h1>
+<p class="lede">How the pieces of my Claude Code setup relate, from one ongoing project down to a page on this site, and how I try to use each one well.</p>
+
+<p>Four words kept blurring together for me. Three of them belong to Claude Code: a <strong>project</strong>, the <strong>threads</strong> it runs, and the <strong>sessions</strong> underneath them. The fourth, a <strong>section</strong>, belongs to this site: it is a folder like <code>/cooking/</code> or <code>/research/</code> that my publishing skill files pages into. The short version is that a project is where the work is coordinated, a thread is one piece of that work, a session is the running Claude that does it, and a section is where a finished page ends up.</p>
+
+<div class="figure" role="img" aria-label="Diagram: You talk to a project. The project conversation, run by a coordinator, starts threads. The project's instructions, memory, repositories and files feed every thread. Each thread is a session, in the cloud or on your own computer through Remote Control. Threads produce pull requests, files, artifacts and scheduled tasks. The publish skill files an artifact as a page under a section of nowucca.com, which the library hub lists.">
+<svg viewBox="0 0 900 760" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+  </defs>
+
+  <!-- band labels -->
+  <text class="band" x="14" y="28">YOU</text>
+  <text class="band" x="14" y="120">PROJECT</text>
+  <text class="band" x="60" y="266">THREADS (EACH ONE IS A SESSION)</text>
+  <text class="band" x="40" y="436">OUTPUTS</text>
+  <text class="band" x="120" y="574">PUBLISHED SITE</text>
+
+  <!-- You -->
+  <rect class="you" x="350" y="14" width="200" height="46" rx="23"/>
+  <text class="t-head" x="450" y="43" text-anchor="middle">You</text>
+
+  <!-- Project -->
+  <rect class="proj" x="200" y="104" width="500" height="120" rx="14"/>
+  <text class="t-head" x="220" y="130">Project</text>
+  <text class="t-small" x="290" y="130">one per ongoing goal</text>
+  <rect x="220" y="142" width="300" height="68" rx="9" fill="var(--card)" stroke="var(--proj)" stroke-width="1"/>
+  <text class="t-body" x="234" y="164" font-weight="600">Project conversation</text>
+  <text class="t-body" x="234" y="182">The coordinator: routes asks,</text>
+  <text class="t-body" x="234" y="199">starts and tracks threads</text>
+  <rect x="534" y="142" width="150" height="68" rx="9" fill="var(--card)" stroke="var(--proj)" stroke-width="1"/>
+  <text class="t-body" x="548" y="164" font-weight="600">Overview pane</text>
+  <text class="t-body" x="548" y="182">threads by state,</text>
+  <text class="t-body" x="548" y="199">Context tab of files</text>
+
+  <!-- standing context -->
+  <rect class="ctx" x="724" y="96" width="166" height="136" rx="10"/>
+  <text class="t-head" x="738" y="120" font-size="14">Standing context</text>
+  <text class="t-body" x="738" y="143">• Instructions</text>
+  <text class="t-body" x="738" y="162">• Memory (MEMORY.md)</text>
+  <text class="t-body" x="738" y="181">• Repos + CLAUDE.md</text>
+  <text class="t-body" x="738" y="200">• Uploaded files</text>
+  <text class="t-body" x="738" y="219">• Cloud environment</text>
+
+  <!-- you -> project -->
+  <path class="ln" d="M450 60 V102" marker-end="url(#ah)" style="color:var(--muted)"/>
+  <text class="t-small" x="460" y="86">asks, pastes, steers</text>
+
+  <!-- Threads -->
+  <rect class="thr" x="60" y="276" width="190" height="112" rx="12"/>
+  <text class="t-head" x="76" y="301">Thread A</text>
+  <text class="t-small" x="76" y="320">cloud session</text>
+  <text class="t-body" x="76" y="343">own context window,</text>
+  <text class="t-body" x="76" y="361">own sandbox + branch</text>
+
+  <rect class="thr" x="270" y="276" width="190" height="112" rx="12"/>
+  <text class="t-head" x="286" y="301">Thread B</text>
+  <text class="t-small" x="286" y="320">cloud session</text>
+  <text class="t-body" x="286" y="343">runs in parallel,</text>
+  <text class="t-body" x="286" y="361">reports back when done</text>
+
+  <rect class="thr" x="480" y="276" width="190" height="112" rx="12"/>
+  <text class="t-head" x="496" y="301">Thread C</text>
+  <text class="t-small" x="496" y="320">via Remote Control</text>
+  <text class="t-body" x="496" y="343">a session on my Mac,</text>
+  <text class="t-body" x="496" y="361">my files and tools</text>
+
+  <rect x="694" y="286" width="196" height="92" rx="12" fill="none" stroke="var(--muted)" stroke-width="1.2" stroke-dasharray="2 4"/>
+  <text class="t-head" x="708" y="309" font-size="14">Outside any project</text>
+  <text class="t-body" x="708" y="331">standalone cloud sessions,</text>
+  <text class="t-body" x="708" y="349">terminal / IDE sessions,</text>
+  <text class="t-body" x="708" y="367">subagents inside a session</text>
+
+  <!-- project -> threads -->
+  <path class="ln-p" d="M330 224 C330 250 155 248 155 274" marker-end="url(#ah)" style="color:var(--proj)"/>
+  <path class="ln-p" d="M365 224 V274" marker-end="url(#ah)" style="color:var(--proj)"/>
+  <path class="ln-p" d="M400 224 C400 250 575 248 575 274" marker-end="url(#ah)" style="color:var(--proj)"/>
+  <text class="t-small" x="472" y="244">starts one per task</text>
+  <!-- context -> threads -->
+  <path class="ln-c" d="M806 232 C806 262 690 258 672 300" marker-end="url(#ah)" style="color:var(--ctx)"/>
+  <text class="t-small" x="890" y="274" text-anchor="end">every thread starts with it</text>
+
+  <!-- Outputs -->
+  <rect class="out" x="40" y="446" width="190" height="80" rx="10"/>
+  <text class="t-head" x="56" y="470" font-size="15">Branch + PR</text>
+  <text class="t-body" x="56" y="491">code changes, watched</text>
+  <text class="t-body" x="56" y="508">and auto-fixed in CI</text>
+
+  <rect class="out" x="250" y="446" width="190" height="80" rx="10"/>
+  <text class="t-head" x="266" y="470" font-size="15">Files</text>
+  <text class="t-body" x="266" y="491">/mnt/project-files,</text>
+  <text class="t-body" x="266" y="508">shown in the Context tab</text>
+
+  <rect class="out" x="460" y="446" width="190" height="80" rx="10"/>
+  <text class="t-head" x="476" y="470" font-size="15">Artifact</text>
+  <text class="t-body" x="476" y="491">an HTML page on</text>
+  <text class="t-body" x="476" y="508">claude.ai, private at first</text>
+
+  <rect class="out" x="670" y="446" width="190" height="80" rx="10"/>
+  <text class="t-head" x="686" y="470" font-size="15">Scheduled task</text>
+  <text class="t-body" x="686" y="491">recurring work that runs</text>
+  <text class="t-body" x="686" y="508">as new threads</text>
+
+  <!-- threads -> outputs -->
+  <path class="ln-t" d="M155 388 C155 418 135 418 135 444" marker-end="url(#ah)" style="color:var(--thread)"/>
+  <path class="ln-t" d="M365 388 C365 418 345 418 345 444" marker-end="url(#ah)" style="color:var(--thread)"/>
+  <path class="ln-t" d="M575 388 C575 418 555 418 555 444" marker-end="url(#ah)" style="color:var(--thread)"/>
+  <path class="ln-t" d="M420 388 C440 420 740 410 765 444" marker-end="url(#ah)" style="color:var(--thread)"/>
+
+  <!-- Site -->
+  <rect class="site" x="120" y="584" width="660" height="160" rx="14"/>
+  <text class="t-head" x="140" y="610">nowucca.com</text>
+  <text class="t-small" x="262" y="610">GitHub Pages, repo nowucca.github.io</text>
+
+  <rect x="140" y="626" width="170" height="100" rx="9" fill="var(--card)" stroke="var(--site)" stroke-width="1"/>
+  <text class="t-body" x="154" y="648" font-weight="600">/library/</text>
+  <text class="t-body" x="154" y="668">the hub: every</text>
+  <text class="t-body" x="154" y="686">section, newest</text>
+  <text class="t-body" x="154" y="704">activity first</text>
+
+  <rect x="350" y="626" width="190" height="100" rx="9" fill="var(--card)" stroke="var(--site)" stroke-width="1"/>
+  <text class="t-body" x="364" y="648" font-weight="600">/&lt;section&gt;/</text>
+  <text class="t-body" x="364" y="668">a topic folder with its</text>
+  <text class="t-body" x="364" y="686">own index page, e.g.</text>
+  <text class="t-body" x="364" y="704">/claude-maintenance/</text>
+
+  <rect x="580" y="626" width="180" height="100" rx="9" fill="var(--card)" stroke="var(--site)" stroke-width="1"/>
+  <text class="t-body" x="594" y="648" font-weight="600">/&lt;section&gt;/&lt;slug&gt;/</text>
+  <text class="t-body" x="594" y="668">one published page,</text>
+  <text class="t-body" x="594" y="686">with a nav bar back</text>
+  <text class="t-body" x="594" y="704">to its section</text>
+
+  <path class="ln" d="M310 676 H348" marker-end="url(#ah)" style="color:var(--muted)"/>
+  <path class="ln" d="M540 676 H578" marker-end="url(#ah)" style="color:var(--muted)"/>
+
+  <!-- artifact -> site via publish skill -->
+  <path class="ln-s" d="M555 526 C555 556 650 560 668 624" marker-end="url(#ah)" style="color:var(--site)"/>
+  <path class="ln-s" d="M345 526 C345 552 610 560 640 624" style="color:var(--site)"/>
+  <text class="t-small" x="676" y="566">nowucca-publish skill</text>
+  <text class="t-small" x="676" y="581">commits to master</text>
+</svg>
+<p class="caption">Solid arrows are what Claude does on its own. Dotted arrows are context that flows in, and the dashed purple arrows are the publish step, where a thread files an artifact or a file as a page in a site section.</p>
+</div>
+
+<h2>What each piece is</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Piece</th><th>What it is</th><th>Lives for</th><th>Remembers</th></tr></thead>
+<tbody>
+<tr><td><span class="dot" style="background:var(--proj)"></span>Project</td><td>One long-running conversation where Claude acts as the coordinator for a stream of related work. Created at claude.ai/code, in the desktop app's Code tab, or on mobile.</td><td>As long as the goal does: weeks or months</td><td>Instructions, project memory, repositories, uploaded files, its cloud environment</td></tr>
+<tr><td><span class="dot" style="background:var(--thread)"></span>Thread</td><td>One piece of work inside a project. The coordinator starts it, it does the task, and it reports back. You can open it to read the detail and steer it directly.</td><td>One task, then resolved (automatically after a week idle)</td><td>Its own context window; anything lasting goes to project memory</td></tr>
+<tr><td><span class="dot" style="background:var(--thread)"></span>Session</td><td>A running Claude Code instance. Every thread is a session: a cloud session by default, or a session on my own computer through Remote Control. The project conversation is a session too. Sessions can also exist outside any project.</td><td>Until archived; a cloud sandbox pauses between turns</td><td>Its transcript, plus whatever it committed or saved</td></tr>
+<tr><td><span class="dot" style="background:var(--out)"></span>Output</td><td>What a thread leaves behind: a branch and pull request, a file in the Context tab, an artifact, or a scheduled task.</td><td>Independent of the thread</td><td>Itself</td></tr>
+<tr><td><span class="dot" style="background:var(--site)"></span>Section</td><td>A topic folder on this site. The publish skill files each page as <code>/&lt;section&gt;/&lt;slug&gt;/</code>, rebuilds that section's index, and lists the section on <a href="/library/">/library/</a>.</td><td>Permanent, until I remove it</td><td>A manifest entry: title, summary, date, tags, source artifact</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="callout">Not to be confused with a <strong>classic project</strong> in claude.ai chat or Cowork. That older kind groups conversations and reference files but has no coordinator and no threads.</div>
+
+<h2>How I try to use each one</h2>
+
+<h3>Projects: one per ongoing goal</h3>
+<ul class="tips">
+<li>Make a project when the work outlasts one session and keeps producing tasks: maintaining this site, a job search, an area of a codebase. For a single task that fits in a session, start a plain cloud session instead.</li>
+<li>Write the project instructions first. They are the brief every new thread starts from: what the project is for, where work happens, how a thread checks its own work, and what needs my go-ahead.</li>
+<li>Add only the repositories most tasks need. A thread can attach another repository to itself when its task calls for it.</li>
+<li>When I correct a thread, I also ask Claude to remember the correction, so it lands in project memory and later threads start with it. Rules about one repository belong in that repository's <code>CLAUDE.md</code> instead.</li>
+</ul>
+
+<h3>Threads: one per task, steered from inside</h3>
+<ul class="tips">
+<li>Drop work into the project conversation and let the coordinator decide whether it becomes a new thread, goes to an existing one, or gets answered in place. If it routes something wrong, say so, for example "answer that here instead of starting a thread".</li>
+<li>Steer a running thread from its own message box. A follow-up in the project conversation only reaches a thread when the coordinator matches it there, and an approval prompt waits inside the thread until I answer it there.</li>
+<li>Check the Overview pane's <em>Waiting on you</em> and <em>Ready for review</em> groups when I come back, rather than reading every thread.</li>
+<li>For long tasks, ask the thread to commit and push as it goes. A cloud sandbox can resume from a fresh clone, which loses uncommitted changes.</li>
+</ul>
+
+<h3>Sessions: pick where the work runs</h3>
+<ul class="tips">
+<li>Cloud is the default and keeps running after I close my laptop. It works on GitHub repositories, uploaded files and the connectors my environment allows.</li>
+<li>Ask for a thread on my computer only when the task needs something only my Mac has, such as a local folder, a local tool or a signed-in app. It runs through Remote Control, only while the Mac is awake, and it does not load project memory.</li>
+<li>Keep quick, hands-on work in a local terminal session. It stays outside projects, and that is fine.</li>
+</ul>
+
+<h3>Sections: one per kind of page</h3>
+<ul class="tips">
+<li>Reuse a section when a new page fits it, and start a new one only for a genuinely new kind of page. This page started <code>/claude-maintenance/</code>, for notes on how I run Claude itself.</li>
+<li>Sections and threads are independent. Several threads can publish into one section, and one thread can publish into several. The section is about what a reader is looking for, not about how the work was organized.</li>
+<li>Re-publishing the same slug replaces the page in place, so a living page, like this one, can be updated by any later thread.</li>
+<li>Read every page before it goes out. The site is public, so contacts, salary notes and anything private stay out, and job-hunt pages go in sections marked <code>noindex</code>.</li>
+</ul>
+
+<h2>The loop, end to end</h2>
+<p>I ask in a project. The coordinator starts a thread. The thread, a cloud session with the project's instructions and memory, does the work and makes an artifact. The publish skill files that artifact into a section of the site repository and pushes, GitHub Pages serves it a minute or two later, and the thread reports the link back. Anything I want the next thread to know, I ask Claude to remember, and it goes into project memory instead of living in one thread's context.</p>
+
+<p class="foot">Written December 2026 against the Claude Code <a href="https://code.claude.com/docs/en/claude-projects">Projects documentation</a>, which is in public beta and still changing. Where the product and this page disagree, the product wins.</p>
+
+</main>
+</body>
+</html>
