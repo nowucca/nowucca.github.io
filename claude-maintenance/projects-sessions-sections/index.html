@@ -192,7 +192,7 @@ svg .card{fill:var(--card)}
 <p class="caption">Orange: coordination. Blue and green: sessions in the cloud and on your computer. Amber: scheduled tasks, which start sessions on their own. Purple: sections, the sidebar headings that projects and sessions are filed under. The pink arrow is the part that makes the setup maintain itself.</p>
 </div>
 
-<div class="callout"><strong>About sections.</strong> Sections are a new sidebar feature in the Claude app's Code view, and the docs don't cover them yet, so this describes what the app shows. Under the projects at the top of the sidebar, you can add named, collapsible sections. A section can hold projects, which expand to show their threads, and standalone sessions. Sections are only for organizing: moving something into a section doesn't change its context, where it runs or what it can reach. Separate from sections, a project's Overview groups its threads by status (<em>Waiting on you</em>, <em>Ready for review</em>, <em>Working</em>, <em>Idle</em>, <em>Resolved</em>), and the desktop session list has its own <em>Scheduled</em> group.</div>
+<div class="callout"><strong>About sections.</strong> Sections are a new sidebar feature in the Claude app's Code view, and the docs don't cover them yet, so this describes what the app shows. In the sidebar, under the projects listed at the top, there are collapsible headings. Under them sit projects, which expand to show their threads, and standalone sessions. I haven't confirmed how sections are created or named, so this page doesn't describe those steps. Sections are only for organizing: moving something into a section doesn't change its context, where it runs or what it can reach. Separate from sections, a project's Overview groups its threads by status (<em>Waiting on you</em>, <em>Ready for review</em>, <em>Working</em>, <em>Idle</em>, <em>Resolved</em>), and the desktop session list has its own <em>Scheduled</em> group.</div>
 
 <h2>What each piece is</h2>
 <div class="tablewrap">
@@ -261,18 +261,18 @@ svg .card{fill:var(--card)}
 <h3>Project or section?</h3>
 <p>A project <em>does</em> things. It has a coordinator, instructions, memory and threads. A section only <em>holds</em> things: it's a heading I file projects and sessions under. Moving a project into a section changes nothing about how it runs.</p>
 <h3>Thread or session?</h3>
-<p>Every thread is a session. "Thread" just means a session that a project started and keeps track of. A session I start myself is standalone. I can file it in a section, or move it into a project, where it continues as a thread.</p>
+<p>Every thread is a session. "Thread" just means a session that a project started and keeps track of. A session I start myself is standalone.</p>
 <h3>Project memory, auto memory or CLAUDE.md?</h3>
 <p><strong>Project memory</strong> belongs to a project and is loaded by its cloud threads. <strong>Auto memory</strong> is what local Claude Code keeps on one machine, under <code>~/.claude/projects/</code>. It isn't shared with other machines or with the cloud. <strong>CLAUDE.md</strong> lives in a repo, or in <code>~/.claude/CLAUDE.md</code> for one machine, and every session that opens it reads it. When a rule has to reach every session, wherever it runs, it belongs in a repo's CLAUDE.md or in the project instructions.</p>
 <h3>Can a thread move to another project?</h3>
-<p>No. A thread belongs to one project for life. A standalone chat or cloud session can be moved into a project, and it continues there as a thread.</p>
+<p>No. A thread belongs to one project for life. The docs describe <em>Move to project</em> and <em>Continue in project</em> options in a session's menu, which are rolling out gradually and vary by plan. Either one brings a session's work into a project as a thread. If neither option appears, start the work in the project instead.</p>
 <h3>Where does the coordinator run?</h3>
 <p>Always in the cloud. Only the threads can run locally.</p>
 
 <h2>Staying local on Crux</h2>
 <p>Crux is my Mac Studio, the machine I work at. My preference is to do as much as possible there, close to my files, tools, dotfiles and sign-ins, and to use the cloud only when there's a reason to. Projects support this: the coordinator stays in the cloud, but its threads can run on Crux through Remote Control.</p>
 <ol class="tips">
-<li><strong>Serve Crux to Claude.</strong> In the desktop app on Crux, under <em>Settings &gt; Claude Code</em>, turn on <em>Let your phone and claude.ai start sessions here</em> and add <code>~/Work</code>. Also turn on <em>Keep this computer awake for Remote Control</em>, because a local thread pauses while the Mac sleeps.</li>
+<li><strong>Serve Crux to Claude.</strong> In the desktop app on Crux, under <em>Settings &gt; Code</em> (or <em>Settings &gt; Claude Code</em>, depending on the version), turn on <em>Let your phone and claude.ai start sessions here</em> and add <code>~/Work</code>. Also turn on <em>Keep this computer awake for Remote Control</em>, because a local thread pauses while the Mac sleeps.</li>
 <li><strong>Pre-approve the folder.</strong> In each project, go to <em>Project settings &gt; Environment</em> and add Crux's <code>~/Work</code> to <em>Folders Claude can use without asking</em>, so a local thread starts without an approval card. For git repos, turn on <em>Worktree</em> so two threads don't edit the same checkout.</li>
 <li><strong>Make local the default in the instructions.</strong> Add a line to each project's instructions such as: "Run threads on Crux in ~/Work unless the task needs to run while Crux is off, or needs only GitHub." Start a single task locally with <em>Work locally</em> from the + menu. The coordinator follows the instruction, but it's not a hard setting.</li>
 <li><strong>Close the memory gap.</strong> A local thread gets the project instructions but not the project memory files. Rules that local threads must follow go in the project instructions, in the repo's <code>CLAUDE.md</code>, or in <code>~/.claude/CLAUDE.md</code> on Crux. Keep that file and my skills in dotfiles, so the setup can be rebuilt.</li>
