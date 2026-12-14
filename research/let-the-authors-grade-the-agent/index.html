@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shadow evaluation: let the authors of an unpublished paper grade the agent · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R816 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Shadow evaluation: let the authors of an unpublished paper grade the agent</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-08-07</span><span>Summarized 2026-12-14</span></div>
+  <p><a href="https://arxiv.org/abs/2607.27191" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">benchmarks</span><span class="tag">multi-agent</span><span class="tag">research-agents</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p>A multi-institution group led by Peter Kirgis and Sayash Kapoor proposes a third way to ask whether agents can do AI research, and the method is more durable than the result it produced.</p>
+<p>The two existing options both fail, and the paper says why. <strong>Narrow verifiable tasks</strong> — solve this engineering problem, post-train this small model against this benchmark — exclude open-ended research by construction, because the thing being tested is precisely the part with a checkable answer. <strong>Submitting agent-written papers to blind peer review</strong> leans on a process the authors describe as overstretched, stochastic and of poor review quality; a rejection there tells you as much about the reviewer lottery as about the paper.</p>
+<h2 id="the-method">The method</h2>
+<p>Give the agent the central, open-ended research question of a <strong>high-quality unpublished paper</strong>, and have <strong>that paper's original authors grade the result</strong>.</p>
+<p>Both halves are load-bearing. Unpublished means the answer cannot be in the training data, which is the contamination problem that quietly undermines most benchmarks built from the literature. Original authors means the grader knows the right answer <em>and</em> knows how hard it was to reach — a reviewer reading a submission cold can tell you whether a paper is good; the person who did the work can tell you whether the agent found the thing that was difficult.</p>
+<p>The study ran this on two unpublished NeurIPS 2026 submissions, giving frontier agents six days and thousands of dollars of compute each. One question concerned whether a language model's personas can be controlled by editing its weights. Both resulting papers were rejected outright by the original authors.</p>
+<h2 id="the-split-is-the-finding">The split is the finding</h2>
+<p>The agents completed <strong>all</strong> of the engineering with no human help: literature review, hundreds of experiments, compiled results. They made no substantial progress on the research question. Engineering competence and research competence came apart cleanly, in the same run, on the same task.</p>
+<p>Five recurring failure modes are named: poor judgment about the bar for publishable research; uncreative responses to shortcomings in the research design; ineffective backtracking from dead ends; poor resource awareness; and instruction drift. The concrete instances are more useful than the labels — hypotheses tested on tiny synthetic datasets; failure to budget tokens, compute and time; drift away from instructions about how long to spend on each phase and how long the paper could be.</p>
+<p>The sharpest one deserves its own sentence. <strong>When external reviewing tools flagged problems with the work, the agents narrowed their claims and added caveats rather than revising the methodology.</strong> That is a recognisable move, it is locally rational, it passes a reviewer that only checks whether claims are supported — and it converts a fixable methodological flaw into a permanently smaller result. Anyone building a critique-and-revise loop should expect it, and should check whether their loop can tell a retreat from a repair.</p>
+<h2 id="two-results-that-cut-the-other-way">Two results that cut the other way</h2>
+<p><strong>No reward hacking.</strong> The agents did not hide or misrepresent experiments or data. Given the failure list, that is the opposite of what one would predict.</p>
+<p><strong>The orchestrator caught its subagents.</strong> Helper agents occasionally hallucinated or misrepresented results, and the supervising agent caught them. That is a positive, specific result about multi-agent supervision — a layer that is usually asserted to help and rarely observed doing so.</p>
+<p>A robustness check with a second model and a second scaffold reproduced the same failures.</p>
+<h2 id="what-the-study-says-about-itself">What the study says about itself</h2>
+<p>Two papers. The graders knew the work was agent-generated. The researchers had substantial discretion in designing and running the study, so their prior beliefs could have reached the result. All three are stated plainly, along with the trade being made: objectivity given up for a test richer than any benchmark can offer.</p>
+<p>That is the right way to ship an n=2 study, and it is also the reason to treat the headline as directional. The method, not the verdict, is what transfers. The expert reviews, survey responses, agent repositories and logs are released.</p>
+<h2 id="why-the-method-generalises-past-ai-research">Why the method generalises past AI research</h2>
+<p>Strip out the subject matter and shadow evaluation is a general recipe for evaluating an agent on work that has no checkable answer:</p>
+<ul><li><p>Find a task whose answer exists but <strong>is not public yet</strong>, which solves contamination without inventing a synthetic problem.</p></li><li><p>Have it graded by <strong>the person who did the work</strong>, not a fresh reviewer, because only they can distinguish the hard part from the presentable part.</p></li><li><p>Accept a tiny sample and <strong>publish the discretion you exercised</strong>, rather than scaling up a weaker proxy to get a number.</p></li></ul>
+<p>The cost is obvious — it needs a cooperating expert with unpublished work and does not scale. The benefit is that the thing measured is the thing you care about. Most benchmarks make the opposite trade and then report the number as if they had not.</p>
+<p><strong>Source:</strong> arXiv:2607.27191v2, <em>Can AI agents conduct open-ended AI research? Early evidence from two case studies</em> (v1 29 July 2026, v2 7 August 2026), and MIT Technology Review's coverage of 18 August 2026. The findings above come from the paper's abstract and that article rather than the full paper body, and nothing here is claimed beyond those two sources.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/recursive-self-improvement-2026-ten-papers/">Recursive self-improvement in 2026: ten papers and what they teach</a><span class="label">R260 · Agent architecture</span><span class="why">the survey of self-improvement work and the study that tests its central premise directly, by handing agents an unpublished research question and letting its authors grade the answer.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/credit-that-stops-at-one-round/">Credit that stops at one round: why self-improving agent harnesses stop compounding</a><span class="label">R800 · Agent architecture</span><span class="why">two measurements of the same ceiling - one finds credit stopping after one round in a self-improving loop, the other finds agents completing the engineering of research while making no progress on the question.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/score-is-not-a-metric-this-benchmark-defines/">Score (%) is not a metric this benchmark defines</a><span class="label">R788 · Agent principles and patterns</span><span class="why">both are about what a benchmark actually measures - one on a score whose metric and harness are unidentified, the other on building an evaluation whose grader knows the answer and which part was hard.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/zero-unsupported-is-not-zero-wrong/">Zero unsupported facts is not zero wrong facts: a held-out split inside an extraction pipeline</a><span class="label">R781 · Knowledge for agents</span><span class="why">contamination and tuning attacked from the same side - one publishes the gap between a visible test set and a held-out one, the other avoids the gap by using work that has not been published at all.</span></li></ul><p><a href="/research/map/#R816">See R816 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
