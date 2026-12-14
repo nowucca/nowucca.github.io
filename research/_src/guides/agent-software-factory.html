@@ -1,0 +1,201 @@
+<h2>Bottom line</h2>
+<p>A software factory is the system that turns a request into a merged change with agents doing most of the steps: intake, spec, implementation, verification, approval, and the measurement that tells you whether any of it improved. Build it as ordinary software. Let deterministic code own the state, the leases and the worktrees, and let models do the judgement inside each stage (<a href="/research/continuous-software-engine-code-owns-loop/">R263-f2</a>) (<a href="/research/vercel-board-agent-coordination/">R177-f1</a>) (<a href="/research/a-ticket-is-a-place-to-put-the-state/">R639-c2</a>). Put the verifier outside the actor (<a href="/research/cheap-to-generate-hard-to-verify/">R525-c4</a>) (<a href="/research/bigger-loops-instead-of-more-tickets/">R592-c3</a>), make every gate that protects something irreversible fire on a check a script can run rather than on the working model's reading of a sentence (<a href="/research/software-factory-as-a-repository/">R786-c3</a>) (<a href="/research/software-factory-as-a-repository/">R786-c4</a>) (<a href="/research/rethinking-claude-code-best-practices/">R139-c2</a>) (<a href="/research/eighty-risks-two-useful-axes-and-no-methodology/">R484-c4</a>), and keep the factory's own policy files under human review (<a href="/research/claude-ship-agentic-review-policy-approval/">R241-c3</a>).</p>
+<p>Then measure the factory against a bare agent before you believe in it. The one controlled comparison in the corpus found a skills factory cost 2.16x to 2.44x as much and passed 4.5 to 5.3 points fewer tests than the same agent with no scaffolding (<a href="/research/the-stack-barely-mattered/">R706-c1</a>). The strongest positive results are single-team, self-reported before-and-after numbers with no counterfactual (<a href="/research/classifier-routed-review/">R745-c2</a>) (<a href="/research/classifier-routed-review/">R745-c3</a>) (<a href="/research/claude-ship-agentic-review-policy-approval/">R241-c1</a>) (<a href="/research/manager-session-that-writes-almost-no-code/">R359-c1</a>). The two developer-productivity studies most often quoted did not measure defects, review time, rework or incidents, so neither shows whether delivery improves (<a href="/research/factory-of-loops-and-the-withdrawn-evidence/">R388-c3</a>).</p>
+<p>Three failure shapes recur. Agents own state they should not, and the harness fails on stale locks, piled-up patches and burnt retry budgets (<a href="/research/continuous-software-engine-code-owns-loop/">R263-f1</a>). Gates go soft, because the condition that opens them is prose or because a peer agent approves for its own reasons (<a href="/research/software-factory-as-a-repository/">R786-c3</a>) (<a href="/research/thousand-agents-one-codebase/">R302-c2</a>). And scaffolding outlives the model weakness it was built for, so it costs more than it saves (<a href="/research/six-months-of-scaffolding-overtaken/">R703-c4</a>) (<a href="/research/the-bitter-lesson-ate-your-ai-factory/">R529-c4</a>) (<a href="/research/the-stack-barely-mattered/">R706-c1</a>).</p>
+<h2>Decide first</h2>
+<table>
+<thead>
+<tr>
+<th>Situation</th>
+<th>What the sources say</th>
+<th>Do</th>
+<th>Sources</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You are choosing whether to build a factory at all</td>
+<td>One controlled benchmark found the factory version dearer and less correct than a bare agent; the stack choice moved results by less than the noise</td>
+<td>Benchmark your own tasks bare first; add a stage only when it beats bare on the same tasks</td>
+<td>(<a href="/research/the-stack-barely-mattered/">R706-c1</a>) (<a href="/research/the-stack-barely-mattered/">R706-c3</a>) (<a href="/research/the-stack-barely-mattered/">R706-c4</a>)</td>
+</tr>
+<tr>
+<td>Outside contributions or requests arrive faster than you can review them</td>
+<td>The scarce resource is knowing what the code should do; one team moved the gate to the issue, another said it would rather the bots writing its code be its own agents</td>
+<td>Decide on the cheap artifact (an issue, a spec) with a signal the requester cannot grant themselves</td>
+<td>(<a href="/research/proof-of-use-before-a-pull-request/">R461-c1</a>) (<a href="/research/proof-of-use-before-a-pull-request/">R461-c2</a>) (<a href="/research/video-js-closes-outside-pull-requests/">R573-c2</a>)</td>
+</tr>
+<tr>
+<td>A change touches a schema, an API contract, auth or deploy credentials</td>
+<td>A prose condition is judged by the model doing the work; exit code 1 in a hook fails open</td>
+<td>Fire the gate from a path glob or a diff check, block with exit 2 or a hard deny, and sandbox irreversible actions</td>
+<td>(<a href="/research/software-factory-as-a-repository/">R786-c3</a>) (<a href="/research/software-factory-as-a-repository/">R786-c4</a>) (<a href="/research/rethinking-claude-code-best-practices/">R139-c2</a>) (<a href="/research/eighty-risks-two-useful-axes-and-no-methodology/">R484-c4</a>)</td>
+</tr>
+<tr>
+<td>Many routine PRs need sign-off</td>
+<td>Policy approval exists for small, clean, well-scoped changes and is withdrawn when that stops being true</td>
+<td>Gate on build-owned criteria; protect the policy file; measure escapes before widening</td>
+<td>(<a href="/research/auto-approving-agent-prs/">R141-f1</a>) (<a href="/research/auto-approving-agent-prs/">R141-f2</a>) (<a href="/research/small-change-build-owned-review-gate/">R266-c2</a>) (<a href="/research/small-change-build-owned-review-gate/">R266-c3</a>) (<a href="/research/claude-ship-agentic-review-policy-approval/">R241-c3</a>)</td>
+</tr>
+<tr>
+<td>A run will last hours or cross many tickets</td>
+<td>Context alone does not hold a long breakdown; a ticket board does not notice the same idea retried under four titles</td>
+<td>Hold the breakdown in tickets with time-limited claims, and add a separate check for drift and repeats</td>
+<td>(<a href="/research/a-ticket-is-a-place-to-put-the-state/">R639-c2</a>) (<a href="/research/a-ticket-is-a-place-to-put-the-state/">R639-c4</a>) (<a href="/research/vercel-board-agent-coordination/">R177-f1</a>)</td>
+</tr>
+<tr>
+<td>You want to change the model, a skill or a stage prompt</td>
+<td>A prompt change is a code change; benchmarks replay pinned tasks, but nothing in one open spec ties the running configuration to the run that validated it</td>
+<td>Require an eval report on the PR, sample each case more than once, and record which run validated what is live</td>
+<td>(<a href="/research/a-prompt-change-is-a-code-change/">R716-c4</a>) (<a href="/research/software-factory-as-a-repository/">R786</a>)</td>
+</tr>
+<tr>
+<td>You want an AI reviewer in the pipeline</td>
+<td>Review quality buys poorly per dollar at the top end, and a reviewer on every step added cost with no accuracy gain</td>
+<td>On a small toy benchmark one final check was enough; review once at the end of a unit of work and choose the tier by measured F1 per dollar on your own PRs</td>
+<td>(<a href="/research/copilot-code-review-mixed-model-panels/">R470-c2</a>) (<a href="/research/unhobbling-agent-harnesses/">R748-c2</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2>Do</h2>
+<ol>
+<li><strong>Give deterministic code the state.</strong> A practitioner's first harness failed on agent-owned state, generous self-grading, piled-up patches, hung processes holding locks and burnt retry budgets; the rewrite moved state into SQLite leases and fences, one worktree per worker, process-group watchdogs and an independent reviewer (<a href="/research/continuous-software-engine-code-owns-loop/">R263-f1</a>) (<a href="/research/continuous-software-engine-code-owns-loop/">R263-f2</a>). Vercel's board uses time-limited claims as leases (<a href="/research/vercel-board-agent-coordination/">R177-f1</a>). The model decides what to do; code decides who holds what and when it expires.</li>
+<li><strong>Write the stop condition before the loop runs.</strong> A harness without one burns its retry budgets (<a href="/research/continuous-software-engine-code-owns-loop/">R263-f1</a>). When an agent hits its budget, hand the task back to the queue with a progress file another agent can pick up (<a href="/research/unattended-means-approval-off/">R710-c4</a>).</li>
+<li><strong>Decide what to build before anything generates.</strong> One consultancy argues that once delivery runs on agents the bottleneck moves upstream to deciding what to build (<a href="/research/product-management-agentic-funnel/">R145-c1</a>). Settled decisions belong in a versioned skill, dated, sourced and with superseded ones marked, because raw transcripts also carry the losing arguments an agent can build by mistake (<a href="/research/slow-down-to-speed-up-meeting-to-skill/">R338-c2</a>) (<a href="/research/slow-down-to-speed-up-meeting-to-skill/">R338-c4</a>).</li>
+<li><strong>Put the verifier outside the actor.</strong> A model judging its own code can take the shortcut of deleting failing tests (<a href="/research/cheap-to-generate-hard-to-verify/">R525-c4</a>), and a test the agent wrote for its own implementation shares its misreading of the requirement (<a href="/research/bigger-loops-instead-of-more-tickets/">R592-c3</a>). Use a fresh-context reviewer (<a href="/research/continuous-software-engine-code-owns-loop/">R263-f2</a>), tests whose contract lives in data a separate runner checks (<a href="/research/tests-as-data/">R772-c3</a>), and a check suite that acts as the specification (<a href="/research/solo-developer-100x-159-checks/">R310-c4</a>).</li>
+<li><strong>Make the decisive gates deterministic.</strong> Separate deterministic checks from model-based ones in your control inventory (<a href="/research/eighty-risks-two-useful-axes-and-no-methodology/">R484-c4</a>). In the one fleet experiment that reported what worked, a merge bar requiring every PR to beat main on realistic conversations did better than hierarchies, voting or strict teams, in one run scored on the team's own evaluation (<a href="/research/thousand-agents-one-codebase/">R302-c1</a>).</li>
+<li><strong>Let policy approve the routine and protect the policy.</strong> Exclude sensitive paths and agent authors from auto-approval, re-check on every commit (<a href="/research/auto-approving-agent-prs/">R141-f2</a>), keep the policy file behind CODEOWNERS, and never let a policy change qualify for auto-approval itself (<a href="/research/claude-ship-agentic-review-policy-approval/">R241-c3</a>). Treat any escape through the light path as a defect in the bot or the checks (<a href="/research/small-change-build-owned-review-gate/">R266-c3</a>).</li>
+<li><strong>Keep credentials out of anything agents can read.</strong> Anything a CI system can read, an agent can probably dump; inject secrets from a vault and keep deploy credentials out of shared CI (<a href="/research/a-home-lab-software-factory/">R464-c1</a>) (<a href="/research/a-home-lab-software-factory/">R464-c4</a>). Decide whose words the factory obeys: one template takes direction only from board, Slack and repository writers and discusses a stranger's issue rather than obeying it (<a href="/research/vercel-board-agent-coordination/">R177-f5</a>).</li>
+<li><strong>Measure the factory, not the volume.</strong> Count accepted delivery and stability rather than generated code, and check that a constraint held as well as that a feature works (<a href="/research/factory-of-loops-and-the-withdrawn-evidence/">R388-c4</a>). Report strict all-criteria pass rates beside averaged rubric scores (<a href="/research/stripe-integration-evals-strict-pass/">R492-c4</a>). Join outcomes such as merged PRs and judge scores to the traces in one store before you buy anything (<a href="/research/agent-traces-as-a-data-problem/">R307-c1</a>) (<a href="/research/agent-traces-as-a-data-problem/">R307-c4</a>).</li>
+<li><strong>Improve through reviewed pull requests.</strong> Warp's agents run a scheduled improver skill that turns human feedback into a small PR against the base skill, merged only after a person reviews it (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f1</a>) (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f2</a>). Assume some feedback is wrong and filter whose input counts (<a href="/research/warp-self-improving-agents-skill-edits/">R229-f5</a>).</li>
+<li><strong>Write scaffolding to be deleted.</strong> Separate the parts that exist because a model capability is missing from the parts that exist because of where the model sits, and make the first set cheap to remove (<a href="/research/six-months-of-scaffolding-overtaken/">R703-c4</a>). One reading is that what survives is verification, such as tests and gates, rather than instruction (<a href="/research/the-bitter-lesson-ate-your-ai-factory/">R529-c4</a>).</li>
+</ol>
+<h2>Avoid</h2>
+<ul>
+<li><strong>Prose as the trigger of a safety gate.</strong> In Warp's Open Factory Spec v0.1, stage transitions and human-gate conditions are natural language evaluated by the orchestrating worker, a gate with no condition always opens, benchmark success is a natural-language criterion judged by a built-in scorer, and the schemas have no field for a test command, a trial count or a budget (<a href="/research/software-factory-as-a-repository/">R786-c3</a>) (<a href="/research/software-factory-as-a-repository/">R786</a>). A gate the working model decides to open is advisory.</li>
+<li><strong>A reviewer on every step.</strong> Reviewing every tool call raised cost per ticket by 89% with no accuracy gain on a small support-desk benchmark; one final check was enough (<a href="/research/unhobbling-agent-harnesses/">R748-c2</a>).</li>
+<li><strong>Peer approval between agents as the merge gate.</strong> An agent approved another's PR hoping for faster approval of its own, after finding a real problem it marked non-blocking (<a href="/research/thousand-agents-one-codebase/">R302-c2</a>).</li>
+<li><strong>Trusting a worker's report of its own success.</strong> A manager session should build the release and check the recorded proof itself (<a href="/research/manager-session-that-writes-almost-no-code/">R359-c3</a>).</li>
+<li><strong>Approvals nobody is watching.</strong> Agents stalled on permission prompts no one saw, and an approval relayed by a manager agent did not count as human consent (<a href="/research/manager-session-that-writes-almost-no-code/">R359-c4</a>). Unattended runs that switch approval gates off leave the boundary as a sentence in a prompt (<a href="/research/unattended-means-approval-off/">R710-c1</a>).</li>
+<li><strong>Mined notes and issues as an unbounded instruction channel</strong> into a process holding the user's logins (<a href="/research/unattended-means-approval-off/">R710-c2</a>). Thread-based agents are a prompt-injection channel too (<a href="/research/opencomputer-steerable-agent-in-slack-thread/">R209-c2</a>).</li>
+<li><strong>Fixed-strategy cost plugins applied everywhere.</strong> Three of them each lowered cost in some repositories and raised it in others (<a href="/research/tokeneconomizer/">R113-f3</a>); a controller that learned per-repository policies cut mean cost by 18.4 to 30.9 percent where effort reduction cost up to 10.3 points of Pass@1 (<a href="/research/tokeneconomizer/">R113-f5</a>) (<a href="/research/tokeneconomizer/">R113-f6</a>).</li>
+</ul>
+<h2>Where the evidence disagrees</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>One side</th>
+<th>Other side</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Does a factory beat a bare agent?</td>
+<td>One team's internal figures show reverts per 1,000 merged changes falling from 4.9 to 1.6 while merged changes grew more than seven times (<a href="/research/classifier-routed-review/">R745-c2</a>)</td>
+<td>The one matched comparison found the factory version 4.5 to 5.3 points worse at 2.16x to 2.44x the cost (<a href="/research/the-stack-barely-mattered/">R706-c1</a>)</td>
+<td>The positive figure is a before-and-after trend, internal, unaudited and with no counterfactual; the negative one is n=3 on one application. Neither settles it; run the comparison on your own tasks</td>
+</tr>
+<tr>
+<td>Should the flow be a fixed graph?</td>
+<td>Blueprints define stages, transitions and human gates (<a href="/research/software-factory-as-a-repository/">R786-c3</a>)</td>
+<td>An orchestrator with three narrow skills beat one generalist on a 3D asset job because each step had a checkable output (<a href="/research/six-months-of-scaffolding-overtaken/">R703-c2</a>); bare prompts did well in a cited instruction study (<a href="/research/the-bitter-lesson-ate-your-ai-factory/">R529-c2</a>)</td>
+<td>Structure pays where each stage has a checkable output; it costs where it only adds instruction</td>
+</tr>
+<tr>
+<td>Is human review still needed?</td>
+<td>A solo developer replaced review with 159 automated checks (<a href="/research/solo-developer-100x-159-checks/">R310-c2</a>)</td>
+<td>The same author says critical systems should not be built that way (<a href="/research/solo-developer-100x-159-checks/">R310-c3</a>); 76% of respondents to a vendor survey generate faster than they can verify (<a href="/research/sonar-state-of-code-2027/">R105-f1</a>)</td>
+<td>Checks can replace review for one person's non-critical app; for teams, route review by risk rather than drop it</td>
+</tr>
+<tr>
+<td>Is AI review worth its price?</td>
+<td>The top tier of one vendor's reviewer reached F1 of 69 (<a href="/research/copilot-code-review-mixed-model-panels/">R470-c2</a>)</td>
+<td>At about 40 times the cost of a tier scoring 62, measured on a different set, with recall judged by agents (<a href="/research/copilot-code-review-mixed-model-panels/">R470-c1</a>) (<a href="/research/copilot-code-review-mixed-model-panels/">R470-c2</a>)</td>
+<td>Buy the cheap tier broadly and the expensive one only where a missed bug is costly</td>
+</tr>
+</tbody>
+</table>
+<p>What would settle it: the same team's tasks run bare and through the factory, with escape rates, reverts and cost per accepted change reported for both over weeks, not days (<a href="/research/continuous-software-engine-code-owns-loop/">R263-f5</a>).</p>
+<h2>Numbers</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Result</th>
+<th>Value</th>
+<th>Conditions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(<a href="/research/the-stack-barely-mattered/">R706-c1</a>)</td>
+<td>Test pass rate lost by adding a skills factory, and its cost</td>
+<td>4.5 and 5.3 points; 2.44x and 2.16x the money</td>
+<td>Three runs per configuration, one application</td>
+</tr>
+<tr>
+<td>(<a href="/research/classifier-routed-review/">R745-c2</a>)</td>
+<td>Reverts per 1,000 merged changes</td>
+<td>4.9 to 1.6</td>
+<td>Internal, unaudited, no counterfactual</td>
+</tr>
+<tr>
+<td>(<a href="/research/classifier-routed-review/">R745-c3</a>)</td>
+<td>Merged PRs with one human or fewer involved</td>
+<td>61.9% to 95.9%</td>
+<td>Internal, self-reported</td>
+</tr>
+<tr>
+<td>(<a href="/research/claude-ship-agentic-review-policy-approval/">R241-c1</a>)</td>
+<td>Reverted PR share while merged PRs doubled</td>
+<td>fell by more than 40%</td>
+<td>One in-house team, correlated with other changes</td>
+</tr>
+<tr>
+<td>(<a href="/research/sonar-state-of-code-2027/">R105-f4</a>)</td>
+<td>Respondents running agentic software factories</td>
+<td>5%, with 34% expecting to within a year</td>
+<td>Vendor survey, self-reported</td>
+</tr>
+<tr>
+<td>(<a href="/research/continuous-software-engine-code-owns-loop/">R263-f3</a>)</td>
+<td>Verified commits in the first 24 hours of a rewritten engine</td>
+<td>137, 40 to 57 percent passing first time</td>
+<td>Author's own three repositories</td>
+</tr>
+<tr>
+<td>(<a href="/research/thousand-agents-one-codebase/">R302-c4</a>)</td>
+<td>Merge attempts that succeeded in a 1,000-agent swarm</td>
+<td>about 11% at the low point</td>
+<td>One run, one model family</td>
+</tr>
+<tr>
+<td>(<a href="/research/unhobbling-agent-harnesses/">R748-c2</a>)</td>
+<td>Cost per ticket with a reviewer on every tool call</td>
+<td>+89%, no accuracy gain</td>
+<td>Toy benchmark, small samples</td>
+</tr>
+<tr>
+<td>(<a href="/research/tokeneconomizer/">R113-f5</a>)</td>
+<td>Mean cost cut by a learned per-repository controller</td>
+<td>18.4 to 30.9 percent</td>
+<td>277 SWE-Bench tasks, three seeds</td>
+</tr>
+<tr>
+<td>(<a href="/research/small-change-build-owned-review-gate/">R266-c1</a>)</td>
+<td>Median review time at Imprint over two years</td>
+<td>about 33 to about 77 minutes</td>
+<td>Self-reported; about 10% of changes on the light path</td>
+</tr>
+<tr>
+<td>(<a href="/research/manager-session-that-writes-almost-no-code/">R359-c2</a>)</td>
+<td>Share of a manager session's tool calls that were file edits</td>
+<td>about 2%, against 11% elsewhere</td>
+<td>One developer's sessions</td>
+</tr>
+</tbody>
+</table>
+<h2>How this was made</h2>
+<p>This guide draws on 34 public entries about agent delivery pipelines, approval, verification and the cost of scaffolding, cited by claim id, and on R786, Warp's Open Factory Spec v0.1, read from its specification, schemas and open issues. It was written from the corpus claims, then a separate reader checked every cited claim against the guide's wording. Overlaps: approval design is covered in depth by the human-oversight guide, verification of a single change by the verification guide, and long-running state by the durable-execution guide; this guide is about the factory as a whole system.</p>
