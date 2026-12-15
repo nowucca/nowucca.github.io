@@ -1285,7 +1285,8 @@
       "R718",
       "R737",
       "R766",
-      "R863"
+      "R863",
+      "R875"
      ],
      "also": [
       {
@@ -2154,6 +2155,10 @@
       {
        "id": "R863",
        "why": "how a deprecation cleanup becomes a latency incident: a pool cap below the fan-out, and a three-minute wait instead of a failure."
+      },
+      {
+       "id": "R875",
+       "why": "the identity plane nobody upgrades, six minor versions behind, and the registry that grew to 1.4 million stale entries."
       }
      ]
     },
@@ -5364,6 +5369,10 @@
       {
        "id": "R874",
        "why": "Foundry's agent optimizer generates prompt, skill and tool-config variants and scores them against the developer's own test set."
+      },
+      {
+       "id": "R875",
+       "why": "identity as a startup gate rather than a runtime check: a workload that cannot authenticate has not started."
       }
      ]
     },
@@ -23215,6 +23224,26 @@
    ],
    "summary": "",
    "file": "entries/controls-outside-the-agent.html"
+  },
+  {
+   "id": "R875",
+   "slug": "identity-before-startup",
+   "title": "Identity before startup: moving workload authentication out of the libraries at Uber",
+   "by": "",
+   "source": "https://www.uber.com/us/en/blog/scaling-workload-authentication/",
+   "published": "2026-12-15",
+   "added": "2026-12-15",
+   "artifact": "TWkKfbbkyLnm7q3Lut1WUm",
+   "tags": [
+    "infrastructure",
+    "security",
+    "service-mesh",
+    "identity",
+    "kubernetes",
+    "scale"
+   ],
+   "summary": "",
+   "file": "entries/identity-before-startup.html"
   }
  ],
  "edges": [
@@ -37809,6 +37838,42 @@
    "b": "R030",
    "why": "kernel-enforced sandboxes; MXC is the same controls-outside-the-agent move in Windows.",
    "strength": "strong"
+  },
+  {
+   "a": "R874",
+   "b": "R680",
+   "why": "both locate agent control in a registry the agent cannot edit - one compares three agent inventories and finds only one permission-shaped, the other pairs an inventory with network enforcement in Agent 365 and Agent Grid.",
+   "strength": "medium"
+  },
+  {
+   "a": "R874",
+   "b": "R165",
+   "why": "two Microsoft moves from the same month - one ships platform knowledge to rival coding agents, the other describes the platform those agents would run on.",
+   "strength": "weak"
+  },
+  {
+   "a": "R875",
+   "b": "R863",
+   "why": "the same shape of finding - a single structural choice (a one-line client swap in one case, a cgroup classifier and a pre-mounted secret in the other) deciding behaviour that a configuration page cannot reach.",
+   "strength": "medium"
+  },
+  {
+   "a": "R875",
+   "b": "R873",
+   "why": "the two halves of the same premise. One is a CVSS 9.1 that exists only because a development server was deliberately exposed to the network; the other is the architecture that assumes the network perimeter is not a boundary at all and requires every connection to carry a verifiable identity.",
+   "strength": "strong"
+  },
+  {
+   "a": "R875",
+   "b": "R804",
+   "why": "both are control planes whose failure is measured in how long the rest of the fleet waits. The suspended control plane stopped deployments outright; the identity plane degrades first as a propagation delay, which is why the 1.4 million stale registrations went unnoticed.",
+   "strength": "medium"
+  },
+  {
+   "a": "R875",
+   "b": "R803",
+   "why": "a capacity check that passed because the limit was the ceiling, beside a registry listing that took 30 seconds because nothing had ever bounded its size. Both are limits that are invisible until the measurement is taken against the right quantity.",
+   "strength": "weak"
   }
  ]
 }
