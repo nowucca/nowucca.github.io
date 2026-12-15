@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A router that stays put to keep the cache · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R867 · Harness tips › Harness tips</span>
+  <h1>A router that stays put to keep the cache</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-14</span><span>Summarized 2026-12-15</span></div>
+  <p><a href="https://claude.com/resources/articles/auto-model-router" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">model-routing</span><span class="tag">claude-enterprise</span><span class="tag">prompt-caching</span><span class="tag">admin-controls</span><span class="tag">cost</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Anthropic, <a href="https://claude.com/resources/articles/auto-model-router">Introducing a model router for Claude Enterprise</a>, 14 Dec 2026 (beta). Surfaced by TLDR AI, 15 Dec 2026.</p>
+<h2 id="how-it-works">How it works</h2>
+<ul><li><p>Admins turn Auto on for the whole organization or for custom roles; it then becomes the default in the model picker, and members can still pick another model.</p></li><li><p>It reads the <strong>first message</strong> of each new chat and picks Haiku 5.5, Sonnet 5.5 or Opus 5.5 plus an effort level. Stated mapping at launch: Haiku for short, simple tasks; Sonnet for everyday work; Opus for multi-step or high-stakes work. Greetings and general questions start on Sonnet until a concrete task appears. The mapping "may change over time".</p></li><li><p>After it picks, the chat <strong>generally stays on that model</strong> to keep the prompt cache: cached input costs about 5 to 10% of standard input, and each model has its own cache, so switching mid-chat re-processes the whole conversation.</p></li><li><p>Enabling Auto overrides existing model and effort limits for those three models (not Fable). A new Analytics page shows Auto usage, which models handled chats, and spend since enabling.</p></li><li><p>Not available on Efficient mode, or with zero data retention, a HIPAA-ready configuration or customer-managed keys.</p></li></ul>
+<h2 id="cost-and-quality">Cost and quality</h2>
+<p>"In Anthropic's testing, Auto was roughly cost neutral overall", varying by organization; those that previously defaulted to smaller models tended to pay slightly more. There is no router charge. No accuracy or quality numbers are given.</p>
+<h2 id="why-this-matters-to-a-staff-engineer">Why this matters to a staff engineer</h2>
+<p>It is a whole-task router with a one-shot decision and a cache-driven commitment, the design Perplexity's study (R864) found leaves the most on the table, and it is aimed at spend allocation rather than savings. For an enterprise rollout the useful parts are the admin controls and the analytics. If your users' chats drift from simple to complex, they should start a new chat or pick a model; Auto will not re-route.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/nemo-switchyard-model-routing/">NeMo Switchyard: route coding-agent turns on tool-result signals</a><span class="label">R085 · Infrastructure for agents at scale</span><span class="why">a one-shot whole-task router that commits for cache reasons, vs per-turn routing on tool signals.</span></li></ul><p><a href="/research/map/#R867">See R867 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

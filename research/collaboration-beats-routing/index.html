@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A strong lead and a cheap partner beat the router · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R864 · Agent architecture › Multi-agent coordination</span>
+  <h1>A strong lead and a cheap partner beat the router</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-14</span><span>Summarized 2026-12-15</span></div>
+  <p><a href="https://www.perplexity.ai/hub/blog/collaboration-beats-routing" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">multi-agent</span><span class="tag">model-routing</span><span class="tag">delegation</span><span class="tag">cost-per-task</span><span class="tag">prompt-caching</span><span class="tag">benchmarks</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Perplexity Frontier Research (Kunal Goyal, Claire Beamer, Jeremy Yang, Denis Yarats), <a href="https://www.perplexity.ai/hub/blog/collaboration-beats-routing">Collaboration beats routing</a>, 14 Dec 2026. Surfaced by TLDR AI, 15 Dec 2026.</p>
+<h2 id="the-comparison">The comparison</h2>
+<p>Whole-task routing sends each task to one model. Collaboration lets a lead model hand subtasks to a partner with a written brief; both share a working directory and the partner returns a report. Perplexity ran both with the same two models, Gemini 4 Neon and DeepSeek-V4.1-Flash, on 158 tasks (a 40-task subset of an internal update to WANDR, 55 Terminal-Bench 4.1, 63 Terminal-Bench Science 0.1), each benchmark weighted equally.</p>
+<div class="table-scroll"><table><thead><tr><th>Setup</th><th>Score</th><th>Cost per task</th></tr></thead><tbody><tr><td>Gemini 4 Neon leads, DeepSeek-V4.1-Flash partner</td><td>53.1%</td><td>$3.32</td></tr><tr><td>Gemini 4 Neon alone</td><td>53.0%</td><td>$6.32</td></tr><tr><td>DeepSeek-V4.1-Flash alone</td><td>19.3%</td><td>$0.77</td></tr><tr><td>OpenRouter Auto Router (same two models)</td><td>41.4%</td><td>$7.06</td></tr><tr><td>TypeSafe Jev Router (same two models)</td><td>40.9%</td><td>$6.94</td></tr></tbody></table></div>
+<p>The pair matches the strong model at 52% of its cost and beats both hosted routers by about 12 points at under half their cost. Most of the saving is on WANDR, where Gemini delegates on every task (about seven hand-offs each) and cost falls from $13.77 to $4.38 at matched score. On terminal tasks it delegates on fewer than one in five.</p>
+<h2 id="how-much-routing-could-ever-win">How much routing could ever win</h2>
+<p>An oracle study (8 models, 398 tasks, 8 runs each) is the more durable result. Picking the best model per task with hindsight from one run scores 78.2%, but the same choices graded on fresh runs score 57.9%, below Gemini 4 Neon alone (60.5%). Most of the apparent routing headroom is run-to-run noise. A cross-fit oracle that cannot cheat that way gains 8.6 points (±1.5) over the best single model, and real routers, which see only the prompt, get far less: both hosted routers fall below the no-choice cost frontier.</p>
+<h2 id="what-made-collaboration-work">What made collaboration work</h2>
+<ul><li><p><strong>The stronger model must lead.</strong> Reversed (DeepSeek leading Gemini), the score drops to 33.5%.</p></li><li><p><strong>Hand off a note, not the history.</strong> With Opus leading DeepSeek on WANDR, a written note instead of the full transcript cuts cost to 43% for -1.9 ±3.6 points. Pushing delegation harder with a stronger prompt backfired on Terminal-Bench Science (Gemini 63.5% to 38.1%).</p></li><li><p><strong>Keep the lead's cache warm</strong> while the partner works: replaying a cheap request during the wait cut total task cost 36% with no score change. Writing Opus's cache costs 25x reading it. Provider-dependent: one provider rejected the replays and Gemini lost its cache across the wait.</p></li></ul>
+<h2 id="caveats">Caveats</h2>
+<p>The pair and the routers were run once each, and the authors call scores and savings approximate. WANDR is an internal subset. Results are one vendor's, on benchmarks it chose.</p>
+<h2 id="why-this-matters-to-a-staff-engineer">Why this matters to a staff engineer</h2>
+<p>If you route requests across models (R085, R667) or are considering a hosted router, this says two things. First, measure routing headroom with repeated runs, because single-run oracles mostly measure noise. Second, delegation inside a task can beat choosing a model per task: let the strong model plan and hand bounded subtasks to a cheap one, with a written brief and a cache-warming strategy. Claude's new Auto router (R867) is a whole-task router by this definition.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/nemo-switchyard-model-routing/">NeMo Switchyard: route coding-agent turns on tool-result signals</a><span class="label">R085 · Infrastructure for agents at scale</span><span class="why">per-turn routing on tool signals vs in-task delegation: Perplexity finds hosted whole-task routers below the no-choice cost frontier.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/routing-every-turn/">Routing every turn: a coding agent that picks the model, the workflow and the effort</a><span class="label">R667 · Agent architecture</span><span class="why">model routing per turn: repeated-run oracles show most apparent routing headroom is noise.</span></li></ul><p><a href="/research/map/#R864">See R864 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

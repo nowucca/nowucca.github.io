@@ -1100,6 +1100,14 @@
       {
        "id": "R859",
        "why": "a 96 percent prefix cache hit rate that is a property of the workload rather than an optimisation win, at about 1.4k new tokens per turn."
+      },
+      {
+       "id": "R864",
+       "why": "keeping the lead's cache warm while the partner works cut total task cost 36% with no score change, and writing Opus's cache costs 25x reading it."
+      },
+      {
+       "id": "R867",
+       "why": "the chat stays on its first-message model because each model has its own cache and cached input costs about 5 to 10% of standard input."
       }
      ]
     },
@@ -1130,7 +1138,8 @@
       "R613",
       "R639",
       "R824",
-      "R858"
+      "R858",
+      "R864"
      ],
      "also": [
       {
@@ -1636,7 +1645,8 @@
       "R746",
       "R755",
       "R803",
-      "R859"
+      "R859",
+      "R866"
      ],
      "also": [
       {
@@ -2079,6 +2089,10 @@
       {
        "id": "R842",
        "why": "cost per email spans 0.04 to 2.12 dollars with the top two within a tenth of a point of each other, and higher reasoning effort cut one model's attack recall from 77 to 45 percent."
+      },
+      {
+       "id": "R865",
+       "why": "Fugu Max v2 at $1.00 input and $4.50 output per million tokens, leading three third-party leaderboards and trailing on two, all on the vendor’s own runs."
       }
      ]
     },
@@ -2169,6 +2183,10 @@
       {
        "id": "R851",
        "why": "763B params and a 511 GB download, so the local target is a 512 GB machine, not a laptop."
+      },
+      {
+       "id": "R866",
+       "why": "agents help most on under-tuned accelerators, so time to competitive performance may matter more than peak benchmarks when you pick hardware."
       }
      ]
     }
@@ -3366,7 +3384,8 @@
       "R709",
       "R748",
       "R761",
-      "R832"
+      "R832",
+      "R867"
      ],
      "also": [
       {
@@ -3637,7 +3656,8 @@
       "R773",
       "R795",
       "R823",
-      "R844"
+      "R844",
+      "R865"
      ],
      "also": [
       {
@@ -3999,6 +4019,10 @@
       {
        "id": "R846",
        "why": "four MCP tools and a skill that together make a browser panel an agent input channel."
+      },
+      {
+       "id": "R864",
+       "why": "the hand-off mechanism itself: a written brief rather than the full transcript, a shared working directory, and a cache-warming replay during the wait that cut total task cost 36%."
       }
      ]
     },
@@ -22904,6 +22928,85 @@
    ],
    "summary": "",
    "file": "entries/fan-out-capped-at-five.html"
+  },
+  {
+   "id": "R864",
+   "slug": "collaboration-beats-routing",
+   "title": "A strong lead and a cheap partner beat the router",
+   "by": "",
+   "source": "https://www.perplexity.ai/hub/blog/collaboration-beats-routing",
+   "published": "2026-12-14",
+   "added": "2026-12-15",
+   "artifact": "KJkM1GiRrSVvp4mNSq8CyU",
+   "tags": [
+    "multi-agent",
+    "model-routing",
+    "delegation",
+    "cost-per-task",
+    "prompt-caching",
+    "benchmarks"
+   ],
+   "summary": "",
+   "file": "entries/collaboration-beats-routing.html"
+  },
+  {
+   "id": "R865",
+   "slug": "orchestration-model-and-harness",
+   "title": "An orchestration model, benchmarked mostly by its vendor",
+   "by": "",
+   "source": "https://sakana.ai/sakana-code-release/",
+   "published": "2026-12-15",
+   "added": "2026-12-15",
+   "artifact": "B6gHUxCDmUHySLsX8RquyR",
+   "tags": [
+    "coding-agents",
+    "agent-harness",
+    "orchestration-model",
+    "benchmarks",
+    "cost-per-task",
+    "sakana"
+   ],
+   "summary": "",
+   "file": "entries/orchestration-model-and-harness.html"
+  },
+  {
+   "id": "R866",
+   "slug": "the-half-life-of-an-inference-edge",
+   "title": "The shrinking half-life of an inference advantage",
+   "by": "",
+   "source": "https://edwingao.com/posts/shrinking-half-life-of-an-inference-advantage",
+   "published": "2026-12-12",
+   "added": "2026-12-15",
+   "artifact": "F6KmiTasPr8qTDG8WPipLq",
+   "tags": [
+    "inference",
+    "serving",
+    "sglang",
+    "vllm",
+    "agent-optimization",
+    "kv-cache"
+   ],
+   "summary": "",
+   "file": "entries/the-half-life-of-an-inference-edge.html"
+  },
+  {
+   "id": "R867",
+   "slug": "a-router-that-stays-put",
+   "title": "A router that stays put to keep the cache",
+   "by": "",
+   "source": "https://claude.com/resources/articles/auto-model-router",
+   "published": "2026-12-14",
+   "added": "2026-12-15",
+   "artifact": "Jxt7dA3vZw9QMVA4VesNvy",
+   "tags": [
+    "model-routing",
+    "claude-enterprise",
+    "prompt-caching",
+    "admin-controls",
+    "cost"
+   ],
+   "summary": "",
+   "file": "entries/a-router-that-stays-put.html"
   }
  ],
  "edges": [
@@ -37306,6 +37409,36 @@
    "b": "R742",
    "why": "both are per-call costs invisible in isolation and decisive in aggregate, and in both the symptom is time rather than failure.",
    "strength": "medium"
+  },
+  {
+   "a": "R864",
+   "b": "R085",
+   "why": "per-turn routing on tool signals vs in-task delegation: Perplexity finds hosted whole-task routers below the no-choice cost frontier.",
+   "strength": "strong"
+  },
+  {
+   "a": "R864",
+   "b": "R667",
+   "why": "model routing per turn: repeated-run oracles show most apparent routing headroom is noise.",
+   "strength": "strong"
+  },
+  {
+   "a": "R865",
+   "b": "R832",
+   "why": "harness choice vs model choice: Sakana's own table shows the harness moves results 1-3 points, the model 6-10.",
+   "strength": "strong"
+  },
+  {
+   "a": "R866",
+   "b": "R051",
+   "why": "serving techniques that leave the model alone: Gao argues agents now make the general ones cheap to copy.",
+   "strength": "strong"
+  },
+  {
+   "a": "R867",
+   "b": "R085",
+   "why": "a one-shot whole-task router that commits for cache reasons, vs per-turn routing on tool signals.",
+   "strength": "strong"
   }
  ]
 }
