@@ -1660,7 +1660,8 @@
       "R755",
       "R803",
       "R859",
-      "R866"
+      "R866",
+      "R880"
      ],
      "also": [
       {
@@ -5009,6 +5010,10 @@
       {
        "id": "R841",
        "why": "the delivery path is an agent that lints attacker-supplied content after reading instructions, so prompt injection is the carrier rather than a separate problem."
+      },
+      {
+       "id": "R880",
+       "why": "an MCP interface whose stated purpose is to do the graph traversal so the model does not spend tokens discovering connections."
       }
      ]
     },
@@ -5497,6 +5502,10 @@
       {
        "id": "R879",
        "why": "an observability platform stores full prompt and response text, and its own summarisation of those traces wrote a second copy into a different tenant."
+      },
+      {
+       "id": "R880",
+       "why": "an agent-observability view for multistep workflows and tool-calling chains, sitting beside cluster and model telemetry rather than in an experiment-tracking UI."
       }
      ]
     }
@@ -23361,6 +23370,26 @@
    ],
    "summary": "",
    "file": "entries/the-key-was-in-the-trace.html"
+  },
+  {
+   "id": "R880",
+   "slug": "twelve-panels-five-named",
+   "title": "Twelve panels, five named, and a rule engine that spends the tokens for you",
+   "by": "",
+   "source": "https://www.redhat.com/en/blog/full-inference-stack-observability-now-ga-red-hat-ai-36-monitor-llm-inference-latency-and-gpu-utilization-production",
+   "published": "2026-12-08",
+   "added": "2026-12-15",
+   "artifact": "5NhgChuNgNuRccEU9gYU9u",
+   "tags": [
+    "observability",
+    "serving",
+    "agents",
+    "mcp",
+    "open-source",
+    "infrastructure"
+   ],
+   "summary": "",
+   "file": "entries/twelve-panels-five-named.html"
   }
  ],
  "edges": [
@@ -38086,6 +38115,30 @@
    "a": "R879",
    "b": "R749",
    "why": "the remedy and the breach meet at the same component - the per-agent token profile names this platform's MCP server as an acceptor, and the intrusion began with a bug in that same MCP server reaching internal services, with 2,365 organizations holding long-lived provider keys the vendor could not revoke.",
+   "strength": "medium"
+  },
+  {
+   "a": "R880",
+   "b": "R859",
+   "why": "the named and the measured version of the same quantities - this entry lists prefill/decode split and KV-cache utilization as panels a platform should carry, the other measures them on a real RL rollout and finds decode is more than half the time while external tool calls are about five percent.",
+   "strength": "strong"
+  },
+  {
+   "a": "R880",
+   "b": "R879",
+   "why": "the same storage decision from both ends - this entry ships a view that keeps full prompts and responses beside cluster telemetry, the other is the breach in which provider keys inside stored traces were taken, including from copies a summarisation feature wrote into a second tenant.",
+   "strength": "strong"
+  },
+  {
+   "a": "R880",
+   "b": "R749",
+   "why": "every new in-cluster MCP endpoint raises the identity question that a per-agent token profile answers, and this entry adds one whose whole purpose is to query several observability stores on a caller's behalf.",
+   "strength": "medium"
+  },
+  {
+   "a": "R880",
+   "b": "R580",
+   "why": "two pieces of the same vendor's AI platform a fortnight apart - the gateway entry governs which model a request reaches, this one instruments what happened once it got there.",
    "strength": "medium"
   }
  ]
