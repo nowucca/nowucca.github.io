@@ -1271,7 +1271,8 @@
       "R672",
       "R718",
       "R737",
-      "R766"
+      "R766",
+      "R863"
      ],
      "also": [
       {
@@ -2121,6 +2122,10 @@
       {
        "id": "R803",
        "why": "three serving outages from a quoting bug, an implicit desktop privilege grant and a vendor update notifier."
+      },
+      {
+       "id": "R863",
+       "why": "how a deprecation cleanup becomes a latency incident: a pool cap below the fan-out, and a three-minute wait instead of a failure."
       }
      ]
     },
@@ -5837,6 +5842,10 @@
       {
        "id": "R777",
        "why": "a source that names comprehension debt as the cost a smooth unattended loop grows faster, and a retelling of it that drops the warning"
+      },
+      {
+       "id": "R863",
+       "why": "a migration that compiles, passes and changes a default nobody had read, with the symptom arriving as latency rather than an error."
       }
      ]
     },
@@ -22874,6 +22883,27 @@
    ],
    "summary": "",
    "file": "entries/oxide-review-rules.html"
+  },
+  {
+   "id": "R863",
+   "slug": "fan-out-capped-at-five",
+   "title": "The one-line replacement that caps your fan-out at five",
+   "by": "",
+   "source": "https://raw.githubusercontent.com/spring-projects/spring-framework/main/spring-web/src/main/java/org/springframework/web/client/RestTemplate.java",
+   "published": "2026-12-15",
+   "added": "2026-12-15",
+   "artifact": "LBrwuEDxDghUhCSFNoDAhr",
+   "tags": [
+    "java",
+    "migration",
+    "defaults",
+    "concurrency",
+    "latency",
+    "verification",
+    "software-engineering"
+   ],
+   "summary": "",
+   "file": "entries/fan-out-capped-at-five.html"
   }
  ],
  "edges": [
@@ -37252,6 +37282,30 @@
    "b": "R772",
    "why": "'performative rigor': tests written from the same understanding as the code are not independent evidence.",
    "strength": "strong"
+  },
+  {
+   "a": "R862",
+   "b": "R819",
+   "why": "both ask what counts as independent evidence that agent-written code is right - one by requiring that a human has read every line and warning that tests sharing the code's misunderstanding are performative rigor, the other by checking the code against a separate property catalog under agent-driven fault injection.",
+   "strength": "weak"
+  },
+  {
+   "a": "R863",
+   "b": "R803",
+   "why": "the same defect shape, where a limit and the check agree with each other and not with production - one a concurrency check that passed because the limit was the ceiling, the other a pool cap that converts fan-out into queueing with no error raised.",
+   "strength": "strong"
+  },
+  {
+   "a": "R859",
+   "b": "R863",
+   "why": "one entry sizes pools and utilisation deliberately against a stated budget; the other is what happens when the same quantities are inherited from whatever library reached the classpath.",
+   "strength": "medium"
+  },
+  {
+   "a": "R863",
+   "b": "R742",
+   "why": "both are per-call costs invisible in isolation and decisive in aggregate, and in both the symptom is time rather than failure.",
+   "strength": "medium"
   }
  ]
 }
