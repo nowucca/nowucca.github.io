@@ -1117,6 +1117,10 @@
       {
        "id": "R867",
        "why": "the chat stays on its first-message model because each model has its own cache and cached input costs about 5 to 10% of standard input."
+      },
+      {
+       "id": "R887",
+       "why": "context length priced as device memory rather than as tokens - 128 KiB per retained token, so a long window is a per-sequence liability and concurrency is what spends it."
       }
      ]
     },
@@ -1671,7 +1675,8 @@
       "R803",
       "R859",
       "R866",
-      "R880"
+      "R880",
+      "R887"
      ],
      "also": [
       {
@@ -2237,6 +2242,10 @@
       {
        "id": "R882",
        "why": "a quantized community build of a covered base model is itself a covered model under the bill, and a download gate reaches only weights that change hands."
+      },
+      {
+       "id": "R887",
+       "why": "the arithmetic for whether a 7B model actually serves on a 24 GiB consumer card, which the weights figure alone answers wrongly."
       }
      ]
     }
@@ -23564,6 +23573,26 @@
    ],
    "summary": "",
    "file": "entries/agents-in-the-edge-playbook.html"
+  },
+  {
+   "id": "R887",
+   "slug": "gpu-memory-budget-recomputed",
+   "title": "The GPU memory budget of an inference server, recomputed from the config",
+   "by": "",
+   "source": "https://huggingface.co/mistralai/Mistral-7B-v0.3/raw/main/config.json",
+   "published": "2026-12-16",
+   "added": "2026-12-16",
+   "artifact": "UJ6B7y2fFEU6x7kLsNxfhE",
+   "tags": [
+    "serving",
+    "kv-cache",
+    "gpu-memory",
+    "attention",
+    "quantization-free",
+    "arithmetic"
+   ],
+   "summary": "",
+   "file": "entries/gpu-memory-budget-recomputed.html"
   }
  ],
  "edges": [
@@ -38457,6 +38486,30 @@
    "a": "R886",
    "b": "R882",
    "why": "one would gate how models change hands on the ground that open weights enable misuse; the other is the nearest thing to evidence about that misuse, and it shows an open offensive framework whose published indicators did not identify the attack that used it.",
+   "strength": "weak"
+  },
+  {
+   "a": "R887",
+   "b": "R884",
+   "why": "both are about a capacity you are charged for and cannot see - one a per-seat allowance whose size is undisclosed, the other a device budget whose largest variable term is invisible in the number everyone quotes, and in both cases the published figure describes the fixed part while the variable part decides the outcome.",
+   "strength": "strong"
+  },
+  {
+   "a": "R887",
+   "b": "R859",
+   "why": "one derives a serving recipe from the downstream consumer's cadence rather than the producer's throughput, and reports a 96 percent prefix-cache hit rate as a property of the workload; the other gives the device-memory side of the same ledger and shows what that cache costs per retained token when nothing is shared.",
+   "strength": "strong"
+  },
+  {
+   "a": "R887",
+   "b": "R869",
+   "why": "both are cases where the headline number is read correctly only by opening the table beneath it - a composite index whose components disagree with its accuracy in one, a parameter count that omits the term that actually fills the card in the other.",
+   "strength": "medium"
+  },
+  {
+   "a": "R887",
+   "b": "R883",
+   "why": "both turn on an operational envelope a summary drops; one's is a reservation and a staleness floor, the other's is concurrency and an attention implementation, and in each the constraint is stated in the vendor artifact rather than in the account of it.",
    "strength": "weak"
   }
  ]
