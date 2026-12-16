@@ -3661,6 +3661,10 @@
       {
        "id": "R872",
        "why": "which harness to pick for a given model, and the one cell where a provider-native harness is both better and cheaper."
+      },
+      {
+       "id": "R881",
+       "why": "mark the hand-tuned blocks the agent must not touch, and check the protection is actually on before trusting it."
       }
      ]
     }
@@ -3704,7 +3708,8 @@
       "R823",
       "R844",
       "R865",
-      "R871"
+      "R871",
+      "R881"
      ],
      "also": [
       {
@@ -5397,6 +5402,10 @@
       {
        "id": "R875",
        "why": "identity as a startup gate rather than a runtime check: a workload that cannot authenticate has not started."
+      },
+      {
+       "id": "R881",
+       "why": "a constraint enforced by withholding the code rather than by instructing the model, and the three paths where the withholding silently does not happen."
       }
      ]
     },
@@ -23390,6 +23399,26 @@
    ],
    "summary": "",
    "file": "entries/twelve-panels-five-named.html"
+  },
+  {
+   "id": "R881",
+   "slug": "hiding-code-from-the-model",
+   "title": "Hiding code from the model, and the three ways the hiding fails quietly",
+   "by": "",
+   "source": "https://github.com/addyosmani/agent-skills",
+   "published": "2026-12-03",
+   "added": "2026-12-16",
+   "artifact": "XNMe4RFLVexqeUJySV2APJ",
+   "tags": [
+    "harness",
+    "hooks",
+    "claude-code",
+    "open-source",
+    "failure-modes",
+    "methodology"
+   ],
+   "summary": "",
+   "file": "entries/hiding-code-from-the-model.html"
   }
  ],
  "edges": [
@@ -38139,6 +38168,30 @@
    "a": "R880",
    "b": "R580",
    "why": "two pieces of the same vendor's AI platform a fortnight apart - the gateway entry governs which model a request reaches, this one instruments what happened once it got there.",
+   "strength": "medium"
+  },
+  {
+   "a": "R881",
+   "b": "R828",
+   "why": "the contrasting standard - the laws entry ships each of its seven laws with the procedure that would falsify it, which is exactly the discipline that would have surfaced the three fail-open paths here, since none of them appears in a limitations section written from the failures people noticed.",
+   "strength": "strong"
+  },
+  {
+   "a": "R881",
+   "b": "R879",
+   "why": "the same problem in two domains - keeping particular content out of a channel, and needing a test that proves it stayed out; the breach entry's redaction canary with a negative control is directly runnable against this hook, and would catch the missing-dependency and unclosed-annotation cases that stderr warnings do not.",
+   "strength": "strong"
+  },
+  {
+   "a": "R881",
+   "b": "R876",
+   "why": "two pieces of the same author's tooling a day apart - the other builds eval sets and hill-climbs against them, this one withholds code from the model entirely; both are harness-level controls and only one of them can be measured.",
+   "strength": "medium"
+  },
+  {
+   "a": "R881",
+   "b": "R654",
+   "why": "the same repository read at a different depth - the other measures what loading many of its skill packs costs, this one reads one hook's script and finds behaviour its documentation does not describe.",
    "strength": "medium"
   }
  ]
