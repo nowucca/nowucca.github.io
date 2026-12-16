@@ -1,0 +1,12 @@
+flowchart LR
+  C[Caller: API, SSH, cron, inbound TCP] --> O[Orchestrator]
+  O -->|start wherever capacity exists, never twice| V
+  S[(Network storage: durable disk, checkpoints, forks)] -->|disk follows the Sprite| V
+  subgraph HOST[Host, outside the agent's reach]
+    P[Egress policy: host, path, method; blocks logged]
+    G[Credential gateway: SaaS tokens, WireGuard keys]
+    V[Sprite VM: the agent]
+  end
+  V --> P --> I[Internet]
+  V --> G --> F[Fly Machines, Managed Postgres, SaaS APIs]
+  V <-->|service grant by label| V2[Other Sprites]
