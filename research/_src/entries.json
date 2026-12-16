@@ -1123,6 +1123,14 @@
       {
        "id": "R887",
        "why": "context length priced as device memory rather than as tokens - 128 KiB per retained token, so a long window is a per-sequence liability and concurrency is what spends it."
+      },
+      {
+       "id": "R900",
+       "why": "The trajectory key-value cache is computed once and amortised across every question in a request, and tokens past 200K bill at a fifth of the rate."
+      },
+      {
+       "id": "R899",
+       "why": "Cost per task is price times tokens consumed, and the two ranks correlate only 0.73, so identically priced models land far apart."
       }
      ]
     },
@@ -2934,6 +2942,10 @@
       {
        "id": "R876",
        "why": "measuring whether a review rule earned its place, instead of adding it and never checking."
+      },
+      {
+       "id": "R899",
+       "why": "The production code-review agent is reused as half of the benchmark grader, paired with an LLM judge under a geometric mean."
       }
      ]
     },
@@ -4344,7 +4356,9 @@
       "R856",
       "R870",
       "R872",
-      "R877"
+      "R877",
+      "R899",
+      "R900"
      ],
      "also": [
       {
@@ -5616,6 +5630,10 @@
       {
        "id": "R895",
        "why": "A misuse pattern composed entirely of permitted requests is invisible to per-request review and lives only in the join across accounts."
+      },
+      {
+       "id": "R900",
+       "why": "Evidence spans point back into the original messages, with a published 74.8 percent match rate against reference evidence."
       }
      ]
     }
@@ -23948,6 +23966,50 @@
    ],
    "summary": "",
    "file": "entries/cyber-model-behind-a-vetting-tier.html"
+  },
+  {
+   "id": "R899",
+   "slug": "scoring-coding-agents-on-merged-pull-requests",
+   "title": "Scoring coding agents on your own merged pull requests",
+   "by": "",
+   "source": "https://www.uber.com/us/en/blog/uber-swe-benchmark/",
+   "published": "2026-12-16",
+   "added": "2026-12-16",
+   "artifact": "3rMr79z7gx2uZf5se4JKuf",
+   "tags": [
+    "benchmarks",
+    "evaluation-methodology",
+    "coding-agents",
+    "model-selection",
+    "cost",
+    "llm-judge",
+    "hidden-holdout",
+    "contamination"
+   ],
+   "summary": "",
+   "file": "entries/scoring-coding-agents-on-merged-pull-requests.html"
+  },
+  {
+   "id": "R900",
+   "slug": "small-model-that-reads-the-whole-trajectory",
+   "title": "A small model that reads the whole trajectory",
+   "by": "",
+   "source": "https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories",
+   "published": "2026-12-16",
+   "added": "2026-12-16",
+   "artifact": "WY29ErZ7m5ppDCRUk4RGkh",
+   "tags": [
+    "evals",
+    "agent-observability",
+    "llm-judge",
+    "model-release",
+    "inference-cost",
+    "moe",
+    "long-context",
+    "vendor-claims"
+   ],
+   "summary": "",
+   "file": "entries/small-model-that-reads-the-whole-trajectory.html"
   }
  ],
  "edges": [
@@ -39111,6 +39173,54 @@
    "a": "R898",
    "b": "R886",
    "why": "both bound an agent capability claim by naming what it was measured against, and in both the missing or undefined comparator is what the headline rests on.",
+   "strength": "medium"
+  },
+  {
+   "a": "R899",
+   "b": "R462",
+   "why": "The same fleet, one level up: the code-review agent running in production is reused here as half of the benchmark grader, so the reviewer's checklist becomes the quality oracle for choosing the models the reviewer itself runs on.",
+   "strength": "strong"
+  },
+  {
+   "a": "R899",
+   "b": "R858",
+   "why": "Both are about reading a benchmark table honestly. One quotes a step that crosses labelled blocks differing in three ways at once; this one forecloses that by publishing confidence intervals and a shared-rank rule, so overlapping scores cannot be read as a ranking at all.",
+   "strength": "strong"
+  },
+  {
+   "a": "R899",
+   "b": "R854",
+   "why": "A scoring category that depends on a property of the serving interface rather than the model, judged by a model that is itself a ranked contestant. This benchmark has the same exposure - a Claude judge over Claude contestants - and answers it by publishing the result that cuts against its own judge.",
+   "strength": "medium"
+  },
+  {
+   "a": "R899",
+   "b": "R869",
+   "why": "A composite index whose points and accuracy disagree, beside a composite built as pass rate times mean quality that defuses the same hazard by printing both factors next to the product, so a high score resting on weak patches stays visible.",
+   "strength": "medium"
+  },
+  {
+   "a": "R900",
+   "b": "R899",
+   "why": "Two cost-versus-score Pareto arguments about evaluation, published the same day. One publishes confidence intervals and a shared-rank rule so an overlap cannot read as a win; the other's chart draws its frontier through a rival that scores higher, and only the companion post says so.",
+   "strength": "strong"
+  },
+  {
+   "a": "R900",
+   "b": "R069",
+   "why": "The finding that decision models make better critics than agents, productised: a purpose-built evaluator beating general judges on cost at near-equal accuracy, with decision models, LLM judges and an agent judge on one axis.",
+   "strength": "strong"
+  },
+  {
+   "a": "R900",
+   "b": "R869",
+   "why": "Both are decision models sold on a speed-accuracy frontier, and both publish the component that complicates the headline - an index point resting on zero accuracy in one, an evidence-span match rate of 74.8 percent beside a 77.3 benchmark score in the other.",
+   "strength": "medium"
+  },
+  {
+   "a": "R900",
+   "b": "R854",
+   "why": "A vendor-run comparison where the scoring setup decides the result. One excluded behaviour that only some competitors could exhibit; the other ran competitors through the weakest of three compaction methods its own authors built, and disclosed it only in the companion post.",
    "strength": "medium"
   }
  ]
