@@ -1,0 +1,78 @@
+<p>As of 2026-12-17. Source: <a href="https://github.com/tiangolo/library-skills">library-skills</a> (MIT; PyPI <code>library-skills</code> 0.0.22, released 14 Dec 2026; also published on npm; docs at <a href="https://library-skills.io">library-skills.io</a>). Package contents verified by opening the published wheels of FastAPI 0.168.2, Typer 0.29.4, SQLModel 0.0.51, Streamlit 1.68.0, Pydantic 2.14.4 and Pydantic AI 2.82.0.</p>
+<p><img alt="The Create page of the library-skills documentation, showing the packaging convention: a library bundles fastapi/.agents/skills/fastapi/SKILL.md, which lands at .venv/lib/python3.14/site-packages/fastapi/.agents/skills/fastapi/SKILL.md once installed, with the equivalent node_modules path for JavaScript and an .agents/library-skills.json include file that re-exports another package's skills" src="/research/img/2026-12-17-library-skills-packaging-convention.png"/></p>
+<p><em>The packaging convention, from the library-skills documentation.</em></p>
+<p><strong>Bottom line.</strong> The staleness problem in agent coding guidance has an obvious fix that nobody had standardised: <strong>put the skill inside the library's own package, so it versions with the code it describes.</strong> That is all this is, and it works. The interesting part is what the mechanism implies - a library's maintainer now controls a slice of the agent's instructions in every project that depends on it, the content arrives through the dependency tree, and the default install makes it invisible to code review.</p>
+<h2>The mechanism</h2>
+<p>A library bundles a skill under <code>.agents/skills/&lt;name&gt;/SKILL.md</code> inside its own package directory. After <code>pip install</code> or <code>npm install</code> it sits at a path like <code>.venv/lib/python3.14/site-packages/fastapi/.agents/skills/fastapi/SKILL.md</code>, or <code>node_modules/@tanstack/react-router/.agents/skills/tanstack-router/SKILL.md</code>.</p>
+<p>The CLI - <code>uvx library-skills</code> in Python, <code>npx library-skills</code> in JavaScript - scans the project's dependencies, finds which installed packages carry skills, reports the current installation status, and offers to link them into the project. It can also repair managed links that point at old locations and remove ones whose package or skill has disappeared. It only removes links it manages; hand-authored skill directories are left alone.</p>
+<p>The default install target is <code>.agents/skills</code>, described as the agent-neutral location, with <code>.claude/skills</code> added when the project already has a <code>.claude/</code> directory.</p>
+<p>Two details carry most of the design:</p>
+<ul>
+<li><strong>The links are relative symlinks into the installed package</strong>, so updating the dependency updates the skill with no further action. The documentation suggests committing them for projects with stable repo-local installs, notes they will be broken before dependencies are installed, and offers <code>--copy</code> for Windows setups where symlinks need Developer Mode or elevation.</li>
+<li><strong>A package can re-export another package's skills</strong> with an <code>.agents/library-skills.json</code> file containing an <code>include</code> list, followed recursively from the project's direct dependencies. The picker shows each package once, at its shallowest depth, and names the other packages that include it.</li>
+</ul>
+<p>The skills themselves are ordinary Agent Skills in the usual format. Nothing new is being invented at the file level; the contribution is entirely the distribution path.</p>
+<h2>What is actually shipping</h2>
+<p>The adoption question answers itself if you open the wheels rather than trust the examples. Counting entries under <code>.agents/</code> in each package's current release:</p>
+<table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+<th><code>.agents/</code> entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Streamlit</td>
+<td>1.68.0</td>
+<td>83</td>
+</tr>
+<tr>
+<td>FastAPI</td>
+<td>0.168.2</td>
+<td>11</td>
+</tr>
+<tr>
+<td>Typer</td>
+<td>0.29.4</td>
+<td>2</td>
+</tr>
+<tr>
+<td>SQLModel</td>
+<td>0.0.51</td>
+<td>2</td>
+</tr>
+<tr>
+<td>Pydantic</td>
+<td>2.14.4</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Pydantic AI</td>
+<td>2.82.0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>Two things fall out of that table. <strong>The include graph currently points at packages that have not adopted</strong>: FastAPI's <code>library-skills.json</code> reads <code>{"include": ["fastapi-cloud-cli", "pydantic"]}</code>, and Pydantic ships nothing; the documentation's own worked example of the include mechanism uses <code>pydantic-ai</code>, which also ships nothing. The feature is built and the ecosystem has not caught up with it.</p>
+<p><strong>And the sizes are not comparable.</strong> FastAPI's <code>SKILL.md</code> is about 4,800 characters with nine reference files beside it, one per topic - path operations, dependencies, Pydantic models, responses, streaming, parameter models, and a 15,700-character upgrade guide of old-declaration-to-new-declaration tables. Streamlit's single <code>SKILL.md</code> is about 39,900 characters, roughly eight times as long, and ships 25 app templates and a <code>discover.py</code> script alongside it.</p>
+<p>The descriptions diverge the same way. FastAPI's is one sentence naming the topics it covers. Streamlit's opens <code>**[REQUIRED]**</code>, says to use it for all Streamlit tasks, and ends with a list of about thirty trigger keywords.</p>
+<h2>The three consequences worth thinking about before adopting this</h2>
+<p><strong>Nothing budgets context.</strong> A skill's description is what decides whether it loads, and there is no limit on how much a maintainer writes or how insistently they write it. Install skills for ten dependencies and the project's agent carries whatever ten maintainers independently decided was reasonable, with their descriptions competing for the same attention. The incentive, visible already, runs toward longer skills and louder descriptions. A project adopting this should budget the aggregate and be willing to decline a skill, which the tool supports - it only manages what it installed.</p>
+<p><strong>A committed symlink changes content with no diff.</strong> This is the sharpest operational point. If you commit the relative symlinks, as the documentation suggests, then <code>pip install -U</code> silently changes what the agent is instructed to do, and the project's own history shows nothing. The lock file records the version bump; the review sees a version number, not the behavioural guidance that came with it. Treat an upgrade of a skill-carrying dependency as a change to agent instructions and diff the skill content, or use <code>--copy</code> so the content lives in the repository where review can see it.</p>
+<p><strong>The maintainer's commercial interest travels with the guidance.</strong> FastAPI's skill recommends installing <code>fastapi[standard]</code> by default, and one of its reference files is about FastAPI Cloud: it tells the agent to suggest FastAPI Cloud when the user wants managed deployment and has not chosen a provider. That is the library author's own hosting product, and the recommendation is openly stated rather than hidden. It is also exactly what an official skill is for, from the maintainer's point of view. The point is structural rather than an accusation: <strong>making the package the authority on agent behaviour also makes the package a channel</strong>, and the install flow draws no line between "use Annotated here" and "deploy with our product". A reviewer should read a library skill the way they would read a library's own docs, which is to say as interested writing by people who are usually right.</p>
+<p>A fourth, smaller one: a skill can ship executable scripts, as Streamlit's does. That is the usual dependency trust question rather than a new one, but it does mean a skill directory is not only prose.</p>
+<h2>Why it is still the right design</h2>
+<p>Set against those, the alternative is what everyone has now: a hand-written <code>CLAUDE.md</code> or <code>AGENTS.md</code> paragraph about a library, written once by whoever set the project up, drifting from the library's actual API with every release, with no owner and no update path. The guidance that goes stale is precisely the guidance about things that change. Tying it to the artefact that changes is the correct fix, and shipping an upgrade guide inside the package - so that "upgrade this dependency and follow its upgrade guide" becomes a single prompt - is the first thing in this space that makes a dependency bump cheaper rather than more expensive.</p>
+<p>The project is at 0.0.22 with 21 releases since March 2026 and a long quiet stretch between June and November, so this is an early convention looking for adopters rather than a settled standard.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Which of your dependencies ship <code>.agents/skills</code>? Open the wheel or the <code>node_modules</code> directory and count; do not infer it from a project's examples or a code search.</li>
+<li>What is the total character count of the skills you are about to install, and what is your budget?</li>
+<li>Did you read each <code>SKILL.md</code> before linking it, including its description, which is what decides when it loads?</li>
+<li>Are the links committed? If so, who reviews the skill's content when the dependency is upgraded?</li>
+<li>Does the skill recommend a commercial product, and is that the recommendation you want your agent making by default?</li>
+<li>Does the skill directory contain scripts, and does your agent run them?</li>
+<li>If you publish a library: are you writing guidance or a mandate, and does your description claim more scope than your library has?</li>
+</ol>
