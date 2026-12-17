@@ -1148,6 +1148,10 @@
       {
        "id": "R908",
        "why": "pricing web tool calls and model tokens on one dollar scale, because on research tasks retrieval rather than generation dominates the bill and a token penalty optimises the cheaper half."
+      },
+      {
+       "id": "R927",
+       "why": "KV-cache capacity at a fixed memory budget, and a lossy 3/4-bit format whose quality number is quoted with its noise band."
       }
      ]
     },
@@ -1923,6 +1927,10 @@
       {
        "id": "R923",
        "why": "a prefill-only serving design where cost is roughly proportional to context length, so the verbalization policy is the cost model."
+      },
+      {
+       "id": "R927",
+       "why": "An unsplit decode kernel at 1.2 percent of memory bandwidth, and the work-group arithmetic that explains it."
       }
      ]
     },
@@ -2302,7 +2310,8 @@
       "R807",
       "R817",
       "R891",
-      "R924"
+      "R924",
+      "R927"
      ],
      "also": [
       {
@@ -24749,6 +24758,26 @@
    ],
    "summary": "",
    "file": "entries/more-agents-same-exposure.html"
+  },
+  {
+   "id": "R927",
+   "slug": "keep-the-default-the-speedup-you-already-have",
+   "title": "Keep the default: a 5x speedup you already have, and the one flag that isn't",
+   "by": "",
+   "source": "https://vllm.ai/blog/2026-12-14-radeon-attention",
+   "published": "2026-12-14",
+   "added": "2026-12-17",
+   "artifact": "",
+   "tags": [
+    "local-inference",
+    "llm-serving",
+    "kv-cache",
+    "performance",
+    "benchmarks",
+    "gpu-memory"
+   ],
+   "summary": "",
+   "file": "entries/keep-the-default-the-speedup-you-already-have.html"
   }
  ],
  "edges": [
@@ -40567,6 +40596,48 @@
    "b": "R924",
    "strength": "medium",
    "why": "the same install pattern a day apart - clone a repository and tell a local agent to follow the instructions file inside it - bounded here by a fixed workflow and a permission prompt before the first model call, and there by a moving branch and three near-identically named clones."
+  },
+  {
+   "a": "R926",
+   "b": "R849",
+   "strength": "strong",
+   "why": "the same boundary seen from both sides: one argues that an instruction in a prompt is a request while the component holding the keys is the control, the other measures what happens when a design relies on the first, finding the channel that carries the orchestrator's instructions is the likeliest thing to be attacked."
+  },
+  {
+   "a": "R926",
+   "b": "R445",
+   "strength": "medium",
+   "why": "the capability case for splitting work across agent teams is precisely why the safety case is assumed to follow; the second step tested separately fails, so together they say the split can be worth making and should not be claimed as a security control."
+  },
+  {
+   "a": "R926",
+   "b": "R793",
+   "strength": "medium",
+   "why": "the mechanism and its measurement at architecture scale: content an agent reads becoming an instruction it obeys, with the trusted channel between agents as the place it does the most damage."
+  },
+  {
+   "a": "R926",
+   "b": "R100",
+   "strength": "medium",
+   "why": "why splitting tools across agents need not split risk: agents defer to and believe one another, which is the channel through which one agent's exposure reaches the team."
+  },
+  {
+   "a": "R927",
+   "b": "R803",
+   "strength": "strong",
+   "why": "the same trap from two directions: a concurrency result that held only because the limit being tested was the ceiling, and headline speedups measured at one conversation at a time that fall from about 5x to about 1.3x at eight, because an idle accelerator is what made the gain available."
+  },
+  {
+   "a": "R927",
+   "b": "R887",
+   "strength": "medium",
+   "why": "an inference server's memory budget recomputed from the model config by hand, and the same arithmetic applied to the KV cache at the kernel level, down to how many compute units a launch geometry can actually reach."
+  },
+  {
+   "a": "R927",
+   "b": "R312",
+   "strength": "medium",
+   "why": "both are inference optimisations whose advantage is largest at batch size one and narrows as requests are added, which is the regime a local single-user coding agent runs in and a served deployment does not."
   }
  ]
 }
