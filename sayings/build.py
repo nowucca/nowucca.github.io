@@ -22,6 +22,10 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "speeches"))
 import build as speeches  # noqa: E402  (reuses head(), FONTS and the library rebuild)
 
+# Cloudflare Web Analytics beacon (public token), same tag nowucca-publish adds. Feeds the Crux ops map.
+BEACON = ("<!-- nwc-beacon --><script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+          "data-cf-beacon='{\"token\": \"7590a3c77fd64bf39b24297269d054e6\"}'></script><!-- nwc-beacon -->")
+
 SECTION_TITLE = "Sayings worth keeping"
 SECTION_LEDE = ("Quotes, proverbs, parables and rules to live by, gathered from the short videos "
                 "that also feed the Watch lists. A companion to the weekly pep talk.")
@@ -74,6 +78,7 @@ def page(cs):
   <p><a href="/speeches/">Read this week's pep talk &rarr;</a></p>
 </footer>
 </main>
+{BEACON}
 </body>
 </html>
 """
