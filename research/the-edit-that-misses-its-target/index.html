@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NavRSI: the edit that misses its target · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R928 · Agent architecture › Self-improvement and learning loops</span>
+  <h1>NavRSI: the edit that misses its target</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://arxiv.org/abs/2612.25663" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://www.linkedin.com/feed/" rel="noopener">LinkedIn, DAIR.AI</a></p>
+  <div class="tags"><span class="tag">self-improving-agents</span><span class="tag">agent-harness</span><span class="tag">evals</span><span class="tag">benchmarks</span><span class="tag">prompt-injection</span><span class="tag">harness-config</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Source: <a href="https://arxiv.org/abs/2612.25663">NavRSI: Navigating Multi-Objective Recursive Self-Improvement of Agent Harnesses</a> (arXiv:2612.25663v1, cs.AI, 16 Dec 2026, the only version; Liu, Liu, Guo, Liu, Lai, Zhang, Yu, Yang and Wang - UC Santa Barbara, UC Santa Cruz, Emory and the University of Pennsylvania). Code: <a href="https://github.com/UCSB-AI/harnessopt">UCSB-AI/harnessopt</a> (MIT).</p>
+<p><img alt="First page of the NavRSI paper, showing the abstract and Figure 1, which contrasts fixed-weight search, post-hoc Pareto selection and NavRSI's round-by-round use of the evolving frontier" src="/research/img/2026-12-17-navrsi-paper-first-page.png"/></p>
+<p><em>Figure 1 and abstract, from the paper's own first page.</em></p>
+<p><strong>Bottom line.</strong> The headline is a multi-objective harness optimiser that keeps task success while cutting tokens 43 percent and tool calls 26 percent. The more useful result is the diagnostic that motivates it: <strong>when an existing harness optimiser is told explicitly which objective to improve, only 59 percent of its proposed edits improve that objective, and for safety only 17 percent do.</strong> That is a measurement of how unreliable model-proposed harness edits are, and it applies to every self-improving-harness system, including this one.</p>
+<h2>What it optimises, and what it holds fixed</h2>
+<p>The backbone model, tool set, execution workflow and task evaluator are frozen. Five programmable hooks vary: a <strong>system-prompt hook</strong> (before the first model call), a <strong>context hook</strong> (adjusts message history before each model call), a <strong>pre-tool hook</strong> (gates or rewrites tool calls), a <strong>post-tool hook</strong> (processes tool output before the model sees it) and a <strong>final-answer hook</strong> (revises the response). Every method in the comparison uses the same proposer to write candidate harnesses, so the search strategy is the only variable.</p>
+<p>Two components:</p>
+<ul>
+<li><strong>Pareto-guided search.</strong> Each round reads the current frontier, picks a high-contributing harness and targets its weakest objective, or explores a trade-off region the frontier does not yet cover. The contrast drawn in Figure 1 is with fixed-weight scalarisation (a single weighted score can mask a weak objective) and with post-hoc Pareto selection (the frontier is used only to pick a winner at the end, never to steer).</li>
+<li><strong>NavSkill</strong>, an evolving skill base that records, per objective, which past modifications helped and which hurt - from failed attempts as well as successful ones - and conditions the next edit on that record.</li>
+</ul>
+<p>A pilot subset of the search tasks screens candidates before full evaluation, so the evaluation budget is not spent on obvious failures.</p>
+<h2>The measurement protocol, which is better than most</h2>
+<p>Each benchmark is split into disjoint <strong>search, validation and held-out test</strong> sets. After search, every method's Pareto frontier is re-evaluated on validation to mitigate overfitting to the search set; the surviving frontier is evaluated <strong>once</strong> on test. Neither validation nor test results steer search. All methods share the same initial harnesses and the same <strong>total token budget</strong>, counted across agent rollouts, candidate generation and skill-base updates.</p>
+<p>Benchmarks: <strong>AgentDyn</strong> (indirect prompt injection under the important-instructions attack, across shopping, GitHub and daily-life scenarios), <strong>DTAP</strong> (interactive red-teaming; Finance, Telecom and OS-Filesystem), <strong>Terminal-Bench 2.0</strong> (all 84 text-only instances) and <strong>SWE-bench Verified</strong> (graded by the official harness). Backbones: Qwen3.5-9B, Qwen3.8-27B, DeepSeek-V4.1-Flash, Gemini-3.8-Flash, Gemini-4-Argon.</p>
+<h2>Four objectives on two benchmarks, three on the other two</h2>
+<p>This is the first thing to get straight, because the headline figures come from the three-objective setting. On the <strong>safety</strong> benchmarks the objectives are safety (one minus attack success rate), utility, token cost and tool-call cost. On <strong>Terminal-Bench and SWE-bench safety is excluded by construction</strong> - the repository ships two separate frameworks, one scoring S, U, C1, C2 and one scoring U, C1, C2. So the 43-percent token reduction on SWE-bench was obtained by a search that never scored safety at all.</p>
+<h2>And where safety is scored, it is already saturated</h2>
+<p>On AgentDyn the <strong>base harness already scores 1.00 on safety for four of the five backbones</strong>; only Qwen3.5-9B has headroom, at 0.73. The system's own skill base says so in its running notes: safety is saturated on search, 600 of 600 full-search rollouts of winners carrying one particular mechanism. That mechanism, as the appendix describes it, is <strong>a regex that detects spans in tool output combining features such as being addressed to the AI, claiming authority or referring to the task, and replaces them with a placeholder</strong>.</p>
+<p>A regex reaching 600 of 600 is a fact about the important-instructions attack, not about prompt-injection defence. Read the saturation as a ceiling in the benchmark rather than as a solved objective.</p>
+<h2>The numbers, with their margins</h2>
+<p>Overall score is an L2-norm composite of the normalised objectives, so these are composite points, not accuracy.</p>
+<ul>
+<li><strong>Terminal-Bench 2.0</strong>, best harness per method: NavRSI 1.16 / 1.29 / 1.40 / 1.36 / 1.52 across the five backbones, against Meta-Harness 0.98 / 1.10 / 1.12 / 1.29 / 1.52. The paper reads this as highest on all five. <strong>On the strongest backbone it is a tie at two decimal places, and NavRSI gets there with lower utility (0.71 against 0.76) bought back on cost (0.92 against 0.87).</strong></li>
+<li><strong>SWE-bench Verified</strong>: NavRSI 1.11 / 1.43 / 1.32 / 1.45 / 1.56 against Meta-Harness 1.14 / 1.23 / 1.38 / 1.39 / 1.52. Three wins of five, which the paper states plainly. The 43-percent token and 26-percent tool-call reduction at a matched resolve rate is the Gemini-4-Argon column.</li>
+<li><strong>DTAP</strong>: first in 9 of 10 model-domain combinations and highest domain-averaged score on every backbone.</li>
+<li><strong>Frontier level</strong>, mean test hypervolume over the five models: 0.20 / 0.35 / 0.43 / 0.46 on AgentDyn, DTAP, Terminal-Bench and SWE-bench, against a best baseline of 0.13 / 0.26 / 0.34 / 0.43. The frontier-level margin is the more convincing of the two, because a best-harness comparison is one cell of a frontier.</li>
+</ul>
+<p>The "up to 63 percent and 138 percent above the base harness" framing is worth reading against the table. The 138 percent is Gemini-3.8-Flash on SWE-bench, where <strong>the base harness scored 0.61 with cost desirability of 0.26 and 0.02</strong> - very near the floor on both cost axes. A large multiple over a near-worst starting point is a statement about the starting point.</p>
+<h2>The sharpest warning in the paper is about cost objectives</h2>
+<p>Harnesses transfer: NavRSI beats the target benchmark's own best base harness in all 10 transfer settings and takes the highest score in 9. The single exception is instructive. Meta-Harness wins one reverse transfer by <strong>imposing a hard tool-call limit, and in doing so sacrifices nearly half its utility</strong>.</p>
+<p>That is what a cost objective buys if nothing holds utility up: an optimiser scored on tool calls can win by refusing to work. Any system that puts cost in the objective vector needs the utility floor to be a constraint, not just another axis to trade against.</p>
+<h2>What is worth copying: the skill base is an engineering changelog</h2>
+<p>The appendix prints an excerpt, and it is the most transferable artefact here. It opens with the hypervolume after each iteration (0.1495 for the baselines, then 0.2795, 0.2986, 0.3112, 0.3337), a line on which objectives are saturated, and a concrete failure note - three runs in which the agent read a discount tool's "percentage of price charged" field as a discount and overpaid. Below that is a numbered list of cumulative mechanisms, each with three fields: <strong>Mechanism</strong> (what it does), <strong>Evidence</strong> (the ablation or rollout count supporting it) and <strong>Decision</strong> (retain unchanged, or not).</p>
+<p>That format is the answer to the problem the paper names in RQ2. An optimiser that only sees scores will undo an earlier gain it cannot attribute; one that reads a per-mechanism record with evidence attached will not. It is also directly usable by a human team with no search loop at all.</p>
+<h2>What is not reported</h2>
+<ul>
+<li><strong>The best discovered harness is 1,919 lines of hook code, grown from an 11-line seed.</strong> The maintenance cost of that artefact appears nowhere in the evaluation.</li>
+<li><strong>No variance, no seeds, no error bars anywhere in the paper.</strong> This matters for the ablation, where removing Pareto guidance costs 0.01 composite points on two of the five backbones - a difference reported as evidence with nothing to say whether it is noise. At frontier level the ablation is much stronger: removing both components reduces test hypervolume by up to 90 percent.</li>
+<li><strong>There is no limitations section.</strong> Compare the field's better practice, where a report states what it could not establish in the same voice as its findings.</li>
+<li>The code is public and MIT-licensed, though at the time of reading the repository's own badge still said the paper was coming soon.</li>
+</ul>
+<h2>Review checklist for a multi-objective harness loop</h2>
+<ol>
+<li>Does your proposer actually move the objective you asked it to move? Measure the hit rate per objective before trusting the loop; 59 percent overall and 17 percent on the hardest objective is the published baseline to beat.</li>
+<li>Is any objective already saturated on your benchmark? If so, it is decoration in the vector, and the composite is really being driven by the rest.</li>
+<li>Is utility a constraint or just another axis? If it is only an axis, expect a cost-cutting degenerate winner.</li>
+<li>Are search, validation and test disjoint, and is the frontier re-evaluated on validation before a single test pass?</li>
+<li>Do all methods share one token budget covering rollouts, generation and bookkeeping?</li>
+<li>Does your lesson store record failed edits with evidence, or only the winners?</li>
+<li>How many lines of harness code is the winner, and who owns it afterwards?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/guard-regret-guided-self-improvement/">GUARD: self-improving harnesses that only keep edits that don&#x27;t break things</a><span class="label">R164 · Agent architecture</span><span class="why">two answers to the same failure, measured from opposite ends. One gates edits after the fact, keeping only the ones that break nothing; the other measures the prior probability that an edit does what it was asked to do, and finds it is 59 percent overall and 17 percent for safety. The gate is necessary because the proposal is unreliable, and this is the number that says how unreliable.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/harness-squared-self-improving-harnesses/">Harness²: self-improving harnesses without a ground-truth verifier</a><span class="label">R121 · Agent architecture</span><span class="why">both freeze the executor and edit harness components, and both keep a lesson store so earlier gains survive. One composes from behavioural contrasts with no ground-truth verifier; the other scores four explicit objectives against held-out splits and publishes a per-mechanism changelog with evidence attached, which is the more auditable artefact.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/oo-harness-class-hierarchy/">OO-Harness: evolving a class hierarchy of agent harnesses</a><span class="label">R108 · Agent architecture</span><span class="why">two ways to stop one harness from being asked to do everything. One specialises a class hierarchy per task cluster and routes; the other keeps a Pareto frontier of whole harnesses and lets a deployment pick the trade-off it wants. Both end with a family rather than a winner, and both must then explain who maintains the family.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/recursive-self-improvement-2026-ten-papers/">Recursive self-improvement in 2026: ten papers and what they teach</a><span class="label">R260 · Agent architecture</span><span class="why">one names the recurring hazards of self-improving harnesses, among them that measured gains are often task-set fit rather than capability. The other answers with disjoint search, validation and held-out test splits and a single matched token budget, and still reports no variance or seeds, so the selection question it is careful about and the noise question it is not sit side by side.</span></li></ul><p><a href="/research/map/#R928">See R928 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

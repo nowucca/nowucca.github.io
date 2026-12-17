@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Epoch on open Erdős problems: no plateau to $9,600 a problem, and a 32-agent swarm beat one long run · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R930 · Agent architecture › Multi-agent coordination</span>
+  <h1>Epoch on open Erdős problems: no plateau to $9,600 a problem, and a 32-agent swarm beat one long run</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://epoch.ai/publications/inference-scaling-research-mathematics" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">inference-scaling</span><span class="tag">multi-agent</span><span class="tag">formal-verification</span><span class="tag">math</span><span class="tag">benchmarks</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Source: <a href="https://epoch.ai/publications/inference-scaling-research-mathematics">Tom Adamczewski, Testing the limits of inference scaling for research mathematics, Epoch AI, 16 Dec 2026</a> (the first part of the article was read verbatim and the remainder as a summary; figures below come from the verbatim part unless marked). Surfaced by TLDR AI, 17 Dec 2026.</p>
+<p><strong>Bottom line.</strong> On 68 open Erdős problems with Lean-checked answers, spending more inference kept paying off: every tenfold budget step solved at least as many problems as the last, for single long runs and for swarms. Splitting the budget across a leaderless swarm showed no parallelisation penalty, unlike other published estimates. A newer model at $300 still beat the older one at 32 times that budget.</p>
+<h2>Setup</h2>
+<ul>
+<li><strong>Problems:</strong> FrontierMath Erdős, 68 open problems Thomas Bloom chose from 652 on erdosproblems.com, built in August 2026 and released 1 September, after both models' stated knowledge cutoffs.</li>
+<li><strong>Models:</strong> GPT-6 Astra and GPT-6.2 Astra.</li>
+<li><strong>Budget:</strong> the default is $300 per problem; the experiment gave 32x that ($9,600 for GPT-6 Astra; about $6,300 for GPT-6.2 Astra at its release prices). About $4.5 million in total at API prices.</li>
+<li><strong>Three ways to spend the same budget:</strong> 32 independent attempts (solved if any succeeds); one long trajectory with the whole budget (median 21 days, about 80 million output tokens); or a swarm of 32 leaderless agents with 1/32 each, working the same problem at once. GPT-6.2 also ran 4- and 16-member swarms, a leader swarm and a tree swarm (root, 5 managers, 26 members).</li>
+<li><strong>Verification:</strong> every proof checked in Lean with Comparator, built to resist cheating; experts vetted the Lean statements when the benchmark was made.</li>
+</ul>
+<h2>Results</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Method, at full budget</th>
+<th>GPT-6 Astra</th>
+<th>GPT-6.2 Astra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent attempts</td>
+<td>5.9% (4/68)</td>
+<td>15%</td>
+</tr>
+<tr>
+<td>One long trajectory</td>
+<td>8.8% (6/68)</td>
+<td>21%</td>
+</tr>
+<tr>
+<td>32-agent leaderless swarm</td>
+<td>7.4% (5/68)</td>
+<td>25%</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Baseline at the default $300: GPT-6 Astra 3% (2/68). A single $300 GPT-6.2 Astra attempt solved 12% (8/68), more than GPT-6 Astra's best at $9,600; the models were released 75 days apart.</li>
+<li>Independent attempts kept pace with long runs only up to about $1,500 (GPT-6.2) or $2,500 (GPT-6) per problem, then plateaued.</li>
+<li>Every problem the GPT-6.2 long trajectory solved, its swarm also solved. Bigger swarms did better at equal budget: 15% independent, 18% with 4-member swarms, 22% with 16, 25% with 32.</li>
+<li>The authors read the swarm results as "consistent with λ = 1", no penalty for splitting the budget, and say they rule out the 0.48 to 0.68 range estimated elsewhere on OpenAI benchmarks. Leader and tree organisation showed "no clear effect".</li>
+<li>The cost of a successful attempt on the same problem varied 2x to 10x (problem 548: $19 to $199).</li>
+<li>Six problems were solved that had no previously published solution: #66, #101, #104, #595, Erdős 713 part (i), and #773, checked against OpenAI's own proof releases, other public AI-assisted solutions and the authors' runs (26 of 68 solved by some source; 42 by none).</li>
+<li>Naive log-linear extrapolation: solving half the set would cost about $1M to $30M per problem; solving all of it "tens of billions of dollars per problem".</li>
+</ul>
+<h2>What a staff engineer should weigh</h2>
+<ul>
+<li><strong>The λ result conflicts with Anthropic's.</strong> Anthropic's agent-team report (R896) measured a team scaling factor of 0.38 to 0.91 across 14 tasks. Epoch finds about 1 on one problem set where agents rarely duplicate work. METR's Q4 update found swarms hurt on tasks where agents choose their own success measure. Read λ as a property of the task, not of swarms: it is high when a verifier settles success and sub-problems are independent.</li>
+<li><strong>A verifier is what makes the spend safe.</strong> Lean checking is why a 21-day run is worth paying for. Without a mechanical check, more budget buys more confident wrong answers.</li>
+<li><strong>Model generation beats budget.</strong> One $300 attempt on the newer model beat 32x the budget on the older one. Re-run expensive searches after each model release before scaling spend.</li>
+<li><strong>Cost per success is heavy-tailed.</strong> A 2x to 10x spread on the same problem means budget caps should be set on cost per verified result, not cost per attempt.</li>
+<li><strong>Caveats the authors give:</strong> results hold for these 68 problems only; agents could see their own spend, so lower-limit runs may behave differently; swarm agents lacked programmatic access to their message board; the leader swarm ran on only 16 easier problems; and the GPT-6.2 figures are repriced to release prices.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/agent-teams-team-scaling-factor/">Agent teams at Anthropic: a team scaling factor of 0.38 to 0.91, and a setup period more agents cannot shorten</a><span class="label">R896 · Agent architecture</span><span class="why">team scaling factor: ~1 on Lean-verified math vs 0.38-0.91 on Anthropic&#x27;s internal tasks.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/metr-time-horizon-graph-read-properly/">The time-horizon graph, read properly: 40 hours with a 13-to-2645 interval, and a reliability ceiling of 16</a><span class="label">R372 · Agent principles and patterns</span><span class="why">METR found swarms hurt where agents choose their own success measure; Epoch finds the opposite with a verifier.</span></li></ul><p><a href="/research/map/#R930">See R930 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
