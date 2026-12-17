@@ -29,8 +29,12 @@ this `_src` folder, so only the generated pages are served.
 2. Add the entry to `entries.json`: metadata in `entries`, its id under a
    subtopic's `primary` (and `also`, with the reason), and its cross-links in
    `edges`. Only entries listed here are public.
-3. `python3 import_doc.py <summary.md> <id> --rules <redactions.json>`.
-   The rules file holds exact text to remove and lives outside this repo.
+3. `python3 import_doc.py <summary.md> <id>`. The summary is the public half
+   of the entry: private material (how a source was read, fetch details,
+   private paths) lives in a parallel file, `research/notes/Rxxx-<slug>.md`,
+   that is never imported. If the summary still carries such a note, move it
+   to the notes file rather than writing a redaction rule. `--rules
+   <redactions.json>` (kept outside this repo) is only for Claude Docs exports.
    Read the result before publishing: it is public.
 4. `node render_diagrams.js` (needs the TypeScript compiler: `npm i -g typescript`).
 5. `python3 build.py`, then check `/research/`, `/research/map/` and the entry

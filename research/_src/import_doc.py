@@ -5,10 +5,13 @@
 
 The source is normally the entry's Markdown summary, research/summaries/Rxxx-<slug>.md
 in the project files (since 2026-12-17); a Claude Docs HTML export still works.
-Markdown is rendered as CommonMark plus tables (markdown-it-py), and then gets
-the same clean-up. In a Markdown summary:
-  - the "As of <date>. Source: ..." line under the title is dropped (the page
-    template prints the dates and the source)
+That file is the PUBLIC half of the entry and is published as it stands: reading
+notes, fetch details and other private material live in the parallel file
+research/notes/Rxxx-<slug>.md, which this script never reads. Markdown is
+rendered as CommonMark plus tables (markdown-it-py), and then gets the same
+clean-up. In a Markdown summary:
+  - an "As of <date>. Source: ..." lede under the title is kept, as on the
+    entries first filed as Markdown (R119, R901 on)
   - links to another summary (Rxxx-<slug>.md) point at that entry's page when it
     is public, and are unlinked when it is not
   - images are written ![alt](/research/img/<file>) and diagrams as
@@ -27,7 +30,8 @@ Writes entries/<slug>.html (slug from entries.json). Generic clean-up:
     with a warning when it is not, so a page never shows a broken image
 
 --rules names a JSON file of exact replacements per entry id, kept OUTSIDE this
-repo because the text it removes is what shouldn't be published:
+repo because the text it removes is what shouldn't be published. It is only
+needed for Claude Docs exports; a split Markdown summary needs no rules:
   {"R005": [["old text", "new text"], ...]}
 Each old text must occur exactly once in the cleaned HTML.
 """
@@ -111,10 +115,6 @@ def main():
     h1 = soup.find("h1")
     if h1:
         h1.decompose()  # the page template prints the title
-    if is_md:
-        first = soup.find("p")
-        if first and re.match(r"\s*As of ", first.get_text()):
-            first.decompose()
     for p in soup.find_all("p"):
         if is_md:
             break
