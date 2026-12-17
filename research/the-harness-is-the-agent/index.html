@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The harness is the agent: Van Clief&#x27;s case against hand-built agents, and his reading list · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R918 · Agent principles and patterns › Workflows over agents</span>
+  <h1>The harness is the agent: Van Clief&#x27;s case against hand-built agents, and his reading list</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://www.facebook.com/reel/1119808721106345" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-workflows</span><span class="tag">context-engineering</span><span class="tag">agent-harness</span><span class="tag">docs-as-code</span><span class="tag">claim-checking</span><span class="tag">teaching</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Source: <a href="https://www.facebook.com/reel/1119808721106345">Facebook reel, Jake Van Clief</a>, 257 s, posted 2026-12-16 (805 reactions, 66 comments, 133 shares when read on 2026-12-17), a short cut of his YouTube video "Do You Actually Need AI Agents?". There is no caption file, and the burned-in captions show one or two words at a time, so the paraphrase below follows the gist and the author's own post text rather than a full transcript.</p>
+<p><strong>Bottom line.</strong> The reel says "stop building agents", but by the most widely used definitions it is recommending the opposite: drop the hand-coded, one-per-workflow pipelines (which are <em>workflows</em> in Anthropic's terms) and let one general agent, a model inside a read/write/bash harness, find its context in folders. That is a sound default for internal knowledge work and matches where the vendors have gone. What it leaves out is that the wiring code did not disappear; it moved into a harness someone else maintains, and the folder now carries the control logic without the tests that code had. The reading list at the end is the best part: both items are primary sources that say more precisely what the reel is gesturing at.</p>
+<p><img alt="Reel whiteboards at 97.6, 142.4, 172.4 and 246.5 seconds: the old way (Python, C#, Rust wiring data, prompts and tools to agents A1 to A4), the harness (bash, read, write; OpenClaw, Codex, Claude Code, Hermes), the folder (Markdown or text holding prompts, data pointing at SQL and BigQuery, tools with their prompts), and the reading list" src="/research/img/2026-12-16-vanclief-need-agents-reel-frames.png"/></p>
+<h2>The argument</h2>
+<p>A model on its own is a predictor; it needs context to be useful, and context comes in three kinds: <strong>prompts</strong> (instructions you write), <strong>tools</strong> (calls and small scripts) and <strong>data</strong> (ground truth such as financial numbers and data sets). Given the right context in the right order, models become far more useful.</p>
+<p>The <strong>old way</strong>, as drawn on the first whiteboard: pick a language (Python, C#, Rust), write code that connects the model to data, sends the prompt and calls the tools, and call the result agent one. Then do it again for every workflow (an agent for marketing, one for finances) until you have "an agentic swarm". He calls this far too complex, conceding it might be useful for "1%" of cases, a figure given with no basis.</p>
+<p>The <strong>new way</strong>: harnesses (the board lists OpenClaw, Codex, Claude Code and Hermes; he singles out OpenClaw's security problems and calls the others simple) already give a model read, write and bash. So put prompts, tools and data in folders: one folder of instructions and connections that call out to SQL or BigQuery, another of tools and the prompts for when to use them. "The folders become the architecture." When you ask your harnessed AI for a marketing video, it searches the folders (what marketing means to you, your video process, where your data lives) and "becomes the agent related to the question". A new tab is a new context, so one setup yields "thousands of agents with a single question".</p>
+<h2>The reading list at the end</h2>
+<p>He closes with what to study "for the next decade". Both named items are real and worth reading in the original:</p>
+<ol>
+<li><strong>The Unix philosophy (1970s).</strong> The canonical statement is M. D. McIlroy, E. N. Pinson and B. A. Tague, <a href="https://ia902701.us.archive.org/12/items/bstj57-6-1899/bstj57-6-1899_text.pdf">"UNIX Time-Sharing System: Foreword"</a>, <em>Bell System Technical Journal</em> 57(6), July-August 1978. Its maxims include "Make each program do one thing well" and "Expect the output of every program to become the input to another, as yet unknown, program", plus try software early and throw away the clumsy parts, and use tools in preference to unskilled help.</li>
+<li><strong>Douglas Engelbart, <a href="https://ftp.mirrorservice.org/sites/www.bitsavers.org/pdf/sri/arc/Augmenting_Human_Intellect_A_Conceptual_Framework_Oct62.pdf">"Augmenting Human Intellect: A Conceptual Framework"</a></strong>, Summary Report AFOSR-3223, Stanford Research Institute, October 1962. It defines augmenting human intellect as increasing a person's capability to approach a complex problem situation, and treats the human together with language, artifacts, methodology and training as one system to be improved.</li>
+<li><strong>"Traditional software logic"</strong>, with no specific work named.</li>
+</ol>
+<p><img alt="The reading-list whiteboard: Unix (1970's), Englebart (1962), Traditional Software" src="/research/img/2026-12-16-vanclief-need-agents-reading-list.jpg"/></p>
+<p>Why these fit the argument better than the reel says: the second Unix maxim is the folder thesis in one line. Plain text as the universal interface is what lets an unknown future consumer, here a model, use a folder nobody wrote for it. And Engelbart's framing is the one Van Clief's practice actually follows: the unit of improvement is the person plus their artifacts and methods, not an autonomous program, which is why the folder (artifacts and methodology) matters more than the agent.</p>
+<h2>Where it holds</h2>
+<ul>
+<li><strong>It matches the vendor guidance, under a different name.</strong> Anthropic's <a href="https://www.anthropic.com/engineering/building-effective-agents">"Building effective agents"</a> (19 Dec 2024) recommends "finding the simplest solution possible" and adding complexity "only when needed". Its definitions are the interesting part: workflows are LLMs and tools "orchestrated through predefined code paths", agents are systems where LLMs "dynamically direct their own processes and tool usage". The reel's "old way" agents are workflows by that definition, and its "new way" is an agent. The disagreement is with the word, not the engineering.</li>
+<li><strong>Per-workflow pipelines do multiply maintenance.</strong> Each one owns its prompt, tool bindings and data access; a change to shared context has to be made N times. A folder read at run time makes that change once.</li>
+<li><strong>The harness is now a commodity.</strong> Several interchangeable harnesses do read, write and shell; building your own is rarely where the value is.</li>
+</ul>
+<h2>Where it falls short</h2>
+<ul>
+<li><strong>The code moved; it did not vanish.</strong> The harness is the wiring code, maintained by a vendor and shared by everyone. You trade code you own and can test for a dependency you cannot pin as tightly, and for behaviour that changes when the harness or model updates.</li>
+<li><strong>Control flow goes into prose.</strong> "Tools, and prompts for when to use those tools" is control logic written as instructions the model may or may not follow. Hand-built workflows are deterministic where it matters (which step, which tool, which data). For anything with a compliance or money consequence, that determinism is the point, and the folder approach needs gates and checks to get it back.</li>
+<li><strong>Bash plus read/write is the widest permission there is.</strong> "Let the AI wander your computer" is fine on a laptop and a real exposure on anything holding production data. He names OpenClaw's security issues, but the risk is in the capability, not one product.</li>
+<li><strong>No evaluation in sight.</strong> "Thousands of agents with a single question" means thousands of unrepeatable runs. There is no way shown to know whether the folder made the answers better, and the "1% of cases" for multi-agent setups is an assertion.</li>
+<li><strong>It is a restatement.</strong> The folder-versus-agent argument is the same one he made in R628 with more diagram; the new material here is the old-way board and the reading list.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For each existing agent or pipeline: is it a workflow (fixed code path) that should stay deterministic, or a task where letting a general agent choose its context is genuinely better?</li>
+<li>What in the folder is control logic, and how is it tested? A change to a folder file is a code change without a test run.</li>
+<li>What can the harness touch? Scope read, write and shell to the folder and the data it needs.</li>
+<li>Which harness version and model produced a given answer, and would the same folder still produce it after an update?</li>
+<li>Where a hand-built workflow is retired, what replaces its guarantees: a gate, a schema, a review step?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/ship-the-folder-not-the-agent/">Ship the folder, not the agent: Van Clief on folders vs agents</a><span class="label">R628 · Agent principles and patterns</span><span class="why">same author, same thesis ten days apart. The earlier reel draws the folder-versus-agent distinction; this one adds the old-way board (one coded pipeline per workflow) and a reading list, and by Anthropic&#x27;s definitions both recommend a general agent over fixed workflows.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/gpts-and-gems-become-skills/">GPTs and Gems become skills: Van Clief&#x27;s case that agent products are lock-in</a><span class="label">R327 · Agent principles and patterns</span><span class="why">one argues vendor agent products are lock-in and the folder is portable; this reel adds that the harness is a commodity, which is where the portability argument depends on several interchangeable harnesses existing.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/mcp-servers-as-a-read-only-filesystem/">OpenAI mcpfs: MCP servers mounted as a read-only filesystem, tools as shell scripts</a><span class="label">R528 · Agent principles and patterns</span><span class="why">the Unix thread in both. One mounts tools and resources as files and its author called that a win for Unix methodology; here the 1978 Unix foreword is on the reading list, and its maxim that every output becomes another program&#x27;s input is the folder thesis.</span></li></ul><p><a href="/research/map/#R918">See R918 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
