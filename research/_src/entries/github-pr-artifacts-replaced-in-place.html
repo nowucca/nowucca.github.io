@@ -1,0 +1,45 @@
+<p>As of 2026-12-17. Sources: <a href="https://blog.github.com/changelog/2026-12-15-pull-request-artifacts-public-preview/">GitHub changelog, "Pull request artifacts are now in public preview", 15 Dec 2026</a>, the <a href="https://docs.github.com/en/pull-requests/reference/pull-request-artifacts">reference documentation</a>, and the sample repository <a href="https://github.com/github/pr-artifacts-getting-started">github/pr-artifacts-getting-started</a>.</p>
+<p><strong>Bottom line.</strong> Pull requests gain an Artifacts tab holding Markdown or richly interactive HTML, so reviewers can read a visual diff, a performance report or a code tour instead of the diff itself. The publish surface is a PUT keyed on the artifact's <em>name</em>, and the same name replaces what was there; the default commit association is the pull request's current head. So the evidence a reviewer approved on can be swapped out, and none of the three pages describes a version history, an audit trail, a notification, or any isolation for the HTML that renders on the page.</p>
+<h2>What shipped</h2>
+<p>A pull request gets a dedicated <strong>Artifacts tab</strong>, described as a place for people, apps and agents to attach analysis, demos and other interactive evidence about a change. Artifacts are Markdown or HTML attachments living on the pull request; Markdown can carry images and video, and <strong>HTML can be richly interactive</strong>. Each artifact can be tied to a specific commit.</p>
+<p>Named uses: visual comparisons built from line-by-line diffs, code tours pairing a high-level summary with a data-flow diagram, and code review summaries - with Copilot code review publishing its overview as an artifact.</p>
+<p>Three publishing interfaces:</p>
+<ul>
+<li><strong>REST</strong>: <code>PUT /repos/{owner}/{repo}/pulls/{pr_number}/artifacts/{name}</code>.</li>
+<li><strong>A CLI extension</strong>, <code>gh pr-artifact</code>, taking <code>--name</code>, <code>--body-file</code> for the Markdown report, <code>--attach</code> repeated per attachment, a positional HTML file for a rendered report, and <code>--commit COMMIT-OID</code> to associate the artifact with a specific commit "instead of the pull request's current head commit".</li>
+<li><strong>The GitHub MCP Server, version 2.3.0 or later</strong>, with a <code>pull-request-artifacts</code> feature that is <strong>off by default, including in Insiders mode</strong>. Read-only mode exposes only the read tool, and enabling the feature does not grant additional repository permissions.</li>
+</ul>
+<p>Available on GitHub.com, the REST API and the CLI; the documentation does not mention Enterprise Server. Enabled per account under Feature preview. Public preview, subject to change.</p>
+<p><img alt="A pull request showing the new Artifacts tab between Checks and Files changed." src="/research/img/2026-12-17-github-pr-artifacts-tab.png"/></p>
+<p><em>Image: GitHub.</em></p>
+<h2>The replace semantics, confirmed three times</h2>
+<p>The reference documentation states it directly: publishing with the same name updates your existing artifact rather than creating a separate one. The changelog's REST surface is a <code>PUT</code> on the name. The sample repository's own README restates it independently - the call creates the artifact, or replaces an existing artifact with the same name.</p>
+<p>One of those is a phrasing; three is a design.</p>
+<p>Pair that with the default commit association being the pull request's current head, and a republish after new commits silently re-pins the artifact as well as replacing it. Commit pinning exists through <code>--commit</code>, but it is optional, and the things most likely to publish an artifact - a workflow step, an agent, an automation - are the things least likely to pass it.</p>
+<p>What is missing from all three pages is any mechanism that would make the replacement visible: no version history, no audit entry, no notification to anyone who has already looked, and no documented interaction with review state. A reviewer who approved on the strength of a visual diff has no stated way to show which visual diff they saw. <strong>Where a publish verb is keyed on a name rather than an immutable identifier, ask what happens to a review given against the previous contents</strong> - the answer is usually not in the release note.</p>
+<h2>The isolation question is not addressed</h2>
+<p>A regular-expression pass over both the changelog and the reference page finds <strong>no "sandbox", no "iframe", no "Content Security", no size limit, no retention policy and no statement of who may publish.</strong> The only permissions sentence concerns the MCP server not granting extra repository permissions, which is about the writer rather than the renderer.</p>
+<p>Meanwhile the flagship example is an agent publishing interactive HTML that renders on the pull request page, and in the sample repository <strong>two of the five showcase artifacts are generated by an AI agent from the diff, each marked "No recipe yet"</strong> - so the thing a reviewer is being offered in place of the diff is itself model output whose production is not reproducible.</p>
+<p>This is stated as an absence in the pages read, not as a claim that no isolation exists. But for a feature whose purpose is to be trusted, the absence is what a security review would start from.</p>
+<h2>The goal is explicitly less diff reading</h2>
+<p>The changelog says it plainly: as agents write and review more code, reviewers should spend more time understanding what a change does and less time reading diffs, because today that evidence is mixed in with comments and follow-ups.</p>
+<p>That is a coherent response to a real problem. It also moves the reviewer one step further from the artefact under review, onto a summary that in the flagship case the same vendor's model wrote. The review surface is changing shape faster than anyone is measuring whether the substituted evidence catches what reading the diff caught.</p>
+<h2>Two honest touches in the sample repository</h2>
+<p>Worth crediting rather than criticising. The example pull request <strong>includes intentionally seeded bugs</strong> so the artifacts have something to surface, with two further draft pull requests kept open so a collision detector has real collisions to find. And the README says outright that two of its artifacts have no recipe yet. A sample repository that admits what it has not finished is more useful than one implying completeness.</p>
+<p>It also heads off the obvious confusion: these are separate from the files you download from an Actions run, despite sharing the word.</p>
+<h2>For a team turning this on</h2>
+<ul>
+<li><strong>Decide the naming convention before the first publish.</strong> Names are the identity, so a convention that reuses a name per pull request means every run overwrites, and one that includes the commit means artifacts accumulate. Both are defensible; drifting into the first by accident is not.</li>
+<li><strong>Pass <code>--commit</code> from automation.</strong> It is the one documented mechanism that ties an artifact to what it describes, and the default will quietly follow the branch.</li>
+<li><strong>Treat artifact HTML as untrusted content in your threat model</strong> until the isolation story is documented, particularly where third-party apps or agents can publish into your repositories.</li>
+<li><strong>Keep the MCP feature off unless an agent needs it.</strong> It is off by default for a reason, and read-only mode exists for the common case.</li>
+<li><strong>Decide what approval means now.</strong> If reviewers approve on the strength of an artifact, write down whether a changed artifact should invalidate that approval, because the platform does not say.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Is the artifact naming convention written down, and does it overwrite or accumulate?</li>
+<li>Does every automated publish pin a commit?</li>
+<li>Can you reconstruct which artifact a given approval was given against?</li>
+<li>Is any artifact a reviewer relies on reproducible, or is it undocumented model output?</li>
+<li>Has the interactive-HTML surface been through the same review as any other third-party content rendered in your repository pages?</li>
+</ul>

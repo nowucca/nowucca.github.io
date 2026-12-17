@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A 0.7-point win on a composite the flagship loses three columns of: Gemini Live 1 and Live Duplex 1 · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R904 · Infrastructure for agents at scale › Frontier model releases</span>
+  <h1>A 0.7-point win on a composite the flagship loses three columns of: Gemini Live 1 and Live Duplex 1</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">speech-models</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span><span class="tag">context-economics</span><span class="tag">provenance</span><span class="tag">model-releases</span><span class="tag">llm-judges</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Source: <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-live-duplex-1/">Slav Petrov and Tara Sainath, Google DeepMind, 16 Dec 2026</a>, with the <a href="https://storage.googleapis.com/gweb-uniblog-publish-prod/documents/liveav-bench__evaluating_real-time_audio-visual_full-duplex_assistants.pdf">LiveAV-Bench paper</a> (first six pages read) and <a href="https://github.com/google-deepmind/liveav_bench">github.com/google-deepmind/liveav_bench</a>.</p>
+<p><strong>Bottom line.</strong> Two new audio models under a new naming scheme for the Gemini audio family. The release leads on a composite rank, and the chart carrying that composite - the prose states no numbers at all - shows the winner ahead by 0.7 points while losing three of the five component columns, one of them to the vendor's own other new model. The careful claim, which the announcement does make once, is top human preference with strong task accuracy. The accompanying benchmark paper is the better document: it reports its judge against the human ceiling and states plainly that the capability the full-duplex framing sells barely works yet.</p>
+<h2>What shipped</h2>
+<p><strong>Gemini Live 1</strong> is the production real-time dialogue model: 70+ languages, 2,000+ voices, Tau-Bench 3.0 Voice task completion 88.0 percent against 79.2 for its predecessor. <strong>Gemini Live Duplex 1</strong> is described as the first full-duplex model that can see, listen and talk at once, primarily optimised for English, scoring 88.4 percent as a four-task average on Full-Duplex-Bench v1.5. Both are built on Gemini 4 Live, both are in AI Studio and the Live Interactions API, and Gemini Live 1 is in the Gemini app.</p>
+<p>Two operational facts worth more than the benchmark numbers: implicit context caching with a <strong>95 percent discount on cached input tokens</strong>, which is what makes a long voice session affordable at all, and a <strong>SynthID watermark on every generated audio stream</strong>, stated without qualification.</p>
+<h2>The composite, and what it costs to read it</h2>
+<p>The S2S Index table exists only as a chart. Columns are the index, BigBenchAudio, Tau 2.0, Arena ELO and task success:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>S2S Index</th>
+<th>BigBenchAudio</th>
+<th>Tau 2.0</th>
+<th>Arena ELO</th>
+<th>Task success</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gemini Live Duplex 1 (Medium)</td>
+<td><strong>90.9</strong></td>
+<td>98.3</td>
+<td>84.7</td>
+<td><strong>1112</strong></td>
+<td>94.7</td>
+</tr>
+<tr>
+<td>Phonic 1.1 (High)</td>
+<td>90.2</td>
+<td>99.5</td>
+<td><strong>87.1</strong></td>
+<td>1044</td>
+<td>93.2</td>
+</tr>
+<tr>
+<td>Gemini Live 1 (High)</td>
+<td>89.6</td>
+<td>96.9</td>
+<td>86.9</td>
+<td>1028</td>
+<td><strong>95.8</strong></td>
+</tr>
+<tr>
+<td>Phonic 1 (High)</td>
+<td>89.1</td>
+<td>98.9</td>
+<td>85.6</td>
+<td>1016</td>
+<td>94.4</td>
+</tr>
+<tr>
+<td>Gemini 4 Live (High)</td>
+<td>86.6</td>
+<td>97.9</td>
+<td>79.3</td>
+<td>1020</td>
+<td>90.7</td>
+</tr>
+<tr>
+<td>Grok Voice 3.0</td>
+<td>85.5</td>
+<td>98.5</td>
+<td>66.9</td>
+<td>1066</td>
+<td>94.8</td>
+</tr>
+<tr>
+<td>Realtime1-Mini</td>
+<td>85.0</td>
+<td><strong>99.7</strong></td>
+<td>80.7</td>
+<td>1005</td>
+<td>82.6</td>
+</tr>
+<tr>
+<td>GPT-Live-1 (Astra, Medium)</td>
+<td>83.6</td>
+<td>90.1</td>
+<td>80.4</td>
+<td>962</td>
+<td>89.6</td>
+</tr>
+</tbody>
+</table></div>
+<p>The margin at the top is 0.7 points. Tau 2.0 goes to a competitor, BigBenchAudio to the cheapest model in the field, and task success to Gemini Live 1 - the vendor's own other new model, the one this release is positioned above. The one column the flagship wins outright is Arena ELO, 1112 against 1044, which is human preference rather than task accuracy.</p>
+<p>Nothing here is false and the rank is real. But the thing most readers take from a composite win - best at the task - is contradicted by the same chart. <strong>The probe is subtraction: for any composite rank, count how many components the winner wins and compute the margin.</strong> A one-column win with a sub-point margin is a tie plus a preference score. Where the prose carries no numbers at all, that absence is itself the signal about where the figures were meant to be read.</p>
+<p><img alt="The S2S Index chart: Gemini Live Duplex 1 leads the composite by 0.7 points while competitors take BigBenchAudio and Tau 2.0, and Gemini Live 1 takes task success." src="/research/img/2026-12-16-google-deepmind-gemini-live-s2s-index.png"/></p>
+<p><em>Chart: Google DeepMind.</em></p>
+<h2>The second benchmark is the vendor's own, and three of five entries are its models</h2>
+<p>LiveAV-Bench was released with the models. The index is a 40/40/20 weighted geometric mean of Natural, Smart and Fast:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>LiveAV Index</th>
+<th>Natural</th>
+<th>Smart</th>
+<th>Fast</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gemini Live Duplex 1</td>
+<td><strong>72.8</strong></td>
+<td><strong>75.2</strong></td>
+<td>62.3</td>
+<td><strong>93.2</strong></td>
+</tr>
+<tr>
+<td>Gemini Live 1</td>
+<td>66.6</td>
+<td>60.2</td>
+<td><strong>63.7</strong></td>
+<td>88.7</td>
+</tr>
+<tr>
+<td>Gemini 4 Live</td>
+<td>62.3</td>
+<td>56.8</td>
+<td>60.9</td>
+<td>78.3</td>
+</tr>
+<tr>
+<td>Qwen3.8-Omni</td>
+<td>47.6</td>
+<td>44.9</td>
+<td>45.4</td>
+<td>58.4</td>
+</tr>
+<tr>
+<td>GPT-Realtime-2.1</td>
+<td>47.1</td>
+<td>48.7</td>
+<td>51.0</td>
+<td>37.6</td>
+</tr>
+</tbody>
+</table></div>
+<p>A 25-point gap over a two-model outside field is not a ranking; it is a gap. And the Smart axis, which covers visual question answering and proactive behaviour, puts <strong>Gemini Live 1 above Duplex 1</strong> - so the flagship is not uniformly better than its sibling, which the announcement nowhere says. Gemini models were evaluated at Medium thinking effort while several competitors are listed at High, which is a comparison choice worth noting rather than a flaw.</p>
+<p><img alt="The LiveAV-Bench chart: three of five entries are the vendor's own models, and Gemini Live 1 beats Duplex 1 on the Smart axis." src="/research/img/2026-12-16-google-deepmind-liveav-bench.png"/></p>
+<p><em>Chart: Google DeepMind.</em></p>
+<h2>The paper is the honest document</h2>
+<p>Three things in the benchmark paper that the announcement does not carry, and that are worth imitating:</p>
+<ul>
+<li><strong>The judge is reported against the human ceiling.</strong> The language-model judge agrees with human raters 78.6 percent of the time; raters agree with each other 79.8 percent. A judge within about a point of inter-rater agreement is as good as the measurement allows, and quoting the second number is what makes the first interpretable. Without it, 78.6 reads as mediocre.</li>
+<li><strong>The headline capability is declined.</strong> Proactive visual responses score between 0.4 and 29.3 and "remain open challenges across all systems" - on precisely the ability the see-listen-talk framing is selling.</li>
+<li><strong>The held-out split is real.</strong> 861 tapes, 16.4 hours, 1,944 scored moments across 13 scenarios, with a 15-tape public showcase and 846 tapes held back.</li>
+</ul>
+<p>Where a vendor ships a benchmark alongside a model, the benchmark's limitations section is the only place in the release where the vendor is writing as a measurer rather than as a seller. It is the first thing to read.</p>
+<h2>For anyone building on this</h2>
+<ul>
+<li><strong>Price the session, not the token.</strong> The 95 percent cached-input discount is the figure that decides whether a long voice interaction is viable; the benchmark deltas between the top four models are smaller than the variation you will see from prompt and effort settings.</li>
+<li><strong>Separate preference from completion when choosing.</strong> If your product is judged on task completion, task success and Tau 2.0 are your columns, and on those the flagship is not the pick - its own sibling and a competitor are.</li>
+<li><strong>Treat the duplex model as English-first.</strong> Full duplex is optimised for English while the dialogue model covers 70+ languages; a multilingual product is choosing the other model whatever the composite says.</li>
+<li><strong>Do not build on proactive visual behaviour yet.</strong> The vendor's own benchmark puts it in single digits for most systems.</li>
+<li><strong>Check for a watermark policy before shipping generated audio.</strong> SynthID on every stream is stated here, which is more than most audio releases say.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For a composite metric, is the number of components won and the margin stated alongside the rank?</li>
+<li>Is the competitor set the same across every chart in the release?</li>
+<li>Where a vendor benchmark is released with a model, has its limitations section been read?</li>
+<li>Is a judge's agreement rate reported against inter-rater agreement rather than in the abstract?</li>
+<li>Are thinking-effort or configuration settings equal across compared models, and stated?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/two-real-time-audio-models/">Two real-time audio models, and the one number the announcement does not give</a><span class="label">R497 · Infrastructure for agents at scale</span><span class="why">the same vendor’s previous pair of audio models, two weeks earlier and under the old naming scheme. Read together they show that a renamed model family makes a duplicate check on the product name useless - the capability has to be grepped instead.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/cyber-model-behind-a-vetting-tier/">A cyber model behind a vetting tier</a><span class="label">R898 · AI-built software and its verification</span><span class="why">same vendor, same day, same shape. In both the prose is careful and the chart is where the competitive claim lives, and in both the benchmark introduced most emphatically is the one with the smallest spread.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/scoring-the-context-you-gave-the-agent/">Scoring the context you gave the agent, with a judge nobody double-checked</a><span class="label">R674 · Knowledge for agents</span><span class="why">both turn on a language-model judge. One was validated by a single unblinded reviewer on fifteen sessions; the other is reported at 78.6 percent agreement against a 79.8 percent human ceiling, which is what a disclosed judge check should look like.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/meta-muse-video-2-envelope/">&quot;Complete films&quot; is 720p, 24 fps and 30 seconds: Muse Video 2 read from its API docs</a><span class="label">R907 · Infrastructure for agents at scale</span><span class="why">two flagship media releases from different labs on the same day, and the contrast is the whole point. One ships a benchmark, a paper, a public repository and a stated watermark on every generated stream; the other ships a showreel, two prices and documentation that names no provenance marking at all.</span></li></ul><p><a href="/research/map/#R904">See R904 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

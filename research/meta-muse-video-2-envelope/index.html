@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>&quot;Complete films&quot; is 720p, 24 fps and 30 seconds: Muse Video 2 read from its API docs · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R907 · Infrastructure for agents at scale › Frontier model releases</span>
+  <h1>&quot;Complete films&quot; is 720p, 24 fps and 30 seconds: Muse Video 2 read from its API docs</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://research.meta.ai/blog/muse-video2-and-image2" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">video-generation</span><span class="tag">model-releases</span><span class="tag">cost-control</span><span class="tag">provenance</span><span class="tag">content-safety</span><span class="tag">api-design</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Sources: <a href="https://research.meta.ai/blog/muse-video2-and-image2">Meta, "Introducing Muse Video 2 and Muse Image 2", 16 Dec 2026</a> and the <a href="https://dev.meta.ai/docs/muse-video">Muse Video 2 API documentation</a>, which carries everything the announcement does not.</p>
+<p><strong>Bottom line.</strong> The announcement is almost contentless - three minutes of embedded showreel, six credited commissioned films, two prices, and no benchmark, comparison, model card, technical report or parameter count anywhere. The documentation carries the whole envelope, and it is a long way from the framing: one resolution, 720p, described as the only value; a fixed 24 frames per second; and a thirty-second ceiling past which you chain continuations. The editing feature requires existing footage to be rescaled, resampled and de-rotated first. And the per-second price covers input as well as output, which makes a long piece pay for the same seconds repeatedly.</p>
+<h2>What the announcement says, and what it contains</h2>
+<p>Muse Video 2 is presented as multi-shot generation, seamless extension and natural-language video-to-video editing with synchronised native audio, taking creation "from initial ideas to complete films". Muse Image 2 is the still companion. Both are rolling out in the Meta Model API, in Muse, and across the company's apps. The strapline is "turn an idea into a film, in Muse or with your agent".</p>
+<p>The only hard numbers on the page are prices: <strong>$0.08 per second of input and output video</strong> for Muse Video 2, <strong>$0.01 per image</strong> for Muse Image 2. There is no benchmark, no comparison against any other model, no model card, no technical report and no parameter count. For a flagship media release that absence is itself the finding, and it is sharper read beside the same day's audio release from another lab, which shipped a benchmark, a paper and a public repository.</p>
+<h2>The envelope, from the documentation</h2>
+<ul>
+<li><strong><code>resolution</code> is "720p, the default and only value".</strong> Output is an MP4, H.264 video at 24 fps with an AAC audio track.</li>
+<li>Six output sizes, all 720p: 1280x720, 720x1280, 960x720, 720x960, 720x720 and 1680x720. The ratio must stay the same across a sequence.</li>
+<li><strong><code>duration</code> takes whole seconds from 4 to 30, default 10.</strong> For anything longer than thirty seconds, the documentation says to chain continuations.</li>
+<li><code>previous_video</code> continues from a clip's final frame, taking a video URL, file id or video id.</li>
+<li><code>safety_identifier</code> is a stable per-end-user id of up to 64 characters, to be sent when an application makes requests on behalf of its users.</li>
+</ul>
+<p>So "finished footage with cinematic quality" and "complete films" describe output at a single resolution below any delivery standard, at a fixed frame rate, in thirty-second pieces. None of that is hidden - it is all in the vendor's own documentation - and none of it is in the announcement.</p>
+<p><img alt="The Muse Video 2 parameter table and the six 720p output sizes, from the API documentation." src="/research/img/2026-12-16-meta-muse-video-2-api-envelope.png"/></p>
+<p><em>Chart: Meta, Muse Video 2 API documentation.</em></p>
+<h2>"Edit what you already have" is a pipeline, not a feature</h2>
+<p>Input video must be an MP4 or MOV container, at <strong>exactly one of the six output sizes</strong>, at <strong>exactly 24 frames per second</strong>, with <strong>no rotation metadata</strong> - which the documentation notes phone videos often carry, so the rotation has to be baked into the pixels first. Each clip must be at least four seconds, and all input video in one request at most thirty seconds in total.</p>
+<p>In practice most footage shot on a phone fails the request until it has been reprocessed. The documentation supplies the ffmpeg command line for the conversion, which is the clearest possible statement that this is an ingest pipeline rather than a feature you point at your existing library. <strong>When a release says it works with your existing footage, read the input constraints before believing it.</strong></p>
+<h2>The billing unit makes length superlinear</h2>
+<p>The price covers input <em>and</em> output video at the same rate. A continuation re-sends the previous clip as input, so every second of a chained piece is paid for again each time it is carried forward. A forty-five-second shot - the length the vendor itself puts in its own agent-facing example - is at minimum two generations plus a re-sent input clip.</p>
+<p><strong>And the safety check runs after generation.</strong> A blocked video returns <code>status: failed</code> with <code>content_policy_violation</code> and <code>retryable: false</code>, carrying <code>block_reasons</code> that each name a <code>rule</code> and a <code>content_type</code> such as <code>known_entity</code> or <code>known_character</code>. A refused reference image returns a 400 up front instead, which is the cheaper failure. So a policy block is paid-for work that cannot be retried, and a retry creates an entirely new video. Blocked categories named: A-list celebrities, national politicians and iconic characters from major film studios, whether prompted or supplied as a reference image, plus the always-blocked list.</p>
+<p><strong>One credibility marker worth crediting, because it is unusual.</strong> The documentation states that its own filter is non-deterministic: because each generation differs, the same prompt can produce a video that fails the check on one run and passes on another. Most vendors do not print that sentence, and a developer who does not know it will spend a long time trying to reproduce an intermittent failure.</p>
+<h2>The provenance gap</h2>
+<p>A regular-expression pass over the full video documentation finds no "watermark", no "SynthID", no "C2PA", no "provenance" and no "AI-generated" label. Nothing in the documentation read says the output carries any provenance marking. This is stated as an observed absence in the pages read, not as a claim that no marking exists - but it stands directly against the same day's audio release elsewhere, which states a watermark on every generated stream without qualification.</p>
+<h2>For anyone building on this</h2>
+<ul>
+<li><strong>Budget in generated seconds, counted twice.</strong> Model the cost of a finished piece as output seconds plus every second re-sent as input across continuations, plus the generations lost to post-hoc policy blocks.</li>
+<li><strong>Put the conversion step in your pipeline before you evaluate quality.</strong> Scale, frame rate and rotation are hard preconditions, and a trial that feeds raw phone footage will fail for reasons unrelated to the model.</li>
+<li><strong>Treat 720p as the ceiling when deciding what this is for.</strong> Social, previsualisation, storyboarding and animatics fit; delivery does not.</li>
+<li><strong>Handle the non-deterministic filter explicitly.</strong> Retries are new generations at full price, so a retry policy is a cost decision, and an intermittent block is expected behaviour rather than a bug to chase.</li>
+<li><strong>Decide your own provenance marking.</strong> If your use needs disclosure, the documentation does not tell you the output carries any, so plan to add it.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Does the resolution, frame rate and duration ceiling appear anywhere in how the capability was described to stakeholders?</li>
+<li>Is the input conversion step owned by someone, and tested against real source footage?</li>
+<li>Does the cost model count input seconds on continuations?</li>
+<li>Is there a stated policy for what happens to a generation blocked after it was billed?</li>
+<li>Does anything in the output carry a provenance marker, and if not, who adds one?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/gemini-live-duplex-1-audio-models/">A 0.7-point win on a composite the flagship loses three columns of: Gemini Live 1 and Live Duplex 1</a><span class="label">R904 · Infrastructure for agents at scale</span><span class="why">two flagship media releases from different labs on the same day, and the contrast is the whole point. One ships a benchmark, a paper, a public repository and a stated watermark on every generated stream; the other ships a showreel, two prices and documentation that names no provenance marking at all.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/cohere-parse-5-1-dedicated-parser/">&quot;No. 1 dedicated parser&quot; is true because dedicated excludes the models that beat it: Cohere Parse 5.1</a><span class="label">R905 · Knowledge for agents</span><span class="why">in both, the vendor’s own secondary pages carry what the headline omits - a prior benchmark table in one case, an API parameter table in the other - so the cheapest audit of a release is to read the layer the announcement links to rather than the announcement.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/small-model-that-reads-the-whole-trajectory/">A small model that reads the whole trajectory</a><span class="label">R900 · Agent principles and patterns</span><span class="why">the same ladder of layers. The deeper document is both more honest and more useful, and the concession that matters is never in the social copy.</span></li></ul><p><a href="/research/map/#R907">See R907 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>

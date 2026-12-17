@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One MIT licence over redistributed third-party data: the crimedatasets package, checked · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R912 · AI education › Learning paths for AI engineers</span>
+  <h1>One MIT licence over redistributed third-party data: the crimedatasets package, checked</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-02-14</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://pypi.org/project/crimedatasets/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">data-provenance</span><span class="tag">licensing</span><span class="tag">library-catalogs</span><span class="tag">supply-chain</span><span class="tag">data-privacy</span><span class="tag">claim-checking</span><span class="tag">python</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Sources: the <a href="https://pypi.org/project/crimedatasets/">PyPI release metadata for <code>crimedatasets</code></a> and the repository <a href="https://github.com/lightbluetitan/crimedatasets-py">lightbluetitan/crimedatasets-py</a> - package metadata, README, CHANGELOG, LICENSE and <code>pyproject.toml</code> all read directly.</p>
+<p><strong>Bottom line.</strong> A Python package that bundles crime datasets behind a two-line API. Its own published metadata says the data comes from Kaggle sources; its README never mentions Kaggle, documents no dataset's origin or terms, and closes by telling the reader the package is MIT and free for commercial use. A single MIT licence, copyright the packager, is being applied to a distribution of other people's data whose terms are nowhere stated - and the data in question includes records about identifiable people.</p>
+<h2>What the package is</h2>
+<p><code>pip install crimedatasets</code>, then <code>crd.list_datasets()</code> and <code>crd.load_dataset('us_mass_shootings')</code>. Version <strong>0.1.0, a single release dated 14 February 2026</strong>, requiring Python 3.8 or later and <code>pandas&gt;=1.5</code>. The repository is 16 stars, MIT, created 12 February 2026, last pushed 11 September 2026, and about 1.6 MB - large enough that the data is bundled in the distribution rather than fetched at run time, which is what makes the licensing question a live one rather than academic.</p>
+<p>The README documents four datasets by name: Berlin crimes 2012-2019, Texas death row inmates 1976-2018, Russian crime counts 2008-2023, and US juvenile arrests by category 1995-2016. <code>list_datasets()</code> is the only inventory.</p>
+<h2>The provenance gap</h2>
+<p>The published package summary ends: "...and more <strong>from Kaggle sources</strong>." The same sentence is in <code>pyproject.toml</code>.</p>
+<p>The README mentions Kaggle <strong>zero times</strong>. A code search across the repository for the word returns <strong>no results</strong>. There is no attribution file, no per-dataset source list, no collection dates beyond a coverage range, and no contributing document. <code>pyproject.toml</code> declares <code>license = { file = "LICENSE" }</code>, and that file is a bare MIT notice naming the packager as copyright holder - so one licence covers the whole distribution, bundled data included. The README's closing line tells the reader it allows "free use for both commercial and non-commercial purposes".</p>
+<p>Kaggle datasets carry their own per-dataset licences, ranging from CC0 through CC BY and CC BY-SA to "other" or unspecified. Some of those require attribution the package does not provide, some impose share-alike terms MIT does not satisfy, and some do not permit redistribution at all.</p>
+<p><strong>The problem is not that the stated licence is wrong. It is that a user has no way to find out what the terms are, while being told the answer is MIT.</strong> Anyone who takes the README at face value and ships a commercial product on this data has done no diligence, and could not have done any without re-deriving every dataset's origin by hand.</p>
+<p>The subject matter makes it less abstract. The four documented datasets include death row inmates and juvenile arrests - records about identifiable real people, redistributed with no source, no terms and no statement of what processing was applied.</p>
+<p><img alt="The package's own statistics card: version 0.1.0, February 2026, 3.18k downloads all time and 158 in the last thirty days." src="/research/img/2026-12-17-renzo-caceres-rossi-crimedatasets-card.png"/></p>
+<p><em>Image: from the package author's post.</em></p>
+<h2>Two smaller observations</h2>
+<p><strong>The description is wider than the documentation.</strong> The promotion lists serial killers, corruption indexes, law enforcement data, drug overdoses and prison facilities. The README names four datasets. Neither the count nor the breadth can be checked without installing the package, which is a poor trade to ask of someone evaluating a dependency.</p>
+<p><strong>It reads as a launch and is not one.</strong> The only release is ten months old and the repository has been quiet for three. Adoption is correspondingly modest: 3.18 thousand downloads all time and 158 in the last thirty days, around five a day.</p>
+<h2>Why this is worth a checklist rather than a complaint</h2>
+<p>Bundling open data into an installable package is a genuinely useful thing to do - it is why <code>scikit-learn</code> ships toy datasets and why R's data packages are popular. The practice only works if the packaging carries the provenance forward, and that is cheap to do: a table of dataset, upstream source, upstream licence and retrieval date costs an afternoon and is the entire difference between a usable research dependency and an unusable one.</p>
+<p>The failure here is also not unusual. It is the same shape as a model card without a data statement, or a scraped corpus published under the scraper's own licence: <strong>the licence on the container gets read as the licence on the contents.</strong></p>
+<h2>For anyone evaluating a data package</h2>
+<ul>
+<li><strong>Look for a per-dataset provenance table before anything else.</strong> Source, upstream licence, retrieval date, and any transformation applied. Its absence is disqualifying for commercial use, whatever the repository licence says.</li>
+<li><strong>Read the licence declaration in the build metadata, not the badge.</strong> A <code>license = { file = "LICENSE" }</code> pointing at a bare MIT notice means the packager has asserted one licence over everything shipped.</li>
+<li><strong>Check the package size against its behaviour.</strong> A data package that bundles rather than downloads is redistributing, which is the act most upstream licences actually restrict.</li>
+<li><strong>Treat an aggregator's breadth claim as unverified until you have the inventory.</strong> If the documentation names four datasets and the promotion names ten categories, you do not yet know what you are installing.</li>
+<li><strong>Apply more care, not less, when the data concerns identifiable people.</strong> Criminal justice records carry obligations that a permissive code licence has nothing to say about.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Does every bundled dataset name its upstream source and licence?</li>
+<li>Is the retrieval date recorded, so the data can be distinguished from a later upstream revision?</li>
+<li>Does the package's declared licence cover code only, with data terms stated separately?</li>
+<li>If the data concerns identifiable people, is there any statement of what was collected, by whom, and under what basis?</li>
+<li>Is the documented inventory complete enough to evaluate the dependency without installing it?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t8)"><a class="to" href="/research/nineteen-open-source-agent-repos-checked/">19 open-source agent repos, checked: what&#x27;s current, what&#x27;s stale</a><span class="label">R119 · AI education</span><span class="why">the same check applied to a package rather than a list. One found curated repositories that had moved, gone stale or carried a licence the list never mentioned; the other finds a package whose licence is stated clearly and covers contents it cannot speak for.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/twenty-agent-security-tools-checked/">20 open-source tools for AI agent security, checked</a><span class="label">R154 · Agent principles and patterns</span><span class="why">both turn on reading the licence where it actually lives rather than where a badge says it is - the file at the repository root, and the declaration in the build metadata, rather than an API field or a shield.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/llm-engineer-toolkit/">LLM Engineer Toolkit: a library shortlist, not a ranking</a><span class="label">R081 · AI education</span><span class="why">a catalogue&#x27;s breadth claim is not an inventory. One shortlist was not a ranking; this promotion names ten categories against four documented datasets, and neither can be checked without installing it.</span></li></ul><p><a href="/research/map/#R912">See R912 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+</body>
+</html>
