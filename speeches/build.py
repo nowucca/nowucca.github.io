@@ -19,6 +19,10 @@ import html
 import json
 import pathlib
 
+# Cloudflare Web Analytics beacon (public token), same tag nowucca-publish adds. Feeds the Crux ops map.
+BEACON = ("<!-- nwc-beacon --><script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+          "data-cf-beacon='{\"token\": \"7590a3c77fd64bf39b24297269d054e6\"}'></script><!-- nwc-beacon -->")
+
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700'
@@ -86,6 +90,7 @@ def speech_page(sp, prev_sp, next_sp):
   <nav class="prevnext label">{pn[0]}{pn[1]}</nav>
 </footer>
 </main>
+{BEACON}
 </body>
 </html>
 """
@@ -111,6 +116,7 @@ def archive_page(eds):
 {chr(10).join(rows)}
 </ol>
 </main>
+{BEACON}
 </body>
 </html>
 """
@@ -170,6 +176,7 @@ def rebuild_library(latest):
 {chr(10).join(rows)}
 </ol>
 </main>
+{BEACON}
 </body>
 </html>
 """

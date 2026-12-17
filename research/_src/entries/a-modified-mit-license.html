@@ -1,0 +1,149 @@
+<p>Mistral has released <strong>Mistral 5 Nano</strong> and <strong>Mistral 5 Flash</strong> — collectively "the NemoChonks" —
+as preview open-weight models, jointly pretrained with NVIDIA under what the announcement calls the
+Nemotron Coalition. The announcement is at <code>https://mistral.ai/news/mistral-5/</code> (17 December 2026);
+the weights are at <code>huggingface.co/mistralai/NemoChonk-Nano-95B-A7B-Preview</code> and
+<code>NemoChonk-Flash-422B-A24B-Preview</code>.</p>
+<p><img alt="Artificial Analysis Intelligence Index v5.0.2, as published with the release" src="/research/img/2026-12-17-mistral-5-aa-intelligence-index.png"/></p>
+<p><em>The release's own Intelligence Index chart. Chart by Mistral AI, from scores it attributes to
+Artificial Analysis. Snapshot read 2026-12-17. Note the y-axis begins at 20, not 0.</em></p>
+<h2>What shipped</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Nano</th>
+<th>Flash</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total parameters</td>
+<td>95.2B</td>
+<td>422.1B</td>
+</tr>
+<tr>
+<td>Active parameters</td>
+<td>6.7B</td>
+<td>24.1B</td>
+</tr>
+<tr>
+<td>Context window</td>
+<td>1M tokens</td>
+<td>1M tokens</td>
+</tr>
+<tr>
+<td>Hardware</td>
+<td>1x H100 or 1x H200</td>
+<td>8xH100, 4xH200, 2xB200 or 2xB300</td>
+</tr>
+<tr>
+<td>Precision</td>
+<td>MXFP4</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Price in / cached / out, per M tokens</td>
+<td>$0.105 / $0.0125 / $0.30</td>
+<td>$0.21 / $0.025 / $0.60</td>
+</tr>
+</tbody>
+</table>
+<p>Both take text and image in and text out, carry a ~262k-vocabulary tokenizer, and expose a
+per-request reasoning effort of low, high or max with high as the default. Architecture, as the
+model card states it: a mixture of experts with 72 sublayers, 512 routed experts with top-10
+routing plus a shared expert, shortcut MoE, multi-token prediction trained from scratch, and a
+linear-attention hybrid; trained with the Muon optimizer, AdamW for the router, at MXFP8
+precision, on NVIDIA's DSX platform using Megatron. The recommended inference path is a
+Mistral-maintained vLLM fork rather than stock vLLM.</p>
+<h2>The licence is the headline, and it is not MIT</h2>
+<p>The announcement says both models are "available under the Mistral 5 Ecosystem Open-Weight 5
+license (a modified MIT license)", glossed as "free to use unless you are making a lot of money
+from them (model hosters or big companies)". The model card states the same thing precisely:</p>
+<blockquote>
+<p>Operating a Model-as-a-Service business or use by organizations with annual revenue above $1B
+(or the equivalent in other currencies) requires a separate agreement with Mistral.</p>
+</blockquote>
+<p>That is a field-of-use restriction, and a field-of-use restriction is exactly what the MIT licence
+does not have. A licence that forbids a class of commercial use is not an open-source licence under
+the Open Source Definition, whatever it is modified from. The description is not false — it really
+is MIT text with clauses added — but "a modified MIT license" conveys "MIT with a tweak" when the
+tweak removes the permission that makes MIT MIT.</p>
+<p>The social framing leans on the same word. The post opens "as the world debates the fate of open
+weights" and says the models are being set "free"; the model card calls them "other open-source
+frontier models". <strong>Open weights and open source are different claims, and this release is
+unambiguously the first and not the second.</strong> Neither the revenue threshold nor the MaaS clause is
+hidden — both are in the first paragraph of the licence section on each model card — so the probe
+costs one page load.</p>
+<p><strong>For a reader deciding whether to build on it, the practical questions are:</strong> does your employer
+clear $1B, do you resell inference, and is either likely within the life of the thing you are
+building? If yes to any, you need a contract, and the ordinary open-weight planning assumption
+(that the weights you have today stay usable on today's terms) does not apply.</p>
+<h2>The benchmark claims, checked against the release's own tables</h2>
+<p>The release is unusually well documented: both model cards publish full per-benchmark tables with
+the competitor's parameter counts and harness named. Three things follow from reading them rather
+than the headline.</p>
+<p><strong>Flash does not lead its own comparison set.</strong> On the Artificial Analysis Intelligence Index
+v5.0.2 the card gives Flash <strong>40.4</strong> against <strong>DeepSeek V4.1 Flash 1214 at 40.6</strong>, and DeepSeek
+takes six of the ten listed components: AutomationBench 73.4 to 71.4, FrontierCode 28.4 to 24.9,
+Terminal-Bench 53.0 to 44.4, Terminal-Bench-Science 30.5 to 22.9, Omniscience accuracy 38.8 to
+36.7, HLE-Diamond 33.1 to 32.7. Flash takes AA-Briefcase (58.7 to 56.8), GDP.pdf (27 to 22.8),
+CritPt v2 Hard (53.5 to 42.0) and Omniscience non-hallucination (54.9 to 35.8 — though Amazon Ergo
+scores 77.4 and GLM-5.3 61.1 on that one). A 0.2-point gap is a tie, and the announcement's
+"matches the latest models from DeepSeek, GLM and Qwen" is a fair reading of it. It is worth
+knowing that the tie is a tie and not a lead.</p>
+<p><strong>"Roughly 33% smaller" picks the parameter axis that flatters.</strong> Against DeepSeek's 552B total,
+Flash's 422B is about 24% smaller on totals. But the card's own column header gives DeepSeek's
+active parameters as <strong>8B at prefill and 16B at decode</strong>, against Flash's <strong>24.1B</strong>. On the axis
+that drives serving cost, Flash is the larger model by a wide margin. Both numbers are on the page,
+one in the prose and one in a table header.</p>
+<p><strong>Nano's comparison set omits the models above it.</strong> The Nano card compares against Inkling 2 Small
+(30.7), Qwen4 35B A3B (24.7) and Qwen3.8-Flash-Next (28.2) — all below its 35.7 — while the
+announcement's own chart, two scrolls away, shows DeepSeek at 40.6 and Kimi K3.1 Pro at 46.5. The
+chart is the honest artifact and the table is the selected one; both are published by the same
+vendor on the same day.</p>
+<p>The one claim that does check out cleanly is the most specific: counting only the open-weight
+entries in the release's own chart, the ranking is Kimi 46.5, DeepSeek 40.6, <strong>Flash 40.4</strong>, Ergo
+38.0, <strong>Nano 35.6</strong> — exactly "two of the top five open-weight spots".</p>
+<h2>What the release does well</h2>
+<p>Three practices here are better than the category norm and worth naming.</p>
+<p><strong>It publishes a loss.</strong> The Nano card's Coding Agent Index puts Nano at <strong>31.1 against
+GLM-5.3-Flash's 36.8</strong>, losing all three components (Terminal-Bench 25.8 to 34.3, SWE-Atlas 48.4 to
+57.3, FrontierCode 19.2 to 18.8 — that last one a win). Flash likewise trails DeepSeek 43.1 to
+49.0. A vendor table that prints the benchmark where its model comes second is doing measurement
+rather than marketing.</p>
+<p><strong>It discloses where a comparison is not like-for-like.</strong> The cards say in plain text that
+Artificial Analysis has not published Coding Agent or Cyber scores for three of the competitors, so
+a larger model is substituted for reference; that the Cyber comparison uses DeepSeek's older 1017
+checkpoint because 1214 has no Cyber score; and that two competitors' headline parameter counts
+exclude an n-gram embedding and a multi-token-prediction head. Each of those is a sentence most
+releases leave out.</p>
+<p><strong>It dates its safety claims and says they are preliminary.</strong> Refusal rates of 97.7% to 100% across
+CyberSecEval 4, StrongREJECT and JailbreakBench are labelled preliminary, with external red teaming
+described as ongoing and more results promised in early January. The cyber index is likewise marked
+preliminary.</p>
+<p>Set against that: the announcement's own "Download the model weights from Hugging Face" link points
+at the <strong>mistral-large-4</strong> collection — the previous family — rather than at either new model. On
+launch day, the weights link on the launch page is wrong.</p>
+<h2>Where to be careful</h2>
+<ul>
+<li><strong>The chart's y-axis starts at 20.</strong> On the published bar chart, Nano's 35.6 bar is visually
+  about a third the height of Kimi's 46.5. Read the printed numbers, not the bars.</li>
+<li><strong>"Frontier-class" is doing a lot of work.</strong> Nano at 35.7 on its own card sits below Kimi K3.1 Pro at 46.5 by
+  nearly eleven index points; the defensible claim is efficiency per active parameter, which the
+  release also makes and which its own numbers support.</li>
+<li><strong>Preview means preview.</strong> Both cards say so, the release says "more improvement coming soon",
+  and the safety results are explicitly incomplete.</li>
+<li><strong>The inference path is a fork.</strong> A Mistral-maintained vLLM fork with its own quantization and
+  sparse-attention kernels is a dependency, not a drop-in.</li>
+</ul>
+<h2>For a reviewer</h2>
+<ul>
+<li>Before calling a model "open source", read the licence's exceptions section, not its name. A
+  revenue threshold or a hosting clause makes it open-weight.</li>
+<li>When a release quotes a size advantage, check whether it is on total or active parameters, and
+  which one drives the cost you actually pay.</li>
+<li>When a vendor publishes both a chart and a table, compare their competitor sets. A table drawn
+  from below the line next to a chart that includes the models above it is a selection.</li>
+<li>Credit a vendor table that prints a loss, and read the rest of it with more trust as a result.</li>
+<li>Check the download link on a launch page before quoting availability.</li>
+</ul>

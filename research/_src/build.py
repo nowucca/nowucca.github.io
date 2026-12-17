@@ -26,6 +26,10 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
+# Cloudflare Web Analytics beacon (public token), same tag nowucca-publish adds. Feeds the Crux ops map.
+BEACON = ("<!-- nwc-beacon --><script defer src=\"https://static.cloudflareinsights.com/beacon.min.js\" "
+          "data-cf-beacon='{\"token\": \"7590a3c77fd64bf39b24297269d054e6\"}'></script><!-- nwc-beacon -->")
+
 SRC = Path(__file__).resolve().parent
 OUT = SRC.parent
 FONTS = "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
@@ -130,6 +134,7 @@ def page(title, body, desc, wide=False, active="", search=False):
 <nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a>{links}</nav>
 {body}
 </main>
+{BEACON}
 </body>
 </html>
 """

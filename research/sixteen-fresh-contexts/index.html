@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sixteen fresh contexts, not sixteen agents · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R932 · Agent architecture › Multi-agent coordination</span>
+  <h1>Sixteen fresh contexts, not sixteen agents</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://arxiv.org/abs/2612.26966" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://www.linkedin.com/feed/" rel="noopener">LinkedIn, Elvis Saravia</a></p>
+  <div class="tags"><span class="tag">multi-agent</span><span class="tag">agent-harness</span><span class="tag">agent-memory</span><span class="tag">evals</span><span class="tag">benchmarks</span><span class="tag">agent-architecture</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Source: <a href="https://arxiv.org/abs/2612.26966">Agensh 1.5: Advancing the Cost-Performance Pareto Frontier with Multi-Agent Intelligence</a> (arXiv:2612.26966v1, cs.CL, 16 Dec 2026, the only version; Song, Zhan, Dong, Wu, Wang, Dong, Xu, Huang, Fu, Fu, Xia and Wei - Microsoft Research and Code|AI). Code: <a href="https://github.com/microsoft/Agensh">microsoft/Agensh</a> (MIT, 1,046 stars, created 27 Aug 2026, last push 15 Dec 2026). Predecessor: <a href="https://arxiv.org/abs/2609.26781">Agensh 1.0</a>.</p>
+<p><img alt="First page of the Agensh 1.5 report: the title, the Microsoft Research and Code AI byline, a pull quote announcing the release, and six small charts of test-pass rate against token budget on a log scale for the mean over five ProgramBench tasks and for FFmpeg, gromacs, pandoc, PHP-src and ctags, each showing a green 16-agent curve against a grey single-agent frontier" src="/research/img/2026-12-17-agensh-15-pareto-panels.png"/></p>
+<p><em>Figure 1 of the report, with the per-task panels behind the headline.</em></p>
+<p><strong>Bottom line.</strong> A sixteen-agent team beats one agent on both cost and pass rate at an equal budget of agent-hours. The framing on offer is that <strong>the number of agents is a new dimension of test-time scaling</strong>. Read the method section and a narrower, more useful claim appears: the budget is equalised in agent-hours but not in wall-clock, so the single-agent arm has to spend its ninety-six hours inside <strong>one trajectory</strong>, and the change that version 1.5 introduces is <strong>retiring agents so a fresh context replaces an exhausted one</strong>. The team is what makes short contexts affordable. The dimension being scaled is independent contexts, and agents are how you get them.</p>
+<h2>The setup, which is where most of the reading effort should go</h2>
+<p>Five tasks: the hardest five in ProgramBench (FFmpeg, gromacs, pandoc, PHP-src, ctags), where agents rebuild reference programs from behavioural observations and bundled documentation. Two configurations: Claude Opus 5.5 at extra-high effort in one coding harness, and GPT 6.1 Sol at high effort in another. Each configuration runs either a single agent or a team of sixteen.</p>
+<p><strong>Every run gets the same 96 agent-hours: one agent for 96 hours, or sixteen agents for 6 hours.</strong> Pass rate and token spend are recorded at each one-sixth of that budget - every 16 hours for the single agent, every hour for the team - and the Pareto frontier is drawn through those checkpoints.</p>
+<p>That is a fair budget comparison and an honest one, and it is worth stating what else it implies. The solo arm is being asked to work usefully for four continuous days in one session. The team's members each work for six hours. Nothing about the design isolates coordination from session length, so a result attributed to multi-agent intelligence is also, and perhaps mostly, a result about what happens to one agent's context over ninety-six hours.</p>
+<p>The report does not hide this. Its own account of why version 1.5 changed the lifecycle says that persistent agents <strong>stay anchored to where they started</strong>, making incremental refinements to the area they first claimed while more critical work elsewhere goes unattended. That is a statement about long contexts, and it is the most portable finding in the document.</p>
+<h2>What changed between 1.0 and 1.5</h2>
+<p>Two things, both small and both pointed at the same problem.</p>
+<p><strong>Lifecycle.</strong> In 1.0 an agent persisted for the whole task, so finishing a piece of work returned it to the same accumulated context. In 1.5 an agent decides for itself when its session is done: once its claimed work is complete or handed to a peer, it commits its code, publishes durable findings to the shared context, and retires. A new agent with a fresh context takes its place and starts from the organisation's current state - the integrated work in the shared workspace plus the accumulated findings. <strong>The number of concurrent agents stays fixed; session length becomes a per-agent decision.</strong></p>
+<p><strong>Coordination.</strong> In 1.0 the purpose of talking to peers was to stop them duplicating your work. The failure mode: an agent spots a real problem in an area someone else owns, and because it neither changes it nor mentions it, the problem survives. In 1.5 an agent may publish a <strong>suggestion</strong> about an area it does not own; ownership is unchanged, but the owner must respond, either by adopting the suggestion or by answering with a reason not to. Knowledge crosses claim boundaries while write authority does not.</p>
+<p>That second mechanism is worth lifting out of the paper. <strong>Every suggestion terminates in either a change or a reasoned reply</strong> - no silent drops. It is a review protocol with a liveness guarantee, and it does not require an orchestrator to enforce.</p>
+<h2>The architecture is deliberately boring, which is the point</h2>
+<p>There is no central orchestrator and no planner. Every agent gets the same prompt and runs the same loop concurrently and asynchronously: discover an unfinished sub-task, claim it, act, merge the result into the team's progress. The infrastructure under it is three ordinary services - <strong>a shared Gitea repository for code, Mattermost for messages between agents, and a shared context store for durable findings</strong>.</p>
+<p>Using a git server and a chat server as the coordination substrate has a consequence the report does not dwell on: the team's entire working history is inspectable with the tools an engineering organisation already has. Commits, branches, message threads. Whatever else is true of a sixteen-agent run, you can read what it did afterwards.</p>
+<h2>The numbers, and how far they carry</h2>
+<ul>
+<li><strong>1.5 against 1.0, Opus 5.5, five hardest ProgramBench tasks, both at sixteen agents for six hours: 75.7 percent at about $2,140 per task, against 75.0 percent at about $2,542.</strong> That is 0.7 points - a tie on quality - and about 16 percent less money, which is the real result. The report also says that on this model <strong>1.0 starts faster</strong>, and 1.5 only pulls ahead from the third hour.</li>
+<li><strong>1.5 against 1.0, twenty hardest DeepSWE tasks, eight agents: 43.3 percent against 33.3 percent.</strong> Ten points is the strongest claim in the document, and it is on the larger task set.</li>
+<li>With GPT 6.1 Sol, 1.5 is ahead of 1.0 at matched token budget from roughly $200 of spend onward.</li>
+<li>For scale, from the 1.0 work: on the same five tasks the mean final pass rate was <strong>19.31 percent with one agent and 28.78 percent with 128</strong>, and on pandoc alone 33.89 percent with one agent, 50.94 with 128 and <strong>55.06 with 1,024</strong>. Eight times the agents bought four points at the top end.</li>
+</ul>
+<p>Two things to hold alongside those. <strong>The headline experiment is a mean over five tasks with no variance, no seeds and no confidence intervals anywhere in the report</strong>, and the per-task panels in Figure 1 do not all behave like the mean - on at least two of the five the single-agent curve sits above the team's over part of the budget range. And <strong>the absolute levels are low</strong>: this is a benchmark where the strong configurations finish in the seventies and the 1.0 baseline was under twenty percent, so a frontier being "advanced" is being advanced across a region where most tests still fail.</p>
+<p>There is no limitations section.</p>
+<h2>What to take from it if you are not running sixteen agents</h2>
+<ol>
+<li><strong>The finding that generalises is about context, not head-count.</strong> If your long-running agent keeps polishing the first thing it touched while the important work waits, that is the anchoring this paper names, and the fix it found is retirement and replacement rather than a better prompt.</li>
+<li><strong>Let the agent decide when it is done, and make handover explicit.</strong> The retirement step here is not a timeout; it is commit, publish durable findings, retire. The durable-findings step is what makes a fresh context cheap, and it is the step most home-grown setups skip.</li>
+<li><strong>A suggestion channel that must be answered</strong> is a cheap way to let knowledge cross ownership boundaries without creating write conflicts, and it works between humans and agents too.</li>
+<li><strong>Equal agent-hours is not equal wall-clock</strong>, and when you read any parallel-versus-serial comparison, check which one was held fixed and whether the serial arm was asked to do something no one would ask it to do in practice.</li>
+</ol>
+<h2>Review checklist</h2>
+<ol>
+<li>Which budget is equalised in the comparison you are reading - tokens, agent-hours, wall-clock or money? The answer changes who wins.</li>
+<li>How long is the longest single context in each arm, and is the baseline's length realistic?</li>
+<li>How many tasks is the headline mean over, and are the per-task curves shown?</li>
+<li>Is there variance, a seed count or an interval anywhere? If not, how large is the claimed margin relative to one task changing?</li>
+<li>What are the absolute levels, not the relative improvement?</li>
+<li>Does the coordination mechanism guarantee that a raised concern terminates, or can it be silently dropped?</li>
+<li>Can you read back what the team actually did, in ordinary tools, after the run?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/the-edit-that-misses-its-target/">NavRSI: the edit that misses its target</a><span class="label">R928 · Agent architecture</span><span class="why">two results from the same research tradition that disagree about where the gain lives. One edits the harness and measures how often a targeted edit lands; the other changes nothing about the harness except how long a context lives, and gets a comparable result. Read together they suggest that session length is a cheaper variable to move than harness code, and that any self-improvement result run inside long sessions has an unmeasured confound.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/frontier-leads-small-model-legwork/">Keep the frontier model in charge, give the legwork to a small local one</a><span class="label">R297 · Infrastructure for agents at scale</span><span class="why">two ways to spend a budget across more than one context. One keeps a lead model in charge and delegates legwork to a small local model, finding that most of a long trajectory is not reasoning; the other gives sixteen peers the same prompt and no leader. Both report that the long single trajectory is the thing being escaped, and both get most of their saving before any cleverness about who does what.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/harness-engineering-eleven-coding-agents/">Harness engineering: a source-code study of eleven coding agents</a><span class="label">R054 · Agent principles and patterns<span class="weak-tag">weak</span></span><span class="why">the source-code study found that no coding harness imports a general agent framework and that context arrives as plain files. The multi-agent side is consistent with it: the coordination substrate is a git server, a chat server and a findings store, all of them things an engineering team already runs.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/a-hundred-million-in-two-currencies/">A hundred million in two currencies: reading the Claude Conjectures grant programme</a><span class="label">R933 · AI&#x27;s effect on people</span><span class="why">two reports of the same week, and the contrast is in what each one publishes about its own limits. One has no limitations section at all; the other&#x27;s released tool spends several thousand characters quantifying when its own weak hits move.</span></li></ul><p><a href="/research/map/#R932">See R932 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

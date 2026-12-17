@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Validation means logging in with the key you just found: TruffleHog, read from the repository · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R906 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>Validation means logging in with the key you just found: TruffleHog, read from the repository</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-17</span></div>
+  <p><a href="https://github.com/trufflesecurity/trufflehog" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">secret-scanning</span><span class="tag">appsec</span><span class="tag">agent-security</span><span class="tag">supply-chain</span><span class="tag">licensing</span><span class="tag">devsecops</span></div>
+</header>
+<article class="article"><p>As of 2026-12-17. Source: <a href="https://github.com/trufflesecurity/trufflehog">github.com/trufflesecurity/trufflehog</a> - repository metadata, <code>LICENSE</code> at <code>main</code>, the root <code>README.md</code> and <code>pkg/sources/github/README.md</code>, all read directly. Surfaced by a practitioner post that carried no link.</p>
+<p><strong>Bottom line.</strong> A credential scanner with 30,095 stars under AGPL-3.0, and the usual recommendation - install it with one Homebrew command and point it at your GitHub organisation - skips the thing a security team has to decide first. The tool's distinguishing feature is validation, and validation means authenticating to the third-party service with each credential it finds. Aimed at the flag that pulls in employees' personal repositories, that becomes an outbound login attempt per candidate secret found in a colleague's private side project. The capability is the attacker's; only the authorisation differs, and nothing in the tool establishes that.</p>
+<h2>What the tool is</h2>
+<p>The repository describes four stages: discovery, classification, validation and analysis.</p>
+<ul>
+<li><strong>Classification</strong> covers <strong>over 800 secret types</strong>, each mapped back to the identity it belongs to - AWS, Stripe, Cloudflare, Postgres, SSL private keys and so on.</li>
+<li><strong>Validation</strong> is the differentiator. In the project's own words, for every secret it can classify it can also log in to confirm whether that secret is live. <code>--results=verified</code> is the documented flag.</li>
+<li><strong>Analysis</strong> goes further. For about twenty of the most commonly leaked credential types, <code>trufflehog analyze</code> sends many requests rather than one, to learn who created the key, which resources it can reach and what permissions it holds on them.</li>
+</ul>
+<p>The GitHub source finds repositories through the API by organisation, user or explicit list, clones each one and scans it with the underlying git source. It also scans <strong>wikis, gists, and the text of issues, pull requests and their comments</strong>. Authentication is by personal access token, GitHub App, username and password, or unauthenticated. Filtering is by glob, with <code>--exclude-archived</code> and fork exclusion; GitHub Enterprise Server and GHE.com are supported.</p>
+<h2>The flag, and the half that gets dropped</h2>
+<p>The flag in question is <code>--include-members</code>, which the source documentation defines as scanning <strong>the personal repositories and gists of every member of a scanned organization</strong>. Secondhand descriptions usually say "members' personal repos" and drop the gists, which are the sharper half: a gist is a classic leak surface, it is fetched by default once a member is discovered, and <code>--ignore-gists</code> is what turns that off.</p>
+<p>So the scan reaches private-ish side projects belonging to employees, and for each candidate secret found there, validation authenticates against the real service. One outbound login per candidate, from whichever machine runs the scan, to somebody else's API.</p>
+<h2>Why that is the finding</h2>
+<p>"Run the search before the attackers do" is framed as purely defensive, and the discovery half is. But validation is not discovery. It is the act that an attacker performs with a found credential, executed by your own tooling, at scale, against third-party services you may have no agreement with - and when <code>--include-members</code> is set, with credentials belonging to individuals rather than the organisation.</p>
+<p>That raises three questions a one-line install hides:</p>
+<ul>
+<li><strong>Authorisation.</strong> Does the organisation have standing to authenticate against a third-party API with a key discovered in an employee's personal account? The service's terms govern that, not the employer's.</li>
+<li><strong>Consent.</strong> Employees' personal repositories and gists are their own. Scanning them is a policy decision, and validating what is found in them is a second, larger one.</li>
+<li><strong>Attribution and noise.</strong> Each validation is a login attempt in someone else's logs, arriving from your infrastructure. Successful validations prove a live key; failed ones look exactly like credential-stuffing from an organisation's IP range.</li>
+</ul>
+<p>None of this makes the tool wrong to use. It makes the default invocation the wrong place to start: run discovery and classification first, decide the validation policy deliberately, and scope <code>--include-members</code> as its own decision rather than as a flag appended to an example command.</p>
+<h2>Supply chain, and the licence</h2>
+<p>Two facts worth having before the Homebrew line.</p>
+<p><strong>Releases are checksummed and the checksum file is signed with cosign</strong>, verifiable against the GitHub Actions OIDC issuer; the install script's <code>-v</code> flag performs that verification. For a tool that will go on to authenticate with other people's credentials, verifying the binary is proportionate, and a bare <code>brew install</code> skips it.</p>
+<p><strong>The licence is AGPL-3.0</strong>, read at <code>LICENSE</code> on <code>main</code> rather than taken from the API's licence field. That matters for exactly the deployment an enterprise reaches for first - wrapping the scanner in an internal service. The vendor sells a commercial edition and states in the README that enterprise revenue funds the open-source work, so the copyleft choice is load-bearing commercially rather than incidental.</p>
+<h2>For a security team adopting it</h2>
+<ul>
+<li><strong>Separate the three stages in your runbook.</strong> Discovery and classification are low-consequence and can run broadly. Validation is an outbound authentication campaign. Analysis is enumeration of someone else's permissions. Treat them as three approvals, not one command.</li>
+<li><strong>Decide the member-repository question before you decide the tool.</strong> <code>--include-members</code> changes whose data you are scanning, and it is a personnel and legal question with a technical switch attached.</li>
+<li><strong>Verify the release.</strong> Use the install script's verification flag or check the cosign signature yourself; the scanner is a high-value supply-chain target precisely because of what it is pointed at.</li>
+<li><strong>Rotate rather than validate where you can.</strong> If a key appears in a public commit, the response is rotation. Validation tells you whether it is still live, which is useful for triage and prioritisation, and is not a prerequisite for rotating.</li>
+<li><strong>Check the licence against your deployment shape.</strong> AGPL-3.0 and an internal network service are the combination to get legal advice on.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Does your runbook distinguish finding a secret from testing it?</li>
+<li>Is scanning employees' personal repositories and gists covered by a written policy, not just a flag?</li>
+<li>Are validation attempts logged on your side, so a later question about login attempts from your network can be answered?</li>
+<li>Is the scanner binary's signature verified at install, and is that step in the automation rather than the documentation?</li>
+<li>Where a claim about a scanner's reach is quoted secondhand, has the source documentation's own wording been read - including the parts the quote dropped?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/twenty-agent-security-tools-checked/">20 open-source tools for AI agent security, checked</a><span class="label">R154 · Agent principles and patterns</span><span class="why">the same adoption discipline applied to one tool rather than twenty. The list check covers activity and licence; for a scanner those checks are not enough, because the licence and the star count can both be right while the default invocation is the thing to question.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/agents-in-the-edge-playbook/">Agents in the edge exploitation playbook, and the baseline that was not measured</a><span class="label">R886 · AI&#x27;s effect on people</span><span class="why">two readings of the same capability. One watches agents install themselves after exploiting an edge vulnerability; the other is a defensive tool performing the authentication step an attacker performs, which makes authorisation rather than capability the line between them.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/gpt-6-3-astra-frontier-scores-at-a-tenth/">GPT-6.3 Astra: frontier scores at a tenth of Fable&#x27;s task cost, and a persistent mode that runs for a day</a><span class="label">R829 · Infrastructure for agents at scale</span><span class="why">both are about a security claim whose checkable part sits in the primary rather than in its retelling, and in both the retelling dropped the qualifier that decided what the claim meant.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/cyber-model-behind-a-vetting-tier/">A cyber model behind a vetting tier</a><span class="label">R898 · AI-built software and its verification<span class="weak-tag">weak</span></span><span class="why">two defensive security tools that act like attackers: TruffleHog validates a leaked key by logging in with it, and the cyber model beside it is released only behind a vetting tier.</span></li></ul><p><a href="/research/map/#R906">See R906 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

@@ -1,0 +1,70 @@
+<p>As of 2026-12-17. Source: <a href="https://snyk.io/blog/building-snyk-software-factory-ai-agents">Manoj Nair, What Building the Snyk Software Factory Taught Us, Snyk blog, 16 Dec 2026</a>. Surfaced by TLDR Dev, 17 Dec 2026.</p>
+<p><strong>Bottom line.</strong> Snyk's internal agent pipeline, Forge, roughly doubled merged PRs per engineer, and its one hard quality datapoint supports the post's thesis that the generator cannot be the validator. But every number is self-reported by a vendor, without sample sizes, windows or controls, and the "independent" check that caught the agent PRs is Snyk's own product.</p>
+<h2>What Forge is</h2>
+<ul>
+<li>An "always-on software factory": an engineer describes a change in plain text and agents return a merge-ready pull request "with evidence for a human to review".</li>
+<li>Agents run in sandboxes "with no access to credentials"; test environments come up in about a minute; a shared service map tells agents how services connect.</li>
+<li>AGENTS.md in every repo (under half of active repos in August, over 95% by September), an internal R&amp;D knowledge system agents can query, and automated agent review of PRs.</li>
+<li>The post gives no stage-by-stage pipeline; the only check it names is the open-source dependency check.</li>
+</ul>
+<h2>The numbers, as stated</h2>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Merged PRs per person per working day, same group</td>
+<td>0.44 (May) to 0.94 (Sept)</td>
+</tr>
+<tr>
+<td>Share of AI work run by agents on their own</td>
+<td>1.9% (June) to 37.8% (Sept)</td>
+</tr>
+<tr>
+<td>Merged PRs carrying an AI-signed commit</td>
+<td>56% by October</td>
+</tr>
+<tr>
+<td>Median merged PRs per engineer per week vs DX benchmark</td>
+<td>+148% vs +75.5% (Q4 2025 to Q3 2026)</td>
+</tr>
+<tr>
+<td>AI-signed PRs failing the dependency check</td>
+<td>2.7% vs 1.7% for the rest</td>
+</tr>
+<tr>
+<td>CI volume with the check in the loop</td>
+<td>about 6x, first-time pass rate held near 94%</td>
+</tr>
+<tr>
+<td>Reverts per 100 merged PRs</td>
+<td>1.5 to 0.4</td>
+</tr>
+<tr>
+<td>30-day revert rate, AI-signed vs rest</td>
+<td>"the same" (no figure)</td>
+</tr>
+<tr>
+<td>Agent reviews</td>
+<td>1,600 PRs across 150 repos in four days</td>
+</tr>
+<tr>
+<td>Remediation agent, mergeable fix</td>
+<td>90% vs 59.6% for an LLM alone</td>
+</tr>
+</tbody>
+</table>
+<p>Single cases: a 2-million-row index migration went from over 30 minutes to 105 seconds; one team deleted 80,000 lines (about 12% of its codebase) and 64 stale feature flags; a year-stalled 3,000-file migration across seven repos finished. Earlier Snyk research: 36.82% of 3,984 scanned agent skills had a security flaw and 76 carried malicious payloads.</p>
+<h2>What a staff engineer should weigh</h2>
+<ul>
+<li><strong>The thesis is right and cheap to adopt:</strong> "the generator cannot be the validator." Put a check the agent did not write and cannot edit between its PR and merge. The 1-point gap in dependency failures is small but in the expected direction, and with the check in place AI-signed PRs reverted no more often than the rest.</li>
+<li><strong>"AI-signed" is undefined.</strong> The post never says whether it is a commit trailer, a bot identity or tooling metadata, so you cannot reproduce the split.</li>
+<li><strong>No denominators.</strong> The 2.7% vs 1.7% has no counts, window or significance test; the revert drop is before/after with Forge, the AGENTS.md push and new checks all landing together.</li>
+<li><strong>Volume metrics can be inflated by agents.</strong> Merged PRs per engineer ignore PR size; the DX comparison is a ratio of growth rates with no detail on the benchmark population.</li>
+<li><strong>Conflict of interest.</strong> The check that caught the agent PRs is Snyk Open Source, and the post is also a product pitch (Forrester Wave, release counts). Read it as a credible practitioner pattern with vendor-grade evidence.</li>
+<li><strong>Review is the new bottleneck.</strong> Snyk says build capacity stopped being the constraint once agents opened PRs at this rate; the next investment is automated review. Plan for CI volume to multiply (about 6x here) before you turn agents loose.</li>
+</ul>
