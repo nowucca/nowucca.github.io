@@ -16,7 +16,15 @@ this `_src` folder, so only the generated pages are served.
 
 ## Adding or updating an entry
 
-1. The source is the entry's Markdown summary, `research/summaries/Rxxx-<slug>.md`
+1. The source is the entry's private doc, `research/summaries/rxxx-<slug>` in the
+   private repo `nowucca/docs` (private.nowucca.com/docs; the slug is the entry's `doc`
+   field in `entries.json`). Clone that repo and pass it as `--docs` (or set
+   `DOCS_CHECKOUT`), then name the source `docs:research/summaries/rxxx-<slug>`.
+   Its links to other private docs are mapped by `privdocs.py`: a summary to its entry
+   page (or unlinked when not public), a guide to its guide page, anything else unlinked;
+   `https://nowucca.com/research/img/<file>` images are served from `research/img/`.
+   Field guides work the same way (`import_guide.py docs:research/guides/<slug> <slug>`).
+   Before 2026-12-17 the source was the entry's Markdown summary, `research/summaries/Rxxx-<slug>.md`
    in the project files (every summary since 2026-12-17; the older Claude Docs were
    converted to these files). Images in it are `![alt](/research/img/<file>)`:
    copy each file from the staging folder (`research/site/img/`) into

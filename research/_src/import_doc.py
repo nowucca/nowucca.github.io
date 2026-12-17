@@ -1,7 +1,21 @@
 #!/usr/bin/env python3
 """Turn an entry summary into an entry body for the Research section.
 
-    python3 import_doc.py <summary.md | export.html> <entry id> [--rules rules.json]
+    python3 import_doc.py <summary.md | docs:<slug> | private doc URL | export.html> <entry id>
+                          [--docs <nowucca/docs clone>] [--terms private-terms.json] [--rules rules.json]
+
+The normal source (since 2026-12-17, later the same day) is the entry's private doc,
+research/summaries/rxxx-<slug> in nowucca/docs (private.nowucca.com/docs), named as
+docs:research/summaries/rxxx-<slug> or by its URL and read from a clone given by --docs or
+$DOCS_CHECKOUT. It is Markdown like the project-folder summary, plus optional front matter
+(dropped), and its links differ:
+  - https://private.nowucca.com/docs/research/summaries/rxxx-... points at that entry's page when
+    it is public and is unlinked when not; research/guides/<slug> points at a listed guide; any
+    other private-doc link (notes, KDD) is unlinked
+  - https://nowucca.com/research/img/<file> is served as /research/img/<file> (the file must be
+    committed in research/img/, as before); a media: image (private R2 bucket) is dropped
+--terms (the private-terms list, kept outside this repo) fails the import when a term is in the
+page; a private-site link or media: image left in the page always fails it.
 
 The source is normally the entry's Markdown summary, research/summaries/Rxxx-<slug>.md
 in the project files (since 2026-12-17); a Claude Docs HTML export still works.
@@ -38,6 +52,8 @@ Each old text must occur exactly once in the cleaned HTML.
 import hashlib, json, re, sys, argparse
 from pathlib import Path
 from bs4 import BeautifulSoup
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import privdocs
 
 HERE = Path(__file__).resolve().parent
 
@@ -95,7 +111,11 @@ def main():
     ap.add_argument("export")
     ap.add_argument("entry_id")
     ap.add_argument("--rules")
+    ap.add_argument("--docs", help="clone of nowucca/docs for docs:<slug> sources (else $DOCS_CHECKOUT)")
+    ap.add_argument("--terms", help="JSON list of private terms, kept outside the repo")
     a = ap.parse_args()
+    src_path, doc_slug = privdocs.resolve(a.export, a.docs)
+    guide_slugs = {g["slug"] for g in json.loads((HERE / "guides.json").read_text())["guides"]}
 
     cfg = json.loads((HERE / "entries.json").read_text())
     by_id = {e["id"]: e for e in cfg["entries"]}
@@ -103,9 +123,10 @@ def main():
     entry = by_id[a.entry_id]
     public = set(by_id)
 
-    src_text = Path(a.export).read_text()
-    is_md = a.export.endswith(".md")
+    src_text = src_path.read_text()
+    is_md = src_path.suffix == ".md"
     if is_md:
+        src_text = privdocs.strip_front_matter(src_text)
         from markdown_it import MarkdownIt
         src_text = MarkdownIt("commonmark", {"html": True}).enable("table").render(src_text)
     soup = BeautifulSoup(src_text, "html.parser")
@@ -123,6 +144,13 @@ def main():
             break
 
     for link in soup.find_all("a", href=True):
+        mapped = privdocs.map_link(link["href"], by_id, guide_slugs)
+        if mapped is not None:
+            if mapped:
+                link["href"] = mapped
+            else:
+                link.unwrap()
+            continue
         m = re.match(r"(?:\.\./)?(R\d{3})-[a-z0-9][a-z0-9-]*\.md$", link["href"])
         if m:
             target = by_id.get(m.group(1))
@@ -168,6 +196,14 @@ def main():
     # resolves inside claude.ai. Serve a committed copy from research/img/.
     img_dir = HERE.parent / "img"
     for img in soup.find_all("img", src=True):
+        if img["src"].startswith("media:"):
+            print(f"warning: {a.entry_id}: dropped a private media: image ({img['src']}); stage a copy in research/img to publish it", file=sys.stderr)
+            parent = img.parent
+            img.decompose()
+            if parent.name == "p" and not parent.get_text(strip=True) and not parent.find(True):
+                parent.decompose()
+            continue
+        img["src"] = privdocs.public_img(img["src"]) or img["src"]
         m = re.match(r"blob/([A-Za-z0-9_-]+)$", img["src"])
         f = re.match(r"/research/img/([^/]+)$", img["src"])
         if m:
@@ -207,6 +243,11 @@ def main():
             if n != 1:
                 sys.exit(f"{a.entry_id}: rule matched {n} times: {old[:80]!r}")
             html = html.replace(old, new)
+
+    bad = privdocs.privacy_check(html, BeautifulSoup(html, "html.parser").get_text(" "),
+                                 json.loads(Path(a.terms).read_text()) if a.terms else None)
+    if bad:
+        sys.exit(f"{a.entry_id}: not written, private material in the page: {bad}")
 
     leftovers = sorted({r for r in re.findall(r"\bR\d{3}\b", html) if r not in public})
     if leftovers:
