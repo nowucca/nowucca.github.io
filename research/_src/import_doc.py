@@ -1,7 +1,18 @@
 #!/usr/bin/env python3
-"""Turn a Claude Docs HTML export into an entry body for the Research section.
+"""Turn an entry summary into an entry body for the Research section.
 
-    python3 import_doc.py <export.html> <entry id> [--rules rules.json]
+    python3 import_doc.py <summary.md | export.html> <entry id> [--rules rules.json]
+
+The source is normally the entry's Markdown summary, research/summaries/Rxxx-<slug>.md
+in the project files (since 2026-12-17); a Claude Docs HTML export still works.
+Markdown is rendered as CommonMark plus tables (markdown-it-py), and then gets
+the same clean-up. In a Markdown summary:
+  - the "As of <date>. Source: ..." line under the title is dropped (the page
+    template prints the dates and the source)
+  - links to another summary (Rxxx-<slug>.md) point at that entry's page when it
+    is public, and are unlinked when it is not
+  - images are written ![alt](/research/img/<file>) and diagrams as
+    <figure data-embed="node/<id>"></figure>, as in an export
 
 Writes entries/<slug>.html (slug from entries.json). Generic clean-up:
   - drops the doc's byline paragraph (date chip and @mention)
@@ -27,6 +38,54 @@ from bs4 import BeautifulSoup
 HERE = Path(__file__).resolve().parent
 
 
+BLOCKS = {"p", "ul", "ol", "pre", "blockquote", "table", "figure", "h1", "h2", "h3", "h4", "h5", "h6", "hr"}
+
+
+def docs_shape(soup):
+    """Give Markdown-rendered HTML the shape of a Claude Docs export (heading ids,
+    <li><p>, no whitespace between list and table tags, one block per line), so the
+    redaction rules written against exports still match."""
+    from bs4 import NavigableString
+    for h in soup.find_all(re.compile(r"^h[1-6]$")):
+        t = re.sub(r"[^\w\s-]|_", "", h.get_text().lower())
+        h["id"] = re.sub(r"[\s-]+", "-", t).strip("-")
+    for el in soup.find_all(["ul", "ol", "li", "table", "thead", "tbody", "tr"]):
+        for c in list(el.children):
+            if isinstance(c, NavigableString) and not c.strip():
+                c.extract()
+    for li in soup.find_all("li"):
+        run = []
+        for c in list(li.children) + [None]:
+            if c is not None and not (getattr(c, "name", None) in BLOCKS):
+                run.append(c)
+                continue
+            if run and any(str(x).strip() for x in run):
+                p = soup.new_tag("p")
+                run[0].insert_before(p)
+                for x in run:
+                    p.append(x.extract())
+                if isinstance(p.contents[-1], NavigableString):
+                    p.contents[-1].replace_with(p.contents[-1].rstrip())
+            run = []
+    for li in soup.find_all("li"):
+        p = li.find("p", recursive=False)
+        first = p.contents[0] if p and p.contents else None
+        m = re.match(r"\[([ xX])\] ", first) if isinstance(first, NavigableString) else None
+        if m:
+            li["data-checked"] = "true" if m.group(1) != " " else "false"
+            first.replace_with(first[m.end():])
+            box = soup.new_tag("input", attrs={"disabled": "", "type": "checkbox"})
+            if m.group(1) != " ":
+                box["checked"] = ""
+            p.insert(0, box)
+            box.insert_after(" ")
+    for c in list(soup.children):
+        if isinstance(c, NavigableString) and not c.strip():
+            c.extract()
+    for c in list(soup.children)[1:]:
+        c.insert_before("\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("export")
@@ -40,17 +99,41 @@ def main():
     entry = by_id[a.entry_id]
     public = set(by_id)
 
-    soup = BeautifulSoup(Path(a.export).read_text(), "html.parser")
+    src_text = Path(a.export).read_text()
+    is_md = a.export.endswith(".md")
+    if is_md:
+        from markdown_it import MarkdownIt
+        src_text = MarkdownIt("commonmark", {"html": True}).enable("table").render(src_text)
+    soup = BeautifulSoup(src_text, "html.parser")
+    if is_md:
+        docs_shape(soup)
 
     h1 = soup.find("h1")
     if h1:
         h1.decompose()  # the page template prints the title
+    if is_md:
+        first = soup.find("p")
+        if first and re.match(r"\s*As of ", first.get_text()):
+            first.decompose()
     for p in soup.find_all("p"):
+        if is_md:
+            break
         if p.find(attrs={"data-atom": "mention"}) or (p.find("time") and len(p.get_text(strip=True)) < 60):
             p.decompose()
             break
 
     for link in soup.find_all("a", href=True):
+        m = re.match(r"(?:\.\./)?(R\d{3})-[a-z0-9][a-z0-9-]*\.md$", link["href"])
+        if m:
+            target = by_id.get(m.group(1))
+            if target:
+                link["href"] = f"/research/{target['slug']}/"
+            else:
+                link.unwrap()
+            continue
+        if re.match(r"[^:/]+\.md$|\.\./|private/", link["href"]):
+            link.unwrap()  # another summary that is not an entry page
+            continue
         m = re.match(r"https://claude\.ai/(?:code/)?artifact/([A-Za-z0-9_-]+)", link["href"])
         if not m:
             continue
@@ -86,15 +169,19 @@ def main():
     img_dir = HERE.parent / "img"
     for img in soup.find_all("img", src=True):
         m = re.match(r"blob/([A-Za-z0-9_-]+)$", img["src"])
-        if not m:
+        f = re.match(r"/research/img/([^/]+)$", img["src"])
+        if m:
+            hits = sorted(img_dir.glob(m.group(1) + ".*")) if img_dir.is_dir() else []
+        elif f:
+            hits = [img_dir / f.group(1)] if (img_dir / f.group(1)).is_file() else []
+        else:
             continue
-        hits = sorted(img_dir.glob(m.group(1) + ".*")) if img_dir.is_dir() else []
         if hits:
             img["src"] = f"/research/img/{hits[0].name}"
             img["loading"] = "lazy"
             img["style"] = "max-width:100%;height:auto"
         else:
-            print(f"warning: {a.entry_id}: no research/img/{m.group(1)}.* for an image; dropped it", file=sys.stderr)
+            print(f"warning: {a.entry_id}: no research/img/{(m or f).group(1)}{'.*' if m else ''} for an image; dropped it", file=sys.stderr)
             parent = img.parent
             img.decompose()
             if parent.name == "p" and not parent.get_text(strip=True) and not parent.find(True):
@@ -114,6 +201,9 @@ def main():
         rules = json.loads(Path(a.rules).read_text()).get(a.entry_id, [])
         for old, new in rules:
             n = html.count(old)
+            if n == 0 and is_md:
+                print(f"warning: {a.entry_id}: rule matched 0 times: {old[:80]!r}", file=sys.stderr)
+                continue
             if n != 1:
                 sys.exit(f"{a.entry_id}: rule matched {n} times: {old[:80]!r}")
             html = html.replace(old, new)

@@ -16,16 +16,20 @@ this `_src` folder, so only the generated pages are served.
 
 ## Adding or updating an entry
 
-1. Export the summary doc's tab as HTML (Claude Docs `export`, format `html`).
-   Each `<figure data-embed="node/<id>">` in it is a diagram: read that widget's
-   code and save it as `diagrams/<id>.jsx`.
-   Each `<img src="blob/<id>">` is an image uploaded into the doc: save its bytes
-   as `research/img/<id>.<ext>` (Artifact `read` with the doc URL and the asset id
-   as `path` fetches them), or `import_doc.py` drops the image with a warning.
+1. The source is the entry's Markdown summary, `research/summaries/Rxxx-<slug>.md`
+   in the project files (every summary since 2026-12-17; the older Claude Docs were
+   converted to these files). Images in it are `![alt](/research/img/<file>)`:
+   copy each file from the staging folder (`research/site/img/`) into
+   `research/img/` after looking at it, or `import_doc.py` drops the image with a
+   warning. Diagrams are `<figure data-embed="node/<id>">` and render from
+   `diagrams/<id>.svg`; a new one needs `diagrams/<id>.jsx`. Rendering Markdown
+   needs `pip install markdown-it-py`.
+   An entry that still has only a Claude Doc works the old way: export the doc's
+   tab as HTML (Claude Docs `export`, format `html`) and import that instead.
 2. Add the entry to `entries.json`: metadata in `entries`, its id under a
    subtopic's `primary` (and `also`, with the reason), and its cross-links in
    `edges`. Only entries listed here are public.
-3. `python3 import_doc.py <export.html> <id> --rules <redactions.json>`.
+3. `python3 import_doc.py <summary.md> <id> --rules <redactions.json>`.
    The rules file holds exact text to remove and lives outside this repo.
    Read the result before publishing: it is public.
 4. `node render_diagrams.js` (needs the TypeScript compiler: `npm i -g typescript`).
