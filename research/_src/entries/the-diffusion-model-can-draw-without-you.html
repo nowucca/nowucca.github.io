@@ -1,0 +1,125 @@
+<p>A widely shared piece of science journalism describes a tool from Michal Irani's group at the
+Weizmann Institute that reconstructs the image a person was looking at from their fMRI scan, and
+can run in reverse to predict brain activity from an image. The reconstructions are striking, the
+coverage is accurate in outline, and the article names neither of the two papers it is reporting
+on — so the parts worth arguing about are only reachable by finding them.</p>
+<p>They are <strong>Brain-IT: Image Reconstruction from fMRI via Brain-Interaction Transformer</strong>
+(<a href="https://arxiv.org/abs/2510.25976">arXiv:2510.25976</a>, v2 of 1 March 2026, accepted at ICLR 2026)
+and <strong>The Wisdom of a Crowd of Brains: A Universal Brain Encoder</strong>
+(<a href="https://arxiv.org/abs/2406.12179">arXiv:2406.12179</a>, v4 of 24 May 2026). This entry is written
+from the Brain-IT paper, with the encoder paper read only at its abstract.</p>
+<h2>The sentence the paper opens with, which the coverage does not carry</h2>
+<p>Brain-IT's own diagnosis of the field is the most useful thing in it, and it generalises far
+beyond neuroscience. Prior methods, it says, produce reconstructions that are visually pleasing
+yet often unfaithful to the image actually seen, deviating in structure and distorting semantic
+content — and it attributes this to reliance on <strong>generative priors in diffusion models, which
+can produce realistic images even with limited guidance from brain activity</strong>.</p>
+<p>That is a measurement problem wearing a modelling problem's clothes. When the output of a pipeline
+is produced by a strong generative prior conditioned on a weak signal, a convincing result is
+evidence about the prior, not about the signal. Any system that ends in a generative model —
+reconstruction, summarisation, code generation from a sparse spec — inherits this, and the
+question to ask of it is always the same: how much of the output survives when the conditioning
+signal is degraded?</p>
+<h2>The architecture</h2>
+<p>The decoder's design follows from that diagnosis rather than from scale. Brain voxels are grouped
+into <strong>functional clusters that are shared across all subjects</strong>, and a Brain Interaction
+Transformer lets those clusters exchange information both within one brain and across brains. All
+components are shared across clusters and subjects except a per-voxel embedding, which is the only
+subject-specific parameter. Two branches then predict image features separately — one structural
+(where the colours are), one semantic (what the thing is) — and those guide the image generation.</p>
+<p>The payoff of that factoring is the transfer-learning result. Adapting to a new person means
+optimising only the voxel embeddings against frozen shared components, and the paper reports that
+<strong>one hour of fMRI from a new subject matches previous methods trained on the full 40 hours</strong>,
+with usable reconstructions from as little as 15 minutes. One independent researcher quoted in the
+coverage puts fMRI time at $600–1,000 an hour, which is what makes that the practically important
+claim rather than the headline fidelity.</p>
+<p><img alt="Reconstructions at four training budgets — 15 minutes, 30 minutes, 1 hour
+and 40 hours — against the image actually seen." src="/research/img/2026-12-18-brain-it-data-budget-panel.png"/></p>
+<p><em>Figure: panel (b) of the Brain-IT teaser figure (arXiv:2510.25976v2), reproduced from the paper.
+Credit: Beliy, Zalcher, Kogman, Wasserman and Irani, Weizmann Institute of Science.</em></p>
+<h2>What the figure concedes</h2>
+<p>The figure is the paper's own argument for the data-efficiency claim, and it is worth reading as
+carefully as the table. At 15 minutes the dog is the wrong breed in the wrong setting and the cake
+has fruit where the original had none. By 40 hours the composition and the semantics are right —
+and the dog is <em>still</em> a different dog and the cake is <em>still</em> a different cake, with invented
+lettering on its side.</p>
+<p>So the quantity being recovered is the content and the layout, not the particular object. That is
+a real and significant result, and it is a different claim from the one a reader takes away from
+"re-create that image with remarkable precision." The paper does not oversell it; the figure is
+right there.</p>
+<h2>Two numbers worth checking before repeating them</h2>
+<p><strong>The 70 percent.</strong> The coverage reports that around 70 percent of the training data came from
+images never shown to anyone in a scanner, framed as the trick that solved the data shortage. The
+string "70%" does not appear anywhere in the Brain-IT paper. What the paper has is
+<strong>Appendix A.1</strong>, where 120,000 unlabelled COCO images are given fMRI responses <em>predicted by the
+encoder model</em> and added to the training set, and the ablation is reported in full:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>PixCorr</th>
+<th>SSIM</th>
+<th>Alex(2)</th>
+<th>Alex(5)</th>
+<th>Incep</th>
+<th>CLIP</th>
+<th>Eff</th>
+<th>SwAV</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Without external images</td>
+<td>0.365</td>
+<td><strong>0.494</strong></td>
+<td>97.5%</td>
+<td>99.1%</td>
+<td>96.5%</td>
+<td>95.2%</td>
+<td>0.592</td>
+<td>0.340</td>
+</tr>
+<tr>
+<td>With external images</td>
+<td><strong>0.386</strong></td>
+<td>0.486</td>
+<td><strong>98.4%</strong></td>
+<td><strong>99.5%</strong></td>
+<td><strong>97.3%</strong></td>
+<td><strong>96.4%</strong></td>
+<td><strong>0.564</strong></td>
+<td><strong>0.320</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Seven of eight metrics improve and <strong>SSIM gets worse</strong> — the one metric that most directly
+measures structural faithfulness to the seen image, which is the property the paper exists to
+improve. The four high-level metrics that improve sit between 95 and 99.5 percent, where a
+one-point move is close to the ceiling. (Lower is better for Eff and SwAV, which are distances.) The mechanism is interesting and the paper is honest about its size; the framing
+that it is what made the work possible belongs to the interview, not the appendix.</p>
+<p><strong>The saturated columns.</strong> Alex(5) runs 99.1, 99.4 and 99.5 across the paper's own branch ablation.
+A metric that cannot distinguish a semantic-only pipeline from the full system is not reporting on
+the system. The informative row in that same table is the one that cuts against the design:
+<strong>the low-level branch alone scores SSIM 0.505, better than the combined model's 0.486</strong>. Adding
+semantics costs structural fidelity. The paper prints it.</p>
+<h2>What is not reported</h2>
+<p>No <code>variance</code>, no <code>seed</code>, no confidence interval anywhere in the article, and <strong>no limitations
+section</strong> — the four occurrences of "limitation" all describe prior work. The paper does carry an
+ethics statement and a reproducibility statement, which is better practice than most, and it
+evaluates on an out-of-distribution set (NSD-Synthetic) rather than only in-distribution. The
+training data is a single public corpus, the Natural Scenes Dataset, eight subjects at 7 Tesla.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a pipeline ends in a generative model, do you know how good the output is when the
+  conditioning signal is removed or degraded? Without that control, a convincing result measures
+  the prior.</li>
+<li>Look at what the best-case example still gets wrong. Here the 40-hour reconstruction recovers
+  the category and the scene and never the individual — a distinction no aggregate metric in the
+  paper reports.</li>
+<li>Check whether a metric quoted as evidence has room to move. Anything running at 99 percent
+  across every condition is not discriminating between them.</li>
+<li>Where synthetic or model-generated training data is credited with a result, find the ablation
+  and read every column, including the ones that got worse.</li>
+<li>When coverage attributes a specific proportion to a paper, search the paper for that number
+  before repeating it. An interview figure and a published figure are different objects.</li>
+</ul>
