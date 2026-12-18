@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three ways a loop may stop, and none of them is &quot;ran out&quot;: harness, loop and graph as a design checklist · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R965 · Agent principles and patterns › Long-running agents and durable execution</span>
+  <h1>Three ways a loop may stop, and none of them is &quot;ran out&quot;: harness, loop and graph as a design checklist</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://x.com/thedelost/article/2130631025994629299" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-harness</span><span class="tag">agent-workflows</span><span class="tag">agent-reliability</span><span class="tag">durable-execution</span><span class="tag">mental-models</span><span class="tag">checkpointing</span><span class="tag">human-in-the-loop</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://x.com/thedelost/article/2130631025994629299">delost (@thedelost), "Harness, Loops and Graphs: How to Build AI Agents That Actually Finish the Job (full guide)", X article, 9 Dec 2026</a>. About 10 minutes' reading, eight numbered diagrams, illustrative code in Python, YAML, JSON and TypeScript. The X counter showed 4.4M views, 1.3K likes and 198 reposts when read on 18 Dec 2026 (a snapshot).</p>
+<p><img alt='Hero image: "Harness, Loops &amp; Graphs - How to build AI agents that actually finish the job", with a diagram of three agent nodes inside harness, loop and graph bands converging on a check mark.' src="/research/img/2026-12-18-delost-harness-loops-graphs-hero.png"/></p>
+<p><em>Images on this page are the article's own figures, credited to the author.</em></p>
+<h2>What kind of document this is</h2>
+<p>A design guide, not a report. <strong>It contains no measurements at all</strong>: the opening example ("imagine asking two agents to produce the same research report") is hypothetical, every code block is labelled simplified or "implementation-shaped pseudocode", and Figure 4's blind-retry against scoped-repair rows are a picture of the idea rather than data. It is also a sales funnel: it links a paid course (agentlayers.site) three times, and twice asks readers to follow <strong>a different handle (@hanakoxbt)</strong> from the account that published it, so who wrote it is not clear from the page. None of that makes the advice wrong. It means the piece should be read as a checklist to compare against, and its claims ("some of the biggest improvements are waiting outside [the model]") as the author's position rather than findings.</p>
+<p>What it does well is name responsibilities precisely enough that a team can check its own system against them. Most of the advice matches what measured work has since shown, which the connections at the foot of this page point to.</p>
+<h2>The three layers are responsibilities, not libraries</h2>
+<p><img alt='Figure 1: "One model. Three engineering layers." Stacked bars from bottom to top: MODEL (action proposals), HARNESS (tools, permissions and state), LOOP (feedback and termination), GRAPH (dependencies and routing).' src="/research/img/2026-12-18-delost-fig01-three-layers.png"/></p>
+<ul>
+<li><strong>Harness:</strong> the execution environment and its boundaries. It turns a model's proposed action into an operation that actually happens, or refuses it.</li>
+<li><strong>Loop:</strong> repeated attempts, feedback between them, and the decision to stop.</li>
+<li><strong>Graph:</strong> dependencies between pieces of work, branching, and the lifecycle of a workflow.</li>
+</ul>
+<p>The author is explicit that one Python program can implement all three, and a framework can hide them behind one API, "Either way, the responsibilities do not disappear." The useful consequence is diagnostic: when something fails, ask which layer owned the invariant that broke (the table at the end of this page).</p>
+<h2>Harness: design the world before the worker</h2>
+<p><img alt='Figure 2: "The harness is a boundary, not a prompt." MODEL (proposed action) -&gt; POLICY + TOOL ADAPTER (validate / scope / execute) -&gt; RESOURCES (documents + artifacts). "Forbidden actions stop here."' src="/research/img/2026-12-18-delost-fig02-harness-boundary.png"/></p>
+<p>Four rules, each standard but stated cleanly:</p>
+<ol>
+<li><strong>A run contract the agent did not write.</strong> The example is a YAML file for a research brief: input, approved sources, output path, required properties (answer directly, cite evidence for factual claims, separate findings from hypotheses, disclose contradictions), forbidden actions (publish, unapproved sources, modifying sources), and limits (3 attempts, 40 tool calls). "The agent no longer invents its own definition of done." The guide also separates what can be checked mechanically (a citation exists) from what needs a separate evaluation step (the cited passage supports a causal claim), and says consequential claims may still need a human.</li>
+<li><strong>Narrow tools with structured errors.</strong> <code>search_corpus</code>, <code>read_passage</code>, <code>save_artifact</code>, <code>validate_citations</code> rather than a shell; a lookup returns a stable document ID and passage boundaries; "A structured error gives the worker a recovery path. A vague error forces it to guess." The shell stays available as an explicit decision, not the default.</li>
+<li><strong>State outside the conversation.</strong> "A transcript is useful evidence of how a run unfolded. It is a terrible database for the current state of that run." Persist run ID, phase, draft version, evidence IDs, unresolved claims, attempts remaining and status, so a restart loads the contract, the artifacts and the open work rather than rereading the conversation, and a workflow can be resumed independently of the session that started it.</li>
+<li><strong>Permissions outside the prompt.</strong> "A sentence saying 'never publish' is helpful guidance. It is not access control." The research worker should not hold a publishing credential at all; sources are read-only; retrieved text is data even when it looks like an instruction.</li>
+</ol>
+<h2>Loop: the transition between attempts is the design</h2>
+<p><img alt='Figure 3: "The next attempt needs a reason." GENERATE (candidate) -&gt; EVALUATE (independent check) -&gt; REPAIR (specific defects), looping back to GENERATE on FAIL ("return the defect, not a vague request"); PASS goes to ACCEPT (verified artifact).' src="/research/img/2026-12-18-delost-fig03-repair-loop.png"/></p>
+<p>The strongest section. A loop is not "an agent with a bigger token budget"; without a change between attempts "you are paying for variations of the same answer." Three design decisions, all visible in its 20-line controller:</p>
+<ul>
+<li><strong>The producer does not decide whether the job is finished.</strong> A separate evaluation step does.</li>
+<li><strong>Previous work survives into the next attempt.</strong> The next attempt gets the contract, the existing draft and a list of defects, each with a code and an action (<code>MISSING_SOURCE</code>: retrieve evidence or remove the claim; <code>INVALID_PASSAGE</code>: resolve the cited passage). "The feedback is a work order, not a motivational speech."</li>
+<li><strong>Running out of attempts does not turn the last output into an accepted result.</strong></li>
+</ul>
+<p><img alt='Figure 4: "Retry is not repair. Keep valid work. Direct effort toward the remaining defect." Two rows of five boxes: BLIND RETRY alternates PASS and OPEN; SCOPED REPAIR has four PASS and one OPEN. Illustrative, not data.' src="/research/img/2026-12-18-delost-fig04-retry-vs-repair.png"/></p>
+<p><strong>Three terminal states, and this is the part to copy exactly:</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accepted</td>
+<td>The required evidence and checks are present.</td>
+</tr>
+<tr>
+<td>Blocked</td>
+<td>The next useful action needs missing access, information or authorization.</td>
+</tr>
+<tr>
+<td>Exhausted</td>
+<td>Progress stalled, or the run hit its time, tool or cost limit.</td>
+</tr>
+</tbody>
+</table></div>
+<p>"A blocked agent is not necessarily a bad agent. It may be correctly refusing to invent information." Most agent loops have two outcomes, done and not done, and so report a budget-exhausted run and a correctly refused run the same way, or worse, report the last draft of an exhausted run as the result.</p>
+<p><strong>Progress, not movement.</strong> Track unresolved defects between iterations and tell a changed artifact from an improved one. The stop rule: <strong>if the same defect comes back twice with no new evidence or meaningful change, stop retrying</strong> and narrow the search, try another source, change the repair strategy or escalate. "Do not reward the loop for being busy." This is the same idea as R958's fix, which defines progress as new information rather than activity and stopped 48 of 48 held-out loops with no false interruptions. The guide gets there by intuition and gives no detection rule or evidence. Its controller also checks a <code>stalled</code> flag without saying how it is computed, and that is the hard part.</p>
+<h2>Graph: separate responsibilities, not maximise agents</h2>
+<p><img alt='Figure 5: "Research graph." QUESTION fans out to DISCOVER (support) and CHALLENGE (counter-evidence), both feed SYNTHESIZE, then VERIFY, with a bounded REPAIR edge back to SYNTHESIZE, then APPROVE.' src="/research/img/2026-12-18-delost-fig05-research-graph.png"/></p>
+<ul>
+<li><strong>The question for each node is "what information must exist before this operation becomes valid?"</strong> A node can be an agent, a script, a query, a human decision or a whole loop.</li>
+<li><strong>An edge is an information contract.</strong> Typed outputs (<code>EvidencePacket</code> with source ID, passage, locator, claim and limitations; a branch result with evidence, open questions and a complete or blocked status), passing an artifact reference plus the data rather than the transcript, which stays available for debugging. The payoff is smaller contexts and replaceable workers.</li>
+<li><strong>Parallelism is not automatically an optimisation.</strong> Run concurrently only when inputs are ready and outputs do not conflict; two workers editing one artifact need separate drafts and a merge step; parallelising a dependent task "is speculation". Every extra worker adds setup, coordination and verification cost.</li>
+</ul>
+<h2>The return path: invalidate dependencies, not everything</h2>
+<p><img alt='Figure 6: "Invalidate dependencies, not everything." SUPPORT v2 (updated) and COUNTER v1 (preserved) feed BRIEF v3 (stale), which feeds VERDICT (recheck).' src="/research/img/2026-12-18-delost-fig06-invalidate-dependencies.png"/></p>
+<p>When a downstream check invalidates an upstream result (the example: the supporting branch returned a source too old for the question), invalidate that branch and everything that depended on it, and keep the rest. Each artifact records the versions of its inputs, and <strong>a verifier must judge the current artifact and its input versions, "not simply look for a green check associated with an older draft"</strong>, or you can approve a document that never passed. The author names the precedent: incremental builds.</p>
+<p><strong>Safe retries.</strong> A crash can land after an operation succeeded and before it was recorded. Separate preparation from external commitment, give externally visible operations unique action IDs, use idempotency where the destination supports it, and <strong>if you cannot tell whether a consequential action succeeded, reconcile before attempting it again.</strong></p>
+<h2>The reviewer gets an evidence package</h2>
+<p><img alt='Figure 7: "Approval is an evidence package. The human reviews the consequential decision, not the entire transcript." ARTIFACT (final version), SOURCES (traceable evidence), CHECKS (current verdict) and CAVEATS (open uncertainty) feed HUMAN DECISION.' src="/research/img/2026-12-18-delost-fig07-approval-package.png"/></p>
+<p>The package is the final artifact, traceable sources, unresolved caveats, a summary of checks already run, and <strong>the exact version being approved</strong>. Sensitive findings may need an earlier human gate; moving a gate later only helps when the work in between is safe and independently verifiable.</p>
+<h2>Debug the layer that owns the failure</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Layer to investigate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wrong document collection</td>
+<td>Harness: resource scope</td>
+</tr>
+<tr>
+<td>Fabricated citations</td>
+<td>Harness and loop: validation</td>
+</tr>
+<tr>
+<td>Identical failures repeating</td>
+<td>Loop: feedback and progress</td>
+</tr>
+<tr>
+<td>Premature synthesis</td>
+<td>Graph: dependencies</td>
+</tr>
+<tr>
+<td>Correct branches reset</td>
+<td>Graph: invalidation policy</td>
+</tr>
+<tr>
+<td>Unauthorized action</td>
+<td>Harness: permissions</td>
+</tr>
+<tr>
+<td>Exhausted run marked successful</td>
+<td>Loop: terminal states</td>
+</tr>
+<tr>
+<td>Outdated verification result</td>
+<td>Graph: artifact versioning</td>
+</tr>
+</tbody>
+</table></div>
+<p>"Before touching the prompt, open the trace." The trace should answer, without asking the agent what it remembers: which contract was loaded, which input versions were passed, what the model requested, what the environment actually executed, what evidence caused each transition, and why the controller stopped or continued.</p>
+<h2>Evaluate the workflow, not the final paragraph</h2>
+<p><img alt='Figure 8: "Evaluate the system across failures." NORMAL CASE: supported answer; MISSING EVIDENCE: honest escalation; CONTRADICTION: visible caveat; TOOL FAILURE: bounded recovery; RESTART: no duplicate effects.' src="/research/img/2026-12-18-delost-fig08-failure-suite.png"/></p>
+<p>A regression suite of representative tasks that deliberately includes the failure cases, rerun whenever the model, tool interface or graph changes, scored on five axes: quality (accepted briefs with supported claims), efficiency (<strong>cost per accepted brief, not per model call</strong>, since a cheaper model needing five failed retries can cost more), recovery, integrity (wrong acceptances and policy violations) and reliability (resumes without duplicate effects). <strong>Measure false rejections as well as false acceptances</strong>: a graph that rejects everything has zero bad approvals and delivers nothing. Change one component at a time.</p>
+<h2>Build order</h2>
+<p>One repeated task with a usable definition of done; then the output contract and the smallest tool set; then real failures collected by hand and validators for the reliably detectable ones; then a bounded repair loop with persisted artifacts and terminal states; only then nodes, where there are real dependencies, independent branches or different context needs; finally scheduling and approval gates sized to the consequences. <strong>"A graph scales the behavior of the nodes inside it. If those nodes cannot distinguish a valid result from an invalid one, the graph will scale uncertainty."</strong> That sentence is the best argument in the piece for the order.</p>
+<h2>What it leaves out</h2>
+<ul>
+<li><strong>No evidence for any claim</strong>, including the opening "make systems better, not models smarter". R950 and R953 in this index show the model still sets most of the level and the harness moves you within it; the guide's framing understates that.</li>
+<li><strong>The hard parts are named, not solved:</strong> how <code>stalled</code> is detected, how a semantic evaluator for "does this passage support this causal claim" is built and checked, and how the evaluator's own error rate is measured. The evaluator is the component every other guarantee rests on.</li>
+<li><strong>Memory across runs is absent.</strong> Everything persists within one run; nothing says how a fleet learns from its runs. The related talk (Related, below) covers exactly that gap.</li>
+<li><strong>Authorship is unclear</strong> (two handles) and the piece promotes a paid course.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Does every run load a contract it did not write, with required properties, forbidden actions and limits?</li>
+<li>Is "done" decided by something other than the producer?</li>
+<li>Does the loop have three terminal states, and can an exhausted run ever be reported as accepted?</li>
+<li>Does the next attempt receive the specific defects and the previous draft, or a request to "do better"?</li>
+<li>What is the stall rule, and has it been checked against both stuck runs and slow but progressing ones?</li>
+<li>Do artifacts record their input versions, and does the verifier check them?</li>
+<li>Do external actions carry idempotency keys, and is there a reconcile step before retrying an uncertain one?</li>
+<li>Is cost reported per accepted artifact, and are false rejections measured?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/loop-engineering-six-primitives/">Loop engineering: six primitives, and what a 109-second retelling drops</a><span class="label">R777 · Agent principles and patterns</span><span class="why">both name loop engineering as designing the system that prompts and checks the agent rather than prompting it; one has the scheduling and maker/checker primitives, the other the terminal states and defect-coded repair.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/three-layers-for-a-production-agent-loop/">Three layers for a production agent loop, and the step ceiling LangGraph no longer sets</a><span class="label">R676 · Agent principles and patterns</span><span class="why">three layers for a production agent loop in both: a state graph with checkpoints and ceilings, and the reminder that a framework default does not set a step limit for you.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/model-harness-session-agent/">Model, harness, session, agent: a four-layer vocabulary checked against the vendors&#x27; own words</a><span class="label">R678 · Agent architecture</span><span class="why">two layer vocabularies for the system around the model - harness, loop, graph against model, harness, session, agent - both putting state and permissions outside the loop.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-that-cannot-finish/">The harness that cannot finish: compaction as a liveness bug, predicted from source code</a><span class="label">R958 · Agent principles and patterns</span><span class="why">progress as new information rather than activity: the guide stops when the same defect returns twice, and the paper measured a detector built on that idea.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-agent-improvement-loop-in-nine-steps/">The agent improvement loop in nine steps, and where it leaks</a><span class="label">R511 · Agent principles and patterns</span><span class="why">the inner repair loop inside one run here, and the outer loop that improves the agent from its traces there.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/memory-in-production-turns-into-a-database/">Memory in production turns into a database: versions, hash preconditions, permissions and a dreaming pass</a><span class="label">R966 · Agent architecture</span><span class="why">paired by the reposter: the harness, loop and graph within one run, and the memory loop across runs that the guide leaves out; both put guarantees in deterministic harness code.</span></li></ul><p><a href="/research/map/#R965">See R965 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

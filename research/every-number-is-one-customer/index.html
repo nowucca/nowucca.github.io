@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every number is one customer · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R964 · Infrastructure for agents at scale › Developer infrastructure under agent load</span>
+  <h1>Every number is one customer</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://about.gitlab.com/blog/executive-advisory-board-scaling-agents-trust/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">platform-reliability</span><span class="tag">rate-limiting</span><span class="tag">caching</span><span class="tag">claim-checking</span><span class="tag">production-practice</span><span class="tag">vendor-source</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://about.gitlab.com/blog/executive-advisory-board-scaling-agents-trust/">Rachel Lurie, "What our EAB heard about scaling agents without losing trust",
+about.gitlab.com, 18 Dec 2026</a>.
+Filed under the vendor's "Perspectives" category and written by a customer-advocacy manager — a
+summary of what an executive advisory board was shown, not an engineering write-up. It carries
+several real mechanisms anyway, which is why it is here.</p>
+<p><img alt="The article's &quot;How GitLab.com is protected from runaway workloads&quot; section: a paragraph on the noisy-neighbour problem and over 1,000 endpoints reviewed, then four bullets — targeted limits on bulk exports and imports, repeated deletions and heavy automated polling; isolated job pools; automatic load shedding on Git storage; regional fallback for hosted runners." src="/research/img/2026-12-18-gitlab-runaway-workload-protections.png"/></p>
+<p><em>Image: the article's own summary of the live protections; credited to the publisher.</em></p>
+<h2>The load claim, and what it actually says</h2>
+<p>The framing is that agents change the shape of platform load rather than just its volume: a push to
+a busy repository starts hundreds of CI jobs and each one fetches the same commit, and agents open
+and test changes at all hours, so an hour of degraded service now stalls far more work than it did
+when only people pushed code.</p>
+<p>The two headline figures are <strong>40% more CI/CD pipelines and 50% more code pushed by GitLab.com
+customers over the past year</strong>. Worth reading precisely: these are growth rates for the hosted
+platform's whole customer base, and nothing attributes them to agents. The article asserts the
+causal link in the adjacent sentence ("agents generate far more Git traffic than people do") without
+measuring it. <strong>Growth consistent with a hypothesis is not evidence for it</strong>, and a year-over-year
+platform-wide increase of this size has many other candidate causes. The mechanisms below are the
+useful part; the attribution is not established here.</p>
+<h2>The protections, which are specific and checkable</h2>
+<p>Over 1,000 endpoints reviewed, with protections live on the most critical ones. Four named
+mechanisms, each a recognisable pattern worth lifting:</p>
+<ul>
+<li><strong>Targeted limits on the actions that cost shared infrastructure the most</strong> — bulk exports and
+  imports, repeated deletions, heavy automated polling. Not a global rate limit: a limit shaped
+  around the expensive operations.</li>
+<li><strong>Isolated job pools</strong>, so a heavy workload in one area does not delay pipeline updates or webhook
+  deliveries elsewhere. Bulkheading by work type.</li>
+<li><strong>Automatic load shedding on Git storage</strong>, which cancels <em>only the most resource-intensive
+  requests</em> when a server comes under critical pressure. Shedding by cost rather than by arrival
+  order is the design decision that makes this different from a queue limit.</li>
+<li><strong>Regional fallback for hosted runners</strong>, so CI jobs can start in another region during a cloud
+  capacity shortage.</li>
+</ul>
+<p>The stated next steps are Cells (spreading the platform across independent sets of infrastructure so
+a surge or failure in one is designed not to reach another) and a new Git backend holding
+repositories in object storage so any node can serve any repository and capacity grows by adding
+nodes.</p>
+<h2>Packhorse Edge, and the caveat the publisher volunteers</h2>
+<p>The most concrete piece. <strong>A caching proxy you run in your own Kubernetes cluster, between your
+runners and the platform, speaking the same Git protocol and needing no client changes</strong> — so the
+upstream serves a given fetch once and the cache serves the rest. Shipped in beta with the 19.7
+release across hosted, dedicated and self-managed.</p>
+<p>The figures: a clone that took <strong>72 seconds uncached took two seconds from the cache</strong>, and clone
+traffic dropped <strong>87% for an early customer</strong>. And then, in the same paragraph: <strong>Packhorse Edge
+caches shallow fetches, so pipelines that fetch full history see little benefit until they switch to
+shallow clones.</strong> That caveat is the mark of a serious write-up — it tells you the precondition
+under which the 87% is reachable, and most readers' pipelines do not meet it by default.</p>
+<h2>The reading that matters: every quantified result is n = 1</h2>
+<p>Separate the mechanisms from the evidence and the pattern is immediate. The mechanisms are plural,
+named and architecturally specific. <strong>Every number attached to a result comes from a single
+unnamed customer, or from a single test, and is relayed second-hand through one executive's
+presentation:</strong></p>
+<ul>
+<li>72 seconds to 2 seconds — one clone.</li>
+<li>87% reduction — "an early customer".</li>
+<li>Eight times current load — "in testing with one of GitLab's largest customers".</li>
+<li>The supporting testimonial — one board member who says early results "look compelling".</li>
+</ul>
+<p>None of that is false and none of it is unusual. <strong>But a sample of one tells you a thing is
+possible, not what it does in general</strong>, and a reader quoting "87% less clone traffic" is quoting a
+single workload whose repository shape, pipeline count and clone depth are all unstated. <strong>The probe:
+for each result figure in a vendor post, find its denominator — how many customers, how many runs —
+and where none is given, read the figure as an existence proof.</strong></p>
+<h2>The availability statistic is a share of customers, not an uptime</h2>
+<blockquote>
+<p>November had no customer-facing major incident on GitLab.com, including through Black Friday and
+Cyber Monday, and 99.7% of Ultimate customers had at least 99.9% availability.</p>
+</blockquote>
+<p>The first clause is a clean, falsifiable claim about one month. <strong>The second is a percentage of
+customers meeting a threshold, not a percentage of time</strong> — and the two are easy to conflate,
+because both are "99-point-something percent" and they sit in one sentence. It says nothing about
+how far below the threshold the remaining 0.3% fell, nor about customers on other tiers. <strong>Any
+"N% of customers achieved M% availability" figure needs both numbers read separately; the headline
+reading, that the platform was up 99.7% of the time, is a different and much weaker claim than the
+one made.</strong></p>
+<h2>What is shipped and what is forward-looking</h2>
+<p>Shipped or live: the four protections, Packhorse Edge in beta, the dedicated-tenant changes (more
+pre-tenant testing, security patches ahead of public disclosure, features before general
+availability), and modular services installed beside an existing instance with zero downtime.</p>
+<p>Not yet: Cells ("started moving customers", expected in full swing early next year), the new Git
+backend (early access with design partners, expected to reach customers early next year), version
+pinning and upgrade delay for dedicated tenants, and Kubernetes as the standard install with
+automated zero-downtime upgrades. The post carries an explicit <strong>forward-looking-statements
+disclaimer</strong> citing the relevant securities acts, which is the correct signal to attach to the
+second list and is worth noticing precisely because it tells you which half the publisher's own
+lawyers treat as a prediction.</p>
+<h2>Where to look if you want the real numbers</h2>
+<p>The article names the channels rather than publishing the data: a monthly reliability report
+available to hosted customers through an account team, a public status page, and rate-limit
+documentation. It also invites customers to report a rate limit that blocks a legitimate workflow.
+<strong>The monthly report is where the figures that would settle the attribution question live, and it is
+not public</strong> — which is a fair description of the limit on everything above.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">two platform teams absorbing machine-rate traffic, one by deriving per-caller policy from observed behaviour and the other by shedding and bulkheading the expensive operations, and both treating a control as a reliability problem first.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-docker-run-and-the-policy-it-switches-off/">One docker run, and the policy it switches off</a><span class="label">R961 · Agent principles and patterns</span><span class="why">limits and policies applied at one shared layer every client passes through, where the interesting question is what the layer can see about who is asking.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/identity-before-startup/">Identity before startup: moving workload authentication out of the libraries at Uber</a><span class="label">R875 · Infrastructure for agents at scale</span><span class="why">the same platform-scale pattern of putting a protection in front of tens of thousands of callers rather than asking each team to behave, with the cost of getting it wrong measured in outages.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/best-in-class-is-a-statement-about-the-hardware-tier/">Best-in-class is a statement about the hardware tier</a><span class="label">R963 · Infrastructure for agents at scale</span><span class="why">two vendor pages read for the denominator behind each figure - a superlative scoped by a chart on the same page, and a set of results each drawn from a single customer.</span></li></ul><p><a href="/research/map/#R964">See R964 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

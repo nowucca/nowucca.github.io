@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memory in production turns into a database: versions, hash preconditions, permissions and a dreaming pass · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R966 · Agent architecture › Memory and context</span>
+  <h1>Memory in production turns into a database: versions, hash preconditions, permissions and a dreaming pass</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://x.com/callanxai/status/2133971870554751174" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">context-engineering</span><span class="tag">agent-governance</span><span class="tag">self-improvement</span><span class="tag">multi-agent</span><span class="tag">vendor</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> a conference talk on agent memory by Lamis, a member of technical staff on Anthropic's applied AI team, at AI DevCon (a conference run by Tessl), about 28 minutes plus 5 minutes of questions. Seen as a 33:40 video <a href="https://x.com/callanxai/status/2133971870554751174">reposted on X by Callan (@callanxai), 18 Dec 2026</a>, quoting the article in R965 Three ways a loop may stop, and none of them is "ran out": harness, loop and graph as a design checklist. The talk's date is not given in the post. Written from the video's full auto-generated captions and slide frames.</p>
+<p><img alt='Talk slide, "Scaling to production: Versioning and concurrency". 01 Versioning: every write is attributed to an author, a session and a time, with full history to inspect and roll back. 02 Concurrency: a content-hash precondition before each write, living in the harness, not the model. Example card for team/deploy.md: versions v1 to v4 (head), written by a session id, precondition content_sha256, content "Deploy via make ship, not ./deploy.sh. Reason: user corrected this on PRs #412, #418, #431."' src="/research/img/2026-12-18-anthropic-memory-talk-versioning.png"/></p>
+<p><em>Images on this page are frames of the talk's slides, credited to the speaker and conference.</em></p>
+<h2>First: what the repost says that the talk does not</h2>
+<p>The repost's caption opens with a quote attributed to the speaker: "You're not supposed to prompt Opus 5.5. You're supposed to build a system that prompts itself. At Anthropic, 90% of our engineers have already built such systems." <strong>Neither sentence is in the talk.</strong> The captions contain no "90", no "Opus" and no claim about how many Anthropic engineers have built anything. The talk is about memory, and its only adoption-style figures are three anonymous customer quotes on one slide (below). Treat the caption as the reposter's framing. The pairing with the harness/loop/graph article is also the reposter's: the two have different authors and were not presented together.</p>
+<h2>A year of context engineering, in four steps</h2>
+<p>The speaker's own timeline, under Anthropic's rule "do the simple thing that works":</p>
+<ol>
+<li><strong>CLAUDE.md files.</strong> A short human-readable Markdown file injected at session start was "unreasonably effective" at steering; the problem was what happens when it gets very long.</li>
+<li><strong>Memory tools, in band.</strong> Let the agent decide during a session when to read, write and update memories. Autonomy worked well.</li>
+<li><strong>Skills, for progressive disclosure.</strong> The agent reads only a skill's front matter until it needs the body, so a skill can hold deep detail without filling context. Best for procedures you have an opinion about end to end; the limit is that humans still decide what deserves a skill.</li>
+<li><strong>Memory as a file system.</strong> Markdown files the agent searches with ordinary tools (bash, grep) rather than purpose-built memory tools. Let memory grow large, give the agent fast ways to search it, and let it write autonomously. This is presented as current best practice.</li>
+</ol>
+<h2>Four production rules, and the line the talk is worth watching for</h2>
+<p>Run that design with many agents, over long periods, on complicated codebases, and the speaker lists what goes wrong in production: concurrent writes to one file; one agent writing a mistake into organisation-wide context that every other agent reads; humans and agents editing the same memory with no record of who did what; memories going stale; and memories written maliciously through prompt injection. Four rules follow:</p>
+<ul>
+<li><strong>Versioning.</strong> Every write records its author (agent or human), session and time, with full history and rollback, plus <strong>the transcript that caused the update</strong>. The slide's example shows why that matters: a deploy rule whose stated reason is that a user corrected it on three named PRs.</li>
+<li><strong>Concurrency by content-hash precondition.</strong> The agent hashes the memory before drafting an edit and checks the hash again before writing; if it changed, the write is refused and the agent re-reads, redrafts and retries. This is optimistic concurrency control (compare-and-swap) applied to Markdown. <strong>The slide says it lives "in the harness, not the model."</strong></li>
+<li><strong>Permissioning.</strong> Organisation-wide knowledge is curated and read-only to agents; an agent's own scratch pad is read-write; team-level stores sit between.</li>
+<li><strong>Portability.</strong> "It's just files, with a standalone API on top", so curated memory can move between products and systems.</li>
+</ul>
+<p>An audience member asked whether this is reinventing databases from first principles. <strong>The answer is the most useful thing in the talk:</strong> yes, deliberately. The team began by letting agents write whatever they wanted to Markdown, watched which primitives mattered, and is now "codifying that in the harness", because "we have enough signal now to know that those things should just be done in a very deterministic way." That is a clear statement of where the line between agent autonomy and deterministic harness code is being drawn, and of how it moves: autonomy first, then harden whatever turns out to need guarantees.</p>
+<h2>The results slide</h2>
+<p><img alt='Talk slide, "In production: what teams see with memory". Three customer quotes: "97% fewer first-pass errors" ("Memory lets us put continuous learning into production at scale - at 27% lower cost and 34% lower latency"), GM, AI for Business, global commerce platform; "30% faster verification" (cross-session memory in a document-verification pipeline), Head of Machine Learning, document-AI platform; "Focus on the product", Founder, early-stage AI startup.' src="/research/img/2026-12-18-anthropic-memory-talk-results.png"/></p>
+<p><strong>These are vendor-selected customer quotes, not measurements.</strong> Customers are named only by role and industry, with no baseline, task, sample size, time period or definition of "first-pass error", and the talk says nothing more about them. The speaker's spoken claims are qualitative: a second attempt at a task does better because the agent remembered what went wrong, which then lowers cost and latency because it one-shots more often. Read 97%, 27%, 34% and 30% as anecdotes.</p>
+<h2>Why in-band memory runs out, and what dreaming adds</h2>
+<p>Two limits of an agent curating its own memory during a session:</p>
+<ul>
+<li><strong>Split focus.</strong> The agent is asked to do the task and also to invest in memory for future runs, which is a hard trade-off inside one budget, and memory work adds latency.</li>
+<li><strong>Limited visibility.</strong> An agent sees one session, so it cannot see a mistake repeated across sessions or failures other agents in the fleet are hitting. It also cannot tell when a memory has gone stale.</li>
+</ul>
+<p>The answer is an <strong>out-of-band</strong> process with its own budget, which Anthropic calls dreaming. The analogy is a school: students submit work, teachers mark it, and a head teacher who sees everything spots that every geography student got one question wrong because the topic is missing from the curriculum, or that every maths answer is wrong the same way (radians instead of degrees, so fix the calculators: in agent terms, a misconfigured tool).</p>
+<p><img alt='Talk slide, "Inside a dreaming pass". 1: clone the input memory store ($MEM) to an output store ($MEM_OUT). 2: an orchestrator starts one subagent per session transcript. 3: each subagent reads and writes the output store to reorganise it.' src="/research/img/2026-12-18-anthropic-memory-talk-dreaming-pass.png"/></p>
+<p>How it works, from the talk and the slide:</p>
+<ul>
+<li><strong>Inputs:</strong> a memory store (a directory of Markdown files) and a batch of session transcripts, <strong>including tool calls and other metadata, not just the conversation</strong>, because tool configuration problems show up there.</li>
+<li><strong>Process:</strong> an orchestrator starts subagents to analyse the transcripts (the slide shows one per session); the orchestrator reviews their findings and decides where a pattern is common enough to justify a change. The process can be steered with instructions about what matters in a given organisation.</li>
+<li><strong>Output:</strong> a proposed new memory store, <strong>with example transcripts where each pattern appeared and statistics on how common it is</strong>, which a human accepts or rejects change by change.</li>
+</ul>
+<p><strong>Permissions carry over by choosing the transcripts.</strong> Asked how dreaming respects per-user permissions when it runs outside any user's session, the speaker said you pick which transcripts a dreaming job reads, so you can limit it to transcripts with the same permission set as the memory store. That is correct but it puts the burden on whoever configures the job: a dreaming pass given the wrong transcripts will write one group's knowledge into another group's memory, and nothing in the description prevents that.</p>
+<p>The speaker argues the extra token spend pays for itself through the same cost and latency gains as above; no figure was given for the cost of a dreaming pass.</p>
+<h2>What to take from it</h2>
+<ul>
+<li><strong>Memory is shared mutable state, and needs what shared mutable state always needs:</strong> history with authorship and provenance, a concurrency rule, access control, and a portable format. None of these is new; the talk's value is a vendor confirming that the autonomous-Markdown approach needed all four once it ran at scale.</li>
+<li><strong>Put the guarantees in the harness.</strong> Hash checks, versioning and permissions are deterministic code; the agent decides what to write, the harness decides whether the write is allowed.</li>
+<li><strong>Separate the learning loop from the work loop.</strong> The agent doing the task should not also be the only judge of what the fleet should remember; a pass with its own budget and a view across sessions can see what no single session can.</li>
+<li><strong>Gate the learning loop on a human, with evidence.</strong> Proposed memory changes come with the transcripts that justify them and a prevalence figure, so the reviewer judges evidence rather than a summary.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>One talk, from the vendor of the product it describes; the Q&amp;A ends with a pointer to the managed memory and dreaming API.</li>
+<li>No measured results beyond the three anonymous quotes.</li>
+<li>No detail on the human review step: how many proposals a pass produces, what share are accepted, or how a bad accepted change is detected later (versioning makes it reversible, not visible).</li>
+<li>The talk mentions malicious memory injection as a threat but does not describe a defence beyond permissions and review.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/anthropic-components-of-agent-memory/">Anthropic&#x27;s components of agent memory: notes, dreaming, wikis, injected context</a><span class="label">R147 · Agent architecture</span><span class="why">the written design of agent memory layers and dreaming, with measurements, against a talk that adds the production rules: versioning, hash preconditions and permissions.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/managed-agents-built-three-times/">Managed Agents, built three times: brain and hands, runtime-written workflows, dreaming</a><span class="label">R532 · Infrastructure for agents at scale</span><span class="why">the same platform&#x27;s dreaming pass and versioned memory, described earlier from the team that built it; this talk adds concurrency control and the human accept/reject step.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/proactive-agents-memory-ux/">Proactive agents: memory decides what&#x27;s worth a check-in, UX decides if anyone answers</a><span class="label">R123 · Agent principles and patterns</span><span class="why">a scheduled maintenance pass over recent traces to keep memory salient and current, the same out-of-band idea under another name.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/agent-memory-keeping-it-true/">Agent memory: capturing is easy, keeping it true is the hard part</a><span class="label">R265 · Agent architecture</span><span class="why">capturing memory is easy and keeping it true is hard; versioning, provenance and a reviewed batch rewrite are one answer.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/three-ways-a-loop-may-stop/">Three ways a loop may stop, and none of them is &quot;ran out&quot;: harness, loop and graph as a design checklist</a><span class="label">R965 · Agent principles and patterns</span><span class="why">paired by the reposter: the harness, loop and graph within one run, and the memory loop across runs that the guide leaves out; both put guarantees in deterministic harness code.</span></li></ul><p><a href="/research/map/#R966">See R966 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
