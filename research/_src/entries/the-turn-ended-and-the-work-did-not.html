@@ -1,0 +1,97 @@
+<p>A caller says "book a table for four on Friday", and before the sentence has landed adds
+"actually, Saturday, three of us". A turn-based assistant has no problem here: it waits for the
+turn to end, and the turn is what fixes the meaning. A full-duplex agent — one that listens while
+it speaks, and starts acting on partial speech to sound fast — has already begun booking Friday.</p>
+<p>That is the whole problem, and it is a distributed-systems problem wearing a speech-interface
+costume. The end of turn was doing the work of a commit boundary, and full duplex removes it
+without replacing it.</p>
+<p><img alt='A sequence diagram: the caller says "Friday, four"; the frontend sends v1 to a scheduler, which
+asks the backend to look it up. The caller revises to "actually Saturday, three"; the scheduler
+issues v2. The late v1 result arrives and is marked "not spoken"; only the v2 result reaches the
+caller, who confirms, and only v2 is booked.' src="/research/img/2026-12-18-versioned-voice-tasks-sequence.png"/></p>
+<p><em>Figure: the proposed design — a scheduler that owns a version number per task, with late results
+from superseded versions logged rather than spoken. Diagram by Anthony Alcaraz.</em></p>
+<h2>The proposal</h2>
+<p>Three roles, and the point is the boundary between them. A <strong>frontend</strong> talks and listens. A
+<strong>scheduler</strong> owns each task's version. <strong>Backend agents</strong> act and report what ran. A revision
+mid-utterance increments the version, and the rule is that only current-version results reach the
+caller: the late Friday lookup is logged rather than spoken.</p>
+<p>Two consequences are worth pulling out, because they are what make this more than a diagram.</p>
+<p><strong>A version number cannot undo a booking.</strong> Versioning makes it safe to <em>speculate</em> — to start a
+lookup on partial speech — only because the speculative work is a read. The commit stays behind
+the caller's confirmation of a specific version. That is the same discipline as speculative
+execution anywhere: you may run ahead, you may not retire ahead.</p>
+<p><strong>Playback position is part of the state.</strong> If the agent offers seven, eight and nine and the
+caller cuts in after "eight" with "that one", resolving the reference needs to know how far the
+audio actually got. A conversation history that records what was <em>sent</em> to the client cannot
+answer it — and at least one major realtime API's history works exactly that way. So the client
+has to report playback progress back, which makes the audio player a participant in state
+management rather than an output device.</p>
+<h2>What the supporting paper actually shows</h2>
+<p>The architectural half of the argument rests on a recent NVIDIA preprint,
+<a href="https://arxiv.org/abs/2609.19334"><em>A frontend-backend architecture for tool calls in full-duplex speech models</em></a>
+(Hu, Deng, Chen et al., v2 of 18 September 2026, with a comments field saying it is to be
+submitted to ICASSP'27 — so not accepted anywhere yet). It splits talking from working: a duplex
+speech-to-text frontend learns to emit a <strong>delegation token</strong> and forwards streaming transcripts
+to a text backend LLM, whose tool results are injected back through a prefill-and-repeat
+mechanism and spoken by streaming TTS.</p>
+<p>It is a clean separation, and it buys the thing the design needs: the backend can be swapped
+without retraining the speech model. The headline evidence for that is on EVA-Bench, where moving
+from a 30B backend to a 235B one behind the same frontend lifts task completion <strong>from 40.4% to
+57.3%</strong>. That figure is correct and it is the right one to quote.</p>
+<p>Its own table says four more things, and none of them reach the summaries:</p>
+<ul>
+<li><strong>A text-only topline scores 78.4% on the same metric.</strong> The best speech configuration is 21
+  points below a model handed the user's words directly. That gap <em>is</em> the research problem, and
+  it means "57.3%" should be read as roughly three-quarters of what the same backend can do when
+  speech is removed from the path.</li>
+<li><strong>The abstract's named comparisons are the two weakest rows.</strong> It reports significantly
+  outperforming GPT-realtime-mini (37.1%) and Qwen3-Omni-30B (32.5%). A closed realtime model in
+  the same table scores <strong>68.1%</strong>, above the paper's best, and is not named in that sentence.
+  Another competitor sits at <strong>57.1%</strong> against the paper's 57.3% — a tie.</li>
+<li><strong>Latency roughly doubles.</strong> Time-to-first-token is 2.80s and 3.14s for the two configurations,
+  against 1.35s and 1.65s for the realtime models. For an architecture sold on low-latency duplex
+  interaction, that is the trade and it belongs next to the task number.</li>
+<li><strong>The audio output path is bypassed in this evaluation.</strong> Agent <em>text</em> is returned to the
+  simulated caller rather than transcripts of synthesised speech, and the Speech Fidelity metric
+  is dropped from the composite for that reason. The caller is simulated by a frontier model,
+  which is also the judge of every metric.</li>
+</ul>
+<p>The regression tables are more honest than most: tool-call training costs about 0.7 points of
+average word error rate and three points of turn-taking precision, while improving smooth-turn
+latency sharply. There is no limitations section — the word does not appear in the paper.</p>
+<h2>The benchmark gap, which is the most reusable observation</h2>
+<p>Current full-duplex benchmarks measure <strong>whether the agent stops when interrupted</strong>: turn-offset
+ratios, barge-in accuracy, interruption latency, response delay. The paper's own turn-taking
+tables are entirely of that kind.</p>
+<p>None of them asks whether the <em>right version of the task</em> ran. An agent can score perfectly on
+every published turn-taking metric and still book Friday. The three tests this design implies do
+not exist in any public suite:</p>
+<ol>
+<li>How fast does a revision take effect, measured from the revising word to the superseded task
+   being cancelled?</li>
+<li>Did the version that executed match the version the caller last stated?</li>
+<li>Did the caller <em>hear</em> what ran — not what was sent to the player?</li>
+</ol>
+<h2>Where this does and does not apply</h2>
+<p>It is a design proposal, not a shipped system: the scheduler, the version numbers and the
+late-result suppression are the author's, not the paper's, which has no such layer. Nothing here
+has been measured. Read it as a specification of what is missing rather than as a result.</p>
+<p>It also applies well beyond voice. Any interface where the model starts work before the request is
+final — streaming chat with edit-in-place, an IDE agent reacting to keystrokes, an
+anticipatory-fetch UI — has the same shape, and the same fix: keep the speculative read cheap,
+keep the commit behind a confirmed version, and make sure what the user perceived is part of the
+state you reason about.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>In your streaming pipeline, what replaced the end-of-turn as the commit boundary? If the answer
+  is "nothing", find the first irreversible action downstream of partial input.</li>
+<li>Can a late result from a superseded request reach the user? Suppressing it is cheap only if
+  every in-flight task carries an identity.</li>
+<li>Does your conversation state record what was <em>delivered</em> or what was <em>sent</em>? Reference
+  resolution against the second is guesswork.</li>
+<li>When a benchmark number comes from an architecture comparison, find the topline row that removes
+  the hard part. The distance to it is the result.</li>
+<li>Check which competitors an abstract names against the full table. A sentence that lists only the
+  rows below you is accurate and uninformative.</li>
+</ul>
