@@ -1,0 +1,170 @@
+<p><strong>Artifact:</strong> <a href="https://github.com/anomalyco/rune">Rune</a>, a native GPU-rendered Rust UI framework
+(MIT, 11,810 stars, created 2026-10-22, pushed 2026-12-18), and its use as the replacement for
+Electron in the desktop client of the OpenCode coding agent. The basis here is the repository's README,
+<code>ELECTRON.md</code>, <code>examples/electron-port/README.md</code>, <code>examples/hello-floor/README.md</code>, the
+changelog, and two research notes. The framework's crate-level docs, its source, the OpenCode
+desktop crates beyond their file headings, and the released binaries were not read; release
+listings were not available.</p>
+<h2>What shipped</h2>
+<p>A coding agent's desktop application has moved off Electron onto a UI framework its own developers
+wrote. The structural claim is simple and the repository supports it: a Rune app is one native
+process rather than a Node main process plus Chromium renderers, so the IPC boundary disappears
+along with the preload script and the channel registry. UI handlers mutate application state
+directly; background work runs on a task pool and pushes updates back through an app handle.</p>
+<p>The migration is a documented one rather than a rewrite announcement. <code>ELECTRON.md</code> is a feature
+map from Electron's main-process surface — <code>app</code>, <code>BrowserWindow</code>, <code>Menu</code>, <code>Tray</code>,
+<code>Notification</code>, <code>dialog</code>, <code>clipboard</code>, <code>shell</code>, <code>globalShortcut</code>, <code>powerMonitor</code>, <code>safeStorage</code> —
+onto Rune APIs, and <code>examples/electron-port</code> is a working application that exercises thirteen of
+those mappings with file-and-line links: shared-state multi-window editing, restored window
+geometry, native and context menus, tray items, background notifications, deep links,
+unsaved-changes prompts, taskbar badges, and a signed auto-updater.</p>
+<p>The migration path is in the product too, not only the docs. The desktop installer carries a
+module whose header reads <em>"Migrate per-user Electron installs"</em>, and the browser pane carries
+code to read cookies out of the old Electron profile. Someone thought about the users who already
+had the previous app installed.</p>
+<p><strong>One qualifier the announcement framing tends to lose: the Rune desktop client is a dev-channel
+build.</strong> Its own trying-it guide instructs installing the <code>dev</code> package throughout, and the
+ecosystem list states there is no stable release. This is a migration in progress being used
+daily, not a shipped stable replacement.</p>
+<h2>The part worth reading: a memory table that argues against its own headline</h2>
+<p><img alt="The Rune README: a native GPU-rendered Rust UI framework, with the line that every app can run headless so an agent can render to PNG, dump the element tree and drive it with scripted input" src="/research/img/2026-12-18-rune-readme-headless.png"/></p>
+<p><em>Figure: the Rune repository README, as circulated. Project: anomalyco/rune, MIT.</em></p>
+<p>The figure that travels with this release is that a one-window Rune app holds about 22 MB on
+Windows. That number is real and it is measured, and the repository publishes the table it comes
+from — which is the interesting part, because the table has a second column.</p>
+<p>From <code>examples/hello-floor</code>, measured on one Windows 11 laptop with two adapters, a 480×320 pt
+window, private working set, 25 November 2026:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th style="text-align: right;">Intel Iris Xe</th>
+<th style="text-align: right;">RTX 3080 Ti</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A window filled by GDI</td>
+<td style="text-align: right;">1.0</td>
+<td style="text-align: right;">1.0</td>
+</tr>
+<tr>
+<td>Direct3D 12: device, queue, swap chain, one presented frame</td>
+<td style="text-align: right;"><strong>5.4</strong></td>
+<td style="text-align: right;"><strong>60.2</strong></td>
+</tr>
+<tr>
+<td>Direct3D 11: device, swap chain, one frame</td>
+<td style="text-align: right;"><strong>19.2</strong></td>
+<td style="text-align: right;"><strong>26.3</strong></td>
+</tr>
+<tr>
+<td>Rune, empty window</td>
+<td style="text-align: right;">23.3</td>
+<td style="text-align: right;">69.1</td>
+</tr>
+<tr>
+<td><strong>Rune, one line of text</strong></td>
+<td style="text-align: right;"><strong>22.2</strong></td>
+<td style="text-align: right;"><strong>69.6</strong></td>
+</tr>
+<tr>
+<td>Rune, text under a backdrop blur</td>
+<td style="text-align: right;">33.5</td>
+<td style="text-align: right;">75.4</td>
+</tr>
+<tr>
+<td>Rune's CPU renderer, no Direct3D device</td>
+<td style="text-align: right;"><strong>9.5</strong></td>
+<td style="text-align: right;"><strong>9.7</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The same window holds 22.2 MB on the integrated adapter and 69.6 MB on the discrete one, and
+almost all of that difference belongs to the graphics driver rather than to the framework.</strong> A
+bare Direct3D 12 frame with no framework at all already costs 60.2 MB on the RTX against 5.4 MB on
+the Intel part. The project states the consequence itself: Rune's own share on the RTX is 9.4 MB,
+<em>"the smallest part of its number"</em>, and <em>"the floor is the driver's, so it differs a lot between
+them."</em></p>
+<p>The comparison against the nearest equivalent framework is published with the same symmetry: on
+Intel, Rune's hello window is 22.2 MB against GPUI's 37.5; on the RTX it is 69.6 against 31.9.
+<strong>A vendor that prints the column it loses, next to the column it wins, is telling you the metric
+is not a scalar.</strong></p>
+<p>Three practices here are worth copying by anyone publishing a resource number:</p>
+<ul>
+<li><strong>Name the unit precisely.</strong> The table states it is the private working set, <em>"what Task Manager
+  shows as 'Memory'"</em>, and a companion research note goes further, refusing to relabel a container
+  memory statistic as RSS because doing so <em>"would create a false comparison"</em>.</li>
+<li><strong>Label estimates as estimates.</strong> A section projecting what Rune would hold if it drew through
+  Direct3D 11 is marked <em>estimated, not built</em>, and says plainly that nothing measures the
+  assumption it rests on, because no such renderer exists.</li>
+<li><strong>Publish the anomalies.</strong> A "Not explained" section records that the empty window reads 1.1 MB
+  <em>above</em> the text window on one adapter and 0.5 MB below it on the other, and that a first launch
+  costs 5.5 MB more on one adapter and not the other — one run each, unexplained, printed anyway.</li>
+</ul>
+<h2>The measurement discipline behind it</h2>
+<p>A longer research note in the same repository sets the performance targets, and most of its length
+is spent disqualifying other people's numbers rather than producing its own. It rejects <em>"an
+unspecified number of animated layers"</em> as a benchmark; it refuses a startup figure because it
+measured container image stabilisation rather than launch-to-first-present; it notes that a
+latency experiment with a counter-intuitive result <em>"demonstrates why 'Electron always has X ms
+latency' is not defensible"</em>; and it concludes that there is insufficient evidence for a current,
+same-device idle-memory ranking of the nine frameworks it surveys, including its own category
+rivals.</p>
+<p>It then states its own budgets as proposals — first presentation p50 ≤150 ms, idle process-tree
+RSS ≤50 MiB on a reference Mac, a stripped executable ≤5 MiB — and concedes that <strong>"the idle-memory
+budgets are deliberate goals in an evidence gap."</strong> A project that will not rank its competitors
+on a metric it also sets a target for is drawing the right line between a measurement and an
+ambition.</p>
+<h2>The agent-relevant design decision, and what is not built yet</h2>
+<p>The README's second sentence is the one that makes this more than a desktop-performance story:
+every app can run headless, so an agent can render to PNG, dump the element tree, and drive the
+app with scripted input. The Electron-port example demonstrates this today — it lists windows and
+scenes, snapshots named scenes to PNG, replays a scripted interaction over a fixed number of
+frames and dumps the resulting element tree as JSON, all without a display server.</p>
+<p><strong>A GUI framework whose applications are inspectable and drivable as data is a different
+proposition for automated testing and for agent-operated software than one that can only be
+screenshotted.</strong> A snapshot plus an element tree plus a seeded script is a far better artefact for
+a reviewing agent than a screenshot alone.</p>
+<p>A companion design note sketches the full version: a JSON-RPC protocol with session, scene, tree,
+input, clock, capture, animation, trace and tune domains, manual clock advance, stale-node errors
+carrying scene epochs, and captures returned as artefact handles rather than inline megabytes of
+PNG. <strong>That protocol is explicitly a proposal — its own command listing is annotated "not runnable
+today."</strong> The shipped capability is the simpler one, and the distinction matters when deciding
+what to build on.</p>
+<h2>Failure modes and limits</h2>
+<ul>
+<li><strong>The framework is young and pre-release.</strong> Created in October 2026, no releases at all,
+  consumers pin <code>dev</code> revisions, and the ecosystem list warns that projects built on it "move
+  fast". A dependency with no versioned releases is a dependency on a moving branch.</li>
+<li><strong>The feature map is honest about seven partial rows</strong>, and the gaps cluster where a migrating
+  Electron app would feel them. Native menus and context menus are full only on macOS and Windows;
+  file associations and protocol registration vary by platform; and there is no bundled webview —
+  an app embedding web content brings its own <code>WKWebView</code> or WebView2 and its own JS bridge, with
+  no Linux backend. <strong>An Electron application whose purpose is to host web content has the least
+  to gain here.</strong></li>
+<li><strong>Native crash capture is not built in.</strong> Rust panics inside views and handlers are caught and
+  shown as a recovery view, but signals, SEH and minidumps need a third-party crash reporter.</li>
+<li><strong>The memory table is one laptop, one window size, one day, one run per row</strong> except the three
+  rows that were repeated. It is a floor measurement, not a measurement of either application.</li>
+<li><strong>The headline framing is backwards for discrete GPUs.</strong> On the RTX the framework's own share is
+  9.4 MB; the number a user sees is dominated by a driver cost that no framework choice removes.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>When a resource figure arrives without a unit, find the unit before quoting it: private working
+  set, RSS, process-tree RSS, physical footprint and container memory are not interchangeable, and
+  the difference between them is larger than most of the differences being argued about.</li>
+<li>For any single-number benchmark, ask what the second column would be. Here the second adapter
+  triples the figure, and the project supplies that column itself.</li>
+<li>Attribute a measured cost to its layer before attributing it to a choice. Most of the discrete-GPU
+  number is the graphics driver, which no framework decision changes.</li>
+<li>Before adopting a pre-release dependency, check whether it has versioned releases at all. Pinning
+  a branch revision is a maintenance commitment, not a version constraint.</li>
+<li>If you are migrating off a framework, read the compatibility map's partial rows first; they are
+  where the schedule goes.</li>
+<li>For agent-operated or automatically tested interfaces, prefer a framework that exposes a
+  structured element tree and seeded, scriptable input over one that can only be screenshotted —
+  and check which parts of that story are shipped rather than designed.</li>
+</ul>
+
