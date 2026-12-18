@@ -1,0 +1,87 @@
+<p><strong>Artifact:</strong> the <a href="https://artificialanalysis.ai/agents/coding-agents">Artificial Analysis Coding Agent benchmarks</a>,
+specifically its <strong>Harness Comparisons</strong> section, which runs one model through fourteen coding
+agent harnesses at maximum reasoning effort. The methodology page in full,
+the token, turn and cost tabs of the harness section, and the individual model rows beyond the
+leaderboard's top nine were not read.
+<strong>Snapshot: 2026-12-18.</strong> This is a live leaderboard, so every number below is a reading of a
+moving table, not a result.</p>
+<h2>Why this cut of the data is the interesting one</h2>
+<p>Almost every published agent number conflates two choices: which model, and which harness around
+it. A leaderboard row like <em>Claude Code with Claude Fable 5.2 at 58</em> cannot tell you whether the
+harness or the model earned it. The Harness Comparisons section separates them by holding the
+model fixed and varying only the scaffold — one model, fourteen harnesses, each at maximum
+reasoning effort.</p>
+<p>The index itself is a composite of three equally weighted benchmarks, each scored as the mean
+over three attempts per task: FrontierCode-AA 2.0 (132 repository tasks, by Cognition),
+Terminal-Bench 4.1 (66 terminal tasks, Laude Institute) and SWE-Atlas-QnA-AA (124 codebase
+question-answering tasks, Scale AI, grading adjusted by the publisher).</p>
+<h2>The first result: the harness is worth about a third of the field's spread</h2>
+<p><img alt="Coding Agent Index by harness with GPT-6 Luna held fixed: Codex 26 down to Qwen Code 17" src="/research/img/2026-12-18-harness-index-gpt6-luna.png"/></p>
+<p><em>Figure: Coding Agent Index by harness, GPT-6 Luna (Max), Artificial Analysis, as of 2026-12-18.</em></p>
+<p>With <strong>GPT-6 Luna (Max)</strong> in every harness: Codex 26, mini-swe-agent 25, Grok Build 25, Muse Code
+23, OpenCode 23, Claude Code 22, DSH 22, Mistral Vibe 21, Pi 21, GitHub Copilot 21, ZCode 21,
+Kimi Code CLI 20, Devin CLI 18, Qwen Code 17.</p>
+<p><strong>Nine index points separate the best harness from the worst, on identical weights.</strong> The top
+harness scores about 53 percent higher than the bottom one, which is a large effect for something
+that is, in principle, plumbing. It is also smaller than the effect of changing model: the main
+leaderboard's top combinations sit at 59, 58, 55, 54 and 53, so moving from this model to a
+frontier one is worth roughly thirty points against the harness's nine. <strong>The honest summary is
+that the model sets the level and the harness moves you within it — the same conclusion a
+robotics harness paper reached from the opposite direction, by holding its harness fixed and
+swapping the backbone.</strong></p>
+<p>Note also how flat the middle is. Six harnesses sit within a single point of each other (22, 22,
+21, 21, 21, 21). The publisher reports no intervals here, and with three attempts per task a
+one-point gap is not an ordering anybody should act on.</p>
+<h2>The second result, and it is the one worth carrying</h2>
+<p><img alt="The same chart with GLM-5.3-Flash: Claude Code and OpenCode at 39, and Codex last at 28" src="/research/img/2026-12-18-harness-index-glm53-flash.png"/></p>
+<p><em>Figure: Coding Agent Index by harness, GLM-5.3-Flash (Max), Artificial Analysis, as of 2026-12-18.</em></p>
+<p>Swap the model to <strong>GLM-5.3-Flash (Max)</strong> and run the same fourteen harnesses: Claude Code 39,
+OpenCode 39, mini-swe-agent 38, Kimi Code CLI 37, DSH 37, ZCode 37, Mistral Vibe 37, Devin CLI
+36, Grok Build 35, GitHub Copilot 35, Qwen Code 35, Muse Code 32, Pi 30, <strong>Codex 28</strong>.</p>
+<p><strong>Codex is first on one model and last on the other.</strong> Qwen Code is last on the first chart and
+eleventh on the second. Claude Code rises from sixth to joint first; Muse Code falls from fourth
+to twelfth. <strong>A harness ranking measured on one model does not transfer to another model</strong>, which
+means "best coding agent" is not a property anyone has measured — the quantity is an interaction
+between a harness and a model, and it has to be quoted as a pair.</p>
+<h2>The footnote that turns a curiosity into a mechanism</h2>
+<p>Codex's score on the second chart carries an asterisk, and the publisher explains it: with
+GLM-5.3-Flash, that harness elicits <strong>telegraphic reasoning</strong>, where in every other harness the
+same model reasons in full prose.</p>
+<p>This is why the reordering is worth taking seriously rather than filing as noise. A harness is
+not a neutral pipe: its prompt scaffolding, its tool descriptions and its compaction policy all
+shape how the model thinks, and one combination can put a model into a degraded mode that costs
+it eleven index points and thirteen places. <strong>The practical form of that: a harness has to be
+re-evaluated when you change model, because the thing you measured last time was the pair.</strong></p>
+<h2>What this cannot tell you, and the setup detail that matters most</h2>
+<p><strong>The harness settings were chosen for one of the two models.</strong> The methodology states that each
+harness runs on its default settings <em>or the settings published for GLM-5.3-Flash</em>, and that the
+GPT-6 Luna runs use those same settings. So the Luna chart is not fourteen harnesses tuned for
+Luna — it is fourteen harnesses configured for a different model and then pointed at Luna. Some
+of the reordering is a real interaction and some of it may be the tuning asymmetry, and the
+published data does not separate them. The publisher states the setup plainly, which is what
+makes the limitation visible at all.</p>
+<p>Three further limits worth stating before quoting any of this:</p>
+<ul>
+<li><strong>No intervals.</strong> Three attempts per task, means reported, no dispersion published alongside
+  these bars. The clusters within a point or two should be read as ties.</li>
+<li><strong>Two models is not a sample.</strong> "Rankings do not transfer" is strongly supported by one
+  dramatic inversion and several large moves, but the shape of the effect across a wider model
+  set is unmeasured.</li>
+<li><strong>It moves.</strong> The page is regenerated as agents and models are added, and the numbers here are
+  a single day's reading.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Never quote a coding-agent score without naming both the harness and the model. The pair is
+  the unit; neither half is a result on its own.</li>
+<li>Before adopting a harness on the strength of a benchmark, check whether the benchmark ran it
+  on the model you intend to use.</li>
+<li>Re-run your own harness evaluation after a model change. A fourteen-harness field reordered
+  completely between two models, so last quarter's choice is evidence about last quarter's model.</li>
+<li>Treat gaps smaller than two or three index points as ties until someone publishes dispersion.</li>
+<li>When a harness scores anomalously low, look for a behavioural explanation — reasoning style,
+  compaction, tool-call formatting — before concluding the harness is simply worse.</li>
+<li>Ask which model's settings a multi-harness comparison was configured for. A comparison tuned
+  for one model and reused for another is informative, but it is not symmetric.</li>
+</ul>
+
