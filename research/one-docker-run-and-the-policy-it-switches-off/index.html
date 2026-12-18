@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One docker run, and the policy it switches off · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R961 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>One docker run, and the policy it switches off</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://github.com/cube-js/cube" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">semantic-layer</span><span class="tag">access-control</span><span class="tag">authentication</span><span class="tag">open-source</span><span class="tag">licensing</span><span class="tag">open-core</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://github.com/cube-js/cube">cube-js/cube</a> — Cube Core, an open-source semantic
+layer that sits between SQL warehouses and everything that queries them: BI tools, embedded
+analytics, custom applications and AI agents. 21,457 stars, 2,236 forks, created 2018-09-16, pushed
+the day this entry was written. npm package 1.6.79.</p>
+<p><img alt="Cube Core: the README header and the four-panel architecture diagram — data sources on the left, Data Modeling, Access Control, Caching and APIs as the semantic layer, and embedded analytics, BI tools and AI agents on the right." src="/research/img/2026-12-18-cube-core-semantic-layer.png"/></p>
+<p><em>Image: the project's own README header and architecture diagram, from the repository.</em></p>
+<h2>The claim, and why both halves cannot be true at once</h2>
+<p>The pitch has two parts and each one is accurate in isolation. <strong>One policy, enforced on every
+query, whichever tool sends it</strong> — metrics, dimensions, joins and access rules defined once in code
+and exposed over SQL, REST and GraphQL, so a manager sees only their own country's rows no matter
+which client asks. And <strong>one <code>docker run</code> to start</strong>, because Cube Core is headless and standalone
+with no UI to stand up.</p>
+<p>They describe mutually exclusive configurations. The getting-started command in the project's own
+README sets <code>CUBEJS_DEV_MODE=true</code>, and the README's own warning block calls development mode <strong>an
+authentication bypass</strong>. In the official images, whose entrypoint is the <code>cubejs</code> CLI, that variable
+also forces <code>NODE_ENV=development</code>, which switches off JWT verification on the REST and GraphQL
+APIs so they accept requests carrying no token at all. The environment-variable reference says the
+same thing in its own words: <em>"Development mode turns off authentication... Use it only on your own
+machine, never in production."</em></p>
+<p>What development mode exposes, per the README: the Playground and its supporting endpoints are
+unauthenticated and hand out a ready-to-use API token, and let any caller mint further tokens
+<strong>carrying any security context</strong> — signed with your own API secret. Anyone who can reach the
+process can read the data model, and <strong>overwrite both it and your <code>.env</code></strong>. With no
+<code>CUBEJS_SQL_PASSWORD</code> set, the SQL API accepts any credentials, which means arbitrary SQL against
+every connected data source.</p>
+<p>None of that is a defect. The project says it is deliberate, documents it twice, and tells you not
+to expose it. <strong>The point for a reader is that the security context — the thing the whole access-
+control argument rests on — is a signed claim, and in the mode the quick start puts you in, anybody
+can sign one.</strong> A policy that filters on <code>securityContext.country</code> is only as strong as the
+verification of who said <code>country</code>.</p>
+<h2>The reusable shape</h2>
+<p>A semantic layer earns its keep by being the single place a rule is written. The failure mode this
+one illustrates is general: <strong>when the enforcement point and the authentication point are the same
+process, a convenience flag that relaxes one silently relaxes the other.</strong> The row filter still
+runs; it just runs against a context the caller chose. A reviewer looking at the policy code sees
+nothing wrong, because nothing is wrong with the policy code.</p>
+<p>Two probes that generalise past this project:</p>
+<ul>
+<li><strong>Read the quick-start command as a configuration, not as a formality.</strong> Whatever it sets is what
+  most deployments inherit, and in this case the one variable it sets is the one that disables the
+  feature being advertised two paragraphs above it.</li>
+<li><strong>For any "define it once, enforced everywhere" layer, ask what establishes the identity the
+  policy keys on, and where that establishment can be turned off.</strong> Compare the opposite design,
+  where identity is a startup gate — a workload that cannot authenticate never reaches the point of
+  being filtered.</li>
+</ul>
+<h2>Licensing, read at the source</h2>
+<p>GitHub's API reports the licence as <code>NOASSERTION</code>, which usually signals something irregular. Here
+it is explained by the root <code>LICENSE</code> file, which is a pointer rather than a licence: source in the
+repository is covered by either the Apache License 2.0 or an MIT licence, Apache-2.0 is the default
+throughout, and a header or a package-level <code>LICENSE</code> can specify otherwise.</p>
+<p>Probing the package directories shows a clean and deliberate split rather than a muddle. Client
+packages are MIT — <code>cubejs-client-core</code>, <code>cubejs-client-react</code>, <code>cubejs-client-vue3</code>,
+<code>cubejs-client-ws-transport</code>, <code>cubejs-playground</code>. Server packages are Apache-2.0 —
+<code>cubejs-server-core</code>, <code>cubejs-api-gateway</code>, <code>cubejs-backend-shared</code>, <code>cubejs-schema-compiler</code>. The
+README states the same rule in prose. So the circulating "Apache-2.0 and MIT" description is right, and the
+reason it is two licences is that client code you embed in your own front end carries the more
+permissive one.</p>
+<p><strong>The transferable practice: when a repository's licence field reads NOASSERTION, read the root
+<code>LICENSE</code> and then the per-package files before concluding anything.</strong> A pointer file is a
+legitimate pattern for a monorepo, and the API cannot represent it.</p>
+<h2>What is in Core and what is not</h2>
+<p>The README's own comparison puts RBAC and multi-tenancy in the commercial product, along with
+Analytics Chat, workbooks and dashboards, embedded surfaces, managed deployment and BI
+integrations; the data model is stated to be fully compatible in both directions. Core does ship the
+access-policy machinery described above, including masking controls for boolean, numeric, string
+and time columns, plus the JWT configuration the policies depend on.</p>
+<p>That split is worth naming plainly because it changes what the headline claim means. <strong>The
+row-filtering policy is open source; the role model that would decide which policy applies to whom
+is not.</strong> Teams adopting Core supply that part themselves, from whatever already issues their JWTs.</p>
+<h2>Caveats on the figures</h2>
+<p>The circulating star count is accurate (21,457 as of 2026-12-18, reported as 21.5k).
+The 1.6.79 version comes from the README badge, which is live, so it is a snapshot. No benchmark,
+latency or adoption figure is claimed here, by the project or by this entry: the caching engine's
+"sub-second latency and high concurrency" is the project's own wording with no measurement attached,
+and should not be quoted as one.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/a-gateway-holding-the-keys/">A prompt instruction is a request; a gateway holding the keys is a control</a><span class="label">R849 · Agent principles and patterns</span><span class="why">both separate an instruction from a control - one puts the keys behind a gateway, the other writes the filter into the layer every client queries through, and both turn on whether the caller&#x27;s identity was established elsewhere.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/identity-before-startup/">Identity before startup: moving workload authentication out of the libraries at Uber</a><span class="label">R875 · Infrastructure for agents at scale</span><span class="why">the opposite arrangement of the same problem - identity as a startup gate, where a workload that cannot authenticate never reaches the point of being filtered, against a filter whose context the caller can sign for itself in development mode.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/semantic-layer-or-ontology-two-numbers/">Semantic layer or ontology, and the two numbers that carry the argument</a><span class="label">R390 · Knowledge for agents</span><span class="why">both are checks on a circulating semantic-layer claim, settled by reading the project&#x27;s own files rather than the framing.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/auto-ontology-compiled-semantic-layer/">Auto Ontology: a compiled semantic layer, an honest eval harness, and a 20% that isn&#x27;t there</a><span class="label">R376 · Knowledge for agents</span><span class="why">two semantic layers with opposite centres of gravity - one compiles a catalogue into a reviewed ontology for answering, the other compiles metrics and access rules for serving, and both make the certification or policy only as strong as what re-evaluates it.</span></li></ul><p><a href="/research/map/#R961">See R961 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
