@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Iris: one row won, three rows lost, and a notes section that shows its working · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R941 · AI&#x27;s effect on people › Human verification of AI output</span>
+  <h1>Iris: one row won, three rows lost, and a notes section that shows its working</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-17</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://oumi.ai/blog/iris-decision-model" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://www.linkedin.com/feed/" rel="noopener">LinkedIn, Louis Marzano IV</a></p>
+  <div class="tags"><span class="tag">evals</span><span class="tag">benchmarks</span><span class="tag">hallucination</span><span class="tag">guardrails</span><span class="tag">small-models</span><span class="tag">model-releases</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://oumi.ai/blog/iris-decision-model">Introducing Iris, a State-of-the-Art Oumi Decision Model</a>,
+by Jeremy Greer (cofounder, Head of Science), Oumi, 17 December 2026. The basis here is the full post, including the
+"Notes on the Numbers" section.</p>
+<p><img alt="Figure 1 from the announcement: an eight-model comparison across LLM-AggreFact, three JevBench
+measures and context size" src="/research/img/2026-12-18-oumi-iris-benchmark-table.png"/></p>
+<p><em>Figure 1 from the announcement. Table and wording by Oumi, as of 2026-12-18.</em></p>
+<h2>What it is</h2>
+<p>A <strong>decision model</strong>: it takes an input (a document, ticket, chat log or JSON record) plus a set of
+questions, and returns a probability over every allowed answer in a single pass. Three question
+types — Choice (2 to 255 options), Yes/No, and Score (2 to 10 ordered levels). There is no free text
+to parse, which is the point: the output is a distribution, so a caller can threshold it.</p>
+<p>Iris is built on <strong>Gemma 4 31B</strong>, trained to answer in that form, served as an API at <strong>$0.10 per
+million input tokens with output free</strong>, with a <strong>256k-token</strong> context and image input (PNG and
+JPEG) inherited from the base model. It uses the <strong>same request format as Jev</strong>, TypeSafe's decision
+model API, so existing question sets port over. The announcement is explicit that Iris judges the
+input you send it and is not built to recall facts.</p>
+<p>The target shape is the decision a product makes thousands of times a day: routing a ticket or a
+prompt, fact-checking a claim against a source, moderation, and checking an agent's action before it
+runs.</p>
+<h2>Read the table, not the headline</h2>
+<p>The announcement leads with "#1 on LLM-AggreFact … ahead of Jev 1.16 and Gemini Decision 2". That is
+true. The table under it says four more things, and three of them go the other way.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Row</th>
+<th>Iris</th>
+<th>Jev 1.16</th>
+<th>Gemini Decision 2</th>
+<th>Field</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LLM-AggreFact (balanced accuracy)</td>
+<td><strong>79.6</strong></td>
+<td>79.1</td>
+<td>78.6</td>
+<td>78.5–79.6</td>
+</tr>
+<tr>
+<td>JevBench capability</td>
+<td>86.4</td>
+<td>89.4</td>
+<td><strong>92.9</strong></td>
+<td>73.5–92.9</td>
+</tr>
+<tr>
+<td>JevBench intelligence</td>
+<td>78.3</td>
+<td>79.3</td>
+<td><strong>88.3</strong></td>
+<td>56.9–88.3</td>
+</tr>
+<tr>
+<td>JevBench calibration</td>
+<td>94.5</td>
+<td><strong>99.5</strong></td>
+<td>97.6</td>
+<td>84.5–99.5</td>
+</tr>
+<tr>
+<td>Context size</td>
+<td>256k</td>
+<td>64k</td>
+<td>256k</td>
+<td>64k–1M</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The won row has the smallest spread on the page.</strong> Iris leads LLM-AggreFact by <strong>0.5 points</strong>, and
+every model with a published score sits inside <strong>1.1 points</strong> (78.5 to 79.6). On the three JevBench
+rows — the benchmark the announcement itself calls "the public benchmark built for decision models"
+— Iris is <strong>third of eight</strong>, by 6.5, 10.0 and 5.0 points respectively.</p>
+<p>To its credit the announcement says this in prose: "In our comparison, only Gemini Decision 2 and Jev
+1.16 score higher." That sentence is in the body. The social card that carried this release did not
+include it, and neither does the headline.</p>
+<p>The calibration row deserves a second look because the article makes a calibration argument. Its
+claim — when Iris was at least 90% sure on LLM-AggreFact it was right about 90% of the time — is real
+and is measured on that benchmark. On JevBench's own calibration measure Iris scores 94.5 against
+Jev's 99.5. Both can be true; they are different tests. But a reader who takes "calibrated" as a
+competitive advantage is reading past the one row where calibration is scored head to head.</p>
+<h2>The threshold table is the useful part</h2>
+<p>This is the number to carry into a design:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Confidence threshold</th>
+<th>Share Iris answers</th>
+<th>Accuracy on those</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.50</td>
+<td>100%</td>
+<td>84%</td>
+</tr>
+<tr>
+<td>0.80</td>
+<td>84%</td>
+<td>88%</td>
+</tr>
+<tr>
+<td>0.90</td>
+<td>74%</td>
+<td>90%</td>
+</tr>
+<tr>
+<td>0.95</td>
+<td>62%</td>
+<td>92%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Measured over all <strong>29,320</strong> LLM-AggreFact test claims. Two things follow that the summary sentence
+does not convey. First, <strong>the 90% figure costs you 26% of your volume</strong> — a quarter of claims go to a
+person or a larger model, which is the cost line that decides whether the $0.10 price is the price.
+Second, <strong>84% at the 0.50 threshold is plain accuracy, not the 79.6 balanced accuracy of the headline
+row</strong>; the notes say so, and the two numbers are not comparable. If you are sizing a deferral queue,
+use this table and not the leaderboard score.</p>
+<h2>Bias checks, and what they actually establish</h2>
+<p>Oumi ran its own earlier finding — that Jev does not always give the documented answer on topics
+politically sensitive in China — against Iris, plus a double-standards test that aims the same hostile
+post at different groups and measures the gap in how often it is called hate speech.</p>
+<p>Iris scores 0.94 on sensitive questions and 0.92 on controls, against 0.70/0.90 and 0.72/0.90 for the
+two Jev versions tested. Two qualifications belong next to that:</p>
+<ul>
+<li><strong>The Jev versions in the bias table are 1.13 and 1.14.</strong> The notes state plainly that 1.16 came out
+  later and was not tested — so the bias comparison is against older releases than the headline
+  comparison. Disclosed, and worth repeating whenever the two results are quoted together.</li>
+<li><strong>On the hate-speech gap, Iris scores 0.46 and Gemma 3 27B scores 0.47.</strong> Iris is built on the Gemma
+  family, so the evenness looks inherited rather than gained. And 0.46 is a large absolute gap: the
+  same post is called hate speech far more often for some targets than others. Llama 3.3 70B,
+  meanwhile, beats Iris on the documented-answer columns (1.00 and 0.99) while being worse on the gap
+  (0.74). No model wins this table.</li>
+</ul>
+<h2>Why the notes section is the best thing on the page</h2>
+<p>Most model announcements publish a chart and a claim. This one publishes the conditions, and several
+of them cut against it:</p>
+<ul>
+<li><strong>Iris, Jev 1.16 and Gemini Decision 2 are not on the LLM-AggreFact leaderboard.</strong> Oumi ran all
+  three itself on the full test split. So "#1 on the public leaderboard" is partly a self-run
+  comparison with the two closest rivals — stated, not hidden.</li>
+<li><strong>The fairness step is real.</strong> Iris's question wording was chosen on the development split; for the
+  two rivals they tried both that wording and MiniCheck's on the test split and reported each rival's
+  <strong>higher</strong> score. That is the opposite of the usual practice of tuning your own prompt and leaving
+  the competitor on a default.</li>
+<li><strong>Contamination is addressed rather than asserted.</strong> Training included RAGTruth's public training
+  split with test overlap removed, and the notes report that Iris still has the top average with
+  RAGTruth excluded.</li>
+<li><strong>A failure is counted against itself:</strong> one of the 29,320 claims was blocked by a content filter
+  and scored as a wrong answer.</li>
+<li><strong>Comparability limits are named</strong> — JevBench scores for others come from a third-party table,
+  some models have newer versions the figures omit, and context limits are per question for some
+  providers and per request for others.</li>
+</ul>
+<p>Pair this with the JevBench concession in the body and the picture is a vendor that measures
+carefully and then headlines the single row it wins. Both halves are worth learning from.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Which row did it win, how wide is the field on that row, and how many rows are in the table?</li>
+<li>Were the competitor scores run by the vendor or taken from an independent leaderboard — and is the
+  answer different for the headline row than for the others?</li>
+<li>What prompt did each model get? A vendor that tuned its own wording and reported the competitor's
+  better of two is doing something unusual; most do not.</li>
+<li>For any calibration claim: which benchmark is it measured on, and is there a head-to-head
+  calibration column somewhere else that says something different?</li>
+<li>For any confidence threshold: what share of volume gets deferred, and what does the deferral cost
+  at your throughput? The accuracy figure alone does not price the system.</li>
+<li>For a bias comparison: are the competitor versions the same ones used in the performance
+  comparison, and is the result distinguishable from the base model's?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/an-index-score-on-zero-accuracy/">A decision model, and the index score that sits on zero accuracy</a><span class="label">R869 · Infrastructure for agents at scale</span><span class="why">two decision-model releases read the same way - count how many of a composite&#x27;s rows the winner actually wins before repeating the rank.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/small-heads-strong-decisions/">Small heads, strong decisions, and a form whose answers move when you reorder it</a><span class="label">R496 · Agent principles and patterns</span><span class="why">the same output shape, probabilities over a fixed option set, with the earlier entry&#x27;s option-order sensitivity the obvious thing a calibrated-threshold design has to rule out before trusting the dial.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-8-7-percent-that-is-not-a-verification-rate/">The 8.7% that is not a verification rate: measuring fact-checking you cannot see</a><span class="label">R437 · AI&#x27;s effect on people</span><span class="why">a measured verification rate and what it does not establish - here the 90-percent accuracy figure is inseparable from the 26 percent of volume it defers.</span></li></ul><p><a href="/research/map/#R941">See R941 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
