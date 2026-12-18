@@ -1,0 +1,142 @@
+<p>OpenAI shipped <strong>GPT-Live-1.2</strong> on 18 December 2026, a voice model with native full-duplex
+<em>video</em>: it listens, speaks and sees at the same time, over live camera or a shared phone screen.
+The announcement is short, concrete about availability, and unusually forthcoming in its footnotes
+— which is where the interesting part is.</p>
+<p><img alt="The announcement's Video evaluation table: five benchmarks across five models, with dashes where a competitor reports no comparable score." src="/research/img/2026-12-18-gpt-live-12-video-table.png"/></p>
+<p><em>Figure: the Video evaluation table as published in OpenAI's announcement, 18 December 2026.</em></p>
+<h2>What shipped</h2>
+<ul>
+<li><strong>The architecture is an extension, not a rebuild.</strong> GPT-Live-1 introduced a full-duplex <em>audio</em>
+  stack — listening and speaking concurrently rather than in turns. 1.2 extends that same stack to
+  video frames, so camera input and shared-screen input are processed continuously alongside speech.</li>
+<li><strong>The live model is a front end that escalates.</strong> While it runs, it "determines when to speak or
+  when to delegate more complex reasoning tasks to our frontier models". This is the single most
+  load-bearing architectural sentence in the post, and it is why every score in the tables is
+  labelled with a backing model: the lead column reads <em>GPT-Live-1.2 (Astra 6.3)</em>.</li>
+<li><strong>One new developer control: <code>speech eagerness</code>.</strong> A tunable that moves the turn-taking threshold
+  — up for faster back-and-forth, down to leave the user room to pause. Turn-taking stops being a
+  fixed property of the model and becomes a product parameter.</li>
+<li><strong>Distribution.</strong> Default voice model in ChatGPT for Plus, Pro, Business and Enterprise, and in
+  Codex and Dots; a smaller <strong>GPT-Live-1.2 Quip</strong> is the default for Free and Go. Live video and
+  screen sharing on iOS and Android. 15 new ChatGPT voices (41 total across 11 languages), 10 new
+  API voices (40 total). The previous Advanced Voice path was retired earlier in the month.</li>
+</ul>
+<h2>The evaluation tables, read column by column</h2>
+<p>The headline claims are precisely worded and precisely true: <em>"scored higher than or tied every
+other model we evaluated on 4 out of 5 video benchmarks"</em> and <em>"higher than every other model on 4
+out of 5 voice benchmarks"</em>. Read the grid and a different shape appears.</p>
+<p><strong>Video (5 benchmarks, 5 models).</strong> GPT-Live-1.2 wins outright on three rows, ties one and loses
+one:</p>
+<table>
+<thead>
+<tr>
+<th>Benchmark (metric)</th>
+<th>GPT-Live-1.2</th>
+<th>Gemini Live Duplex 1</th>
+<th>Gemini 4 Live</th>
+<th>Inkling Interaction</th>
+<th>TML-Interaction-Small</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ProactiveVideoQA (PAUC@0.5)</td>
+<td>52.3</td>
+<td>37.7</td>
+<td>49.8</td>
+<td><strong>52.3</strong></td>
+<td>33.5</td>
+</tr>
+<tr>
+<td>Charades (mean temporal IoU)</td>
+<td><strong>37.7</strong></td>
+<td>17.8</td>
+<td>—</td>
+<td>—</td>
+<td>32.4</td>
+</tr>
+<tr>
+<td>RepCount-A (accuracy within ±1)</td>
+<td><strong>44.7</strong></td>
+<td>12.5</td>
+<td>—</td>
+<td>—</td>
+<td>35.4</td>
+</tr>
+<tr>
+<td>OmniInteract (global IA-QTF1)</td>
+<td>61.5</td>
+<td>57.8</td>
+<td><strong>62.0</strong></td>
+<td>61.2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>AV-SpeakerBench (multiple-choice)</td>
+<td><strong>80.0</strong></td>
+<td>54.4</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The three rows with the largest margins are the three rows where most of the field is a dash.</strong>
+Charades and RepCount-A have two competitors scored out of four; AV-SpeakerBench has exactly one.
+The two rows where four or five models are scored are precisely the tie (ProactiveVideoQA, 52.3
+against Inkling Interaction's 52.3) and the loss (OmniInteract, 61.5 against 62.0, with a third
+model at 61.2 — three models inside 0.8 points). A dash is not a zero; it means nobody published a
+comparable number. So the apparent dominance is strongest exactly where the comparison is thinnest,
+and dissolves wherever the row is fully populated.</p>
+<p>Three further qualifiers, all of which the announcement supplies itself:</p>
+<ul>
+<li><strong>The top-left number is not measured on the same data as the number beside it.</strong> Footnote 3:
+  Gemini 4 Live reports only on the WEB-EGO subset of ProactiveVideoQA, and <em>on that same subset
+  GPT-Live-1.2 scores 50.6</em>. The table prints 52.3 against 49.8. On matched data the gap is 0.8
+  points, not 2.5 — and OpenAI says so rather than leaving it to be found.</li>
+<li><strong>The reasoning-effort settings are not matched.</strong> The one competitor that appears in both tables,
+  Gemini Live Duplex 1, was run "with default system instructions and medium thinking level", while
+  Gemini 4 Live and Gemini Live 1 appear at High.</li>
+<li><strong>The widest-margin benchmark was modified by the party reporting it.</strong> AV-SpeakerBench was
+  "adapted for streaming evaluation" by synthesizing speech for the instructions, questions and
+  answer choices — and only two models have a score on it.</li>
+</ul>
+<p><strong>Voice (5 benchmarks, 9 models).</strong> Here the field is dense and the margins shrink accordingly:
+88.3 against 88.0 on multilingual τ-Voice 2.0 (a 0.3-point "higher than every other model"), 91.3
+against 88.4 on English, and a loss on Full-Duplex-Bench 1.5 interruptions where Grok Voice 3.0
+scores 96.2 and the whole field sits between 89.8 and 95.5 — a near-saturated row. The genuinely
+striking column is Full-Duplex-Bench 1.5 <em>side conversations and background speech</em>: <strong>94.0 against
+a next-best 81.0, with the model's own smaller sibling at 18.5 and its own predecessor at 60.0.</strong> A
+spread of 75 points on one row across models from one vendor is a measurement of how differently
+systems behave when someone else in the room is talking, and it is the result in the post most
+worth reproducing independently.</p>
+<p>A disclosure worth imitating sits under both tables: voice scores come from published Artificial
+Analysis and τ-bench numbers, gaps were filled by OpenAI's own runs, <strong>and every such run is marked
+with an asterisk</strong>. The reader can see which competitor numbers the subject produced — including
+the one competitor win.</p>
+<h2>Failure modes</h2>
+<ul>
+<li><strong>A benchmark win on a row full of dashes is a statement about who ran the benchmark.</strong> It may
+  still be real; it is not evidence of a gap until the row is populated.</li>
+<li><strong>A score belongs to the pair, not the model.</strong> With escalation to a frontier backbone built into
+  the architecture, "GPT-Live-1.2" on a leaderboard means <em>this live model in front of Astra 6.3</em>.
+  Swap the backbone and the number is not transferable.</li>
+<li><strong>Premature completion.</strong> The limitations paragraph names it plainly: the model may miss quick
+  movements, misread small text, or claim you completed a step you actually skipped. A proactive
+  video assistant that asserts an unobserved outcome is the same failure class that dominates
+  irreversible errors in agent harness audits, now with a camera attached.</li>
+<li><strong>Turn-taking as a tunable is a safety surface, not only a comfort setting.</strong> Eagerness turned up
+  trades the user's thinking time for responsiveness.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For every superlative in a comparison table, count how many competitors are scored on that row
+  before quoting the margin.</li>
+<li>Check whether any competitor's number comes from a different subset, and look for the subject's
+  score on that subset.</li>
+<li>Check the effort or thinking-level setting attached to each competitor column.</li>
+<li>Ask who adapted the benchmark, and whether the adaptation is the reason only two models appear.</li>
+<li>For a routing architecture, record the backing model with the score; treat the pair as the unit.</li>
+<li>For a live-video assistant, test explicitly for asserted-but-unobserved step completion.</li>
+</ul>
+
