@@ -1,0 +1,84 @@
+<p><strong>Artifact:</strong> <a href="https://github.com/robdoes-dev/kmp-resources">robdoes-dev/kmp-resources</a>, Apache-2.0.
+Repository created 2026-03-21, last push 2026-12-12, 5 stars, 0 forks, 8 open issues as of 2026-12-18.
+Ships as a Gradle settings plugin (<code>dev.rob-does.kmp-resources</code>, 2.1.0) and an IntelliJ IDEA /
+Android Studio plugin (JetBrains Marketplace 31018). The basis here is the full README; the documentation site and
+the module sources were not read.</p>
+<p><img alt="The catalog tool window in the IDE: a table of keys with a translated flag, en-US, de and fr
+columns, a Modules column naming the Gradle modules each entry belongs to, warning icons on
+incomplete rows, and a status line reading &quot;Missing translation: Is not translated to 'fr' (the
+default value is used)&quot;" src="/research/img/2026-12-18-kmp-resources-catalog-table.png"/></p>
+<p><em>Screenshot published by the project in its own repository.</em></p>
+<h2>The change worth reading about</h2>
+<p>Version 1 was a table editor <strong>on top of</strong> <code>strings.xml</code>. The editing was nicer and nothing else
+moved: texts stayed spread across every module, and a string used in three modules was three copies.
+Version 2 is a full rewrite that inverts the relationship. A single <code>kmp-resources.yml</code> catalog holds
+every string, plural and string array, <strong>and each entry names the modules that use it</strong>. A Gradle
+settings plugin generates each module's ordinary <code>strings.xml</code> from the catalog. The IDE plugin no
+longer edits XML at all.</p>
+<p>That is a small description of a decision worth naming, because it generalises well past Kotlin:
+<strong>the tool stopped decorating the existing source of truth and became the source of truth, while
+leaving the generated artifact in the platform's native format.</strong> The output is plain Compose
+Multiplatform / Android resource XML, which is what makes the move reversible — the project's own
+framing is "no lock-in", and that claim is checkable by looking at what lands on disk.</p>
+<h2>Why putting module membership in the data matters</h2>
+<p>The interesting modelling choice is that an entry's module list is <em>data in the catalog</em>, not an
+implication of which file the entry happens to sit in. Three things fall out of it:</p>
+<ul>
+<li><strong>A shared string is one entry used by many modules</strong> rather than copies that drift apart.</li>
+<li><strong>Changing an entry's module list regenerates exactly those modules</strong> — the blast radius of an
+  edit is computable instead of guessed.</li>
+<li><strong>Cross-module checks become possible at all</strong>, because there is now a single place where "the
+  same key in two modules" is a statement that can be true or false.</li>
+</ul>
+<p>Under the old arrangement none of those three questions had a well-defined answer. This is the usual
+shape of such a migration: the visible feature is an editor, and the thing that actually changed is
+that a relationship which used to live in the directory layout now lives in a field.</p>
+<h2>The checks, and the part that makes them count</h2>
+<p>The validations are the ones a multi-module, multi-locale project actually trips over: missing
+translations, mismatching format arguments between a source string and its translations, missing
+plural forms, name clashes and duplicate texts.</p>
+<p>What makes this more than an editor nicety is that the same checks run as
+<strong><code>./gradlew kmpResourcesCheck</code> for CI</strong>, not only in the IDE. A validation that exists only inside
+an editor is advice; the same validation wired to a build task is a gate, and only the second kind
+survives a contributor who does not have the plugin installed. The screenshot above shows the IDE
+half — warning markers per row and an explicit "not translated to 'fr' (the default value is used)"
+— and the CI task is what stops that row reaching a release.</p>
+<h2>Translation round-trip</h2>
+<p>The catalog exports as <strong>XLIFF 1.2</strong> for Crowdin, Lokalise or an agency, and imports the
+translations back with a report. One stated rule is worth copying into any localisation pipeline:
+<strong>source text and unfinished targets never land in the catalog.</strong> That is the specific failure this
+kind of round-trip produces — a translation memory returns the English string as the German one, or
+returns a draft, and it silently becomes the shipped text. Refusing those at the import boundary is
+cheaper than finding them later.</p>
+<h2>Migration from 1.x</h2>
+<p>The import is a three-step shape worth noting: a dry run that reports only
+(<code>kmpResourcesImport --default-locale=en-US</code>), the same command with <code>--apply</code> to create the catalog
+from existing <code>strings.xml</code> files, and <code>kmpResourcesSync</code> to generate resources and accessors. The
+README states that existing files are imported with a verified import, backed up, and never
+overwritten silently. Renames are handled as one undoable step that carries all <code>Res.string.*</code>
+references and imports with it.</p>
+<p>Dry-run-then-apply, with a backup and a report, is the right default for any tool that rewrites a
+project's files, and it is notable here mainly because so many migration tools skip the first step.</p>
+<h2>What the README does not say</h2>
+<p>An honest reading has to record the absences. A probe over the whole README returns <strong>zero</strong>
+occurrences of <code>limitation</code>, <code>caveat</code>, <code>not supported</code>, <code>known issue</code> or <code>benchmark</code>. There is no
+statement of what the catalog cannot express, how large a catalog stays workable, how the generator
+behaves on a conflict it cannot resolve, or what happens when a module's generated XML has been
+edited by hand since the last sync. The migration guide may answer some of these; it was not read.</p>
+<p>Adoption is also worth stating plainly rather than inferring: <strong>5 stars and 0 forks</strong> on a
+repository nine months old, with 8 open issues. This is a single-maintainer tool with a real release
+cadence and a small user base. That is not an argument against it — the design is sound and the
+output format means the exit cost is low — but it is the context in which "my project's strings now
+live in one YAML file" should be evaluated.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does the tool become the source of truth, or decorate the existing one? Only the first fixes
+  duplication; the second only makes it pleasanter to maintain.</li>
+<li>Is the generated artifact in the platform's native format? That is what sets the cost of leaving.</li>
+<li>Does every check have a build-task form, or only an IDE form? Contributors without the plugin are
+  the test.</li>
+<li>For a localisation round-trip: what stops source text and unfinished targets being imported as
+  translations?</li>
+<li>For a migration path: is there a dry run, a backup, and a report before anything is rewritten?</li>
+<li>For an entry-to-module relationship: is it data you can query, or is it the directory layout?</li>
+</ul>
