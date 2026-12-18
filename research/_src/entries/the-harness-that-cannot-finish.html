@@ -1,0 +1,107 @@
+<p><strong>Artifact:</strong> <a href="https://arxiv.org/abs/2612.29384">Self-Induced Livelock in LLM Agent Harnesses</a>
+(arXiv:2612.29384 v1, 17 December 2026), Xin Xu, Yuxiang Liu, Yang Liu and Jiayu Lu. 50 pages, of
+which a 17-page main text. The basis here is the abstract, the study design, the worked pi example,
+the liveness model's practical consequences, the issue study's method, the governor results and
+the threats-to-validity section. The appendices, the formal proofs in full, and the second figure
+were not read.</p>
+<h2>The claim, and why it is not the usual "agents get stuck" observation</h2>
+<p>A coding agent reads three files it needs. The request that would combine them is <strong>25,322
+tokens, inside a configured 40,000-token window</strong>. It fits. The harness never sends it.</p>
+<p>The reason is arithmetic that sits entirely in the harness. To leave room for a reply, the harness
+subtracts an output reserve — 16,384 tokens — from the window, which puts the compaction trigger at
+<strong>23,616</strong>. After the third read its own size estimate reaches 25,303, above the trigger, so it
+compacts: older messages are replaced by a summary and a verbatim tail is kept. With the
+configured tail size the two most recent files survive and the first file's contents are dropped.
+The model reads that file again. That read pushes the estimate over the trigger again, and the
+next compaction evicts a different file.</p>
+<p>In 180 seconds one harness performed <strong>2,731 compactions and 2,730 repeated reads without a single
+write</strong>.</p>
+<p><strong>The decisive move is the experiment, not the anecdote. The authors replaced the language model
+with a script</strong> — one that reads whatever is missing and acts the instant all three files are
+present, never fabricating, never guessing, never taking notes. The script still looped.
+<strong>A failure that traps a perfectly cooperative, perfectly deterministic agent cannot be blamed on
+the model.</strong> The harness alone is sufficient to prevent completion. They borrow the concurrency
+term: a livelock, where components keep reacting to each other without advancing.</p>
+<h2>Predicting the boundary from source code, before running anything</h2>
+<p><img alt="The study's seven steps: an issue study, a liveness model, an onset rule from source and calibration, and a scripted model that may revise the boundary; then three separate experiments with settings fixed in advance - 62 predictions committed before runs, a real model on a fixed grid, and a governor on held-out configurations" src="/research/img/2026-12-18-livelock-study-design.png"/></p>
+<p><em>Figure: the study's design. Source: Xu, Liu, Liu and Lu, arXiv:2612.29384, Figure 1.</em></p>
+<p>The part worth copying is the shape of the evidence. Steps one to four derive a boundary from
+harness source code plus a single calibration run: which quantities decide progress, and the rule
+for when the trigger fires. The authors are explicit that this derivation phase is allowed to
+revise the rule — the figure draws that as a dashed arrow back from the testing step — and they
+say in the text that <strong>three rules were revised during development</strong>.</p>
+<p>Then the derivation stops and the testing starts, separately. <strong>Sixty-two predictions about which
+settings would let the script finish were committed before the runs, at new file counts and sizes.
+Sixty matched.</strong> A second experiment put a real model on a fixed grid: GPT-5-mini looped until
+stopped in <strong>11 of 40 runs below the reference size and in none of 40 above it</strong>. A third tested
+the monitor on held-out configurations.</p>
+<p><strong>A prediction derived from reading code and registered before execution is a far stronger claim
+than a post-hoc explanation of a failure, and it is available to anyone willing to separate the
+two phases.</strong> Most harness debugging never draws that line.</p>
+<h2>How common is it</h2>
+<p>The authors collected issues opened between January 2025 and September 2026 in the public trackers
+of <strong>20 coding-agent harnesses</strong>, across six loop classes — compaction, continuation, retry,
+repeated identical tool calls, recovery and resume, and re-injection. Class-specific queries
+returned 37,104 distinct issues; a rule-based filter kept 6,011; a model screened those for harness
+operations repeated without progress, under written exclusion rules, with precision audited and
+agreement reported between two model families.</p>
+<p><strong>2,452 of the 6,011 were loop-related, and their share of all issues more than doubled between the
+first quarter of 2025 and the third quarter of 2026.</strong> Loops were reproduced in six released
+harnesses; four kept looping until the authors' own timers expired, and two stopped only on step or
+retry limits. <strong>After each of 46 changes to loop limits with at least three weeks of follow-up,
+users went on reporting the loop type that change targeted.</strong> Caps move the symptom; they do not
+remove the cycle.</p>
+<h2>The two fixes, and why the second one is structural</h2>
+<p><strong>A monitor that defines progress narrowly.</strong> The governor counts as progress only new text from a
+tool call not seen before, or a write with a new combination of tool and arguments. Re-reading a
+file you already read is not progress. On held-out settings it <strong>stopped all 48 scripted loops and
+let all 48 control runs finish</strong>, and on loops it forwarded <strong>86.8% to 99.8% fewer tokens</strong> than
+unguarded runs. That the false-interruption count is zero on 48 controls is the number that makes
+it deployable.</p>
+<p><strong>Move the ledger out of the context.</strong> The deeper result is about where the record of completed
+work lives. When the summary carries the list of what is done, that list competes for the same
+budget as the work itself, and the paper's analysis shows the space a correct ledger needs grows
+with the task's structure — at fixed capacity it cannot guarantee completion for tasks of unbounded
+width. <strong>An external progress file removes the ledger's cost from the context entirely</strong>, provided
+the environment can identify the next eligible step. In the worked harness, moving the list outside
+the summary let the script finish.</p>
+<p><strong>Stated generally: a summary is not a safe place to keep the only record of what has been done.
+Completed work belongs in a file the agent can read, not in the thing being truncated.</strong></p>
+<h2>What this does not establish</h2>
+<p>The threats-to-validity section is unusually candid, and three of its admissions matter.</p>
+<ul>
+<li><strong>The scripted agent is maximally cooperative by construction.</strong> It requires verbatim inputs,
+  repeats identical reads, never writes partial results and never fabricates. A real model can
+  escape the cycle by taking notes or by guessing — and the paper notes that agents missing a fact
+  often fabricate one instead. So the scripted result proves a configuration <em>can</em> trap a
+  cooperative agent; it does not say how often real runs are trapped. The GPT-5-mini grid is the
+  only measurement of that, on one controlled task.</li>
+<li><strong>The derivation phase was iterative, and they say so.</strong> Three rules were revised during
+  development, including one harness's formula. Only the 62 prospective predictions were registered
+  in advance, and each point was tested once.</li>
+<li><strong>The boundaries are fragile in a way that should worry anyone reproducing them.</strong> One harness
+  includes the date in its system prompt, so rerunning on a different date shifted a measured onset
+  by two tokens. Absolute onsets also depend on the authors' token-counting approximation.</li>
+</ul>
+<p>Add the ordinary limits: the issue study's classification is model-performed, and the headline
+reproductions are at selected settings rather than default ones.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Compute your harness's effective compaction trigger, not its window: window minus output reserve.
+  A request that fits in the window can still be compacted away, and that gap is where this failure
+  lives.</li>
+<li>Check whether your verbatim tail is large enough to hold every input a single step needs
+  simultaneously. If a step needs three files and the tail holds two, re-reading is an infinite
+  loop, not a retry.</li>
+<li>Keep completed work in a file outside the summary. A ledger inside the context competes with the
+  work for the same budget, and it is the first thing truncation takes.</li>
+<li>Define progress as new information, not as activity. A loop detector that counts tool calls will
+  not fire; one that counts <em>novel</em> tool results and <em>novel</em> writes stopped 48 of 48 here.</li>
+<li>Do not treat a step or retry cap as a fix. Across 46 such changes, users kept reporting the same
+  loop afterwards — the cap bounds the bill, not the cycle.</li>
+<li>When you suspect the harness rather than the model, substitute a deterministic script for the
+  model. If the loop survives, the model is not the variable.</li>
+<li>Derive the failure boundary from harness source, write the prediction down, and only then run it.
+  Separating derivation from test is what turns a plausible story into evidence.</li>
+</ul>
+
