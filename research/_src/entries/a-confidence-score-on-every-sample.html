@@ -1,0 +1,91 @@
+<p><code>adrianco/plausibility</code> is a filter that sits in an OpenTelemetry pipeline and attaches a
+confidence verdict to every metric sample, so that whatever consumes the stream — an autoscaler,
+an AI operations agent, or a person reading a dashboard — can refuse to act on data that does not
+make sense. The repository was created on 10 December 2026 and marked feature complete on 18
+December, with a v0.1.0 release; it carries 7 stars and 1 fork, is MIT licensed, and describes
+itself as automating ten sensor-metric hazards drawn from MIT's STAMP methodology, starting with
+the OpenTelemetry Collector.</p>
+<p>The framing is worth stating precisely, because it inverts the usual one. Most work on agent
+safety constrains what the agent may <em>do</em>. This constrains what the agent is allowed to <em>believe</em>,
+and lets the action follow from that. The ten checks are the STPA sensor-hazard catalogue made
+executable: a series that has stopped arriving, a derived value that has been zeroed, a reading
+that is stale, a counter that has gone backwards, and so on.</p>
+<p><img alt="A replay of the October 2021 Facebook backbone outage inside the simulator: every service in
+three zones flagged MISSING, canaries silent, and the AI SRE node holding its traffic
+shift." src="/research/img/2026-12-18-plausibility-replay-facebook-2021.jpg"/></p>
+<p><em>Figure: the project's own simulator replaying the October 2021 Facebook backbone outage. Image
+from the <code>adrianco/plausibility</code> repository documentation, MIT licensed.</em></p>
+<h2>What the figure shows, and why it is the argument</h2>
+<p>The frame is step 2 of 4 at the 15:00 mark. A maintenance command has taken down the backbone and
+the DNS servers have withdrawn their BGP routes, so every service in all three zones is flagged
+<code>MISSING</code> — the canary paths included — and the on-image caption makes the sharp point: the
+derived <code>ZEROED</code> condition cannot be detected at all, because no sample arrives to be judged.
+Confidence on the affected series reads 63 against 127 for the unaffected ones.</p>
+<p>Across the top sits a row of controllers — autoscaler, <code>ai_sre</code>, operator, deployer, chaos — and
+only one of them is doing anything. The <code>ai_sre</code> node reads <code>‖ hold shift_traffic zone.c</code>. The
+agent, still seeing what look like catastrophic error rates, has tried to shift traffic away from
+a zone, and the filter has held the action because the data underneath it is not trustworthy. Two
+zones already carry the banner <code>OFFLINE: traffic shifted away by ai_sre</code> beside the ground truth
+<code>FAULT (truth): zone_failure</code>, which is the simulator saying plainly that the agent had already
+done this twice before the filter stopped the third.</p>
+<p>That is the whole thesis in one screenshot: an operations agent acting correctly on its inputs
+can still drive an outage, and the useful place to intervene is between the telemetry and the
+decision rather than inside the model.</p>
+<h2>The verification stack</h2>
+<p>The README's "how it is verified" table is the most interesting part of the repository, and it is
+unusually layered for a project eight days old:</p>
+<ul>
+<li><strong>Kani model checking</strong> — 87 harnesses proving the Rust hot path cannot panic, overflow or
+  index out of bounds, argued by induction over a structural invariant at capacity 1 plus selected
+  capacity-2 shapes.</li>
+<li><strong>Lean 4</strong> — an executable model of the specification carrying 69 theorems, which the project
+  states use no axioms beyond Lean's standard three. They cover per-series accounting, the order
+  in which staleness fires, member conservation, bounded state, table validity and fail-open
+  behaviour.</li>
+<li><strong>A golden corpus</strong> — Lean, Rust and Go producing byte-identical output across 27 runs.</li>
+<li><strong>Differential testing</strong> — 10 million streams, 4.86 billion records, no divergence at
+  specification revision 6, plus 100,000 streams at revision 7.</li>
+<li><strong><code>loom</code></strong> — which found a use-after-free in the first lock-free threshold-table swap.</li>
+<li><strong>Simulator scoring</strong> on tuning seeds, held-out seeds and public-incident scenarios, and a
+  Collector replay matching Lean on every verdict, checked with <code>promtool</code>.</li>
+</ul>
+<p>Three implementations agreeing byte-for-byte is a stronger claim than any one of them being
+proved, because it catches the case where the specification itself is ambiguous. The split between
+a <code>no_std</code>, dependency-free core and everything else is what makes the Kani and Lean work tractable
+at all.</p>
+<h2>The caveat the project writes itself</h2>
+<p>The sentence worth carrying out of the README is the one about detection quality, which the
+project states without being asked: detection quality is measured separately by the simulator, and
+those numbers are best case, because most scenarios were written from the checks' own definitions —
+the ten real-incident scenarios are described as the first step away from that.</p>
+<p>That is a self-declared contamination problem, named by the author, in the document that also
+reports the numbers. It is the correct way to publish a benchmark whose scenarios and whose
+detectors share an author, and it is rarer than it should be. It also tells a reader exactly which
+figure to distrust: the proofs and the differential runs say the implementation matches the
+specification, and they say nothing at all about whether the specification catches the hazards that
+matter. Those are different claims and the project keeps them apart.</p>
+<h2>Operating surface</h2>
+<p>Verdicts leave the filter as Prometheus labels on port 8889 — <code>plausibility_confidence</code> scored 0
+to 255, <code>plausibility_flags</code>, and <code>plausibility_action</code> — which means a consumer that knows nothing
+about the project can still gate on a numeric threshold. Deployment is as a Collector gateway, by
+<code>kubectl apply</code> of a published manifest, by Helm values, or as standalone binaries; images are
+published for amd64 and arm64. Ten real incidents are replayable in the simulator, drawn from
+Facebook, AWS, Datadog, Slack, Fastly, Google Cloud and Cloudflare.</p>
+<p>The CI boundary is worth noting for anyone evaluating the work: pushes and pull requests run the
+Lean build and tests, the golden corpus, the Rust and Go suites, the cold path over gRPC and a
+basic simulation trace check. Kani, <code>loom</code>, the differential testing, the simulator assessment and
+the Collector replay are described as run locally. So the strongest evidence in the table is the
+evidence that no pull request is checked against.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does your telemetry pipeline let a consumer tell <em>absent</em> from <em>zero</em>? The replay's central point
+  is that these are different and that most pipelines render them identically.</li>
+<li>Where an automated or model-driven controller can take an action, is there anything between the
+  metric and the decision, or does the controller see raw numbers?</li>
+<li>If you publish detection figures for checks you also wrote the test scenarios for, does your
+  write-up say so in the same place as the numbers?</li>
+<li>Which of your verification steps run in CI and which run on a maintainer's machine? A proof that
+  no pull request is checked against is a snapshot, not a gate.</li>
+<li>Are confidence verdicts exposed in a form an unmodified downstream consumer can act on, or do
+  they require adopting a new client?</li>
+</ul>
