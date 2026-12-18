@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rustify: a desktop wrapper for recorded-behaviour porting, and the adapter that ran its demos · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R939 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>Rustify: a desktop wrapper for recorded-behaviour porting, and the adapter that ran its demos</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-17</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://github.com/erkamyaman/rustify" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://www.linkedin.com/feed/" rel="noopener">LinkedIn, Andre Lindenberg</a></p>
+  <div class="tags"><span class="tag">testing</span><span class="tag">legacy-modernisation</span><span class="tag">rust</span><span class="tag">developer-tools</span><span class="tag">agent-architecture</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://github.com/erkamyaman/rustify">erkamyaman/rustify</a>, MIT, Rust. Repository
+created 2026-12-17T19:13:27Z, last push 2026-12-17T21:19:59Z, 34 stars and 1 fork as of 2026-12-18.
+Release 0.2.0, Apple Silicon only, Windows and Linux "planned". The basis here is the full README.</p>
+<p><img alt="The Results section of the Rustify README: three workloads with their replay counts and
+outcomes, and the note that these are local Apple Silicon checks with deterministic adapters" src="/research/img/2026-12-18-rustify-results-table.png"/></p>
+<p><em>Screenshot of the project's own README on GitHub, as of 2026-12-18. Table and wording by the
+project.</em></p>
+<h2>What it is</h2>
+<p>Rustify is a Mac desktop front end for <a href="https://github.com/erkamyaman/rust-anything">Rust Anything</a>,
+the recorded-behaviour porting tool, bundling CLI version 6.1.0. The mechanism underneath is
+unchanged and is covered elsewhere: the tool never translates anything, it records what the
+original program does, the coding agent writes the Rust, and the tool replays the recorded cases
+against the port and gates on an exact match.</p>
+<p>What 0.2.0 adds is a whole-application path with three modes — <strong>Whole CLI app</strong>, <strong>HTTP server</strong>
+and <strong>Function</strong> — driven from a form rather than a terminal. You point it at a Git repository,
+type the command you normally use to run the program, pick a coding tool, and it records the
+original, hands the agent a separate checkout with a generated <code>TASK.md</code>, builds a standalone Rust
+binary and replays the same inputs. Source languages are Python, JavaScript, TypeScript, Go, Java
+and Ruby.</p>
+<p><strong>The loop is the interesting engineering.</strong> A failed build or a mismatched replay is not a
+terminal state: the differences, and compiler errors, go back to the coding tool for <em>up to two
+more attempts</em>. That makes the oracle part of the generation loop rather than a check run at the
+end, which is the design most teams building this kind of pipeline get wrong first.</p>
+<p>Switching over is deliberately manual. Whole-app reports say how many cases matched and stop
+there; in Function mode a quality gate and a benchmark can keep a port switched off even when every
+output matches — which is what happened to one of the project's own three published workloads.</p>
+<h2>The honest reading of the Results table</h2>
+<p>Three workloads are published, and the line under them is the one that governs how they should be
+read: <em>"These are local Apple Silicon checks with deterministic adapters and Rust Anything 6.1.0."</em></p>
+<ul>
+<li><strong>Python</strong> — 1,000 recorded plus 211 generated cases. All matched, and a deliberately broken port
+  failed. That negative control is the right instinct and most published harness results have no
+  equivalent.</li>
+<li><strong>JavaScript</strong> — 1,000 recorded plus 25 generated. Three cases failed until the adapter preserved
+  <code>NaN</code>; all 1,025 then matched. Worth noting where the defect was: in the <em>adapter</em>, not in the
+  port. The differential check caught a flaw in the measuring apparatus.</li>
+<li><strong>Go</strong> — 154 generated, <strong>zero recorded</strong>. All matched, but the benchmark was slower, so the tool
+  left the port switched off.</li>
+</ul>
+<p>The Go row deserves its own sentence, because it is the configuration in which this whole class of
+tool has the least to offer: with nothing recorded, the oracle is a set of cases the system
+generated for itself, and "all matched" means the port agrees with the original on inputs nobody
+observed a user send. The thing that made the call there was the non-behavioural arm of the gate —
+the benchmark — not the replay.</p>
+<p><strong>And the deterministic adapters mean these three rows do not demonstrate an agent-written port at
+all.</strong> A deterministic local adapter is a trusted executable that reads the task on standard input
+and writes the Rust; it is the project's stand-in for a coding model. The published results
+therefore establish that the recording, replay and gating machinery works end to end, which is a
+real and useful claim. They do not establish anything about how often a model clears the gate, how
+many of the three attempts it typically needs, or what the loop costs. The walkthrough animation on
+the front page carries the same qualification and adds another: <em>"Playback timing is edited."</em></p>
+<p>This is the second artifact in the same ecosystem to publish its agent loop with the agent absent
+from the evidence; the Go port of the underlying CLI shipped a status file conceding that its
+one-command agent loop had not been run with a real coding agent. The pattern is worth naming
+because the gap is easy to miss: the demo is of the harness, and the harness is the part that was
+never in doubt.</p>
+<h2>The limits the project states itself</h2>
+<p>The README is unusually willing to bound its own claim, and the sentences are short enough to
+quote: <em>"A match only covers the cases you run."</em> And: <em>"Review the code in <code>work/rust-port</code> before
+switching over."</em> Whole-app reports are framed as a count of matched cases, not as a verdict.</p>
+<p>Against that, an eval-harness probe over the whole README returns <strong>zero</strong> occurrences of
+<code>limitation</code>, <code>coverage</code>, <code>accuracy</code> or <code>recall</code>. So the caveat exists as a sentence in the right
+place and not as a section, and the question the caveat raises — what fraction of the original's
+behaviour a recording actually covers — is answered nowhere, which is the same gap the underlying
+CLI's documentation has.</p>
+<h2>Operational facts a reader needs before trying it</h2>
+<ul>
+<li><strong>The Mac app is ad hoc signed and carries no Apple notarization.</strong> The README's own advice when
+  macOS blocks the download is to build from source. For anything beyond a personal experiment,
+  building from source is the only defensible route.</li>
+<li><strong>The workload and the agent run with the operator's permissions.</strong> The README says so plainly:
+  they can reach files outside the working copy, contact services and incur charges. Each run makes
+  a fresh copy without uncommitted files, installed dependencies or initialised submodules, so the
+  guidance is to use a self-contained workload — which also means the copy is not what you have been
+  running locally.</li>
+<li><strong>Artifacts persist.</strong> Reports, logs and copies stay under
+  <code>~/Library/Application Support/Rustify RA/ports</code> and are not cleaned up for you. A recording of a
+  production-shaped workload is a data asset with the sensitivity of the inputs it captured.</li>
+<li><strong>Per-tool data posture is encoded in the app, and it varies.</strong> Claude Code, Codex and OpenCode
+  are launched against the working copy. <strong>DeepSeek is handled differently: the app prepares
+  <code>TASK.md</code> for manual handoff and sends nothing automatically.</strong> For Gemini or Antigravity the
+  README says to use Task-only mode and decide what to share. "Task only" is also the way to read
+  the generated plan without starting a model at all, which is the sensible first run.</li>
+</ul>
+<h2>Why it matters</h2>
+<p>The recorded-behaviour approach to legacy porting has been a CLI for a month and has a shipped
+production case behind it. Putting it behind a desktop form lowers the floor on who can run one,
+and the retry loop is a genuine improvement over a check that only reports at the end.</p>
+<p>The caution is the same one that applies to every tool in this family, and this project states it
+better than most: the recording is the specification, and a specification assembled from observed
+traffic is exactly as complete as the traffic you observed. A green report means the port agrees
+with the original on the cases you ran. On a one-day-old repository with a hand-rolled Mac bundle,
+the gap between that and "it behaves the same" is where the work is.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/rust-anything-port-to-rust/">rust-anything: port an app to Rust one unit at a time, gated on recorded behavior</a><span class="label">R124 · AI-built software and its verification</span><span class="why">the same porting mechanism, one as a CLI and one as a desktop application - and the desktop version adds the retry loop that turns the recorded-case gate into the generation loop&#x27;s feedback signal.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/record-the-behaviour-or-trace-the-rules/">Two ways to build a grader for a legacy rewrite: record the behaviour, or trace the rules</a><span class="label">R739 · AI-built software and its verification</span><span class="why">the record-the-behaviour side of the other entry&#x27;s two-way choice, shipped with a published results table - and the table shows what recording cannot do when there is nothing recorded, which is the Go row.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/shopify-rust-renderer-rewrite/">Shopify&#x27;s 90-day Ruby-to-Rust renderer rewrite: 34,000 byte-equality specs and a lease board for agents</a><span class="label">R744 · AI-built software and its verification</span><span class="why">the production precedent for byte-equality-against-the-original porting at scale; this is the same oracle offered to a single developer, with the coverage question that 34,000 specs answered left open.</span></li></ul><p><a href="/research/map/#R939">See R939 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
