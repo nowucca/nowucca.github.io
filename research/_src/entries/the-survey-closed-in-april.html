@@ -1,0 +1,119 @@
+<p>The ninth annual Python Developers Survey, run by the Python Software Foundation with JetBrains'
+PyCharm team, reports responses from more than 15,000 developers in over 180 countries. Its
+<a href="https://www.jetbrains.com/lp/python-developers-survey-2026/">landing page</a> is the usual
+well-made summary, and the figures that travelled from it are the AI ones: <strong>80% of Python-first
+developers use AI tools, 40% build applications with LLMs, 33% build or experiment with agents.</strong></p>
+<p>One line on the page governs how all of those should be read, and it is not in any summary:
+<strong>the survey period is January to April.</strong> The report was published in December. Every number
+below is eight to eleven months old, in a year where the Python AI toolchain turned over at least
+once in that window.</p>
+<p><img alt="A panel from the report: &quot;Only 20% of Pythonistas don't use any AI tools for Python
+development&quot;, with a one-in-five bar, and tiles reading 40% of Pythonistas use LLMs to build
+applications and 33% build or experiment with AI agents." src="/research/img/2026-12-18-python-survey-2026-ai-panel.png"/></p>
+<p><em>Figure: the report's AI section. Credit: Python Software Foundation and the JetBrains PyCharm
+team, Python Developers Survey 2026.</em></p>
+<p>That lag is not a flaw in the survey — an annual instrument has to close its window somewhere —
+but it changes what the data can be used for. These figures are a solid description of early
+2026. They are not a reading of where things stand now, and a sentence like "where Python is
+headed" asks them to do work they cannot do.</p>
+<h2>The composition shift is the story under all the other numbers</h2>
+<p>The single largest change in this survey is not about tooling at all:</p>
+<blockquote>
+<p><strong>32% of respondents are students or working students, up from 18% in 2024.</strong></p>
+</blockquote>
+<p>That is a 14-point swing in two years in who is answering. The page reports it plainly, and even
+addresses the apparent paradox that the 30-and-over share <em>also</em> grew (57% vs 53%), noting that
+Python is attracting more learners while the older cohort grows as a share — both can be true if
+the squeeze is in the middle.</p>
+<p>What the page does not do is carry that observation into the other sections. Every year-on-year
+delta in a survey whose student share nearly doubled is partly a change in who responded. That
+is not a reason to dismiss the numbers; it is a reason to read the ones most sensitive to
+experience level with care. Two look exactly like that:</p>
+<p><strong>Free-threaded Python 3.14 at 17% of main versions</strong>, which would be a remarkable adoption rate
+for the largest change to CPython's execution model in its history — paired, three lines later,
+with <strong>34% of free-threaded users being students.</strong> A third of the adopters of a
+compatibility-breaking build being learners suggests the number is measuring fresh installs and
+curiosity more than production migration. Both figures are on the page; only the first gets
+quoted.</p>
+<p><strong>43% host web apps without a cloud platform</strong>, framed in the social summary as hosting moving
+beyond the big clouds. A population a third of which is students would produce that figure
+without any such movement. AWS leads the actual cloud users at 26%, GCP 17%, Azure 12%.</p>
+<h2>What the tooling numbers actually say</h2>
+<p>The consolidation story is real but narrower than "consolidating" suggests:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pyproject.toml</td>
+<td>51%</td>
+</tr>
+<tr>
+<td>requirements.txt</td>
+<td>46%</td>
+</tr>
+<tr>
+<td>uv (dependencies)</td>
+<td>39%</td>
+</tr>
+<tr>
+<td>uv (environments)</td>
+<td>39%</td>
+</tr>
+<tr>
+<td>Pydantic (validation)</td>
+<td>27%</td>
+</tr>
+<tr>
+<td>Mypy</td>
+<td>22%</td>
+</tr>
+<tr>
+<td>Pyright</td>
+<td>13%</td>
+</tr>
+<tr>
+<td>ty</td>
+<td>11%</td>
+</tr>
+</tbody>
+</table>
+<p><code>pyproject.toml</code> leads <code>requirements.txt</code> by five points, with both near half — these are
+overlapping answers from a field in the middle of a migration, not a settled outcome. uv at 39%
+in a window that closed in April is the figure most likely to have moved since, and the most
+interesting detail is that it is <em>the same 39%</em> for dependency management and for environments:
+people adopting it are taking both jobs at once rather than using it as a faster pip.</p>
+<p>The type-checker row is worth noting for anyone picking one: Mypy still leads at 22%, and the two
+fast Rust-based checkers together (13% and 11%) are already comparable to it.</p>
+<h2>On the AI framing</h2>
+<p>The report presents its headline as <strong>"Only 20% of Pythonistas don't use any AI tools"</strong> — the
+complement, with "only". That is a presentation choice rather than a different fact, and it is
+worth noticing because it sets the reader's prior before the supporting numbers arrive.</p>
+<p>The supporting numbers are more informative than the headline. 80% <em>use AI tools</em>; 40% <em>build
+applications with LLMs</em>; 33% <em>build or experiment with AI agents</em>. That last predicate is wide
+enough to include a single afternoon's experiment, which is the right thing to measure at this
+stage and the wrong thing to quote as adoption. The gap between 80% and 40% is the useful one:
+most Python developers are using AI to write Python, and half as many are writing Python that
+calls a model.</p>
+<p>One more figure deserves attention from anyone who maintains documentation: <strong>43% use AI to learn
+about new tools and technologies, against 25% who turn to Reddit.</strong> If that held in April it is
+higher now, and it means a project's docs are increasingly read by a model on a developer's
+behalf rather than by the developer.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Find the field period of any survey before quoting it. A December publication with an April
+  close is a historical record, not a current reading, and in fast-moving areas the distinction
+  decides whether the number is usable.</li>
+<li>When a survey's respondent composition shifts materially, check every year-on-year delta
+  against it before attributing the change to behaviour.</li>
+<li>Treat a high adoption figure for a compatibility-breaking release with suspicion until you know
+  who the adopters are. "Main version" is a weak predicate for a population full of fresh installs.</li>
+<li>Watch for predicates like "build or experiment with". They are honest in the report and
+  misleading in a summary.</li>
+<li>Note when a figure is stated as its complement with a qualifier attached. The arithmetic is the
+  same; the prior it sets is not.</li>
+</ul>

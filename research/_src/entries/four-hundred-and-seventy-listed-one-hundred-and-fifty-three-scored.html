@@ -1,0 +1,93 @@
+<p><strong>Artifact:</strong> AI Risk DB — https://riskdb.ai — a public catalogue of security risk scores for
+AI models, published by Snyk. Methodology page at https://riskdb.ai/scores.
+<strong>Basis:</strong> the methodology page in full and the model listing with its two charts; the
+comparison, provider and MCP-server sections, the individual model pages and the linked
+documentation were not read.
+<strong>Snapshot:</strong> figures as of 2026-12-18. The site states that adding models changes rankings,
+so every count and rank below is a reading of a moving table, not a result.</p>
+<h2>What it is</h2>
+<p>A ranked table of AI models scored 0–1000 for security risk, higher meaning more risk,
+across five categories: Code Security, Privacy &amp; Confidentiality, Content Safety &amp;
+Integrity, Agent Behavior &amp; Control Risks, and System Integrity &amp; Availability. Each model
+is tested with benchmark tasks and adversarial attacks; likelihood is averaged over repeated
+tests while impact is assessed once per goal and is identical for every model, so the score
+moves on how often an attack lands rather than on how bad it would be. Capability on the
+second axis is not Snyk's own measurement — it is Epoch AI's ECI, reproduced as published
+under CC BY 4.0.</p>
+<h2>The number the catalogue puts in its own header</h2>
+<p><strong>470 models listed · 153 with a risk score · 450 with an ECI · 34 providers.</strong></p>
+<p>So roughly <strong>two-thirds of the catalogue has never been tested</strong>, while almost all of it
+carries a capability figure. That matters more than it would in most leaderboards, because
+the aggregation rule is stated plainly: <em>"Missing scores are left out, not counted as zero."</em>
+An untested category does not drag a model's parent score down; it simply does not
+participate. Two models' overall scores are therefore comparable only to the extent that the
+same categories were measured for both, and the site offers a comparison view that does not
+display that coverage alongside the numbers.</p>
+<p>The site says the right thing about this in prose — <em>"A 0 means Snyk tested the model and
+the attacks did not succeed. A missing score means the model was not tested; it never means
+low risk"</em> — and then builds an affordance that invites exactly the inference it warns
+against.</p>
+<h2>The bands do not discriminate at the frontier</h2>
+<p>Bands are Low 0–249, Medium 250–499, High 500–749, Critical 750–1000. Every current frontier
+model read from the table sits in the bottom tenth of the scale: the leading entries score 81,
+83, 83, 86 and 89, and models 20 places down the ranking are still near 110. All are banded
+Low. Within that range the ordering is driven almost entirely by one category — Content
+Safety &amp; Integrity contributes 106–178 of the composite on most rows, while Privacy &amp;
+Confidentiality is frequently 0 or 8.</p>
+<p>The composite also sits <strong>above the arithmetic mean of its parts</strong>, consistent with the
+documented soft-max aggregation: <em>"One high score raises its parent without pulling it up to
+its own level, unless it is the only score."</em> One row's five categories average 51.6 and its
+overall reads 81. A reader who assumes an average will mis-predict every row.</p>
+<p>Two rows show how much a single category can carry: one model scores 0 on Code Security and
+0 on Privacy and still ranks mid-table on 109, because Agent Behavior reads 232; another
+scores 161 on Code Security and 0 on Agent Behavior for a nearly identical overall. <strong>The
+overall rank conflates models whose risk profiles have almost nothing in common</strong>, which the
+site itself concedes: <em>"The overall score is a starting point: it can hide a serious
+weakness."</em></p>
+<h2>The chart that argues against the premise</h2>
+<p><img alt="Risk versus capability: a scatter of model risk score against Epoch AI capability index, with the more capable models clustered at lower risk" src="/research/img/2026-12-18-riskdb-risk-vs-capability.png"/></p>
+<p><em>Figure: "Risk versus capability" scatter, AI Risk DB model listing, as of 2026-12-18.</em></p>
+<p>The scatter plots risk against capability, with a dashed line at the Medium boundary of 250.
+The relationship is <strong>negative and strong</strong>: nearly every model above capability 150 sits
+below 250, while the models clustered between 110 and 150 are the ones above the line. On
+this measurement, more capable models are the <em>safer</em> ones, and the cheaper or older models
+carry the risk. That is a defensible empirical finding and it is the single most useful thing
+on the page — but it is also in tension with the framing a security vendor's risk database
+invites, and no text on the page draws it out.</p>
+<p>Read carefully, the finding is narrower than the chart looks. Scores are a lower bound: the
+methodology states that they <em>"describe a model protected by baseline guardrails"</em> and are
+<em>"a lower bound on real risk"</em>. The capability axis comes from a third party and the risk
+axis from Snyk, so the correlation is across two independently constructed scales rather than
+within one experiment. And the 317 unscored models are absent from the scatter entirely — if
+testing effort went to the models a vendor's customers ask about, the untested two-thirds are
+not a random sample of the gap.</p>
+<h2>What is worth imitating</h2>
+<p>The methodology page is unusually candid for a vendor leaderboard, and several of its
+sentences are the kind most benchmark pages omit:</p>
+<ul>
+<li>It refuses the reading its own units invite: <em>"It is not a percentage or a failure rate."</em></li>
+<li>It distinguishes a tested zero from an untested blank, in those words.</li>
+<li>It calls its own numbers a lower bound.</li>
+<li>It says the overall score can hide a serious weakness, on the page that publishes the
+  overall score.</li>
+<li>It states that adding models changes rankings but not existing scores, which tells a reader
+  that a rank is not a stable citation.</li>
+<li>It caps some goals below Critical and says so, rather than implying the full scale is
+  reachable everywhere.</li>
+</ul>
+<p>A page that names what its numbers cannot support is more credible than one that does not.
+The gap here is not honesty in the prose; it is that the coverage figure — 153 of 470 — is
+printed as a statistic in the header rather than carried into the comparison and ranking
+views where it changes what a number means.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Before quoting any rank from a catalogue that scores models incrementally, record the read
+  date; the site states that rankings move as models are added.</li>
+<li>Ask what fraction of the catalogue carries the score you are comparing on, and whether
+  missing values are dropped or zeroed. Dropping them makes two totals incommensurable.</li>
+<li>Check whether a composite is an average or a soft-max before predicting it from its parts.</li>
+<li>For any model you care about, read the five category scores rather than the overall: two
+  models with the same total here can have disjoint weaknesses.</li>
+<li>Treat the capability axis as a third party's published figure, not a measurement made
+  alongside the risk score.</li>
+</ul>
