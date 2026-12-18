@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Significantly more secure means seven and a half percent · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R960 · Infrastructure for agents at scale › Frontier model releases</span>
+  <h1>Significantly more secure means seven and a half percent</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">model-release</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span><span class="tag">evaluation</span><span class="tag">agent-harness</span><span class="tag">security</span><span class="tag">vendor-source</span></div>
+</header>
+<article class="article"><p>Google shipped <strong>Gemini Helium</strong> on 18 December 2026, the fast tier of the Gemini line, priced at
+$1.50 per million input tokens and $7.50 per million output, with a one-million-token context
+window and a reintroduced <strong>minimal</strong> thinking level in the API. It is positioned explicitly as a
+<em>subagent</em>: the model you run in parallel for research, file lookups and implementation while a
+larger model plans. That framing, rather than any single score, is what makes it worth reading.</p>
+<p><img alt="SWE-sweep: score against cost per task for four models at five thinking levels. The score axis runs to 20% and no model reaches 10%." src="/research/img/2026-12-18-gemini-helium-swe-sweep.png"/></p>
+<p><em>Figure: the SWE-sweep chart from Google's Gemini Helium announcement, 18 December 2026.</em></p>
+<h2>The numbers, sorted by who measured them</h2>
+<p><strong>Third-party or named benchmarks</strong>, all checkable:</p>
+<ul>
+<li>Artificial Analysis Intelligence Index v5.1: <strong>55 at xhigh</strong>, up from 50 for its predecessor.</li>
+<li>Code Arena: WebDev — <strong>1,755 Elo against 1,699</strong>, and the fastest model in the top ten.</li>
+<li>AA-Briefcase — <strong>#4 overall at xhigh, 1,753 Elo, +190</strong> over the predecessor, leading on
+  presentation (+262) and analytical (+239) tasks.</li>
+<li>HLE-Diamond <strong>64.7% against 58.8%</strong>; Agents' Last Exam <strong>74.3% against 67.3%</strong>; GraphWalks over
+  256k–1M tokens <strong>86.8% against 58.5%</strong>, a near-30-point jump.</li>
+<li>Zapier AutomationBench v1.5 — <strong>52.0%</strong>.</li>
+<li>Agent Arena Index at xhigh — <strong>1,284 against 1,265</strong>, with 43% less median time and 17% lower
+  median cost per task; second-fastest on the index at roughly half the median cost of larger
+  competitors ($1.25 against $2.42 per task).</li>
+<li>Gray Swan Indirect Prompt Injection Benchmark 2.0 — <strong>1.3% of attacks succeeded over 15
+  attempts</strong>, against 3.7% for the predecessor and a stated 3.1–9.0% for competing models in its
+  class. Gray Swan biological red-teaming: successful attacks cut roughly threefold, with <em>fewer</em>
+  refusals on benign graduate-level science questions (3.9% against 6.3%).</li>
+</ul>
+<p><strong>Internal evaluations</strong>, every one expressed as a ratio against the vendor's own previous model:
+unrequested actions cut by more than half; fabricated claims nearly halved; <strong>repeat file reads
+down 54%</strong>; developers cancel or revert its edits 40% less often; attempts to work around
+restrictions on impossible tasks halved; a misaligned action in fewer than 1 in 1,000 multi-step
+agent runs; and costs 20–30% lower at medium thinking, with coding turns up to twice as fast at
+xhigh. At the default thinking setting it matches the predecessor's top intelligence score while
+using <strong>over 40% fewer output tokens</strong>.</p>
+<h2>The two numbers with an absolute scale attached</h2>
+<p>Almost every internal figure above is a ratio. Two are not, and they are the most informative
+lines in the announcement.</p>
+<p><strong>Secure code.</strong> On an internal evaluation of whether a model writes secure code <em>from the start</em>,
+the release says Helium "generates significantly more secure code" than its predecessor — and gives
+the figures: <strong>7.5% against 1.5%</strong>. The relative claim is true and large; the absolute level is
+that the model writes secure-from-the-start code in roughly one task in thirteen, up from one in
+sixty-seven. Printing the pair is honest practice. Quoting only the comparative would not be.</p>
+<p><strong>Shortcuts.</strong> Coding shortcuts on <strong>1.2% of tasks against 3.2%</strong> — the same structure, a real
+improvement at a level low enough to read directly.</p>
+<p>The reader's job on any ratio in the first list is to ask what its denominator was, and the
+announcement does not supply it for the rest.</p>
+<h2>The chart the prose never quotes</h2>
+<p>The SWE-sweep panel plots score against dollars per task for four models across five thinking
+levels, and the body text cites <strong>not a single number from it</strong>. The score axis runs to 20% and
+<strong>nothing on the chart reaches 10%</strong>: Helium tops out near 9% at under $10 per task, one named
+competitor sits near 6.5% at roughly $18, and the other climbs to about 6% at roughly <strong>$128</strong> per
+task. So on this agentic coding sweep the whole field is close to the floor, and the chart's real
+subject is the cost axis, where the subject genuinely dominates.</p>
+<p>Two things follow. The chart is where the competitors are named at all — the prose compares almost
+exclusively against the vendor's own previous model and an unnamed "its class". And the shape of
+the result is a cost argument, not a capability one, which is exactly what the model is for and
+what the announcement's own framing says.</p>
+<p>A credibility marker worth recording: the chart carries a methodology URL in its caption, so the
+setup behind it is published rather than asserted.</p>
+<h2>Failure modes</h2>
+<ul>
+<li><strong>An in-family ratio is not a comparison.</strong> "Cuts unrequested actions by more than half" names no
+  competitor and no absolute rate. It tells you the model improved against itself.</li>
+<li><strong>A near-floor benchmark makes every ordering fragile.</strong> Where the field spans 1 to 9 percent, a
+  few points of movement reorders it, and no dispersion is published.</li>
+<li><strong>Repeat-read reduction is a symptom measure, not a fix.</strong> Repeated reads with no intervening
+  write are the signature of a scaffold that cannot retain what it has already fetched; a model
+  that re-reads less often still re-reads, and the behaviour belongs to the harness as much as to
+  the model.</li>
+<li><strong>A default model swap changes an agent's behaviour with no diff.</strong> Helium becomes the default
+  for an existing agent product; nothing a user wrote has changed.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For every ratio, find the denominator; where the release gives an absolute pair, quote the pair.</li>
+<li>Separate third-party benchmark numbers from internal-evaluation numbers before summarising.</li>
+<li>Read the charts for competitor names when the prose compares only against the vendor's own line.</li>
+<li>Check the score axis before repeating a ranking: a win below ten percent on a twenty-percent axis
+  is a cost result, not a capability one.</li>
+<li>For a safety claim, ask what the success rate is in absolute terms and over how many attempts.</li>
+<li>When a vendor makes a new model the default for an existing agent, treat it as a behaviour change
+  and re-run your own acceptance tests.</li>
+</ul>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/gemini-4-hydrogen/">Gemini 4 Hydrogen: a fast execution model beside the reasoning models</a><span class="label">R060 · Infrastructure for agents at scale</span><span class="why">one is the predecessor against which nearly every internal figure in the other&#x27;s release is expressed as a ratio, which is what makes the missing denominators visible.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-margin-grows-where-the-field-thins/">The margin grows where the field thins</a><span class="label">R959 · Infrastructure for agents at scale</span><span class="why">two frontier releases a day apart, each read for the same question - what the comparison set actually is, and where the numbers that bound the claim have been put.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-that-cannot-finish/">The harness that cannot finish: compaction as a liveness bug, predicted from source code</a><span class="label">R958 · Agent principles and patterns</span><span class="why">the release reports repeat file reads down 54 percent, the behaviour the other identifies as the signature of a scaffold that cannot retain what it has already fetched.</span></li></ul><p><a href="/research/map/#R960">See R960 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
