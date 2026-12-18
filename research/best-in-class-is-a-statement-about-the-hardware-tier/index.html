@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Best-in-class is a statement about the hardware tier · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R963 · Infrastructure for agents at scale › Local AI: models on your own hardware</span>
+  <h1>Best-in-class is a statement about the hardware tier</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://research.meta.ai/blog/muse-glimmer-1-5" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">model-release</span><span class="tag">open-weights</span><span class="tag">local-inference</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span><span class="tag">quantization</span><span class="tag">vendor-source</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://research.meta.ai/blog/muse-glimmer-1-5">"Muse Glimmer 1.5: Pushing the Frontier of Local Agentic Models", research.meta.ai,
+18 Dec 2026</a>. A 30-billion-parameter dense
+multimodal model released under Apache 2.0, with two quantized checkpoints, speculative-decoding
+drafters and an open-source local inference package.</p>
+<p><img alt="A deployability matrix: eight open-weights models against seven hardware configurations from a 24 GB consumer GPU up to 8×B300. Muse Glimmer 1.5, Inkling 2 Mini and Qwen4-35B-A3B carry a check mark in every column; Mistral 5 Nano starts at 80 GB; DeepSeek V4.1 Flash, Muse Spark Open and Amazon Ergo need 1.1 TB; Kimi K3.1 Pro needs 2.3 TB." src="/research/img/2026-12-18-muse-glimmer-15-deployability.png"/></p>
+<p><em>Image: the release's own deployability matrix; credited to the publisher.</em></p>
+<h2>The superlative is real, and it is scoped by a chart on the same page</h2>
+<p>"Best-in-class agentic and coding performance" and "the best locally deployable model of its size"
+are two different claims, and only the second is the one the evidence supports — which the release
+is, to its credit, fairly explicit about once you read past the opening paragraph.</p>
+<p>The deployability matrix above is the chart that does the scoping, and it is the most informative
+thing on the page. <strong>Three models fit on a 24 GB consumer GPU: this one, Inkling 2 Mini and
+Qwen4-35B-A3B.</strong> Mistral 5 Nano starts at 80 GB. The models that score highest on the independent
+index — more on that below — need <strong>1.1 TB</strong> (DeepSeek V4.1 Flash, Amazon Ergo, and the publisher's
+own larger open model) or <strong>2.3 TB</strong> (Kimi K3.1 Pro). So the field in which this model is best is a
+field of three, and the chart that establishes the tier is also the chart that shows what sits
+outside it.</p>
+<p>Against those two tier-mates the win is genuine and measured by a third party rather than by the
+publisher. On the Artificial Analysis Intelligence Index the release scores <strong>34 at 88.65 million
+output tokens</strong>, against roughly 25 for Qwen4-35B-A3B at about twice the tokens and roughly 20 for
+Inkling 2 Mini at nearly twice the tokens. <strong>Both more capable and substantially cheaper to run, in
+the same memory envelope</strong> — that is a real result and it does not need the broader framing.</p>
+<p>The broader framing is where the scatter plot cuts against the headline, and the publisher prints it
+anyway: <strong>four open-weights models score above 34</strong> on the same index — about 47, 41, 38 and 36 —
+every one of them using more output tokens, and the top three of them requiring a terabyte of
+memory. The stated claim for the chart is "pushes the open frontier for efficiency and
+intelligence", which is Pareto language and is correct. <strong>A Pareto-frontier claim is not a
+best-score claim, and a reader who carries "best-in-class" away from the post has lost the
+qualifier that makes it true.</strong></p>
+<h2>The comparison that should carry an asterisk</h2>
+<p>The headline benchmark table runs sixteen rows against four other models, and the subject wins
+thirteen of them — losing ScreenSpot Pro to Inkling 2 Mini (72.6/83.9 against 76.5/87.7 on the two
+variants) and the hallucination-penalised AA-Omniscience to Qwen4-35B-A3B (−5.9 against 2.0, on a
+metric where every other entrant is also negative). Those are real and the losses are printed.</p>
+<p><strong>The problem is the second column. Every competitor is run at xhigh reasoning effort and the
+publisher's own previous model is run at high.</strong> The in-family deltas that sell the "major leap" are
+therefore not like-for-like, and some of them are extreme in a way that should itself prompt
+suspicion: Terminal-Bench 4.1 goes 0.5 → 34.9, FrontierCode 1.3 → 26.2, DeepSWE 4.4 → 74.1,
+Terminal-Bench-Science <strong>0.0 → 18.1</strong>. A predecessor scoring 0.0 and 0.5 on agentic benchmarks is
+not a model that was somewhat worse; it is a configuration that could not complete the task format
+at all. Whether that is the model or the effort setting cannot be told from this table, because the
+one setting that would answer it was not run.</p>
+<p><strong>The probe, and it costs one glance at a column header: check that every model in a comparison is
+at the same effort, thinking or scaffold setting, and treat an in-family delta measured across
+different settings as unquantified.</strong> Where a vendor runs competitors at maximum and its own
+predecessor lower, the predecessor's column is measuring the setting, not the model.</p>
+<h2>What "runs locally" actually requires</h2>
+<p>Worth separating the three numbers, because they describe different machines. The post says a single
+consumer GPU. The blog says <strong>32 GB of RAM is enough for a million tokens of context</strong> with 4-bit
+KV-cache quantization. The quantization table says <strong>about 22 GiB for weights plus a 1M-token KV
+cache</strong> — INT4 at 22.1 GiB with 2.0% degradation, NVFP4 at 21.8 GiB with 1.3% — and footnotes that
+this <strong>excludes runtime compute and activations</strong>.</p>
+<p>Those are compatible but not interchangeable. The 24 GB column in the matrix is a tick, so it fits;
+the practical configuration the text describes is the 32 GB one. <strong>A memory figure that excludes
+activations is a floor, not a requirement, and should be read as such whenever a release quotes
+one.</strong> The INT4 checkpoint targets Apple Silicon, pre-Blackwell NVIDIA, AMD and Intel GPUs and CPUs;
+NVFP4 targets Blackwell. Runtime support is claimed for llama.cpp and ExecuTorch locally, vLLM and
+SGLang at scale, and TorchTitan for fine-tuning.</p>
+<h2>The section with no numbers in it</h2>
+<p>The safety section is prose only. It states that the model was post-trained to a strong safety bar,
+evaluated against the publisher's own scaling framework covering the most severe risks, and <strong>"met
+the thresholds our framework requires for release"</strong>, with detailed results deferred to the model
+card. No threshold is named, no score is given, and no comparison is offered.</p>
+<p>That is a conspicuous asymmetry on a page carrying a sixteen-row benchmark table with third-party
+numbers and printed losses. <strong>A release that is precise about capability and categorical about
+safety is telling you which of the two it expects to be checked.</strong> The model card may well contain
+everything; the announcement is where the claim travels from, and the claim travelling from here is
+unfalsifiable as written.</p>
+<h2>Caveats on this entry's own figures</h2>
+<p>The benchmark table and the quantization table were read from the page's own table markup. The
+scatter plot's values were read from its accessible data series, and the caption independently
+confirms the subject's own point (34 at 88.65M). Where a vendor appears twice in that series list
+the point-to-model mapping is inferred from ordering, so the competitor figures above are given as
+approximate and only for vendors appearing once. The model card, the evaluation methodology report
+and the developer documentation were not read.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/ergo-1-0-and-the-three-benchmarks-it-leads-on/">Ergo 1.0: a 1.1T open-weights coder, and the three benchmarks it leads on</a><span class="label">R543 · Infrastructure for agents at scale</span><span class="why">two open-weights releases whose leadership claims are true inside a bracket they define themselves, one by parameter count and one by the memory a machine has to have.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/significantly-more-secure-means-seven-and-a-half-percent/">Significantly more secure means seven and a half percent</a><span class="label">R960 · Infrastructure for agents at scale</span><span class="why">the same sort applied to a release page - separate the figures a third party measured from the ones the vendor measured, and read the headline against the former.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-margin-grows-where-the-field-thins/">The margin grows where the field thins</a><span class="label">R959 · Infrastructure for agents at scale</span><span class="why">a comparison grid read for its scope rather than its margins, where the conditions a competitor was run under decide how much the win is worth.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/eight-labs-model-families-map/">A one-page map of eight labs&#x27; model families, and what a family tree cannot tell you</a><span class="label">R915 · Infrastructure for agents at scale</span><span class="why">the family map that places this model&#x27;s predecessor among eight labs&#x27; lineages, which is the context a single release page cannot supply about itself.</span></li></ul><p><a href="/research/map/#R963">See R963 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
