@@ -1,0 +1,104 @@
+<p>Rattle is a research preview of a Rust-like, dependently-typed language whose stated premise is that
+formal verification becomes load-bearing precisely when models write most of the code. A function
+carries <code>requires</code> and <code>ensures</code> contracts written in AnTT, a dependent type theory shipped alongside
+it; the compiler lifts those contracts into proof obligations over MIR, its intermediate
+representation, and lowers MIR to an x86-64 Linux executable through backends that each must prove
+they preserve the program's semantics. The claim is end-to-end: not "this source is correct" but
+"the bytes that Linux loads do what the contract says".</p>
+<p>The repository is Apache-2.0 and one day old at the time of writing, with three major artifacts: the
+language and its standard library, the AnTT proof assistant, and a formal model of x86 processors and
+Linux processes in both Lean and AnTT. It carries an explicit warning against using it on untrusted
+code and says it is neither maintained nor accepting contributions.</p>
+<p><img alt="Decompression throughput of three verified Rattle implementations against the lean-zip baseline in two builds and six unverified zlib libraries, 42 held-out files on an AMD EPYC 9R45" src="/research/img/2026-12-18-rattle-zlib-decompression.png"/></p>
+<p><em>Decompression benchmark published with the zlib example (Anthropic PBC, Apache-2.0). Pale bars are
+unverified implementations.</em></p>
+<h2>The finding: the audit's bugs land exactly where the proofs stop</h2>
+<p>The threat model is the document worth reading, and its testing section is the most useful paragraph
+in the repository. AI agents were used to attack and audit nearly the whole language folder. The
+result, stated plainly by the authors: <strong>no miscompilations in the verified backend for programs
+without foreign code, and dozens of bugs in the front end, foreign-code support and contracts.</strong></p>
+<p>That is simultaneously the strongest evidence for the method and a precise map of the residual risk.
+The verified component held under adversarial search. The components the proofs do not cover did not.
+And the front end is one of those: proofs are about MIR, so a bug lowering source to MIR means a
+correct proof about a program that is not the one on screen. The authors say so directly — the front
+end "silently miscompiles some programs", and such a program can still verify, because the proof
+describes the MIR the front end produced rather than the source as you read it.</p>
+<p>The project closes the section with the right sentence: every search has found something, so expect
+more.</p>
+<h2>What is trusted, enumerated</h2>
+<p>The threat model lists the trusted base rather than gesturing at it: AnTT's kernel, elaborator and
+cache (with the admission that <strong>no person has read the kernel line by line</strong>); the front end; the
+semantics of MIR and the statements of the theorems themselves; the models of x86 and Linux, tested
+against real systems but not proved to match them; the driver; the <code>rattle</code> executable you actually
+run, which is not itself the verified backend but a bootstrapped binary statically linking AnTT and
+musl; and the build system, its rules and caches. The borrow checker and the proof generator are
+explicitly <em>not</em> trusted, because AnTT checks their output.</p>
+<p>Two known holes deserve to be read by anyone evaluating a proof-carrying toolchain, because in both
+cases the authors demonstrated the failure themselves rather than describing it hypothetically:</p>
+<ul>
+<li><strong>Stale caches.</strong> AnTT has accepted false statements because of stale files — for instance when an
+  allowed axiom changed and files checked beforehand stayed in use. The authors used a fault of this
+  kind to verify a false contract by driving the prover's steps by hand.</li>
+<li><strong>Custom axioms.</strong> If the checker infers part of a user axiom or the definitions beneath it, the
+  axiom's meaning can depend on how libraries are built and ordered, and the printed type need not
+  reveal it. The authors built a contrived axiom this way and verified a false contract <strong>under the
+  normal build system</strong>.</li>
+</ul>
+<p>Alongside these: a contract can say less than it appears to with no warning (their example is a
+pattern whose <code>Some LIMIT</code> binds a fresh variable and so matches any <code>Some</code>); a library that builds
+can still carry a false contract, because some checks run only over a whole program; each foreign
+function's contract becomes an axiom, and one false axiom voids every guarantee including memory
+safety.</p>
+<h2>Vacuous satisfaction is in the semantics, not just in bad contracts</h2>
+<p>The backend's theorem permits a stack overflow at any call. The consequence is stated outright: a
+program that overflows its stack immediately satisfies any contract. So a verified binary still has
+to be run to know that it makes progress. Likewise nothing is claimed about time, memory use or side
+channels, and an IO contract describes the system calls made rather than what reaches the disk.</p>
+<p>This is the same hazard that review of hand-written contracts already has — a specification that is
+technically true and empty — appearing one level lower, in the guarantee itself.</p>
+<h2>The reading-surface claim, counted</h2>
+<p>The headline practical claim is that verification collapses what a reviewer must read. The zlib
+example defines correctness against a compact reference decoder of roughly 500 lines of ordinary
+code, and three separate implementations — a direct translation of prior art, a faster algorithm, and
+the faster algorithm with inline AVX-512 assembly — prove the same theorem against it.</p>
+<p>The example's own "what is trusted" section names the files a reader must read to believe the
+theorem. Counted directly from the repository, those files total <strong>645 lines</strong>. That number is real
+and it is small.</p>
+<p>It is also the <em>library</em> figure. To believe the command-line programs, the same section adds each
+<code>main</code>, the compress specification, the CLI filter predicates and the standard library's IO
+specification — a further <strong>363 lines</strong>, of which 194 are the shared IO specification. The reading
+surface for a shipped executable is therefore a little over a thousand lines, not 645. Both numbers
+are far below the implementation, and the distinction matters because the smaller one is the one that
+travels in a summary.</p>
+<p>One more qualifier the example volunteers: that the reference decoder matches the format as used in
+practice cannot be proven, so it is tested against the C library instead. The proof chain is anchored
+at one end by a test.</p>
+<h2>Performance, and the part of the chart that is easy to skip</h2>
+<p>The benchmark above compares three verified Rattle implementations against the lean-zip baseline in
+two builds and the six unverified libraries the example names — zlib, zlib-ng, zlib-rs, miniz_oxide,
+libdeflate and Intel's ISA-L — over 42 held-out files chosen after tuning. The optimized verified builds decompress at 1,880 MiB/s
+against 1,179 for libdeflate, the fastest unverified entry — about 1.6×, and the strongest available
+evidence that proof obligations need not cost throughput.</p>
+<p>The row to notice is <code>rattle-lean-zip</code>, the straightforward verified translation of the prior work, at
+<strong>1,014 MiB/s — below libdeflate and ISA-L, and ahead of zlib-rs and zlib-ng by under 5%</strong>. Verification did not make that
+implementation fast; optimization did, and the optimized versions had to carry their proofs through
+hand-written vector assembly to get there. The honest reading of the chart is that a verified
+implementation can be the fastest in the field <em>and</em> that merely verifying an existing algorithm
+leaves it mid-table.</p>
+<p>The authors mark the results preliminary, note tuning on a single processor, and note that the
+implementation lacks streaming and preset dictionaries, so it is not a drop-in library.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a toolchain claims end-to-end verification, read its trusted-base list before its
+  guarantee list. The guarantee is conditional on that list being correct.</li>
+<li>Ask where an adversarial audit's findings landed. Findings clustered outside the verified
+  component are evidence the method works <em>and</em> a map of what is still unprotected.</li>
+<li>For any "you only need to read N lines" claim, check whether N covers the library or the shipped
+  executable, and whether shared specification files are counted.</li>
+<li>Check whether the semantics permit vacuous satisfaction. A resource abort that trivially meets any
+  contract means a passing build is not a statement about progress.</li>
+<li>Where a specification is validated against an existing implementation by testing rather than proof,
+  that test is the anchor of the whole chain and belongs in the risk register.</li>
+<li>Treat every foreign-function contract as an axiom you are personally asserting, and read the
+  axiom list the build emits.</li>
+</ul>
