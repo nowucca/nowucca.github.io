@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The reviewer and the generator read the same evidence · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R962 · Infrastructure for agents at scale › Developer infrastructure under agent load</span>
+  <h1>The reviewer and the generator read the same evidence</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://www.uber.com/us/en/blog/service-to-service-authorization/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">access-control</span><span class="tag">authentication</span><span class="tag">service-mesh</span><span class="tag">least-privilege</span><span class="tag">review</span><span class="tag">automation</span><span class="tag">production-practice</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://www.uber.com/us/en/blog/service-to-service-authorization/">Yangmin Zhu, Amogh Budhkar and Gustavo Ciotto Pinton, "Scaling Service-to-Service
+Authorization at Uber", uber.com/blog, 18 Dec 2026</a>.
+The second instalment of a series; the first covered workload authentication.</p>
+<p><img alt="Envoy on the destination host receives the inbound mTLS connection, extracts the verified caller identity and applies the destination workload's authorization policy, with policies reaching Envoy Manager from a central policy store and a service-to-port map supplied separately." src="/research/img/2026-12-18-uber-envoy-rbac-enforcement.png"/></p>
+<p><em>Image: the article's Figure 1, enforcing destination workload policies using Envoy RBAC; credited
+to the authors.</em></p>
+<h2>The sentence that reframes the whole problem</h2>
+<p>Authentication says which workload opened the connection. Authorization says whether that connection
+should be allowed, which sounds like the harder engineering problem and is not. The article's own
+framing: evaluating a policy was the straightforward part, and <strong>the hard problem was deciding what
+the policy should contain</strong>. Thousands of workloads had been talking to each other for over a
+decade; some call paths existed only under scheduled jobs, ad hoc operational workflows or quarterly
+processes; and asking owners to enumerate their legitimate callers by hand would have been both
+impractical and, in the cases that mattered, wrong — one missed dependency becomes an outage the
+moment enforcement turns on.</p>
+<p>So the baseline policy is <em>derived from production behaviour</em> rather than authored. Envoy RBAC in
+shadow mode across the fleet, with the per-connection logs abandoned almost immediately (too much
+volume to ingest fleet-wide) in favour of aggregated metrics that still carry the authenticated
+caller relationships. Then an observation window chosen from the business calendar rather than
+picked round: several months, explicitly long enough to catch monthly payment processing and
+quarterly reporting alongside continuous trip and delivery traffic.</p>
+<h2>The best admission in the piece, and it generalises far past service meshes</h2>
+<p>As the automation matured, teams leaned on it for their initial baselines, and:</p>
+<blockquote>
+<p>Human review often focused on confirming that expected callers were present, with reviewers
+drawing on much of the same traffic data used by the automation.</p>
+</blockquote>
+<p><strong>A reviewer reading the generator's own evidence cannot catch the generator's errors.</strong> The review
+confirms that the policy matches the traffic; it cannot tell you whether the traffic was the right
+thing to look at, or whether the window missed a quarterly path. Uber states this plainly and then
+draws the correct conclusion rather than the comfortable one: they moved to <em>fully automated</em>
+deployment of initial baselines, because a review that adds no independent evidence is cost without
+assurance — and kept human review for <strong>incremental</strong> changes, where the scope is narrow and the
+intended relationship is clear enough for a human to actually have an opinion.</p>
+<p><strong>The probe for any generated-and-reviewed artifact: name the evidence the reviewer has that the
+generator did not.</strong> If the answer is "none", the review is a formality, and the honest options are
+to automate it or to give the reviewer something new. This applies to machine-generated code
+reviewed against the same context that produced it, to a summary checked against the document it was
+summarised from, and to any approval step whose input is the proposer's own output.</p>
+<h2>The validation story, and the one that beat it</h2>
+<p>The rollout machinery is textbook and worth copying wholesale: shadow mode until denials converge to
+zero, a readiness check requiring zero denials over a defined lookback with policy generation paused,
+canary zone then one zone at a time through config distribution, automatic stop-and-rollback on any
+new denial with the owner notified, bake times scaled to business criticality, and adoption staged by
+criticality tier and organisation rather than fleet-wide. For changes to an <em>already enforced</em> policy
+— especially caller removals — a simulation phase replays the proposed policy against historical
+traffic and surfaces the callers it would break, requiring explicit acknowledgment. An emergency
+switch disables authorization outright.</p>
+<p>And then the scar that none of it caught: <strong>a service with more than three months of clean
+observation was broken by a manually triggered advertising campaign that introduced a call path
+never seen in the window.</strong> The article's conclusion is the right one and is worth quoting against
+any evidence-derived control: historical traffic is strong evidence for a policy and <strong>cannot
+guarantee that all future business activity has already been observed</strong>. An observation window is a
+sample, and a sample has no term for the thing that has not happened yet.</p>
+<h2>The failure mode that has nothing to do with security</h2>
+<p>The sharpest engineering detail is a reliability bug created by the control itself. Updating Envoy's
+RBAC configuration can <strong>drain long-lived connections</strong> on the affected filter chain, so a broadly
+distributed policy change produces connection churn across thousands of hosts within seconds and
+latency spikes for stateful systems. Three fixes, each independently reusable:</p>
+<ul>
+<li><strong>Retain multiple policy versions</strong> so existing connections are not invalidated by a new one.</li>
+<li><strong>Make policy translation deterministic.</strong> Identical policy input that produced a different
+  <em>ordering</em> of callers looked to Envoy like a new version, triggering drains for no change in
+  authorization intent at all. Stable ordering removed a whole class of spurious updates.</li>
+<li><strong>Treat removals differently from additions.</strong> Additive updates ride normal propagation; removals
+  bypass version batching so access is actually revoked promptly.</li>
+</ul>
+<p>That middle one is the generalisable gem: <strong>a non-deterministic serialisation of an unchanged
+configuration is a change, as far as every downstream consumer is concerned.</strong> Anything that
+version-stamps by content — caches, config distribution, container layers, lockfiles — inherits the
+same hazard.</p>
+<h2>Granularity as an operational-cost decision</h2>
+<p>Per-API authorization was considered and rejected: across more than 100,000 APIs the
+policy-management overhead was not worth it, so <strong>service plus environment is the default boundary</strong>,
+with finer granularity only where the restriction justifies the cost. Stated as a tradeoff with the
+cost named, which is rarer than it should be in security writing. Guardrails in the policy-management
+system keep the baseline from eroding: malformed SPIFFE identities rejected, and wildcard-style
+identities granting access to an entire class of services refused.</p>
+<p>Two maintenance mechanisms round it out. <strong>Linters detect code changes that introduce a new
+service-to-service call path</strong> and tell the developer during review that a policy may need updating —
+catching the gap at the point it is created rather than at the point it breaks. And callers inactive
+for a defined period are surfaced for removal, so least privilege tightens over time instead of only
+loosening.</p>
+<h2>Scale and caveats</h2>
+<p>Over four years of work; the platform makes <strong>over 3.5 million access decisions per second</strong>
+enforcing policies for <strong>over 255,000 callers</strong>. Note that the article's own introduction says "more
+than 3 million" and its conclusion "over 3.5 million" — an internal inconsistency, not a dispute, and
+the higher figure is the one attached to the current-state sentence.</p>
+<p>Everything here is a first-party account of a first-party migration, with no external validation and
+no counterfactual: there is no figure for how many outages enforcement caused, how many the policies
+prevented, or what the whole programme cost. The shadow-denial convergence is reported qualitatively
+("progressively converged toward zero") rather than as a curve. The closing section names an
+intended direction — verifiable delegation, execution context and dynamic authorization for agentic
+workflows, i.e. which agent is acting, on whose behalf, and with what authority — which is a
+statement of intent and carries no implementation.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/identity-before-startup/">Identity before startup: moving workload authentication out of the libraries at Uber</a><span class="label">R875 · Infrastructure for agents at scale</span><span class="why">the two halves of one programme - establishing which workload is calling, then deciding whether that call is allowed - with the second showing that the second question is a lifecycle problem rather than an evaluation problem.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-docker-run-and-the-policy-it-switches-off/">One docker run, and the policy it switches off</a><span class="label">R961 · Agent principles and patterns</span><span class="why">both put the access rule at one enforcement point every caller passes through, and both turn on the integrity of the identity the rule keys on rather than on the rule.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-gateway-holding-the-keys/">A prompt instruction is a request; a gateway holding the keys is a control</a><span class="label">R849 · Agent principles and patterns</span><span class="why">a control that holds the decision centrally and leaves the caller no way to assert its own permission, here distributed to every destination host through the mesh.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">two statements of the same gate principle - a held-out test must fail without the fix or the oracle proves nothing, and a reviewer reading only the generator&#x27;s evidence confirms nothing the generator did not already assert.</span></li></ul><p><a href="/research/map/#R962">See R962 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
