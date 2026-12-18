@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A benchmark the training pipeline built · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R952 · Agent architecture › Self-improvement and learning loops</span>
+  <h1>A benchmark the training pipeline built</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-09</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://arxiv.org/abs/2612.15445" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">training-methods</span><span class="tag">reinforcement-learning</span><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">research-agents</span><span class="tag">rubrics</span></div>
+</header>
+<article class="article"><p><strong>Paper:</strong> <em>Training LLMs to Guide Research by Studying AI Research Papers</em>, Yuxiao Qu (Carnegie
+Mellon, work done during an internship at NVIDIA), David Acuna, Jan Kautz, Aviral Kumar and
+Ruslan Salakhutdinov, <a href="https://arxiv.org/abs/2612.15445">arXiv:2612.15445</a> v1, 9 December 2026,
+CC BY 4.0. The basis here is the abstract, the experimental setup, the full rubric table, the four
+evaluation settings, the first two results sections and the discussion. Sections 1–3, every
+figure, all six appendices and the references were not read. The project site and the Hugging
+Face collection were not read.</p>
+<p><img alt="Overview figure: direct research training is slow and costly, so papers are decomposed into a research graph and turned into question-answer tasks for SFT followed by rubric-guided RL" src="/research/img/2026-12-18-pesto-overview.png"/></p>
+<p><em>Figure: paper overview, Qu, Acuna, Kautz, Kumar and Salakhutdinov, arXiv:2612.15445.</em></p>
+<h2>The idea</h2>
+<p>Training a model to be a good research collaborator founders on feedback: running the
+experiment that would tell you whether an idea was good is slow and expensive, and credit for
+the outcome is hard to attribute back to the individual decision — the gap chosen, the method
+proposed, the experiment designed. Writing explicit rewards for those intermediate decisions
+instead tends to be over-prescriptive, narrowing in advance what counts as a promising move.</p>
+<p><strong>PESTO</strong> — Paper-Extracted Surrogate Task Optimization — sidesteps execution entirely. A paper
+is decomposed into a graph of its own decisions: prior work, gap, method, experiments, results.
+An earlier node becomes a question; the node it led to becomes the reference answer; that answer
+is converted into roughly ten yes/no criteria. From 10,596 papers this yields <strong>336,840 tasks</strong>,
+and the reward is simply the fraction of criteria a response satisfies. The corpus is split into
+two disjoint halves of about 5,000 papers, with the curated NeurIPS, ICML and ICLR oral papers
+before 2026 in the reinforcement-learning half. Qwen3.6-27B is fine-tuned on one half and then
+trained with rubric-guided RL on the other.</p>
+<p>The elegance is that a published paper is a record of decisions that were, in some sense,
+validated — so the expensive feedback has already been paid for by somebody else.</p>
+<h2>The headline, and why it is weaker than it reads</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Avg. rubric score</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Opus 4.8</td>
+<td>52.71</td>
+</tr>
+<tr>
+<td>GPT-5.5</td>
+<td>52.65</td>
+</tr>
+<tr>
+<td>Gemini 3.5 Flash</td>
+<td>49.15</td>
+</tr>
+<tr>
+<td>Gemini 3.1 Pro</td>
+<td>44.45</td>
+</tr>
+<tr>
+<td>Qwen3.6-27B (base)</td>
+<td>41.02</td>
+</tr>
+<tr>
+<td><strong>PESTO (27B)</strong></td>
+<td><strong>54.02</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>A 27-billion-parameter open model above two frontier models is the sentence this table produces.
+Two things should temper it.</p>
+<p><strong>The margin is 1.31 points, and the paper reports no interval for it.</strong> Against a base model at
+41.02, the defensible claim is a +13.00 improvement and <em>parity</em> with the frontier, not a win.</p>
+<p><strong>More importantly, the benchmark is built by the pipeline being evaluated.</strong> The paper is
+explicit: the held-out questions "are analogous in form to those in our training set, but are
+constructed from held-out papers", and they are scored with criterion-level rubrics produced the
+same way the training rubrics were. Papers are held out; the <em>task format and the grading
+schema</em> are not. PESTO has been trained on exactly this shape of question and exactly this
+reward; the API models are being asked, cold, to produce text that satisfies rubrics generated
+from a reference answer they have never seen the form of. A 1.3-point lead under that asymmetry
+is not evidence of better research judgement, and the paper does not claim it is. <strong>The general
+probe: when a result compares a trained model with API models, ask who constructed the
+evaluation format and the grader, and whether the trained model saw that format during
+training.</strong></p>
+<h2>The two ablations the headline hides, and they are the most useful part</h2>
+<p><strong>Supervised fine-tuning on this data, alone, makes the model substantially worse.</strong> With pairs
+rewritten by Gemini 3 Flash the average collapses from 41.02 to <strong>19.40 (−21.62)</strong>; with pairs
+rewritten by the base model itself it still falls to roughly 33.5. Continued pretraining on the
+full text of the papers is flat (40.30, −0.72). Reading papers does not teach research judgement
+in any direct way — <strong>imitating written answers degrades the model that is supposed to produce
+them.</strong></p>
+<p><strong>And the RL stage is doing nearly all of the work.</strong> RL alone from the base model, on the same
+data at higher compute, reaches <strong>53.66</strong> against PESTO's 54.02. The entire contribution of the
+supervised stage, on top of data-matched RL, is <strong>0.36 points</strong>. The paper states the fair
+version of this — SFT + RL beats RL alone <em>at matched compute</em> (50.97) — which is a real
+efficiency result, but a reader who takes "fine-tuned, then RL'd" as two load-bearing stages has
+the architecture wrong.</p>
+<p>The one honest comparison against an external data source is also reported: the same recipe
+trained on an existing research-task corpus reaches 48.75, so the paper's data construction is
+worth about 5.3 points over that alternative. That is the cleanest number in the table, because
+both sides share the checkpoint, the recipe and the compute.</p>
+<h2>Does it transfer to work that actually runs?</h2>
+<p>This is the part that would be easy to overstate. Seven task families were selected from
+MLS-Bench and NatureBench <strong>before inspecting outcomes</strong>, with every selected task reported —
+a pre-registration discipline worth naming. The model proposes a change in natural language,
+Codex implements it, and the benchmark's own evaluator scores the resulting program; mean and
+maximum are taken over eight parallel proposals.</p>
+<p>PESTO improves the <strong>mean</strong> over the base model on six of seven families and the <strong>maximum</strong> on
+all seven. Pooling rises from 0.1635 to 0.2194; forecasting from 0.2385 to 0.2526;
+dimensionality reduction is the one family whose mean falls (0.1555 to 0.1433) while its maximum
+rises.</p>
+<p><strong>The qualifier that matters is on the other benchmark.</strong> NatureBench scores are ratios against
+the original paper's reported result, where 1.0 means matching what the human authors achieved.
+Spatial point-cloud clustering clears it (mean 0.9532 → 1.0730). The other two do not, and not
+even at their best: MOF property prediction reaches a maximum of 0.9611 and cross-modal cell
+matching 0.9251. <strong>Beating the base model is not the same as reaching the published result, and
+on two of three tasks the gap narrows without closing.</strong></p>
+<h2>The sentence the paper declines to write</h2>
+<p>The discussion says it plainly: these gains "do not establish independent progress beyond human
+research", because the NatureBench results do not consistently exceed human-developed
+references and the illustrative paper extension builds on a human-designed method. A paper whose
+headline invites "open 27B beats frontier models at research" and which then prints that
+sentence is doing the thing most releases do not.</p>
+<p>Against that, there is <strong>no limitations section</strong> and the word does not appear in the body; the
+rubric table carries no variance, intervals or seeds, so a 1.31-point ordering rests on single
+runs; and the evaluation is scored by model-graded rubrics throughout, with no reported
+agreement between that grader and human raters.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a trained model is compared with API models, ask who built the evaluation format and the
+  grader. A held-out <em>corpus</em> is not a held-out <em>format</em>.</li>
+<li>Read the ablation rows before the headline row. Here they reverse the apparent architecture:
+  the supervised stage contributes 0.36 points over data-matched RL and is actively harmful
+  alone.</li>
+<li>For any "beats the baseline on all N tasks" claim, check whether the statistic is the mean or
+  the maximum over parallel samples, and how many samples.</li>
+<li>On benchmarks scored as a ratio to a published result, check whether the ratio crosses 1.0.
+  Improving over a weak starting point and matching the literature are different claims.</li>
+<li>Ask whether a model-graded rubric has ever been checked against human raters; without that
+  number, the measurement has no scale.</li>
+</ul>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/the-edit-that-misses-its-target/">NavRSI: the edit that misses its target</a><span class="label">R928 · Agent architecture</span><span class="why">both train a system to make better research or engineering decisions and both find the targeted edit lands less often than the headline implies - 59 percent of directed harness edits there, a 0.36-point supervised contribution here.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/when-the-training-harness-becomes-the-thing-being-trained/">When the training harness becomes the thing being trained</a><span class="label">R425 · Agent architecture</span><span class="why">the training apparatus becomes the thing under test; here the evaluation format and the grading schema both come from the pipeline being measured.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-deployed-retriever-as-a-training-environment/">The deployed retriever as a training environment: RLEF, and why the LLM judge recovered only a quarter</a><span class="label">R531 · Agent architecture</span><span class="why">two systems rewarded by a model-graded signal, and in both the question that decides how much to believe is how well that grader tracks human judgement.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-held-the-model-fixed/">The harness held the model fixed, and the model held the harness up</a><span class="label">R950 · Agent principles and patterns</span><span class="why">two systems making opposite points about where capability sits - a harness that collapses on a weaker backbone, against a 27B that reaches frontier parity on its own benchmark.</span></li></ul><p><a href="/research/map/#R952">See R952 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
