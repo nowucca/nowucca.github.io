@@ -1,0 +1,126 @@
+<p><strong>Artifact:</strong> Railway's <a href="https://blog.railway.com/p/incident-report-october-security-incident">incident report for the October 21st security attack</a>
+(Cooper, Saraceno, Bedell, Casonato; last updated 10 November 2026), together with
+the <a href="https://newsletter.pragmaticengineer.com/p/building-a-bare-metal-cloud-provider">podcast episode page</a>
+published 9 December 2026 in which the company's founder draws his own lessons from it. The
+basis here is the written summary and the incident report; the 1h37m episode audio and its
+transcript were not.</p>
+<h2>Why this one is worth reading in full</h2>
+<p>Most published breach reports describe a human adversary working at human speed. This one
+describes something different, and says so in a single sentence: the defenders were facing a
+harness-driven attacker, the exploit attempts and the hardening ran in parallel against each
+other, and <strong>the engagement became "a contest of agent speed."</strong> The report states that evidence
+indicates the attacker used models with their safeguards stripped, able to take escalated actions
+in rapid succession, and that this assessment of the attacker's tooling came from an external
+security firm.</p>
+<p>The motive is the second thing that makes it specific to this moment. The forensic conclusion is
+that the attacker was <strong>after AI provider credentials</strong>, to sell onward for use in distillation.
+Not card numbers, not customer records — API keys for frontier models, as a commodity with a
+resale market.</p>
+<p><img alt="The report's opening: Railway suffered a security incident from a large-scale malicious attack on October 21st; the actor chained exploits, moved laterally, and decrypted a subset of customer variables for at most 1.85 percent of workspaces; the escalating situation became a contest of agent speed" src="/research/img/2026-12-18-railway-incident-what-happened.png"/></p>
+<p><em>Figure: the incident report's opening section. Source: Railway, incident report, last updated 10 November 2026.</em></p>
+<h2>The chain, which is ordinary in every link</h2>
+<p>The interesting thing about the path in is how unexotic each step is. Agent speed changed the
+tempo, not the technique.</p>
+<ol>
+<li><strong>Probing, then a build-sandbox escape.</strong> The attacker began probing the build infrastructure,
+   which at the time ran multiple isolated builds on one shared virtual machine, and exploited a
+   previously unknown vulnerability to partially escape filesystem isolation — enough to read some
+   files on the host, which yielded a credential the build servers use to authenticate to a subset
+   of internal systems.</li>
+<li><strong>An alert fired on anomalous calls</strong> to the artifact registry, paging the on-call engineer.
+   This is the detection that opens the published timeline.</li>
+<li><strong>The codebase was taken, and nobody knew.</strong> The attacker had a copy of the source and used it
+   to look for further escalation paths.</li>
+<li><strong>A misconfigured OIDC binding in one cloud environment</strong> let them obtain short-lived
+   deployment credentials from the CI/CD system.</li>
+<li><strong>Per-environment key decryption</strong>, bounded by the design described below, until the credential
+   was disabled.</li>
+</ol>
+<p><strong>The single most reusable detail in the report is how they learned about step 3.</strong> They did not
+detect the exfiltration. They inferred it, because the attacker started probing endpoints that had
+been dead for weeks, months or years and had no live references anywhere in the running system.
+<strong>Traffic against routes that only the source code knows about is a signal that the source code has
+left the building</strong> — and it costs nothing to alert on, because nothing legitimate generates it.</p>
+<h2>What the design bought them, and what it did not</h2>
+<p>Variable storage is layered: each environment encrypts its own variables under a per-environment
+key, which is itself encrypted under a root key held in a managed key service that the root key
+cannot leave. That is why the blast radius is a fraction rather than everything, and the report
+quantifies it: <strong>at most 1.85 percent of workspaces, about 100,000</strong>, could have had variables
+decrypted.</p>
+<p><strong>And it names that figure as an upper bound, with the reason.</strong> The logs identify environments
+rather than individual variables, so the true number is smaller and unknowable from the available
+telemetry. A separate, exact count sits beside it — <strong>353 build histories read</strong>, sealed variables
+included, inside a 100-minute window. <strong>A report that gives one number as a bound and another as a
+count, and explains which is which, is doing something most incident write-ups do not.</strong></p>
+<h2>The response decisions worth stealing</h2>
+<ul>
+<li><strong>Revoke before you can attribute.</strong> Unable to determine which keys were exposed, the team sent
+  <strong>hashes of every key it held</strong> to eight external providers and asked them to revoke. Hashes
+  rather than keys makes the request safe to send; sending it before attribution is what makes it
+  fast. Some vendors revoked more broadly than asked.</li>
+<li><strong>Accept a worse outage to close the window.</strong> Builds were halted twice, every user session and
+  token was invalidated, and builds were not fully restored for more than two days. The founder's
+  own account is blunter than the report: customers were told to rotate credentials <em>while</em> builds
+  were paused, meaning they could not redeploy with the rotated credentials. <strong>That ordering is a
+  deliberate choice to take availability pain in exchange for shrinking the exposure window</strong>, and
+  it is the kind of decision that is much easier to defend if it was made before the incident.</li>
+<li><strong>Broad disclosure over targeted notification.</strong> The stated position is that when an attack moves
+  this fast, telling everyone to roll their keys beats working out who to tell. Targeted
+  notification optimises for precision at the cost of the only variable that matters under
+  time pressure.</li>
+<li><strong>A new remediation category: stolen inference.</strong> The report walks through, vendor by vendor, how
+  customers get refunded for unauthorised token spend, because the policies differ — some cover it
+  under existing fraud policy with account teams initiating refunds, others require a support case
+  routed through the provider. <strong>If your customers hold third-party AI credentials, "who refunds the
+  tokens" is now part of your incident runbook.</strong></li>
+</ul>
+<h2>The hardening, and the one claim to hold at arm's length</h2>
+<p>The remediations are specific and most are structural rather than procedural: a dedicated ephemeral
+virtual machine per build with a credential scoped to pushing one image; CI rebuilt with
+fine-grained access control, 2FA and biometric approval on critical paths, network isolation and
+SIEM alerting; every service account re-reviewed to least privilege with short-lived, just-in-time
+credentials; deprecated systems decommissioned to shrink surface area; and central audit logging on
+every encrypt and decrypt, with only the secrets service able to reach the keys that unwrap data
+encryption keys, each caller limited to the credentials it needs.</p>
+<p><strong>The proposal that deserves scrutiny is the one the social post leads with: running models with
+safeguards removed against your own codebase, continuously, to find what an attacker would find.</strong>
+The argument is symmetry — an adversary with a large token budget is best met with a large token
+budget. It is a coherent response to what actually happened here, and it is also the one claim in
+the set with <strong>no evidence attached</strong>: no count of issues found this way, no comparison against
+conventional scanning, no false-positive rate, no cost. Everything else in the report is a
+structural change you can verify from the outside; this one is a spending argument. <strong>Adopt the
+isolation and the credential scoping on the report's evidence; treat continuous adversarial
+self-scanning as an untested hypothesis and instrument it before you believe it.</strong></p>
+<h2>Limits of this account</h2>
+<ul>
+<li><strong>It is the subject's own report.</strong> The forensic investigation was ongoing at the time of
+  writing, a specialist firm was engaged, indicators of compromise were being withheld pending law
+  enforcement sign-off, and no third-party assessment has been published.</li>
+<li><strong>The attacker's tooling is characterised, not demonstrated.</strong> The claim that an agentic harness
+  and safeguard-stripped models were involved is an external firm's assessment reported
+  second-hand; no artefacts supporting it are published.</li>
+<li><strong>"Every weakness the attacker exploited is now closed"</strong> is an unverifiable self-assessment, and
+  the report says itself that the improvements listed are selected examples rather than exhaustive.</li>
+<li><strong>The impact figure is an upper bound from logging that was not designed for this question.</strong> The
+  real number is unknown and will stay unknown.</li>
+<li><strong>The podcast half is a founder's retrospective</strong>, not an engineering document, and its security
+  practices are stated as convictions rather than measured results.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Alert on requests to routes your code knows about and your running system does not. Dead
+  endpoints receiving traffic is close to a pure signal of source-code compromise, and it is cheap.</li>
+<li>Check whether one build can read another build's host. Shared-VM isolation with a host credential
+  reachable from inside the sandbox is the first link in this chain and is a common shape.</li>
+<li>Audit OIDC trust bindings as carefully as you audit roles. One over-broad binding converted source
+  access into production credentials here.</li>
+<li>Decide <em>now</em>, in writing, whether you will halt the product to shrink an exposure window, and who
+  may make that call. That decision is not improvable at 3am.</li>
+<li>Prepare the revoke-before-attribution request in advance: know which providers you would contact,
+  and be able to produce hashes of every key you hold without writing code during an incident.</li>
+<li>Add third-party AI credentials to your asset inventory and your refund runbook. They are now a
+  targeted, resaleable asset with per-vendor remediation paths.</li>
+<li>Separate the structural remediations in any breach report from the spending arguments. The first
+  kind can be checked; the second kind needs its own measurement before it earns a budget line.</li>
+</ul>
+

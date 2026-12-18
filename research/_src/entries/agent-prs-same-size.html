@@ -1,0 +1,77 @@
+<p>As of 18 Dec 2026. Source: <a href="https://siddhantkhare.com/writing/what-happens-after-an-agent-pull-request-merges">Siddhant Khare, "What happens after an agent pull request merges"</a> (17 Dec 2026), with its protocol, code and result tables in <a href="https://github.com/Siddhant-K-code/agent-pr-studies/tree/main/agent-pr-rework">Siddhant-K-code/agent-pr-studies</a> (code MIT, results CC BY 4.0; raw data not published).</p>
+<p><strong>Bottom line.</strong> Across 200 popular public repositories, 13.7% of merged agent pull requests were "bad merges" within 28 days, against 7.0% of human ones. Most of that gap is size. Inside the same repository it shrinks to 3.5 points, and for PRs of the same size in the same repository it is 1.1 points with an interval of −0.2 to +2.4, which includes zero. Agent PRs were over 500 changed lines twice as often (29% vs 15%). Human review of agent PRs had no measurable effect. Passing CI had a small one. The practical lever is PR size, not who wrote the code.</p>
+<h2>What was measured</h2>
+<ul>
+<li><strong>Sample.</strong> 84,589 PRs (66,767 agent, 17,822 human) merged 1 September to 26 October 2026 in 200 repos with 1,000+ stars, recent pushes, at least 30 merged PRs and at least 5 agent and 5 human PRs. Repos came from a seeded random walk through 435 eligible candidates.</li>
+<li><strong>Who counts as an agent.</strong> A marker in the PR: a Claude Code footer or session link, a Cursor agent link, a Codex task link, an Entire trail, or the Copilot coding agent or Devin bot as author. 87% of agent PRs carry the Claude Code marker, so this is mostly a Claude Code study. "Human" means no marker by that author in that repo. Unmarked agent use is therefore counted as human, which pushes the gap toward zero.</li>
+<li><strong>What a bad merge is.</strong> Forward line-tracking, not SZZ blame. Every non-blank added line is followed through first-parent history for 28 days. A PR is a bad merge if it is reverted, or if a later fix changes its lines. A fix counts if it names the PR, or if it lands within 14 days, touches at least 2 of the PR's lines and those lines are at least half of what it changed. Fixes are classified from titles, branches and labels.</li>
+<li><strong>Protocol.</strong> Frozen in a commit on 26 November 2026 before full collection, with 10 logged deviations. Intervals come from 2,000 repository-level bootstrap resamples. No p-values.</li>
+</ul>
+<h2>The numbers</h2>
+<table>
+<thead>
+<tr>
+<th>Outcome, 28 days</th>
+<th>Agent</th>
+<th>Human</th>
+<th>Same repo</th>
+<th>Same repo and size band</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bad merge</td>
+<td>13.7% (12.1 to 15.2)</td>
+<td>7.0% (5.1 to 9.4)</td>
+<td>+3.5 (+2.3 to +4.8)</td>
+<td>+1.1 (−0.2 to +2.4)</td>
+</tr>
+<tr>
+<td>Fixed within 72 h</td>
+<td>10.1%</td>
+<td>5.2%</td>
+<td>+2.1</td>
+<td>+0.5</td>
+</tr>
+<tr>
+<td>Fix names the PR</td>
+<td>17.2%</td>
+<td>10.3%</td>
+<td>+2.7</td>
+<td>+1.7 (+0.3 to +3.1)</td>
+</tr>
+<tr>
+<td>Reverted</td>
+<td>0.2%</td>
+<td>0.2%</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Two findings survive the size control. A fix that explicitly names the PR is still 1.7 points more likely for agent PRs. Any later change to an agent PR's lines is still 7.1 points more likely. The author reads this as agent code being reworked more generally, even when it isn't a defect.</p>
+<p><strong>The fix loop.</strong> The median first fix came 34 hours after merge for agent PRs and 53 hours for human ones. For 79% of agent bad merges the fix was another agent PR, and for 64% it came from the same author. Fixing changes per 100 merged PRs were 19.5 for agents and 9.0 for humans, unadjusted.</p>
+<p><strong>Review and CI.</strong> These are same-repository associations, not effects.</p>
+<ul>
+<li>Human review covered 34% of agent PRs and went with −0.9 points (−3.8 to +2.1), or −1.1 at equal size. That is no measurable effect.</li>
+<li>Passing CI covered 76% of agent PRs and went with −2.3 points (−3.4 to −1.2), or −1.8 at equal size.</li>
+<li>Even so, 69% of agent PRs that went bad had passed CI.</li>
+<li>GitHub deletes check results on public repos after 90 days, so CI was read at collection time and older PRs were excluded. A rerun on the 135 repos fetched in November agreed.</li>
+</ul>
+<p><strong>Per agent.</strong> In the same repository, Claude Code PRs were +3.7 points and Cursor PRs +3.0. Copilot coding agent and Devin appear in only 16 and 10 repos, and their intervals include zero.</p>
+<h2>How much to trust it</h2>
+<ul>
+<li><strong>The detector is noisy, and was audited by models, not people.</strong> In the audit, only about 42% of flagged agent cases and 50% of flagged human cases were real defects. Weighting by that precision gives roughly 6% vs 3.5% of PRs with a defect fixed or reverted within 28 days. The two audit raters were Claude Opus 5.5 and Claude Fable 5.2, with 93.5% agreement (kappa 0.85). A planned human rater and a 40-row human check were dropped. Two models from one vendor rating mostly-Claude-Code PRs could share blind spots.</li>
+<li><strong>Associations, not causes.</strong> Agent and human PRs differ in task, author and team. The size-band control removes one confounder, not all of them.</li>
+<li><strong>Invisible fixes.</strong> A fix with a neutral title, or a fix after 14 days that does not name the PR, is not counted. Reviews done outside GitHub are not counted.</li>
+<li><strong>Population.</strong> Popular, active public repos only. The author also builds agent-trace, a tool that records coding-agent activity, and the post recommends it.</li>
+</ul>
+<h2>What to do with it</h2>
+<ol>
+<li><strong>Cap agent PR size.</strong> Most of the gap is size. The author suggests about 500 changed lines, with refactors, generated files and behaviour changes split apart.</li>
+<li><strong>Gate merges on green CI and keep the check result.</strong> It is the one control with an interval clear of zero. Archive check results before GitHub deletes them if you want to measure this yourself.</li>
+<li><strong>Don't count on approval alone.</strong> A recorded human approval did not separate good agent PRs from bad ones here. Review that is worth something has to look at different things from the CI run.</li>
+<li><strong>Make fixes name what they fix</strong> ("Fixes a regression from #1234"). Without that link, rework is invisible to this kind of measurement.</li>
+<li><strong>Expect fast forward-fixes by the same agent.</strong> A 34-hour median fix by the same author means the loop closes quickly. It also means the same blind spot may be checking its own work.</li>
+</ol>
+
