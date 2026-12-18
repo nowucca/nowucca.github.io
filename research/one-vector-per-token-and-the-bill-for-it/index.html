@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One vector per token, and the bill for it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R951 · Knowledge for agents › Retrieval over long documents</span>
+  <h1>One vector per token, and the bill for it</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-09</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://haystack.deepset.ai/cookbook/multivector" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">retrieval</span><span class="tag">embeddings</span><span class="tag">reranking</span><span class="tag">late-interaction</span><span class="tag">tutorial</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p><strong>Artifact:</strong> <a href="https://haystack.deepset.ai/cookbook/multivector">Multivector Retrieval and Reranking with Haystack</a>,
+a runnable cookbook notebook by Stefano Fiorucci, last updated 9 December 2026. The basis here is the full cookbook,
+including every code block and its printed output. The Colab notebook itself, the component
+reference pages, the model card and the OpenSearch and vLLM variants were not read.</p>
+<p><img alt='Single-vector retrieval answers "which mammal eats shellfish" with Ocean sunfish; multivector retrieval answers Sea otter' src="/research/img/2026-12-18-haystack-multivector-card.png"/></p>
+<p><em>Figure: comparison card from the Haystack cookbook announcement, deepset.</em></p>
+<h2>The mechanism</h2>
+<p>A standard dense retriever compresses a whole passage into one vector. A query is compressed
+the same way, and the two are compared once. That one comparison is cheap and indexes well, and
+it is also where the fine detail goes: a four-word question becomes a single point, so a
+discriminating token can be averaged away by the rest of the sentence.</p>
+<p>Late-interaction models such as ColBERT keep <strong>one vector per token</strong>. The name describes the
+schedule: query and document are encoded independently — so document vectors can be computed at
+indexing time and stored — and the two sets meet only at scoring time. Scoring is <strong>MaxSim</strong>:
+for each query token, find its most similar document token, and sum those similarities over the
+query. Individual tokens interact, which is the whole point, and the cookbook's worked figure is
+exactly this case — the token "mammal" either survives into the comparison or it does not.</p>
+<p>Concretely, with <code>answerdotai/answerai-colbert-small-v1</code>, a five-word question becomes <strong>32
+vectors of 96 numbers each</strong>. That is the storage and compute bill in one line.</p>
+<h2>The three costs, stated before the demo</h2>
+<p>The cookbook is unusually disciplined about putting the costs before the result:</p>
+<ol>
+<li><strong>Storage and memory</strong> scale with tokens per document, not documents.</li>
+<li><strong>MaxSim cannot use conventional approximate-nearest-neighbour indexes the same way</strong>, so
+   retrieval latency rises with the collection rather than staying roughly flat.</li>
+<li>Therefore direct late-interaction retrieval "can be worthwhile if you need that extra boost
+   in retrieval quality and your collection is not massive."</li>
+</ol>
+<p>That third sentence is the engineering decision, and it is a size question rather than a quality
+question. Which is why the second half of the notebook matters more than the first.</p>
+<h2>The measurement, and the disclaimer attached to it</h2>
+<p>Over a 33-document corpus of aquatic-animal descriptions written for the notebook, with 13
+hand-written questions whose answers are known:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Pipeline</th>
+<th>Hit@1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MiniLM (single vector, <code>all-MiniLM-L6-v2</code>)</td>
+<td>6 / 13 (46.2%)</td>
+</tr>
+<tr>
+<td>ColBERT (multivector, MaxSim)</td>
+<td>11 / 13 (84.6%)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Immediately above that result, the notebook says it is "a small, illustrative evaluation" and
+that differences "cannot be attributed solely to multivector representation."</strong> Thirteen
+questions written by the same person who wrote the 33 documents is a demonstration, not a
+benchmark, and a tutorial that says so in the cell above its own best number is doing something
+most published comparisons do not. Read the figure as evidence that the mechanism does what the
+explanation claims, not as a quality delta you can expect.</p>
+<h2>The pattern worth copying: rerank with what you already indexed</h2>
+<p>The practical shape, and the reason the same embeddings serve twice:</p>
+<ul>
+<li>Retrieve a shortlist with the cheap single-vector index (<code>QdrantEmbeddingRetriever</code>,
+  <code>top_k=5</code>), returning the stored embeddings with the documents.</li>
+<li>Rerank that shortlist with <code>MaxSimRanker</code> (<code>top_k=3</code>) against the query's token vectors.</li>
+</ul>
+<p>Nothing extra is indexed and no second model is served for reranking — <strong>the multivector
+representations are already in the store from indexing time, and the only per-query work is
+embedding the query once.</strong> Compared with a cross-encoder reranker, which must run a model over
+every query-document pair at search time, this moves the expensive half to indexing.</p>
+<p><strong>And the cookbook states the ceiling that this buys, in its own words: the ranker can only
+rerank what the first stage retrieved.</strong> Its worked example makes the point sharper than the
+sentence does — the dense shortlist for a beaver question came back as <em>European water vole,
+Eurasian water shrew, Capybara, Beaver, Muskrat</em>, with the right answer fourth. Reranking
+promoted it to first. Had the first stage returned four plausible rodents and not the beaver,
+MaxSim would have reranked the wrong five perfectly. <strong>A reranker's recall is the retriever's
+recall; only precision is yours to improve.</strong></p>
+<h2>Failure modes to watch</h2>
+<ul>
+<li><strong>Shortlist too short.</strong> <code>top_k=5</code> over 33 documents is a 15% window. The same ratio over a
+  million documents is not reachable, so the real tuning knob is how deep the first stage goes,
+  and that is a latency decision that the reranking step does not relieve.</li>
+<li><strong>Dimension mismatch in a shared store.</strong> The notebook has to pass <code>embedding_dim=384</code> when
+  creating the store so that the MiniLM vectors can live alongside the ColBERT ones. Two
+  representations in one collection is the configuration being demonstrated, and it is also the
+  configuration that silently breaks when a model is swapped.</li>
+<li><strong>Token-count blowup on long documents.</strong> One vector per token is fine for a sentence-long
+  species description. For a page, the storage multiplier is the page length, which is precisely
+  the regime where "your collection is not massive" stops holding.</li>
+<li><strong>Attributing a win to the architecture.</strong> The comparison here changes both the model and the
+  representation. A clean attribution needs the same base model in both regimes.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Before adopting late interaction, compute tokens-per-document times documents, and compare it
+  with what the vector store will hold in memory.</li>
+<li>Decide retrieval versus reranking on collection size, not on quality: the two use the same
+  stored vectors, so the choice is purely about how many MaxSim comparisons you can afford.</li>
+<li>Measure the first stage's recall at the shortlist depth you intend to ship. A reranker cannot
+  raise it.</li>
+<li>Treat a tutorial's hand-written evaluation as a demonstration of mechanism. Ask who wrote the
+  corpus and who wrote the questions before quoting the delta.</li>
+<li>If you need an alternative to a dedicated multivector store, the same components run against
+  OpenSearch, and embeddings can be computed through vLLM rather than in-process.</li>
+</ul>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t4)"><a class="to" href="/research/sparseup-v2-learned-sparse-retriever/">SPARSEUP-v2: a 150M learned sparse retriever that matches late interaction</a><span class="label">R261 · Knowledge for agents</span><span class="why">the same quality target reached two ways - a learned sparse retriever built to match late interaction without its storage bill, against late interaction run directly and reranked to make the bill affordable.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/atto-tiny-retrieval-embeddings/">Atto: retrieval embeddings from 840 parameters to 28 million</a><span class="label">R171 · Knowledge for agents</span><span class="why">both price a retriever rather than only scoring it, one by shrinking the model and one by counting vectors per document.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/pageindex/">PageIndex: reasoning-based retrieval for long documents</a><span class="label">R010 · Knowledge for agents</span><span class="why">two answers to detail lost in a single summary vector - reasoning over document structure, against keeping a vector for every token.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/graphrag-zero/">GraphRAG Zero: graph-guided retrieval with no LLM calls at index time</a><span class="label">R127 · Knowledge for agents<span class="weak-tag">weak</span></span><span class="why">both move work to indexing time so that query time stays cheap, one by building a graph with no model calls and one by precomputing token embeddings.</span></li></ul><p><a href="/research/map/#R951">See R951 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

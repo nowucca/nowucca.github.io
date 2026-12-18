@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The harness held the model fixed, and the model held the harness up · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R950 · Agent principles and patterns › Harness building blocks</span>
+  <h1>The harness held the model fixed, and the model held the harness up</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-16</span><span>Summarized 2026-12-18</span></div>
+  <p><a href="https://arxiv.org/abs/2612.26417" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">harness-design</span><span class="tag">robotics</span><span class="tag">benchmarks</span><span class="tag">agent-protocols</span><span class="tag">verification</span><span class="tag">measurement</span><span class="tag">open-source-licensing</span></div>
+</header>
+<article class="article"><p><strong>Paper:</strong> <em>XR-Harness: Unified Embodiment Primitives for Physical Foundation Models</em>,
+X Square Robot Team (34 named authors), <a href="https://arxiv.org/abs/2612.26417">arXiv:2612.26417</a>,
+v1, submitted 16 December 2026. The basis here is the abstract, Section 4 in full with Table 4,
+the outcome-hallucination analysis, Tables 6, and the conclusion. Sections 2, 3 and 5, the
+figures and the reference list were not read.
+<strong>Code:</strong> <a href="https://github.com/X-Square-Robot/xr-harness">X-Square-Robot/xr-harness</a>, whose README is the basis here; 67 stars, 3 forks, created 21 November 2026,
+last pushed 23 November 2026 (as of 18 December 2026).</p>
+<p><img alt="The paper's title page" src="/research/img/2026-12-18-xr-harness-paper-first-page.png"/></p>
+<p><em>Figure: first page of the paper, X Square Robot Team, arXiv:2612.26417.</em></p>
+<h2>The argument</h2>
+<p>Coding agents became useful once they could reach a standard surface — files, a shell, a
+process — rather than a bespoke wrapper per tool. Robotics has no equivalent: each robot is
+reached through a hand-written adapter, so an agent cannot discover at runtime what a machine
+can sense or move. The paper proposes two layers to fix that. <strong>RAP (Robot Agent Protocol)</strong>
+exposes embodiment as discoverable primitives, and deliberately separates <em>measured reality</em>
+from <em>command status</em> — what the sensors say happened, versus what the controller was told to
+do. Above it, <strong>XR-Harness</strong> splits execution into roles that run at different rates: a slow
+planner, a fast motion controller, a Watcher that verifies whether a step actually completed,
+and a Monitor that summarises live video so the planner never has to read every frame.</p>
+<p>The design claim is that a single-context agent polling raw frames is bandwidth-bound, and
+that separating timescales is what lets a reasoning model stay in the loop of a physical task
+at all.</p>
+<h2>The headline, and the column that carries it</h2>
+<p>On RoboDojo's 42 bimanual tabletop tasks, under the official Agent Track rules (calibrated RGB,
+proprioception and action receipts only — no task-specific skills, no depth, no oracle poses),
+with GPT-6-Astra:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>System (GPT-6-Astra)</th>
+<th>4-dim avg / success</th>
+<th>Gen.</th>
+<th>Prec.</th>
+<th>Long-Hor.</th>
+<th>Memory</th>
+<th>Open</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RoboDojo official agent</td>
+<td>27.6 / 20.4</td>
+<td>33.4</td>
+<td>12.7</td>
+<td>21.5</td>
+<td>43.0</td>
+<td>34.4</td>
+</tr>
+<tr>
+<td>WorldScape-R2SI (+ world-action model)</td>
+<td>45.9 / 37.3</td>
+<td>43.0</td>
+<td>23.5</td>
+<td>51.5</td>
+<td>65.8</td>
+<td>49.2</td>
+</tr>
+<tr>
+<td>uni-robot-agent</td>
+<td>49.2 / 43.2</td>
+<td>37.2</td>
+<td>28.8</td>
+<td>50.3</td>
+<td>80.6</td>
+<td>62.7</td>
+</tr>
+<tr>
+<td>HexaShell-Preview</td>
+<td>52.0 / 44.8</td>
+<td>39.2</td>
+<td>41.3</td>
+<td>42.9</td>
+<td>84.5</td>
+<td>58.0</td>
+</tr>
+<tr>
+<td>PyRUA-Lean</td>
+<td>53.9 / 48.4</td>
+<td>48.3</td>
+<td>44.8</td>
+<td>54.3</td>
+<td>68.4</td>
+<td>60.6</td>
+</tr>
+<tr>
+<td>SenseNova-RoboRSI (+ VLA)</td>
+<td>57.1 / 49.2</td>
+<td>54.9</td>
+<td>40.2</td>
+<td>66.4</td>
+<td>67.0</td>
+<td>58.6</td>
+</tr>
+<tr>
+<td><strong>XR-Harness</strong></td>
+<td><strong>75.5 / 69.3</strong></td>
+<td>62.5</td>
+<td>69.9</td>
+<td>72.3</td>
+<td><strong>97.2</strong></td>
+<td>68.4</td>
+</tr>
+</tbody>
+</table></div>
+<p>It leads every dimension, which is a real result and rarer than it sounds. But the headline
+average is not evenly earned. <strong>Memory reads 97.2 against a prior best of 84.5 — a
+near-saturated dimension contributing a quarter of a four-dimension mean.</strong> Precision is the
+other outsized gain, 69.9 against 44.8. On the fifth dimension, Open, the margin is 68.4
+against 62.7 — under six points, and that dimension is excluded from the headline average
+entirely. A reader taking "75.5" as a uniform statement about physical competence is reading a
+mean over four columns, one of which is nearly at ceiling and the hardest of which is left out.</p>
+<h2>The result that should govern how the harness is read</h2>
+<p>Hold the harness fixed and change the backbone, and almost all of it goes away. The same
+XR-Harness on the open-weight DeepSeek-V4.1-Flash-1017 scores <strong>29.8 / 22.0 percent success</strong> —
+against 69.3 with the frontier model. It still beats its matched baseline on that release
+(uni-robot-agent at 22.4 / 15.8), so the harness is doing real work at both tiers; but the
+level a reader cares about is a property of the model, and the harness is a multiplier on it,
+not a substitute. The paper says this plainly in its conclusion, framing reliability as
+"model–substrate co-design".</p>
+<p><strong>One precision point about which open-weight number gets quoted.</strong> The abstract pairs 75.5
+with <strong>45.9 (37.7 percent success) on DeepSeek-V4.1-Flash-1214</strong> — a later release. The
+comparison table runs the baselines on the earlier 1017 release, where XR-Harness scores
+29.8 / 22.0. Both numbers are published and labelled; they are simply not the same experiment,
+and the abstract quotes the one with no matched competitor.</p>
+<h2>The best section is the one about being wrong</h2>
+<p>The paper audits <strong>2,291 decision windows across 500 annotated RoboDojo trajectories</strong> for
+<em>outcome hallucination</em> — acting on a physical state that observations do not support or
+actively contradict. The finding is that a stronger model relocates the failure rather than
+removing it: the open-weight model fails mostly on coarse geometry (estimating a position and
+then treating the estimate as fact), while <strong>61.8 percent of the frontier model's irreversible
+errors are premature completion</strong> — treating an attempted interaction as an observed event
+(32.0 percent) or overriding contradictory feedback (29.8 percent).</p>
+<p>That motivates the architecture with arithmetic rather than assertion: unchecked per-stage
+error compounds geometrically over a K-stage task, and verification with a detection rate and
+a repair rate restores the exponent's base. Independent outcome verification is therefore not
+a safety extra, it is what makes multi-stage tasks possible at all. <strong>The failure mode to carry
+away is that a more capable model is more confident about completion, so the check that matters
+is not "did the plan look right" but "did the world change".</strong></p>
+<h2>Two measurements with honest tradeoffs</h2>
+<p><strong>Discovery cost.</strong> Ten trials per condition on a desktop leader-follower robot, 30-minute
+limit, counting from agent start to the first accepted nonzero motion command. Without RAP:
+9/10 success, 3.09 ± 1.65 million tokens, 59.6 ± 14.9 model turns, 513.3 ± 260.8 seconds. With
+RAP: 10/10, 1.13 ± 0.48 million tokens, 29.9 ± 7.6 turns, 154.7 ± 70.5 seconds — roughly a
+third of the tokens and a third of the time. The standard deviations are wide relative to the
+means, which the table reports rather than hides.</p>
+<p><strong>Visual compression.</strong> Against a monolithic planner polling raw frames every five seconds
+(23,138 tokens/minute, 78.8 percent F1 on outcome verification), proprioception alone collapses
+to 0.0 percent F1 — joint motion cannot verify a physical effect. Stateless Monitor summaries
+alone reach 46.2 percent. Adding one fresh visual read brings it to <strong>71.0 percent F1 while
+cutting planner tokens by 95.3 percent</strong>. Note the direction honestly: 71.0 is <em>below</em> dense
+polling's 78.8, and the paper's own word for it is "approaching". This is a cost-quality trade,
+not a free win.</p>
+<p><strong>Latency under concurrency.</strong> Over 16 scenes, half deliberately awkward (occluded sketches,
+tipped containers, missing targets, goals already complete), a purely deliberative planner is
+100 percent accurate but slow to start (4.02 s on routine scenes), while a fast router starts
+in 2.13 s and drops to 62.5 percent accuracy on the awkward half. Running both concurrently,
+with the slow planner patching the fast one's plan in flight, keeps the 2.13 s start.</p>
+<h2>What the repository does and does not say</h2>
+<p>The README is unusually agent-shaped: it ships a prompt to paste into a coding agent that will
+read the onboarding docs, start the RAP runtime, register the device and verify camera
+playback, with the instruction to perform physical motion only within an explicitly authorised
+scope. The architecture is three systems — Brain (planning), Cerebellum (step coordination,
+Watcher and Monitor) and RAP Runtime (device contracts).</p>
+<p><strong>The licensing is the thing to check before building on it.</strong> There is no <code>LICENSE</code> at the
+repository root, and none under the Cerebellum or RAP runtime directories. The only licence
+file in the tree is <code>xr-brain/LICENSE</code>, which is the MIT text carrying DeepSeek's copyright —
+the upstream notice for the vendored planner, which the acknowledgements correctly identify as
+derived from DeepSeek Harness. The GitHub API reports no licence for the repository. For a
+project whose entire argument is that robotics needs a <em>shared</em> operating layer, an unlicensed
+runtime is a contradiction between the thesis and the artifact: anyone adopting it has no
+granted rights beyond what GitHub's terms give, and a protocol nobody may redistribute cannot
+become a standard. The repository calls itself a "developer preview", which is a reason to
+expect this to change, not a reason it is currently fine.</p>
+<p>Also worth stating: the README's news entry is dated 23 November and the last push is the same
+day, three weeks before the paper. The code a reader fetches today is not necessarily the code
+behind the December numbers.</p>
+<h2>What is missing</h2>
+<p>The paper has <strong>no limitations section</strong> — "limitation" does not appear in the body. The
+RoboDojo table reports no variance, no seeds and no intervals, so single-run numbers carry the
+ranking (the cold-start and verification tables do report dispersion, which makes the omission
+more conspicuous, not less). Physical validation is one desktop leader-follower robot doing
+cold-start discovery, not task success; every success number in the paper is simulated. And the
+"learning-ready experience" claim — that the harness's provenance-preserving logs will improve
+future models — is stated as a design implication with no experiment behind it.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any composite average, read the per-dimension row: a near-ceiling component can carry a
+  quarter of the mean, and a dimension excluded from the average is usually the hard one.</li>
+<li>Ask which backbone a harness result was measured on, and find the same harness on a weaker
+  one. A harness is a multiplier, so its number is not portable across model tiers.</li>
+<li>Check whether the abstract's secondary number and the comparison table use the same model
+  release; where they do not, only the table's is a comparison.</li>
+<li>Before adopting an "open" runtime, probe for a licence file at the root and in each component
+  directory, and read what the API reports. A vendored upstream MIT notice is not a grant.</li>
+<li>For physical claims, separate what was measured in simulation from what was run on hardware,
+  and check whether the hardware run measured task success or only setup.</li>
+</ul>
+
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/what-seeks-doubling-is-measured-from/">Doubling the success rate against yourself: what SEEK&#x27;s 19.7 to 48.0 is actually measured from</a><span class="label">R416 · Agent architecture</span><span class="why">the same benchmark read twice - one takes RoboDojo apart as a measurement, the other is a system ranked on its Agent Track, where one near-ceiling dimension carries the headline mean.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-edit-that-misses-its-target/">NavRSI: the edit that misses its target</a><span class="label">R928 · Agent architecture</span><span class="why">both measure a harness while holding the model fixed; there only 59 percent of targeted harness edits improved the targeted objective, here a harness swap moves success from 20 to 69 percent on one backbone and barely clears its baseline on another.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/sixteen-fresh-contexts/">Sixteen fresh contexts, not sixteen agents</a><span class="label">R932 · Agent architecture</span><span class="why">two ways to stop an agent anchoring on its first read of a situation - retiring a context and replacing it, against splitting the work across roles that run at different rates.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/rurl-robot-use-rl/">RURL: training an open model to use a real robot the way agents use a computer</a><span class="label">R138 · Agent architecture</span><span class="why">both argue a robot becomes usable to an agent through a standard interface rather than a per-machine wrapper, one by training the model to use it and one by defining the protocol.</span></li></ul><p><a href="/research/map/#R950">See R950 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
