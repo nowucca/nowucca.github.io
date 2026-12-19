@@ -1,0 +1,110 @@
+<p>The Open Factory Spec — a repository-native file format for declaring a team's coding-agent setup as
+workers, blueprints, automations, runners, scorers and benchmark suites — has moved from v0.1 to
+<strong>v0.2.0</strong>, with the v0.1 tree pinned as a historical snapshot at a fixed commit. A reading of v0.1
+set out three specific omissions and one structural concern. The release is a good occasion to check
+them, because a predicted gap that survives a version bump is worth more than the original prediction.</p>
+<p><strong>All four survive. What v0.2.0 adds instead is the first thing in the format that can actually stop
+an action.</strong></p>
+<p><img alt="Three enforcement rules from the specification: an unsupported capability must cause the runtime to
+reject the configuration before worker execution, and a non-strict setting does not excuse it; a
+strict source must deny the action when a loaded hook errors, times out or returns an invalid result,
+and an allow result must never override a denial; and when a hook asks for approval and nobody can
+answer, both settings must deny the action" src="/research/img/2026-12-19-open-factory-hook-enforcement.png"/></p>
+<p><em>The hook enforcement rules as published in the specification, v0.2.0, dated 2026-12-19.</em></p>
+<h2>The four things that did not change</h2>
+<ul>
+<li><strong>Stage transitions and human gates are still prose.</strong> The gate object in the schema still describes
+  its <code>when</code> field as an optional natural-language condition, with the gate always opening when the
+  field is omitted. Whether a change reaches a human is still a judgment made by the model doing the
+  work, and it is still the single most consequential control point in the format.</li>
+<li><strong>There is still no field for a deterministic check.</strong> Nothing in the normative document or the
+  schemas carries a test command, an exit code or any mechanical pass condition for a scorer or a
+  benchmark task. "Passed" continues to mean a model said it passed, against a prose rubric.</li>
+<li><strong>There is still no repetition count.</strong> Benchmark tasks pin starting commits to full forty-character
+  SHAs so a trial is reproducible, and nothing in the format asks for more than one trial per
+  configuration. Reproducible inputs are not the same as a repeated measurement.</li>
+<li><strong>There is still no budget, timeout or stop condition for a run.</strong> No schema carries one.</li>
+</ul>
+<p>So the measurement half of the format is unchanged, and the thing a reader most wants — a way to say
+"these tests must pass" rather than "a model should judge whether it looks done" — is still absent
+after a minor version.</p>
+<h2>What arrived instead, and it is genuinely good</h2>
+<p><code>hooks</code> is the single new resource, and the v0.1 schemas explicitly do not accept it. A hook source is
+an ordered entry naming a format and a directory, declarable on the factory, on worker defaults, or in
+an individual worker's frontmatter. The inheritance rule is the first interesting part: a worker
+omitting the field inherits the default, a declared list replaces that default, an empty list clears
+it — and the factory-level list is appended after whatever the worker ends up with, so <strong>a worker
+cannot remove a factory-level hook.</strong> Automations inherit the effective hooks of the worker they run.</p>
+<p>The failure semantics are where the document is at its best, and they are worth reading as a model for
+any gate specification:</p>
+<ul>
+<li><strong>Unsupported capability fails closed, and the permissive flag does not excuse it.</strong> A runtime that
+  cannot enforce the declarations — an unknown format, or a worker that cannot run hooks at all — must
+  reject the configuration for that run before the worker executes. The specification says in as many
+  words that the non-strict setting does not permit ignoring this, and that schema validation alone
+  does not establish runtime support.</li>
+<li><strong>Denials are monotonic.</strong> A strict source must deny the action when a loaded hook errors, times out
+  or returns an invalid result, and <strong>an allow result must never override a denial.</strong></li>
+<li><strong>Unattended approval requests deny.</strong> When a hook asks for approval and nobody can answer, both
+  permitted settings must deny the action; they differ only in whether the run then continues or ends
+  as failed, and the default is to continue.</li>
+</ul>
+<p>That last rule is the one to carry away. A gate that silently becomes permissive when no human is
+present is the common failure, and this specification closes it by construction.</p>
+<h2>Two cautions a reader should carry</h2>
+<p><strong>The strict flag defaults to off.</strong> Read the schema rather than the prose and the default for a hook
+source is non-strict: a source that cannot load produces a diagnostic and the run proceeds, and a hook
+that errors does not itself deny the action. The careful denial semantics above are opt-in per source.
+Only the unsupported-capability rule and the unattended-approval rule hold regardless. A team that
+declares hooks and never sets the flag has bought diagnostics, not enforcement.</p>
+<p><strong>The portable part is the declaration, not the behaviour.</strong> The core specification states that it
+does not define event types, payloads, command execution or the approval interface, and does not
+require any runtime to implement the one format it uses as an example. It also states that declaring a
+hook directory grants no access to the repository and no permission to run its scripts, and that
+runtimes must apply their own source-trust and execution rules. So two conforming runtimes can both
+accept the same factory tree and expose hooks to entirely different events with entirely different
+powers. <strong>What travels between runtimes is where the files live and the algebra of allow and deny.
+What a hook can see and do does not travel.</strong></p>
+<h2>The supply-chain default in shared components</h2>
+<p>The other substantial addition is shared factory components: an import file per shared-source
+repository, selecting components by bundle or by kind, with local objects able to override an imported
+component in place at a canonical path. Two trust models sit side by side in the same section and they
+are not equivalent.</p>
+<p>Vendor-hosted components are addressed with a semantic-versioning selector — an exact release, a
+range, or the highest stable release — and the runtime is told to prefer the highest non-withdrawn
+release the selector admits, to fail a new configuration it cannot resolve, and to retain an
+already-applied valid version when a newer one cannot be applied. That is a considered dependency
+model, withdrawal included.</p>
+<p>Self-hosted imports take a reference that may be a full commit SHA, a tag or a branch — and
+<strong>omitting the reference, or setting it to null, tracks the shared-source repository's default
+branch.</strong> The unpinned default is the moving one. A factory that imports a colleague's components
+without a reference is re-resolved against whatever that branch holds at the next run, and the
+specification's own guarantee here is only that a runtime must report an unresolvable reference rather
+than silently omitting the component. Note also that a branch wins over a tag of the same name.</p>
+<p>One more comparability note: the vendor's own runtime product is described in the repository as using
+a separate runtime schema version for its factory files, pointing readers at its own documentation for
+the format it accepts. The specification's version number is therefore not the number a user of that
+product is working against.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>If you adopted v0.1, note that the schema version is a required declared field and the old schemas
+  do not accept the new resource. Migration is not automatic.</li>
+<li>Set the strict flag explicitly on every hook source you rely on. The default gives you a diagnostic,
+  not a denial.</li>
+<li>Treat the gate's natural-language condition as advisory. If a change must reach a human, enforce it
+  with a hook on the runtime that will actually run it, not with the prose condition.</li>
+<li>Before trusting hooks for portability, get from your runtime the list of events it supports, the
+  payload each carries, and what a hook may do. None of that is in the specification.</li>
+<li>Pin every self-hosted import to a commit SHA or a tag you control. An unpinned import follows a
+  branch.</li>
+<li>If you are comparing configurations with a benchmark suite, add your own repetition and your own
+  mechanical pass condition. The format supplies neither.</li>
+</ul>
+<h2>What this does not establish</h2>
+<p>This entry is written from the specification document and its schemas. No runtime was exercised, so
+none of the enforcement rules above were observed in practice; they are requirements placed on
+implementers. No conformance suite is published, and the document itself notes that schema validation
+does not establish runtime support — which is precisely the gap a reader cannot close from the
+repository. The repository states that the specification was developed by one vendor from its own
+operating experience and is initially maintained by that vendor, with broader participation an
+intention rather than a commitment.</p>
