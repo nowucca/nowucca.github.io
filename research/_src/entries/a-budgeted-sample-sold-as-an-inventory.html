@@ -1,0 +1,80 @@
+<p>GitHub's AI Scan, an agent-driven code scanner that runs alongside CodeQL, now flags two kinds of
+cryptography in a repository: weak algorithms that may need replacing or reconfiguring today, and
+classical algorithms that are not weak today but will need review during a post-quantum migration.
+The detections are in public preview, on by default for repositories where AI Scan is enabled.</p>
+<p>The motivating argument is the best thing in the announcement, and it is correct. Searching for
+algorithm names tells you where they appear but not whether a given use secures a connection,
+verifies a signature, or exists only in a test. Role, not location, is what decides whether a use
+matters — and role is exactly what a name-based search cannot see.</p>
+<p><img alt="The documentation's Limitations section: default branch only, no self-hosted runners, the agent selects code within a time budget and does not exhaustively analyse every file, best-effort deduplication against CodeQL, and findings that can be inaccurate" src="/research/img/2026-12-19-github-ai-scan-limitations.png"/></p>
+<p><em>The Limitations section of the AI Scan documentation (GitHub Docs).</em></p>
+<h2>The structural tension: a sampler aimed at an inventory problem</h2>
+<p>The documentation is unusually plain about how a scan works. The agent searches the repository to
+pick files and functions worth examining; it selects code for further analysis <strong>rather than reading
+every file in full</strong>; and it runs <strong>within a time budget</strong>, stopping and reporting when the budget is
+exhausted. The Limitations section restates it: a scan does not exhaustively analyse every file or
+guarantee that it finds every vulnerability.</p>
+<p>For ordinary vulnerability hunting that tradeoff is reasonable — finding some real bugs cheaply beats
+finding none. But the use case this feature was announced for is different in kind. A post-quantum
+migration programme begins with a <strong>cryptographic inventory</strong>: an enumeration of every place a given
+primitive is used, because the thing you need to know is what you have <em>missed</em>. An instrument that
+samples under a budget cannot produce one, and it cannot bound how much it left out.</p>
+<p>GitHub says so itself, in the sentence that deserves to be the one quoted from the announcement: the
+alerts are a starting point, <strong>not a complete cryptographic inventory or a compliance assessment</strong>.
+That is the honest framing and it is doing a lot of work, because everything around it — "prepare for
+a move to post-quantum cryptography", "plan your PQC migration" — points at a task that needs the
+thing the feature explicitly is not.</p>
+<p>Two consequences follow that the documentation does not spell out. A budget-bounded search has <strong>no
+stable denominator</strong>, so two scans of unchanged code need not return the same set, and a count of
+alerts is not a measurement of anything. And <strong>zero results never clears a repository</strong>: the absence
+of an alert is equally consistent with no classical cryptography and with the budget running out
+first.</p>
+<h2>The governance note worth acting on today</h2>
+<p>Buried in the enabling instructions is a documented policy gap, stated as a note rather than a
+limitation: AI Scan features <strong>do not respect the models enabled in the Copilot "Configure models"
+policy</strong> for an enterprise or organisation, so AI Scan may use models that policy does not allow. The
+control that does exist is a separate AI Scan enterprise policy — allow or prevent — which is set to
+<em>Not allowed</em> by default.</p>
+<p>So the safe default is in place, but the control an administrator would reach for first is not the
+control that applies. Anyone who has approved a model allowlist and assumes it binds every AI feature
+in the product is wrong about this one, and would only discover it by reading a note in an enabling
+section. The failure mode is the same one as a policy keyed to the wrong surface: nothing is broken,
+the policy does exactly what it says, and it does not cover the thing a reader assumed it covered.</p>
+<h2>Scope and cost, which decide whether this is usable</h2>
+<ul>
+<li><strong>Default branch only.</strong> For PQC inventory this is a sharp limit: long-lived release and
+  maintenance branches are precisely where superseded cryptography survives.</li>
+<li><strong>No self-hosted runners</strong>, and not available on GitHub Enterprise Server — so the estates most
+  likely to be running regulated workloads are the ones that cannot use it.</li>
+<li><strong>Deduplication against CodeQL is best effort</strong>, so duplicate alerts can occur. Triage load is not
+  simply additive to CodeQL's.</li>
+<li><strong>Findings can be inaccurate</strong> and must be reviewed individually — stated in the documentation, not
+  only in a responsible-use page.</li>
+<li><strong>Every scan bills twice</strong>: Code Security AI credits for the analysis plus GitHub Actions minutes
+  on hosted runners, separate from active-committer licensing. Included Copilot AI credits are
+  consumed first. For a public repository owned by a personal account, usage bills to that account
+  unless an organisation provides the Copilot licence.</li>
+<li><strong>Defaults are asymmetric and worth knowing before enabling anything</strong>: the enterprise policy is
+  <em>Not allowed</em> by default, weekly scans are <em>off</em> by default, and the cryptography detections are
+  <em>on</em> by default once AI Scan is enabled for a repository.</li>
+</ul>
+<p>A metered, non-deterministic scanner whose output is a starting point is a reasonable product. It is
+a difficult one to budget for, because the cost per scan is real and the yield per scan is not
+predictable.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Before adopting any scanner for a migration inventory, ask whether it enumerates or samples. A
+  sampler answers "here are some places", never "here are all the places".</li>
+<li>Where a tool is budget-bounded, treat a zero result as "not found within budget" and record the
+  budget alongside the result.</li>
+<li>Check whether repeated runs over unchanged code return the same set. If not, alert counts are not a
+  metric and cannot be trended.</li>
+<li>For any AI feature, confirm which policy surface actually governs it. A model allowlist configured
+  for one product does not necessarily bind another feature in the same product.</li>
+<li>Check branch scope against where legacy cryptography actually lives. Default-branch-only scanning
+  silently exempts maintenance branches.</li>
+<li>Price a metered scanner by scan, not by seat, and note which component of the bill is credits and
+  which is compute minutes.</li>
+<li>Keep the deterministic inventory and the agentic scanner as separate artifacts. The first gives you
+  recall; the second gives you role.</li>
+</ul>
