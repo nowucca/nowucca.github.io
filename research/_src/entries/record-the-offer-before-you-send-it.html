@@ -1,0 +1,104 @@
+<p>A vendor pattern guide for agents that stay running in a chat workspace rather than
+waiting to be asked. Six patterns, each with runnable code: <strong>watch mode</strong>, <strong>goals</strong>,
+<strong>skills</strong>, <strong>heartbeat</strong> (with a subsection on protecting attention), <strong>dreaming</strong>, and
+<strong>agent swarms</strong>. The framing is that a request-response agent is invisible — people
+cannot discover what it can do, so it is used for the handful of workflows they already
+know about — and that persistence is the fix.</p>
+<p>Most of the guide is unsurprising if you have read other always-on architectures. Three
+decisions in it are not, and they are the reason it is worth reading past the list.</p>
+<p><img alt="A one-day Slack DM: an hourly heartbeat opens a design-review goal at 9:13, returns
+[quiet] at 10:00 with no reply yet, books the meeting at 11:00, runs four more
+heartbeats between noon and 3pm that all return [quiet], closes the goal at 4:00, and
+makes exactly one suggestion on Friday." src="/research/img/2026-12-19-persistent-agents-heartbeat-day.png"/></p>
+<p><em>Figure: the heartbeat's output over one day, from the pattern guide. Illustration by
+LangChain.</em></p>
+<h2>1. The attention budget is a write-ahead log, and it fails closed</h2>
+<p>An agent that wakes every hour has an hourly opportunity to interrupt someone, and the
+guide is blunt that waking up every hour is not a reason to message every hour. The
+budget it publishes is a short policy: <strong>at most one unsolicited offer in any 24 hours
+across all topics</strong>, stated explicitly as a ceiling rather than a daily target; offers
+only inside known working hours and only when recent work gives a clear reason; <strong>seven
+days of silence after an offer goes unanswered</strong>; and a declined topic stays off limits
+until the person reopens it.</p>
+<p>The interesting line is the last one:</p>
+<blockquote>
+<p>Record the offer before replying — if recording fails, do not send it.</p>
+</blockquote>
+<p>That is write-ahead logging applied to an agent's outbound attention. The durable record
+is written <em>before</em> the irreversible act, so a crash between the two leaves a recorded
+offer that was never sent — the safe direction — rather than a sent offer nobody
+remembers. The same disposition appears on the read side: the history lives in a single
+file, and if the agent cannot tell when it last offered something, <strong>it stays quiet
+rather than risk repeating itself</strong>.</p>
+<p>Most rate limits in agent systems are advisory text in a prompt, which is to say they
+are a request that a sampler honour a number. This one is a stored fact with a defined
+failure direction on both the write and the read. <strong>If your agent has a budget for
+anything a person will notice, ask what happens when the counter is unreadable, and make
+sure the answer is "do less" rather than "assume zero".</strong></p>
+<h2>2. The reliability-critical step is moved out of the model's judgement</h2>
+<p>The heartbeat itself is created by <code>@before_agent</code> middleware that runs the first time
+someone opens a direct message, not by the agent deciding to schedule itself. The guide
+says why in one sentence: a heartbeat should not depend on the model remembering to set
+it up. The middleware lists existing schedules and returns early if one already carries
+<code>metadata.kind == "heartbeat"</code>, so it is idempotent across every later message, and it is
+explicitly skipped for runs that originate from a schedule rather than a person.</p>
+<p>This is the general move worth taking: <strong>the step that must happen exactly once, and whose
+absence is silent, belongs in deterministic code that runs before the model, not in the
+model's instructions.</strong> A missing heartbeat produces no error and no output — the agent
+simply never wakes — which is the failure mode least likely to be noticed and so the one
+least suited to being a prompt.</p>
+<h2>3. A documented coupling that will bite everyone who copies this</h2>
+<p>The dreaming pattern consolidates a day's notes into memory on a nightly schedule. The
+guide then records a trap in its own platform, and the trap generalises past it:
+<strong>scheduled runs do not carry a live chat event, and the default access rules mount the
+user's memory layer off that event — so the nightly job whose entire purpose is to curate
+memory cannot see memory by default.</strong> The fix is to select the layer explicitly for runs
+whose address is a one-to-one DM.</p>
+<p>Stated generally: an access rule keyed on the <em>presence of an interactive request</em> and a
+scheduler that produces runs <em>without</em> one are coupled through an artifact neither of them
+names. <strong>Whenever permissions derive from a request context, enumerate which of your runs
+have no request.</strong> It is the same shape as a session-scoped credential and a cron job.</p>
+<h2>4. The reviewer is deliberately not given the lead's context</h2>
+<p>Three named subagents are configured: a <code>researcher</code>, a <code>reviewer</code>, and a <code>clone</code>. Only
+the clone is declared <code>"mode": "fork"</code> — it starts from a snapshot of the conversation so
+far and continues in a separate thread while the lead keeps talking. The researcher and
+the reviewer start fresh, and the reviewer's stated job is a fresh-eyes check of a draft
+before it goes out.</p>
+<p>That asymmetry is the right one and it is easy to get backwards. A reviewer handed the
+lead's context reviews the lead's reasoning against the lead's own evidence, which
+certifies internal consistency and nothing else; a reviewer with only the artifact can
+disagree about the artifact. The guide does not argue this — the configuration simply
+has it — but it is the single detail most worth copying, and the one most likely to be
+"improved" away by someone who assumes more context is better.</p>
+<h2>The parts that are ordinary, and one good small thing</h2>
+<p>Watch mode is trigger-on-every-message plus an instruction to reply with exactly
+<code>[quiet]</code> when there is nothing to add; goals are a file with a status, a desired
+outcome, a current state, a next step and completion criteria, advanced on the heartbeat;
+swarms are an orchestrator fanning out to async subagents so the lead can keep answering
+while long work runs. All of this is now common.</p>
+<p>The skills section carries one argument worth repeating: if a recurring routine is copied
+into each person's memory, <strong>every copy drifts and improvements never reach anyone</strong>, so
+the routine is deployed once with the agent and each person holds only their own settings
+and schedule. And the example skill knows when not to run — if the first meeting has
+already started, it skips the day, on the grounds that a stale brief is worse than none.
+A scheduled job with an explicit abort condition is rarer than it should be.</p>
+<h2>What the guide does not provide</h2>
+<p>No measurements of any kind. There is no figure for how often the budget actually fires,
+no comparison of a persistent agent against a request-response one, no cost per
+heartbeat-hour, and no report of what fraction of heartbeats return quiet in practice —
+which, given that the hourly wake is the system's main recurring cost, is the number a
+reader most needs. The patterns are stated as design advice, and the closing section is
+candid that the base principles are still being defined and that some will not survive.
+Read it for the four decisions above, not for evidence that the architecture pays.</p>
+<h2>Review checklist for an always-on agent</h2>
+<ol>
+<li>Is every budget a stored fact rather than a sentence in a prompt?</li>
+<li>When the budget's record cannot be read or written, does the system do <em>less</em>?</li>
+<li>Is the record written before the outbound action, or after it?</li>
+<li>Which steps must happen exactly once, and are any of them left to the model?</li>
+<li>Which of your runs have no interactive request behind them, and what permissions
+   silently differ for those?</li>
+<li>Does your reviewer see the author's context — and if so, why?</li>
+<li>Is shared recurring work deployed once, or copied per person?</li>
+<li>Does each scheduled job have a condition under which it declines to run?</li>
+</ol>
