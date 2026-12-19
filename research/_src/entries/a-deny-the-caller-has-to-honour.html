@@ -1,0 +1,96 @@
+<p><strong>Source:</strong> <a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Claude Platform documentation, "Permission policies"</a> (Anthropic, Managed Agents beta, beta header <code>managed-agents-2026-04-01</code>), as published on 2026-12-19.</p>
+<p>A permission policy decides which tool calls an agent session may run. Three policies
+exist: <code>always_allow</code> runs calls without a check, <code>always_ask</code> pauses every call for a
+human, and <code>auto</code> has the server evaluate each call and return allow, ask or deny. The
+documentation is unusually precise about where that decision binds and where it does
+not, and two of its sentences are worth more than the feature description around them.</p>
+<h2>The enforcement point is in the caller's process, for one class of tool</h2>
+<p>The first line of the page states the constraint plainly: your application runs custom
+tools itself, so it must check each call's outcome before running it. For the agent
+toolset and for MCP toolsets the server is both the decider and the executor, so a deny
+stops the call. For a <strong>custom tool</strong> — one your own code implements — the server only
+publishes a verdict on the event stream. Nothing prevents the call.</p>
+<p>The page then names the failure mode that follows, and names it against the vendor's own
+shipped software: an application that does not act on the outcome <em>can run denied calls
+or calls that are waiting for approval</em>, and <strong>older tool runners and environment workers
+can run denied calls too</strong>. The fix is a version floor — Python SDK 2.16.0, TypeScript
+SDK 1.16.0, Go SDK 2.17.0 and later handle the branching, though the application still
+sends the confirmation for an <code>ask</code>.</p>
+<p>So a deployment can be configured correctly, show denials in its event log, and execute
+every one of them, because the component that was supposed to honour the verdict predates
+the verdict. <strong>A reviewer reading the policy configuration sees nothing wrong, because
+nothing is wrong with the configuration.</strong> Ask of any permission layer: which process
+executes the action, and is it the same one that made the decision? Where it is not, the
+decision is a notification and the dependency is a version number.</p>
+<h2>The same field carries a safety verdict and a billing state</h2>
+<p>Every <code>agent.tool_use</code>, <code>agent.mcp_tool_use</code> and <code>agent.custom_tool_use</code> event records
+<code>evaluated_permission</code> — allow, ask or deny — plus an <code>evaluation</code> object naming the
+policy that produced it and, under <code>auto</code>, a <code>reason_code</code>.</p>
+<p><img alt="The evaluation table from the Permission policies page, showing the six shapes the evaluation object takes. The last two rows both report a top-level deny: one with reason_code high_risk, one with reason_code indeterminate." src="/research/img/2026-12-19-permission-evaluation-table.png"/></p>
+<p><em>Figure: the <code>evaluation</code> table, from the Claude Platform documentation page cited above, as it stood on 2026-12-19.</em></p>
+<p>The last two rows are the finding. Both report <code>"deny"</code> at the top level. One carries
+<code>reason_code: "high_risk"</code> and means the server judged the call dangerous. The other
+carries <code>reason_code: "indeterminate"</code> and means the server reached no determination —
+and the documented example of that case is <strong>the organization being out of credits or at
+a spend limit</strong>. A billing state and a safety judgement arrive through the same field with
+the same value.</p>
+<p>Anyone counting denials to measure how often the policy fires is counting two unrelated
+events unless they branch on <code>reason_code</code>, which the page says is for a client to branch
+on and keep in audit records rather than show to users. The same section adds a second
+hazard for anyone reading history: events recorded before <code>evaluation</code> existed omit it
+entirely, and the instruction is to <strong>read those as <code>always_allow</code> when the outcome was
+allow and <code>always_ask</code> when it was ask</strong>. That is a reconstruction, not a record. And on
+Amazon Bedrock an <code>agent.custom_tool_use</code> event carries <code>evaluated_permission</code> at all only
+if one of the agent's custom tools sets a policy — so on that platform the audit field is
+conditional on configuration.</p>
+<h2><code>auto</code> keys on intent, and intent is reachable from outside</h2>
+<p>Under <code>auto</code> the server weighs the tool, the call's input, the session's earlier calls and
+<strong>your intent</strong> — what you asked for. The page draws the boundary carefully and in the
+right place: a tool result, a fetched web page, an MCP server's response and a message
+between session threads <strong>do not count as intent</strong>, though they can still influence a later
+decision as session context.</p>
+<p>Two consequences are then stated rather than left to the reader. First, untrusted end-user
+input that you relay in a user message <em>does</em> count as your intent, so relaying it can lead
+the server to allow a call — the advice is to configure <code>always_ask</code> on tools you would not
+let that end user run unreviewed. Second, and sharper: if a user message sets a <em>condition</em>
+for a call, a tool result can count as evidence the condition is met, and <strong>a false result
+can lead the server to allow the call</strong>. That is a documented two-step in which the
+privileged half comes from the operator and the satisfying half comes from the environment.</p>
+<p>The page also refuses the reading most likely to be taken from the feature's name, in its
+own warning block: <code>auto</code> is <strong>not a human checkpoint</strong>, nobody reviews a call it allows,
+and the effects might not be reversible. Where a person must review, the policy is
+<code>always_ask</code>. A client cannot override a server deny — sending a confirmation for a call
+whose outcome is not <code>ask</code> is rejected with a 400.</p>
+<h2>Defaults, and the direction they point</h2>
+<p>In the API the agent toolset and custom tools default to <strong><code>always_allow</code></strong>; MCP toolsets
+default to <strong><code>always_ask</code></strong>. The first-party toolset — which includes shell access — runs
+unchecked unless configured otherwise, while a third-party server is gated by default. No
+toolset uses <code>auto</code> by default. On Amazon Bedrock the defaults invert: a toolset sent with
+no policy gets <code>auto</code>, or <code>always_ask</code> where <code>auto</code> is unavailable. The same agent
+definition therefore enforces differently depending on where it runs, which makes "we use
+permission policies" an incomplete statement about a deployment.</p>
+<p>One more scoping rule belongs in any migration plan: <strong>running sessions keep the toolset
+configuration they were created with.</strong> Updating the agent applies to sessions created
+afterwards; changing a live session requires updating that session's tools. A tightening
+is not retroactive, so the window between the decision to tighten and the drain of
+long-lived sessions is a real one.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For each tool, name the process that executes it. Where that is not the process that
+  evaluated the policy, the verdict is advisory and a version floor is a security control.</li>
+<li>Pin the SDK version that honours denials, and assert it in the deployment, not the README.</li>
+<li>Branch on <code>reason_code</code> before any denial metric. <code>high_risk</code> and <code>indeterminate</code> are not
+  comparable, and one of them can mean the account ran out of credits.</li>
+<li>Treat any denial series that crosses the date <code>evaluation</code> was introduced as two
+  different measurements.</li>
+<li>List which tools a relayed end-user message could unlock, and put <code>always_ask</code> on those.</li>
+<li>Decide for each <code>auto</code> tool whether an unreviewed, possibly irreversible call is
+  acceptable; the policy that means a human looks is <code>always_ask</code>.</li>
+<li>Check the defaults for the platform you deploy on, not the one you read about.</li>
+<li>When tightening a policy, plan for sessions already running under the old one.</li>
+</ul>
+<h2>Not verified here</h2>
+<p>The SDK version floors, the Bedrock behaviour and the beta availability table are the
+documentation's own claims; no SDK release was inspected and no session was run. The
+linked pages on secure deployment, async tools, self-hosted sandboxes and tools were not
+read.</p>
