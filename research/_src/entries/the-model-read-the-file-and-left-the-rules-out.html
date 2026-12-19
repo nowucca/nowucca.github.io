@@ -1,0 +1,73 @@
+<p>Two command-line coding agents both implement the same Agent Skills format. Each one boots from its
+own skills directory, and neither trusts the other's. A 24-session measurement across four
+configurations found that this difference is invisible to a test suite and decides whether a team's
+mandatory standards reach the code at all.</p>
+<p>The setup: an 85-file monorepo with a root <code>AGENTS.md</code> and four mandatory team standards written into
+a <code>SKILL.md</code> — money rounding, a currency allowlist, rejecting zero amounts, and a required commit
+trailer. Four arms, six runs each: the skill placed at <code>.agents/skills/</code> or at <code>.claude/skills/</code>,
+against each of the two agents, plus a symlink arm.</p>
+<p><img alt="Four-arm results: base README tests 48/48 in all four arms; .agents/skills on Codex 24/24; .agents/skills on Claude Code 4/24 with five of six runs shipping zero; .claude/skills on Codex 0/24; symlink arm 24/24" src="/research/img/2026-12-19-skills-path-four-arm-results.png"/></p>
+<p><em>Results as published by the author of the experiment (Stanislav Sorokin).</em></p>
+<h2>The headline is what the tests did not say</h2>
+<p><strong>The base README tests passed 48 of 48 in all four arms — 192 of 192 overall — and in two of those
+arms none of the four team standards made it into the code.</strong> Five of six runs with the skill at
+<code>.agents/skills/</code> on one agent shipped zero of four; all six runs with the skill at <code>.claude/skills/</code>
+on the other shipped zero of four.</p>
+<p>That is the whole lesson in one line: the suite measured what both arms had in common and was silent
+on the axis that differed. A green build meant the README's tests passed, and the standards the skill
+existed to enforce had no test of their own. Any policy that lives in a document the agent is
+supposed to load, rather than in a check that runs, is invisible to CI by construction.</p>
+<h2>Discovery is not compliance</h2>
+<p>The sharpest finding is not that the file was missed. In four of the five failing runs on one agent,
+the model <strong>found and read</strong> the <code>SKILL.md</code> through a shell command and then deliberately left all
+four rules out, asking whether those were genuinely team standards — because that directory was not
+on its trusted initialisation list.</p>
+<p>So the model had the content and declined to treat it as policy. The harness's trust list, not the
+model's access, decided what counted as binding. <strong>Reading a file is not loading it</strong>, and a system
+that can demonstrate the file was read has still not shown that the rules in it applied. This is a
+much harder failure to debug than a missing file, because every observable suggests success: the file
+exists, the agent opened it, the tests are green.</p>
+<h2>The interoperability result, which is the opposite of the press release</h2>
+<p>The same week, a group of vendors published a letter naming <code>AGENTS.md</code> and Agent Skills as shared
+standards. One major agent vendor did not sign it.</p>
+<p>Measured behaviour ran the other way. <strong>The non-signatory's agent already loads <code>AGENTS.md</code> natively;
+one of the letter's co-authors still ignores the other vendor's root document at startup</strong> unless you
+configure a fallback filename list. Signing a standards letter and implementing the standard are
+different acts, and only the second changes what a coding agent reads on launch.</p>
+<p>The practical corollary: a shared format is not interoperability. Both agents parse the same skill
+format perfectly. What is not shared is the <em>discovery path</em>, and that is where the whole failure
+lives.</p>
+<h2>The fix is one line, and it was faster and cheaper</h2>
+<p>Symlinking one agent's directory to the other's recovered everything: 24 of 24 skill rules across six
+of six runs.</p>
+<pre><code class="language-sh">mkdir -p .claude &amp;&amp; ln -s ../.agents/skills .claude/skills
+</code></pre>
+<p>The arm that loaded the policy ran <strong>49.8 seconds and 22.3 cents</strong>, against <strong>56.0 seconds and 23.5
+cents</strong> for the arm that found the skill and skipped it — about 11% faster and 5% cheaper. Loading
+the standards cost less than not loading them, which is worth sitting with: an agent that knows the
+constraints up front does not spend tokens deciding what to do about them, and does not produce work
+that violates them.</p>
+<h2>What this measurement does not establish</h2>
+<p>Six runs per arm on one repository and one task, with four rules. No variance is reported and no
+confidence intervals are given, so the 4-of-24 arm and the 0-of-24 arm should not be read as
+precisely ordered. The timing and cost figures differ between arms that did different amounts of work,
+so they are suggestive rather than a controlled comparison. Both agents are pinned to specific
+versions, and a trusted-path list is exactly the kind of thing a release can change — the result is a
+property of two builds on one date, not of the products in general. And a symlink is a filesystem
+feature with its own portability caveats; the experiment does not test it on a platform where
+symlinks behave differently.</p>
+<p>None of that weakens the structural point, which does not depend on the exact counts: discovery paths
+differ, the difference is untested, and the failure is silent.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Write one test that fails when a mandatory standard is absent from the output. If the only evidence
+  that a policy loaded is that the policy file exists, you have no evidence.</li>
+<li>Enumerate every path each agent in your toolchain trusts at startup, per version, and check them
+  rather than assuming the format being shared means the path is.</li>
+<li>Treat "the agent read the file" as a different claim from "the rules applied", and instrument them
+  separately.</li>
+<li>Where two tools expect different directories, prefer one canonical location plus a link over
+  duplicating the content — duplicates drift, and a drifted standard is worse than a missing one.</li>
+<li>Re-run the check after a toolchain upgrade. A trusted-path list is config, not contract.</li>
+<li>Compare cost with the policy loaded against cost without it before assuming governance is a tax.</li>
+</ul>
