@@ -1,0 +1,85 @@
+<p><img alt='The OpenBot repository README header: the MIT license tab, the tagline "AI coworkers. Ready for the enterprise. A modular, self-hostable workspace for AI coworkers. Choose your models. Bring your agents. Own your infrastructure.", desktop and mobile download buttons, and a screenshot of the conversations workspace.' src="/research/img/2026-12-19-openbot-readme-header.png"/></p>
+<p><em>Figure: the project's README header and workspace screenshot (CopilotKit, OpenBot repository).</em></p>
+<p><code>CopilotKit/OpenBot</code> is a 16,428-star repository, created August 2026 and pushed the same day, describing
+itself as the open, self-hostable alternative to closed AI bots. It is a well-built and unusually
+well-documented project, and it is also a clean worked example of a question worth asking about every
+"self-hostable" claim: <strong>which part is the open part, and what does the rest of it need?</strong></p>
+<h2>What the product is</h2>
+<p>A workspace for long-running agents. The feature list is concrete: browse sites and operate
+applications, run terminal commands and manage files, keep memory across conversations, learn and
+reuse skills, run scheduled and event-triggered tasks, and ask for human approval on sensitive
+actions. Tools arrive over MCP; models are yours to choose; existing agents built with other
+frameworks connect through AG-UI, the project's own agent-to-UI protocol. It runs on a laptop or on
+Kubernetes.</p>
+<p>Architecturally it is three parts: open-source frontends (web, Mac, Windows, iOS, Android, Slack,
+Teams, or your own), the OpenBot backend, and <strong>CopilotKit Intelligence</strong>. The README's own
+one-liner for the third is the important sentence: durable conversations, memory, Automatic Learning
+and enterprise governance services — <strong>separately licensed</strong>, running alongside OpenBot.</p>
+<h2>The licensing split, which the project states plainly</h2>
+<p>The root <code>LICENSE</code> is MIT, and probing for component licence files finds nothing else — no
+per-directory licence, no notice file, no separate terms in the tree. That is because the split is
+not expressed in files at all; it is expressed in a table in the README:</p>
+<ul>
+<li><strong>Laptop, personal use and experimentation</strong> — requires a <em>free local</em> Intelligence licence, which
+  desktop setup obtains for you.</li>
+<li><strong>Kubernetes evaluation</strong> — requires a free trial licence, requested through the vendor.</li>
+<li><strong>Kubernetes or production</strong> — requires a paid production licence.</li>
+</ul>
+<p>So the MIT grant covers the application template: fork it, modify it, white-label it. The component
+that provides memory, learning and governance is proprietary and licence-gated at every tier,
+including the free one. The README says this in as many words — "the OpenBot application template is
+open source under the MIT license… It uses CopilotKit Intelligence, which is separately licensed" —
+and the social framing that travels ("lets you build and self-host your own AI coworkers", "bad news
+for closed AI bot companies") is where the qualifier falls off.</p>
+<p><strong>The sharpest consequence is a sentence most readers will skip.</strong> Under "Fully local is an option",
+after confirming you can run OpenBot, Intelligence and a compatible model locally, it adds that
+initial downloads, account sign-in and <strong>local licence renewal need internet access</strong>. A deployment
+that is fully local in the data sense is therefore not fully offline in the operational sense: the
+licence has to phone home on a renewal cycle, and an air-gapped install is not described.</p>
+<h2>The management agent, on by default</h2>
+<p>From the release after v1.1.2, both Helm charts install a management agent into an <code>openbot-system</code>
+namespace, and with a team licence <strong>the server connects the install to the vendor's management
+service by itself</strong>. Newer servers ask an organization admin to approve the connection once; 1.2.16
+and earlier connect on the licence alone. It never connects on desktop, on the personal edition, on
+the hosted service, or without a team licence.</p>
+<p>This is the part that deserves credit rather than suspicion, because the README enumerates it:</p>
+<ul>
+<li><strong>What it sends</strong> — a heartbeat every minute over mutual TLS carrying version, chart and image
+  digests, last database migration, pod readiness counts and upgrade state; explicitly no
+  conversations, messages, files, prompts, names, secrets or logs.</li>
+<li><strong>What it can do</strong> — restart a workload and write a support bundle to a volume in your cluster, on
+  vendor-signed commands. It upgrades nothing until managed upgrades are configured, and then only in
+  a maintenance window after a verified backup.</li>
+<li><strong>How to turn it off</strong> — one Helm value, or Disconnect in the admin UI.</li>
+</ul>
+<p>A phone-home that is on by default in a self-hosted product is a real design decision; one whose
+payload, capabilities and off switch are all written down is a defensible one. Compare the common
+alternative, which is telemetry described only as "anonymous usage data".</p>
+<h2>Operational detail worth noting</h2>
+<p>The project is specific where most are vague, and the specifics are unflattering in a useful way:</p>
+<ul>
+<li>A first Kubernetes evaluation requests about <strong>3.15 vCPU</strong> while running, plus roughly 0.4 while
+  install jobs run — stated as three t3.large nodes on one cloud, "not two".</li>
+<li>The embeddings server that backs Memory is <strong>amd64 only</strong>. On arm64 nodes you disable it, and
+  <strong>Memory degrades to keyword recall</strong>. That is a capability change hidden behind a hardware flag,
+  and it is the kind of thing normally discovered in production.</li>
+<li>Automatic Learning consumes your model key, so learning has a running cost on your own budget.</li>
+<li>A chart release that still runs its own bundled Intelligence is refused at upgrade to later charts;
+  you stay on that line or install fresh in a new namespace.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For any "open source" or "self-hostable" product, <strong>find the licence table, not the licence file</strong>.
+  Here the tree says MIT at the root and nothing anywhere else, while the actual split lives in
+  README prose.</li>
+<li>Ask what the free tier requires. A free licence is still a licence, and a licence usually implies a
+  check.</li>
+<li>For a self-hosted deployment, ask what must reach the internet and on what schedule — distinguish
+  <em>runs locally</em> from <em>runs disconnected</em>.</li>
+<li>When a product ships a management or telemetry agent, demand the field list, the capability list
+  and the off switch. This one publishes all three; treat the absence of any as the finding.</li>
+<li>Check whether any capability is silently reduced on your architecture. An amd64-only component that
+  turns semantic recall into keyword recall is a correctness change, not a performance note.</li>
+</ul>
+<p><em>Source: the OpenBot repository README and licence files, <code>github.com/CopilotKit/OpenBot</code> at main, MIT at
+root, as of 2026-12-19.</em></p>
