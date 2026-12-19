@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The router is free and the routing is not: twelve answers about a model-picking coding agent · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R988 · Agent architecture › Context economics and caching</span>
+  <h1>The router is free and the routing is not: twelve answers about a model-picking coding agent</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-17</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://blog.github.com/ai-and-ml/how-github-copilot-fusion-picks-a-model-and-other-questions-from-github-copilot-day/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-architecture</span><span class="tag">token-cost</span><span class="tag">human-oversight</span><span class="tag">agent-auth</span><span class="tag">code-review</span><span class="tag">agent-governance</span></div>
+</header>
+<article class="article"><p>A post-event question-and-answer round-up from a vendor, which is usually the weakest genre
+there is. This one is worth reading because the questions people actually asked forced
+specifics that the original launch material did not carry: unit prices, a dated default
+change, an agent identity scheme, and a metric whose definition moved.</p>
+<p><img alt="The three execution patterns the router chooses between. Single: one model does the work,
+and most requests run this way. Cascade: an efficient model writes a draft and a judge
+either accepts it or escalates to a stronger model. Critique: one model drafts, other models
+review it in parallel, and the first model revises — the reviewers point out problems and
+never edit the
+draft." src="/research/img/2026-12-19-copilot-fusion-execution-patterns.png"/></p>
+<p><em>Figure: the three execution patterns, from the publisher's Q&amp;A post. Text and layout by
+GitHub.</em></p>
+<h2>1. The pricing sentence that reframes the product</h2>
+<p>The router carries no charge of its own. You pay each model it calls, at that model's
+normal rate — and the higher effort levels <strong>can call more than one model per task</strong>.</p>
+<p>That is a complete answer and a quietly consequential one. A router with no fee is not a
+router with no cost; it moves the cost from a line item you can read to a behaviour you
+cannot see in advance. Two requests at the same effort level can differ several-fold in
+spend depending on which execution pattern the router chose, and the choice is made per
+request against the task's needs and each model's live health.</p>
+<p><strong>The general point for anyone evaluating a routing layer: a "no extra charge" claim prices
+the router, not the work. Ask for the distribution of execution patterns at each effort
+level, not the per-token rate.</strong> Any cost comparison against a fixed-model baseline is a
+statement about that distribution, which the vendor controls and can change.</p>
+<h2>2. The reviewer never edits the draft</h2>
+<p>The three patterns are Single (one model, and most requests), Cascade (a cheap draft, a judge
+that accepts or escalates), and Critique (one model drafts, several review in parallel, the
+original revises).</p>
+<p>The constraint written into Critique is the detail worth stealing: <strong>the reviewers point out
+problems and never edit the draft.</strong> Separating finding from fixing keeps authorship in one
+place, makes every change attributable to the model that made it, and stops the quiet failure
+where a reviewer rewrites a problem out of existence and nobody learns it was there. The
+highest review effort does the same thing across vendors — independent passes with models
+from <em>different providers</em>, reconciled into one review — which is a real attempt at
+independence rather than a second opinion from the same family.</p>
+<p>Provenance is surfaced rather than hidden: hovering over a response's effort level shows which
+models handled it, and each review shows the effort it picked. <strong>A result produced by a
+routing architecture is a property of the pair, and this is the rare case where the system
+tells you which pair you got.</strong></p>
+<h2>3. Forty times the price for the same review, with a ceiling and a date</h2>
+<p>Adaptive review effort weighs each pull request's complexity and risk and reviews at Lite,
+Balanced or Max, never exceeding a maximum the enterprise, organization or repository sets.
+The published estimates: roughly <strong>$0.25 at Lite, $1.50 at Balanced, $10 at Max</strong> in AI
+credits per review.</p>
+<p>Publishing a 40x spread, a per-review estimate and an enforceable ceiling in the same
+paragraph is better disclosure than this genre usually offers, and the ceiling is the right
+control — a policy bound the automation cannot exceed, rather than a budget it discovers
+after the fact.</p>
+<p>The part to diarise: <strong>Adaptive becomes the default review effort from 14 January 2027
+wherever nothing else sets one.</strong> A default change on a dated schedule is a spend change for
+every repository that never configured this, and it will land as a line on a bill rather than
+as a decision. Three new security scans arrive at general availability in the same breath,
+each off by default and each adding to the same credit consumption — so the defaults are
+asymmetric in the usual way, with the thing that costs money switched on by a dated policy
+and the things that add scope switched off until asked for.</p>
+<h2>4. An agent identity with a complete accounting story</h2>
+<p>Running an agent "as your organization" means it authenticates as an app installed in that
+organization, using short-lived installation tokens rather than any person's credentials.
+What makes this worth noting is that every half of the loop is specified: <strong>usage is
+attributed and billed to the organization; its model policies, budgets and spending controls
+still apply; owners can see app-attributed usage in exported reports; and access is cut off
+by suspending or uninstalling the app.</strong></p>
+<p>Most descriptions of non-human identity stop at authentication. The hard parts are
+attribution and revocation, and both are named here with the mechanism that provides them.
+<strong>When a system proposes to act as an organization rather than as a person, the questions are
+who pays, whose policy binds, where the record is, and what the off switch is</strong> — and a
+scheme that answers only the first is not an identity scheme.</p>
+<p>Sandboxes get a similarly concrete answer: reaching private resources from a short-lived
+cloud environment runs over a private network connection with an auth key stored as a
+repository or organization secret, and the grants on that network limit what a session can
+reach — a package registry, a staging environment. The agent's own instructions, skills and
+custom agents are carried in by a dotfiles repository. <strong>Per-session network grants are the
+right shape here, because the session is short-lived and the credential is not.</strong></p>
+<h2>5. The metric that changed definition mid-flight</h2>
+<p>One line in the cost section deserves more attention than its placement suggests: as of a
+stated date in December, code review activity <strong>no longer appears in the cloud agent counts</strong>,
+so the two features can be compared directly.</p>
+<p>That is a genuine improvement to the metric and a discontinuity in every series that crosses
+it. A team looking at a chart of cloud agent usage spanning that date will see a drop that is
+not a drop. The change is disclosed, which is what matters, but the consequence is not — and
+a disclosed definition change still corrupts a trend line unless someone marks it.</p>
+<p><strong>Whenever a usage metric is redefined, the series needs an annotation at the boundary, not
+just a changelog entry somewhere.</strong> Carry this to any dashboard whose denominator a vendor
+can edit.</p>
+<h2>What is not here</h2>
+<p>No measurements of the router's own quality or cost against named alternatives, no
+distribution of execution patterns, no accuracy figures for Adaptive's risk weighting, and no
+data behind the review-effort estimates beyond "on average" and a typical range. The security
+answer is a list of controls to walk a security team through rather than evidence that they
+hold. This is a documentation artifact, and read as one it is unusually specific; read as
+evidence it offers none.</p>
+<h2>Review checklist for adopting a routing layer</h2>
+<ol>
+<li>Does "no extra charge for the router" mean the work is free, or only the routing decision?</li>
+<li>What distribution of execution patterns runs at each effort level, and who can change it?</li>
+<li>Can you see which model or models produced a given result, after the fact?</li>
+<li>Is there an enforceable ceiling on effort, or only a budget that reports overruns?</li>
+<li>Which defaults change on a date, and what will that do to spend in repositories nobody
+   has configured?</li>
+<li>When reviewers and authors are both models, is the reviewer forbidden from editing?</li>
+<li>Are review passes drawn from different providers, or from one family?</li>
+<li>For any agent acting as the organization: who pays, whose policy binds, where is the
+   record, what is the off switch?</li>
+<li>Which usage metrics changed definition this quarter, and are your charts annotated at the
+   boundary?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/routing-every-turn/">Routing every turn: a coding agent that picks the model, the workflow and the effort</a><span class="label">R667 · Agent architecture</span><span class="why">One read the launch argument for the same routing layer and its headline cost claim; the other is the follow-up Q&amp;A, where the pricing sentence shows the claim is a statement about a distribution of execution patterns rather than a rate.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">One showed that a reviewer with only the generator&#x27;s evidence certifies internal consistency; the other answers it structurally, forbidding the reviewer to edit the draft and drawing the highest-effort passes from different providers.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-budgeted-sample-sold-as-an-inventory/">A budgeted sample where the use case wants a census: cryptography alerts from an agentic code scanner</a><span class="label">R969 · AI-built software and its verification</span><span class="why">One read the same publisher&#x27;s AI security scanning, with defaults off, costs doubled and nothing quantified; the other shows the same house style two weeks later, with asymmetric defaults, a dated default change and no measurements.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-same-model-in-fourteen-harnesses/">The same model in fourteen harnesses, and the ranking will not hold still</a><span class="label">R953 · Agent principles and patterns</span><span class="why">One found a harness number that did not survive a change of backbone; the other is the case where the backbone changes per request, which is why showing the models that handled a response is a necessary affordance rather than a nicety.</span></li></ul><p><a href="/research/map/#R988">See R988 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
