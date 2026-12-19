@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The condition the card dropped, and the CVSS 9.3 nobody mentioned: a PHP shell-escaping advisory read against its own announcement · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R968 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>The condition the card dropped, and the CVSS 9.3 nobody mentioned: a PHP shell-escaping advisory read against its own announcement</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-17</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://sourcegraph.com/blog/escape2shell-cve-2026-128988-find-php-shell-escaping" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">vulnerability</span><span class="tag">code-search</span><span class="tag">agents</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p>PHP shipped security releases on 17 December 2026 fixing CVE-2026-128988, a bypass of the language's
+shell-escaping functions rated CVSS 9.2. A code-search vendor published a same-day guide to finding
+affected runtimes and call sites across a repository estate, updated the following day. The guide is
+careful. Its own announcement is not, and the gap between the two is the most useful thing here.</p>
+<p><img alt="The article's What, Why now, Affected and Fix block, stating that exposure requires request data to reach specific functions and a legacy multibyte charset" src="/research/img/2026-12-19-php-cve-2026-128988-conditions.png"/></p>
+<p><em>The conditional block from the article (Sourcegraph, Justin Dorfman, 17 December 2026).</em></p>
+<h2>The claim and the condition</h2>
+<p>The announcement says every PHP version from 5.2.6 until this week's patches has a shell-escaping
+flaw that can run attacker-controlled commands. The article says something narrower in its first two
+lines: the flaw can let request-controlled data bypass shell escaping and run commands as the PHP
+process <strong>when a legacy multibyte charset is involved</strong>, and a codebase may be exposed <strong>when</strong>
+request data reaches <code>escapeshellcmd()</code> before shell execution, the fifth argument of <code>mail()</code> or
+<code>mb_send_mail()</code>, or — "under narrower charset conditions" — <code>escapeshellarg()</code>. The narrow case is
+pinned to a specific legacy encoding later in the piece, which the guide says to check separately
+because its own regular expressions cannot establish it.</p>
+<p>Neither statement is false. The version range really is that wide. But "every version since 5.2.6 is
+vulnerable" and "every version since 5.2.6 is vulnerable where request data reaches one of three
+sinks under a legacy encoding" describe populations of very different size, and only the second is
+actionable. The condition is the first casualty of a one-line restatement, and here the restatement
+was written by the publisher of the careful version.</p>
+<p>Affected and fixed, from the article: PHP before 8.2.37, 8.3 before 8.3.38, 8.4 before 8.4.29, 8.5
+before 8.5.14, and 8.6.0; fixed in 8.2.37, 8.3.38, 8.4.29, 8.5.14 and 8.6.1, or a distribution
+package backporting the fix, followed by a worker restart. PHP 5.2 needs patch-level verification
+because the flaw begins at 5.2.6, and end-of-life branches have no upstream fix at all, so those are
+migrations rather than upgrades.</p>
+<h2>The number that outranks the headline</h2>
+<p>The same releases fix fourteen other CVEs. Two are named: a mysqlnd SQL injection at <strong>CVSS 9.3</strong> and
+an Apache module use-after-free. The headline CVE is 9.2.</p>
+<p>So the advisory being publicised is not the highest-scoring issue in the release that publicises it.
+Anyone who patches because of the shell-escaping story gets the SQL injection fix as a side effect,
+which is fine — but anyone who <em>triages</em> on the shell-escaping story's conditions may conclude they
+are unaffected and defer the upgrade, and the condition that exempts them from the 9.2 says nothing
+about the 9.3. <strong>When a release bundles CVEs, the one with a write-up is the one with a write-up, not
+the one with the highest score.</strong> Check the release notes before deciding the conditions let you
+wait.</p>
+<h2>The best sentence: the patch is not permission</h2>
+<p>The guide ends its caveats with a line worth lifting into any remediation runbook. The PHP advisory
+describes limits to the fix for locale-aware shells on some libc and charset combinations, so — in
+the guide's words — avoid treating the patched escaper as permission to assemble shell commands from
+untrusted input.</p>
+<p>That is a vendor telling you its own remediation does not make the dangerous pattern safe. The
+durable fix in the same paragraph is structural rather than textual: remove the shell, pass an
+argument array to a process API, and replace a request-controlled mail sender parameter with an
+administrator-controlled value. Escaping is a mitigation for a design that keeps the shell in the
+path.</p>
+<h2>What the instrument can and cannot see</h2>
+<p>The guide's discipline about its own searches is the same practice that made the publisher's earlier
+CVE write-up worth reading, and it is stated at four levels.</p>
+<p>In the search section: the regular expressions miss floating tags on supported branches, unpinned
+distribution packages, internal registries, indirect references, and YAML matrix arrays or <code>php:</code>
+keys; Dockerfile matches can be build-only stages; comments, string literals and function
+declarations also match while multi-line calls may not; and CI matches do not establish the deployed
+version.</p>
+<p>In the agent prompt, which is published verbatim and is better read as a specification than a demo:
+skip test, fixture, example, doc, template, playground and demo paths; skip build-only apps when
+selecting deployed runtimes; resolve internal base images and floating tags where possible; preserve
+the application's encoding behaviour; flag cases needing manual review; and wait for review before
+publishing changes.</p>
+<p>In the operational note: merging source changes does not update running servers — install the patched
+runtime, rebuild images, restart workers, and verify the version actually serving requests.</p>
+<p>And in the closing line: the tool cannot see hosts, vendor appliances, or deployments outside your
+repositories, so confirm the runtime and locale on each host. <strong>A repository search answers "which
+code might need action", never "which process is currently vulnerable", and a guide that says so in
+four places is setting the bar for the rest of the category.</strong></p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any CVE summary, separate the version range from the exploitation condition before sizing the
+  blast radius. A wide range with a narrow condition is not a wide exposure.</li>
+<li>Read the full release notes, not the publicised CVE. The highest-scoring issue in a bundle is often
+  not the one with the blog post.</li>
+<li>Where a fix has documented limits — here, locale-aware shells on some libc and charset
+  combinations — record the structural remediation alongside the version bump, and schedule it.</li>
+<li>Treat a code search's output as a list of repositories to investigate, and keep a separate record
+  of which hosts were actually verified. The two lists are never the same.</li>
+<li>Where an exposure depends on runtime configuration such as the active charset or locale, no static
+  search can confirm it; plan a host-level check from the start rather than discovering the gap at
+  the end.</li>
+<li>Confirm the version serving traffic after the change, not the version in the manifest.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/a-search-that-says-what-it-cannot-see/">A code search that says what it cannot see: CVE-2026-140097 and four disclaimers</a><span class="label">R873 · AI-built software and its verification</span><span class="why">the same publisher, the same CVE-guide template, a week apart. The earlier finding was that the article disclaimed its own instrument four times; this one finds the article doing it again while the announcement drops the exploitation condition entirely.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">a first-party card that disagreed with its own article on the same day. In one a count drifted as a dashboard moved; in the other a condition was dropped and the claim got larger.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-mode-its-own-readme-advises-against/">The mode its own README advises against: an agent security auditor that publishes what it costs and what it misses</a><span class="label">R796 · AI-built software and its verification</span><span class="why">both are security tools whose write-ups publish what they miss — one for an agent auditor&#x27;s cost and coverage, the other for a code search&#x27;s blind spots and the repository-to-host boundary.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/three-lanes-one-honesty-rule/">Three lanes, one honesty rule: never say verified without saying what was not checked</a><span class="label">R847 · AI-built software and its verification</span><span class="why">never say verified without saying what was not checked. The closing line here — the tool cannot see hosts or deployments outside your repositories — is that rule written into a remediation guide.</span></li></ul><p><a href="/research/map/#R968">See R968 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
