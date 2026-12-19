@@ -1,0 +1,97 @@
+<p>A security advisory and the follow-up change that closed its class are the clearest worked example
+this year of a failure mode every approval gate has and few specify: <strong>what the gate does when the
+gate itself breaks.</strong> The component is a proxy for Model Context Protocol servers that calls
+validating and mutating webhooks before forwarding a request. A leading byte-order mark in the
+request body was enough to make those webhooks not run at all.</p>
+<p><img alt="Two causes, depending on the release: in the earlier range the parser rejected a byte-order-mark
+prefixed body as invalid JSON, so no parsed request was stored on the context, and both webhook
+middlewares skip requests that have no parsed request — this happened under every failure policy; in
+the later range the parser accepted the mark but passed the original body on, so marshalling failed
+before any HTTP call and the middleware reported that local error as a webhook failure, forwarding
+under the ignore policy and denying under fail" src="/research/img/2026-12-19-toolhive-bom-two-causes.png"/></p>
+<p><em>The advisory's own account of the two causes, as published by the project on 2026-12-19.</em></p>
+<h2>The advisory</h2>
+<p>Rated <strong>Low, CVSS 3.1</strong> by the publisher, no CVE assigned, classified as <strong>CWE-436 (interpretation
+conflict)</strong> and <strong>CWE-636 (not failing securely)</strong>. Affected above v0.13.0 through v0.51.4, patched in
+v0.51.4. The impact sentence is the one to carry: a client can bypass a validating webhook, or skip a
+mutating webhook's rewrite, on any request — <strong>and no webhook outage is needed.</strong></p>
+<p>Preconditions are specific and worth separating from the version range, as always with an advisory:
+at least one webhook configured; the workload on the transparent proxy, since the standard-IO proxies
+reject a prefixed body outright; the downstream server willing to accept the leading mark; and, for
+the later release range only, the webhook set to the permissive failure policy.</p>
+<p><strong>Two different bugs produced the same bypass, and the first is the more alarming:</strong></p>
+<ul>
+<li><strong>In the earlier range, the gate was skipped under every failure policy.</strong> The parser rejected the
+  prefixed body as invalid JSON, so no parsed request was attached to the request context — and both
+  webhook middlewares skip requests that have no parsed request. The decision never reached the
+  policy, because a guard clause earlier in the chain had already decided to do nothing. Choosing the
+  strict policy would not have saved you.</li>
+<li><strong>In the later range, a fix moved the bug rather than removing it.</strong> A prior advisory had made the
+  parser accept the mark, but the original body was passed on with the mark still in it; the webhook
+  middleware embedded that body and marshalling rejected it before any HTTP call left the process.
+  The middleware reported this <strong>local</strong> error as a webhook failure, so the permissive policy
+  forwarded the request. The strict policy denied it.</li>
+</ul>
+<p>The patch normalises at the boundary: the parsing middleware now strips the mark and passes a
+normalised body, with a corrected content length, to every later middleware.</p>
+<h2>The structural finding</h2>
+<p><strong>A permissive failure policy is a statement about a remote dependency, and the implementation had
+silently extended it to the caller's own defects.</strong> "If the reviewer is unreachable, proceed" had
+quietly become "if I am broken, proceed" — and because the defect was reachable by anything a client
+could put in a request body, a convenience setting for outages had become a bypass primitive
+available on demand.</p>
+<p>The follow-up change states this in the language of types. A dedicated local-error type is returned
+for the three ways the call can fail before anything is sent — encoding the payload, constructing the
+request, and resolving the shared secret used to sign it — and the middlewares now apply the
+permissive policy <strong>only when the error is not local</strong>. A local error gets exactly the response the
+strict policy would give. Timeouts, network errors and uninterpretable webhook responses remain
+covered by the policy as before. The boundary is drawn where it belongs: <strong>the policy governs the
+dependency, never the caller.</strong></p>
+<p>Two design judgments in that change deserve repeating because they are the sort usually left
+implicit.</p>
+<p><strong>A local bug should look like a failure, not like a policy decision.</strong> The project already had a
+separate condition for "the webhook answered with a rejection", which produces its own distinct
+status and message. The author deliberately did not reuse it, so an operator reading a response can
+tell a deliberate refusal from a broken gate. Denied by policy, dependency unavailable and local misconfiguration
+invite three different next steps, and collapsing them into one makes a workaround more attractive
+than the control.</p>
+<p><strong>An unreadable signing secret is a local error, not an outage.</strong> The author names this as the one
+genuine judgment call and gives the reasoning: the webhook is never called when the secret cannot be
+read, so under the permissive policy <strong>every request would skip the gate until the secret was fixed,
+while the operator believed the gate was in force.</strong> That is the worst property a control can have —
+silent, total, indefinite, and invisible from the outside. Note what triggers it: not an attack, but
+an ordinary deployment action such as a removed or emptied secret mount.</p>
+<h2>On the evidence</h2>
+<p>The change ships the negative control that makes its tests meaningful. The author reverted the
+middleware and client changes and confirmed the two new local-error tests <strong>fail without the fix</strong>,
+then pass with it — the check that distinguishes a test which captures a behaviour from a test which
+merely passes. The new regression tests also route requests through the real parsing middleware
+rather than placing an already-parsed request into the context by hand, which matters here more than
+usual: <strong>the original tests bypassed the exact step where the first bug lived.</strong> A test harness that
+constructs the gate's input directly cannot observe a gate that is skipped because its input was
+never constructed.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For every approval or policy gate, write down what happens on four distinct failures: the call
+  never left the process, the call timed out, the response could not be parsed, and the dependency
+  answered with a refusal. If one setting covers all four, that is the bug.</li>
+<li>Check whether your permissive setting covers your own code's failures. It should not.</li>
+<li>Find every guard clause that runs <em>before</em> the policy and ask what it does when its precondition is
+  absent. A gate whose precondition failing means "skip" rather than "deny" is not a gate.</li>
+<li>Treat an unreadable credential used to reach the gate as a denial, not as an outage. An operational
+  mistake should not silently disable a control that still appears configured.</li>
+<li>Make a deliberate refusal and a broken gate distinguishable in whatever an operator sees. Different
+  status codes, different messages, different alerts.</li>
+<li>Normalise input at one boundary and pass the normalised form onward. Two components disagreeing
+  about whether a body is valid is how both of these bugs happened.</li>
+<li>Test through the real entry point. Tests that hand a parsed object to the component under test
+  cannot catch a parser that never produces one.</li>
+</ul>
+<h2>What this does not establish</h2>
+<p>This entry is written from the published advisory and the merged change. No version was run and no
+bypass was reproduced. The severity rating and the weakness classifications are the publisher's own;
+the rating is scoped to the proxy's own integrity, while what any particular webhook was protecting —
+and therefore what a bypass of it is worth — is deployment-specific and not something an advisory can
+score. The fix for the earlier release range was shipped before the change discussed here, which
+addresses the class rather than the instance; whether other paths in that codebase can still produce
+a local error classified as a remote one was not audited.</p>

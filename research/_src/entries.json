@@ -3049,6 +3049,10 @@
       {
        "id": "R970",
        "why": "192 of 192 tests green in every arm while two arms shipped none of the four mandatory rules: a standard with no failing test of its own is invisible to CI by construction."
+      },
+      {
+       "id": "R973",
+       "why": "tests that hand a parsed request to the component under test cannot observe a gate skipped because its input was never parsed; the fix ships a stated negative control"
       }
      ]
     },
@@ -5712,7 +5716,8 @@
       "R926",
       "R944",
       "R961",
-      "R972"
+      "R972",
+      "R973"
      ],
      "also": [
       {
@@ -6819,6 +6824,10 @@
       {
        "id": "R968",
        "why": "a critical PHP advisory whose publicised CVE is outranked by a mysqlnd SQL injection in the same release, and whose exploitation condition disappears between the article and its announcement."
+      },
+      {
+       "id": "R973",
+       "why": "a published advisory on an agent-infrastructure gateway, and the follow-up change that closed the class rather than the instance"
       }
      ]
     },
@@ -26073,6 +26082,27 @@
    ],
    "summary": "",
    "file": "entries/the-version-bump-that-did-not-close-the-gaps.html"
+  },
+  {
+   "id": "R973",
+   "slug": "the-gate-that-skipped-itself",
+   "title": "The gate that skipped itself: a byte-order mark, a guard clause, and a fail-open policy that covered the caller's own bugs",
+   "by": "",
+   "source": "https://github.com/stacklok/toolhive/security/advisories/GHSA-wj8g-gmv2-mpmv",
+   "published": "2026-12-19",
+   "added": "2026-12-19",
+   "artifact": "",
+   "tags": [
+    "agent-security",
+    "appsec",
+    "agent-governance",
+    "mcp",
+    "human-oversight",
+    "test-oracles",
+    "agent-protocols"
+   ],
+   "summary": "",
+   "file": "entries/the-gate-that-skipped-itself.html"
   }
  ],
  "edges": [
@@ -42965,6 +42995,54 @@
    "b": "R961",
    "strength": "medium",
    "why": "one found enforcement and authentication sharing a process so a convenience flag relaxed both; the other is the disciplined inverse, with the enabling flags ignored outright in exactly the non-interactive runs where no one could answer a prompt."
+  },
+  {
+   "a": "R972",
+   "b": "R786",
+   "strength": "strong",
+   "why": "one read the same specification at v0.1 and named three omissions plus the prose-gate concern; the other is the v0.2.0 check, and all four are unchanged while a hook mechanism arrives beside them"
+  },
+  {
+   "a": "R972",
+   "b": "R971",
+   "strength": "strong",
+   "why": "both are specifications that fix where files live and leave what they do to the runtime - skills in one, hooks in the other - and both close the unattended case by denying rather than proceeding when nobody can answer."
+  },
+  {
+   "a": "R972",
+   "b": "R929",
+   "strength": "medium",
+   "why": "one measured a software factory's dependency gate against its own vendor's check; the other is the format in which such a factory is declared, and shows the gate it still cannot express mechanically"
+  },
+  {
+   "a": "R972",
+   "b": "R899",
+   "strength": "medium",
+   "why": "one made a benchmark credible by fixing a ranking rule and a negative control in advance; the other's benchmark suites specify neither repetition nor a mechanical pass condition, so the format cannot express that discipline"
+  },
+  {
+   "a": "R973",
+   "b": "R972",
+   "strength": "strong",
+   "why": "one is the specification stating that an allow must never override a deny and that a runtime unable to enforce must reject before execution; the other is the same rules arrived at the hard way, after a permissive policy was found covering the caller's own failures"
+  },
+  {
+   "a": "R973",
+   "b": "R961",
+   "strength": "strong",
+   "why": "one found enforcement and authentication in one process so a convenience flag relaxed both; the other is the same collapse inside one middleware, where a flag meant for a remote dependency also excused local defects"
+  },
+  {
+   "a": "R973",
+   "b": "R899",
+   "strength": "medium",
+   "why": "one made the negative control the price of admission for a held-out test; the other's fix states that control explicitly, reverting the change to confirm the new tests fail without it"
+  },
+  {
+   "a": "R973",
+   "b": "R969",
+   "strength": "medium",
+   "why": "one found a scanning feature whose governing policy did not bind it; the other is the sharper version, a gate whose governing policy was never consulted because an earlier guard clause had already skipped it"
   }
  ]
 }
