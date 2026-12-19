@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Borrowing a session instead of asking for a password, and the three warnings you click through to get there · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R977 · Agent principles and patterns › Harness building blocks</span>
+  <h1>Borrowing a session instead of asking for a password, and the three warnings you click through to get there</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-19</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://github.com/danieldaeschle/rusty-teams" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-security</span><span class="tag">appsec</span><span class="tag">developer-tools</span><span class="tag">agent-protocols</span><span class="tag">human-oversight</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://github.com/danieldaeschle/rusty-teams">danieldaeschle/rusty-teams</a> — a native Microsoft Teams client written in Rust, MIT licensed, created 2026-10-07, 3,274 stars as of 2026-12-19.</p>
+<p>A desktop chat client is not usually interesting. This one is, because its credential
+design is written down in detail, its central trade-off is argued at the point in the code
+where it is made, and its distribution instructions quietly undo some of the care.</p>
+<h2>The architecture: drive a hidden browser, send the requests yourself</h2>
+<p>The client does not reimplement authentication. It loads the vendor's own web app in a
+hidden browser page with its own profile, then borrows that page's tokens.</p>
+<p><img alt="An ASCII architecture diagram. A Rust process contains crates named app, app-state, core, store, calling, graph, chatsvc, session and mcp. It connects over the DevTools protocol to a hidden browser page on the vendor's domain with its own profile — embedded WebView2 on Windows, your own browser running headless over a pipe on Linux and macOS. From there, HTTPS requests are sent from Rust with the page's MSAL tokens to four services: Graph, the chat service, presence, and a realtime socket." src="/research/img/2026-12-19-rusty-teams-architecture.png"/></p>
+<p><em>Figure: the architecture diagram from the project's README, as it stood on 2026-12-19.</em></p>
+<p>On Windows the hidden page is an embedded WebView2, which inherits the machine's single
+sign-on. On Linux and macOS it drives the user's own installed browser headless over the
+DevTools protocol; on Linux an identity broker on the session bus supplies SSO so that
+device-based conditional access still passes. A small in-page script picks the right token
+out of the web app's token cache and refreshes it; <strong>Rust then issues the API calls itself
+and keeps access tokens in memory only.</strong> An environment variable routes everything back
+through the page instead, which is a useful escape hatch when the direct path breaks.</p>
+<p>The honest framing of this pattern: <strong>the client is a very well-behaved automation of a
+web app it has no agreement with.</strong> The README's first note says so — unofficial, using
+the same web APIs as the web client, "which can change at any time." That single sentence
+is the project's real risk register, and it is the one the enthusiastic social coverage
+drops.</p>
+<h2>"Never sees your password" is true, and it is not the question</h2>
+<p>The claim is accurate: the sign-in happens in a browser profile, and the application never
+handles the secret. But a credential claim phrased as a negative tells you nothing about
+what the system <em>does</em> hold, and here the README answers that too. The browser profile
+keeps a durable session on disk, and a cookie that unlocks the token cache is deliberately
+given a 90-day expiry so that a restart does not force a new sign-in.</p>
+<p>That trade-off is argued in the header of the file that implements it. The web app
+encrypts its token cache with a key held in a <em>session</em> cookie, which dies with the page —
+so every restart dropped the cache and demanded a fresh login. The fix gives that cookie an
+expiry, moving the key into the profile's cookie store, where it is protected by the OS
+keyring <strong>or, where no keyring exists, by the browser's fixed key</strong>. The stated reason this
+is acceptable: the same profile already holds the equally powerful session cookies that keep
+the user signed in, so this is "a conscious choice, not a new credential at rest."</p>
+<p>That reasoning is sound, the caveat about the fixed key is volunteered rather than hidden,
+and it is written where a reader of the change will see it. <strong>Two things to carry: a
+project that documents its weakening at the point of the weakening is doing the thing most
+projects do not; and "never sees your password" is a statement about one secret, not about
+the security of the session.</strong> The right question for any token-borrowing tool is what
+persists on disk, for how long, and under whose key.</p>
+<p>Second credential path, handled with equal care: calendar refresh tokens go to the OS
+keyring, and existing plaintext tokens are removed from the old location <strong>only after</strong> the
+keyring write succeeds, with a retry on the next start if the keyring is unavailable. That
+is the correct ordering — write the new copy, verify, then delete the old. The README also
+states the consequence it leaves behind: organizations whose accounts have not been loaded
+keep their legacy plaintext tokens until they are.</p>
+<h2>The three click-throughs</h2>
+<p>Set against that care, the installation path is the weak link, and it is three warnings
+deep:</p>
+<ol>
+<li>The recommended install is a shell pipeline that executes a script fetched over the
+   network, with a nightly variant on the same line.</li>
+<li>The macOS build is <strong>not notarized</strong>, and the README's instruction is to open the system
+   settings and allow it anyway.</li>
+<li>Connecting a calendar account uses an OAuth client shipped inside release builds, so the
+   provider marks it unverified — and the instruction is to choose "Advanced" and continue.</li>
+</ol>
+<p>None of these is unusual for an independent project and none is dishonest; all three are
+documented rather than buried. But the pattern is worth naming, because the same users are
+being asked to sign a work account into it. <strong>A tool can be careful about where a token
+rests and still train its users to dismiss every platform signal that would have told them
+whether the binary is the one the author published.</strong> The embedded OAuth client is the
+same observation one level down: a secret shipped in a public binary is not a secret, which
+is precisely why the provider refuses to verify it.</p>
+<h2>One design detail worth stealing</h2>
+<p>The realtime path is invalidation-only. The socket event says <em>something changed</em>; the
+content is then fetched fresh, and the local cache updates after the write goes out. The UI
+renders from the local store immediately on start, and the sync engine uses delta queries
+to catch up.</p>
+<p>Carrying content on the event would save a round trip and would import every ordering,
+duplication and partial-update bug that content-bearing events bring. <strong>An event that
+carries only a cache key is the version you can reason about</strong>, and the cost is one fetch.
+The search index is local full-text over the cached messages, which is what makes an
+offline search feature cheap once that cache exists.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any "never sees your password" tool, ask what it <em>does</em> hold: which artifact persists
+  on disk, with what lifetime, under whose key, and what happens where that key store is
+  unavailable.</li>
+<li>Read the install instructions as part of the security design. Count how many platform
+  warnings a user must dismiss to reach a working install.</li>
+<li>An OAuth client shipped in a public release is a published secret; treat any "unverified
+  app" prompt as the accurate signal it is.</li>
+<li>For a client built on an undocumented or private API surface, write down who owns that
+  surface and what happens when it changes — the project says it can change at any time.</li>
+<li>Prefer invalidation-only realtime events over content-bearing ones unless the round trip
+  is measurably the problem.</li>
+<li>Before adopting an unofficial client for a corporate account, check the organization's own
+  position on it; nothing in the project's documentation speaks for the service provider.</li>
+</ul>
+<h2>Not verified here</h2>
+<p>Nothing was installed, built or run. The feature list, the platform matrix and the sync
+behaviour are the README's claims; the 90-day cookie lifetime and the trade-off reasoning
+were confirmed by reading the cited source file, and the repository metadata (creation date,
+licence, star count) came from the hosting API on 2026-12-19. The project's call and meeting
+support is described by its own authors as unstable.</p>
+</article>
+<p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
