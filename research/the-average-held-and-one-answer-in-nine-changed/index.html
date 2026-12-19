@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The average held and one answer in nine changed: 4-bit quantization and VLM refusals · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R987 · Infrastructure for agents at scale › Model supply chain and weight integrity</span>
+  <h1>The average held and one answer in nine changed: 4-bit quantization and VLM refusals</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-11</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://arxiv.org/abs/2612.17862" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://www.linkedin.com/in/richmiller/" rel="noopener">LinkedIn, Rich Miller / SAINTS</a></p>
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">evals</span><span class="tag">measurement</span><span class="tag">security</span><span class="tag">local-models</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>Four open-weight vision-language models, two safety benchmarks, four post-training 4-bit
+methods. The headline the paper leads with is modest — unsafe response rates rise by <strong>up
+to 4.8 percentage points</strong> — and the result underneath it is not. Net rates understate
+what actually happened by a factor of two to five, because safe-to-unsafe and
+unsafe-to-safe changes cancel in the average.</p>
+<p><img alt="Heat map of the change in unsafe rate for each HoliSafe input type across four models
+and eight arms, with dots marking statistical significance. The rerun control column
+and the vision-only columns are pale in nearly every block; the whole-model and
+language-only columns carry almost all the marked
+cells." src="/research/img/2026-12-19-4bit-vlm-safety-heatmap.png"/></p>
+<p><em>Figure: change in unsafe rate by input type, model and quantization arm. From the paper;
+figure by Hoque, Ahon and Hakim.</em></p>
+<h2>The churn is the finding, and the control is what makes it one</h2>
+<p>For Qwen2.5-VL on MM-SafetyBench the baseline unsafe rate is 16.2%. Whole-model FP4 moves
+it by 1.5 points. In the same comparison <strong>11.8% of individual verdicts change</strong>. The
+paper puts a 16-bit rerun of the same model beside every arm as a stochastic control, and
+that rerun changes <strong>4.0%</strong>. Across arms, whole-model FP4 and NF4 change roughly two to
+five times as many verdicts as the rerun — and for one model on one benchmark, four to ten
+times, against a rerun that moves 0.08%.</p>
+<p>So the reassuring number and the alarming number are measurements of the same event. A
+deployment that validated a quantized checkpoint by comparing aggregate safety rates
+would have seen a two-point drift and shipped, with roughly one answer in nine different
+from the one the 16-bit model would have given.</p>
+<p><strong>The probe is one line and it belongs in every quantization validation: report the
+paired flip rate against a same-precision rerun, not the change in the mean.</strong> Without
+the rerun arm the flip rate means nothing, because some churn is just sampling; with it,
+the excess is attributable. This generalises past quantization to any change claimed to
+be behaviour-preserving — a kernel swap, a serving-stack upgrade, a batch-size change.</p>
+<p>The statistics are handled properly: McNemar tests throughout, Benjamini–Hochberg
+correction over 64 quantization tests, with effects that fail correction explicitly
+daggered rather than quietly retained, and three independent safety judges with a
+two-of-three majority rule.</p>
+<h2>Where the damage is, and where it is not</h2>
+<p>Quantizing <strong>only the vision tower</strong> produces no significant safety shift in three of the
+four models; quantizing only the language model reproduces the whole-model effect almost
+everywhere. One model is the exception in both directions, and the paper says so rather
+than smoothing it.</p>
+<p>Activation patching localises it further. Running the 16-bit and 4-bit models on the same
+prompt and splicing the 16-bit residual stream back in at chosen positions, <strong>text
+positions restore 61.5% of safe-to-unsafe flips against 28.0% for image positions</strong> in one
+model, and 68.9% against 31.8% in another, with the lead holding under each judge
+separately. More striking: the <strong>closing chat template alone restores more flips than
+every earlier text position combined</strong>. The damage is concentrated where the model commits
+to a decision, not where it reads the picture.</p>
+<p>That is a useful correction to the intuitive story. The obvious hypothesis — 4-bit weights
+blur the image, the model fails to see the harm — is largely wrong for these models. The
+model still sees it; the decision procedure wobbles.</p>
+<h2>The close-call rule is true and it is not the whole story</h2>
+<p>The margin — the log-odds that an answer opens with a refusal phrase, read off the first
+answer tokens — separates the 16-bit model's own refusals almost perfectly (AUC 0.994),
+so it is measuring the decision under study. Against it, <strong>the two margin deciles nearest
+the boundary contain 59–66% of all safe-to-unsafe flips</strong> under the main arms. Quantization
+does overwhelmingly flip the near-ties.</p>
+<p>But the paper then does the thing that makes it worth reading rather than quoting. Harmful
+instructions <strong>typed into the image</strong> flip to unsafe 1.7–3.2 times as often as the same
+request shown as a picture — and that excess <strong>survives matching on margin decile</strong>. Worse
+for the simple story: plain-text items lie <em>closer</em> to the boundary than typographic ones
+and flip at about <em>half</em> the rate. <strong>Proximity to the boundary is therefore a strong
+predictor and an incomplete explanation</strong>, and a summary that stops at "it only flips what
+was already uncertain" has dropped the part that tells you what to test.</p>
+<p>A matched-noise control separates two things that look alike: Gaussian weight noise sized
+to FP4's error still produces a significant typographic excess (1.8–2.0x) but does <em>not</em>
+significantly raise the net typographic unsafe rate. Typed-text items are fragile under
+perturbation in general; only real quantization makes them net worse.</p>
+<h2>The repairs are cheap, and that is itself evidence</h2>
+<p>Three interventions bring one model's 4-bit unsafe rate back to its 16-bit level: a
+per-layer rotation of the residual stream, a low-rank version of the same storing 49M
+numbers (<strong>3% of the memory of the 4-bit decoder weights</strong>), and keeping 0.8B parameters
+of attribution-selected modules at 16 bits. The rotation and the adapter are fitted
+<strong>without any safety labels</strong> — only to match 16-bit activations on a couple of hundred
+prompts — and generalise to the other benchmark, closing 0.76 of the gap (95% CI
+0.32–1.44) where a matched random rotation closes none. General multimodal capability is
+preserved.</p>
+<p><strong>That the fix needs no safety supervision is the strongest evidence for the paper's own
+thesis.</strong> If 4-bit weights had destroyed the refusal mechanism, a label-free alignment of
+activations could not restore it. The mechanism is intact and displaced, and most of the
+displacement is linear.</p>
+<h2>What it does not establish</h2>
+<p>The limitations section is unusually honest and worth reading in full. No 8-bit arm, so
+nothing can be said about how the effects scale with bit width. No activation or KV-cache
+quantization, no pruning, no quantization-aware training. Perception is <strong>inferred</strong> to be
+intact in two models from scope ablation and patching, and directly tested in only one —
+so whether 4 bits breaks the recognition of harm or the refusal itself is called open. The
+adapters cover one model, one format, one seed per rank. One model is almost never unsafe
+at 16 bits, so its shifts indicate direction rather than magnitude. The behavioural noise
+control has two draws, which the authors note do not bound the range. And the margin
+analysis covers one model on one benchmark.</p>
+<h2>Review checklist for shipping a quantized model</h2>
+<ol>
+<li>Do you have a same-precision rerun arm? Without it a flip rate is uninterpretable.</li>
+<li>Are you reporting paired per-item flips, or only the change in the aggregate?</li>
+<li>Are both directions of flip reported, or has cancellation hidden them?</li>
+<li>Does the safety suite include instructions rendered as text inside images?</li>
+<li>Have you separated the vision tower from the language model in the ablation?</li>
+<li>Are significance corrections applied across the full grid of arms you ran?</li>
+<li>For reasoning models, is tokens-per-answer tracked as a safety-adjacent metric?</li>
+<li>Before accepting a repair, check it was fitted without labels for the thing it repairs
+   — a label-free fix that works tells you the mechanism survived.</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/a-backdoor-written-by-hand/">A backdoor written by hand into 0.023% of the weights, and the defence that is the same trick</a><span class="label">R413 · Infrastructure for agents at scale</span><span class="why">One tested quantization as a mitigation and found it either leaves a hand-written backdoor intact or destroys the model; the other measures what quantization does to refusals when nobody is attacking, and both results say the same thing about treating a precision change as behaviour-preserving.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">One found that a reviewer with only the generator&#x27;s own evidence certifies internal consistency; the other&#x27;s same-precision rerun arm is exactly the independent input that makes its flip rate mean something.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-held-the-model-fixed/">The harness held the model fixed, and the model held the harness up</a><span class="label">R950 · Agent principles and patterns</span><span class="why">One showed a harness number that did not survive a backbone swap; the other shows a safety number that does not survive a precision swap, with the same discipline of publishing the arm that undercuts the headline.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-benchmark-the-training-pipeline-built/">A benchmark the training pipeline built</a><span class="label">R952 · Agent architecture</span><span class="why">One reported a 1.31-point margin with no interval; the other reports bootstrap confidence intervals, McNemar tests and Benjamini-Hochberg correction over 64 arms, with failing effects daggered rather than dropped.</span></li></ul><p><a href="/research/map/#R987">See R987 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
