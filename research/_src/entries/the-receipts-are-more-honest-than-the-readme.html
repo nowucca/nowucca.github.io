@@ -1,0 +1,172 @@
+<p><code>chonk.cpp</code> is a set of CUDA extensions for <code>llama.cpp</code> that run a sparse mixture-of-experts model
+whose weights do not fit in GPU memory: frequently used experts are cached in VRAM, PCIe transfers of
+the rest are overlapped with computation, and speculative decoding runs on top. The headline is that
+a 95B model occupying 49.7 GiB on disk decodes at 108.2 tokens per second on a 24 GB RTX 3090.</p>
+<p>MIT, pinned to a specific upstream <code>llama.cpp</code> commit, created 2026-12-18, 166 stars as of
+2026-12-19. The engineering looks real and the measurement practice is unusually
+good: every number in the README links to a machine-readable receipt with a hardware block, the full
+server environment, the prompts, per-suite timings and a signature hash. This entry is about what is
+in those receipts and not in the README.</p>
+<p><img alt="A bar chart from the project showing wall-clock throughput on one RTX 3090 at 1, 2, 4 and 8 concurrent requests: 51.7, 79.4, 136.0 and 209.1 tokens per second, with PCIe traffic per token falling from 162 to 48 MiB and cache hit rate rising from 80.4 to 87.8 per cent" src="/research/img/2026-12-19-chonk-concurrent-serving.png"/></p>
+<p><em>The project's own concurrent-serving figure, from the chonk.cpp repository (MIT). Note the axis
+label: wall-clock aggregate, prompt processing included.</em></p>
+<h2>What it does</h2>
+<p>Three mechanisms, applied as modular patches over a pinned upstream commit and activating only on
+sparse MoE architectures whose weights exceed VRAM:</p>
+<ol>
+<li><strong>A hot-expert cache with router-ahead prefetch.</strong> The router's choice is used to begin fetching
+   experts over PCIe while the mixer and shared feed-forward work proceeds, so transfer time hides
+   behind computation rather than adding to it.</li>
+<li><strong>Selective prefill streaming</strong>, which stages only the expert pairs a prompt actually needs — the
+   3090 receipt records 56,478 pairs selected and 29,538 skipped on one short-code run.</li>
+<li><strong>Speculative decoding</strong> with a 1.8 GiB draft model and a compact 24 MiB recurrent-state
+   rollback, so a rejected draft does not force a full state rebuild.</li>
+</ol>
+<p>The economics are visible in one number: at a single request the cache hit rate is 80.4 per cent and
+each generated token costs 161.5 MiB of PCIe traffic. At eight concurrent requests the hit rate rises
+to 87.8 per cent and the per-token traffic falls to 47.8 MiB, because concurrent requests amortize
+the same expert fetches. <strong>This design pays off in proportion to how busy the machine is</strong>, which is
+the opposite of the single-user framing it is usually sold under.</p>
+<h2>Three true numbers for one GPU</h2>
+<p>The README reports RTX 3090 performance in three places, with three different figures, each
+correctly labelled and each measured differently:</p>
+<table>
+<thead>
+<tr>
+<th>Figure</th>
+<th>What it measures</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>108.2 tok/s</strong></td>
+<td>decode only, diverse 4K prose, median of 3</td>
+<td>the single-GPU benchmark table</td>
+</tr>
+<tr>
+<td><strong>91.3 tok/s</strong></td>
+<td>decode only, same-host controlled comparison against stock</td>
+<td>the speedup table</td>
+</tr>
+<tr>
+<td><strong>51.7 tok/s</strong></td>
+<td>wall-clock aggregate including prompt processing, one request</td>
+<td>the concurrent-serving table</td>
+</tr>
+</tbody>
+</table>
+<p>Nothing here is false, and the project labels every one. But the number that describes what a single
+user experiences — type a prompt, wait, read the answer — is <strong>51.7</strong>, and the number that travels is
+108.2. The same receipt records a median time to first token of 2,466 ms on the 4K prose suite, a
+figure that appears nowhere in the README.</p>
+<p>The two decode figures differ because they come from different machines. The 108.2 run is on Linux
+on a rented cloud host; the controlled comparison against stock <code>llama.cpp</code> is on Windows on the
+author's own machine, and there the same software does 91.3. <strong>The faster number is from the host
+with no baseline, and the baseline is on the slower host.</strong> Both are honest; a reader quoting the
+first has a figure that was never measured against anything.</p>
+<h2>The host RAM the GPU claim is silent about</h2>
+<p>"Runs a 49.7 GiB model on one 24 GB GPU" is true, and the architecture makes it work by streaming the
+rest from system memory. The hardware table asks for 64 GB or more of host RAM at the 24 GB tier.
+The 3090 receipt records the machine it actually ran on: <strong>440.53 GiB of host RAM</strong>, and the README
+notes in passing that the offloaded Linux runs used hosts with 252 to 1,008 GiB.</p>
+<p>So the sentence is about where the weights are <em>computed</em>, not where they <em>live</em>. A reader with a
+3090 in a desktop holding 64 GB is inside the stated requirement and outside the measured
+configuration, and nothing published says what the gap costs. Whenever a system claims to run
+something larger than its accelerator, the question to ask is what the second tier of memory was on
+the machine that produced the number.</p>
+<h2>The finding: the disconfirming comparison is in the receipts only</h2>
+<p>The project's own selling point is that every benchmark is backed by a checksummed receipt. The 3090
+receipt contains a block the README does not mention anywhere: <code>pinned_baselines</code>, naming an external
+reference implementation for the same model on the same GPU, with its published figures.</p>
+<p>Set them beside the project's own:</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">this project</th>
+<th style="text-align: right;">the pinned reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>decode (speculative)</td>
+<td style="text-align: right;">108.2</td>
+<td style="text-align: right;">75.5</td>
+</tr>
+<tr>
+<td>prefill at 4K</td>
+<td style="text-align: right;">1,660.8</td>
+<td style="text-align: right;"><strong>2,480.0</strong></td>
+</tr>
+<tr>
+<td>1 concurrent request</td>
+<td style="text-align: right;">51.7</td>
+<td style="text-align: right;"><strong>63.2</strong></td>
+</tr>
+<tr>
+<td>2 concurrent requests</td>
+<td style="text-align: right;">79.4</td>
+<td style="text-align: right;"><strong>103.7</strong></td>
+</tr>
+<tr>
+<td>8 concurrent requests</td>
+<td style="text-align: right;"><strong>209.1</strong></td>
+<td style="text-align: right;">166.4</td>
+</tr>
+</tbody>
+</table>
+<p>The project is roughly 1.4x the reference on decode and about <strong>0.67x on prefill</strong>; it is slower at
+one and two concurrent requests and faster at eight. That is a real and defensible result — a design
+that trades prefill throughput and low-concurrency latency for decode throughput and high-concurrency
+scaling — and it is a much more useful thing to know than "108.2 tok/s".</p>
+<p>The reference's name does not appear in the README. Neither does time to first token. The comparison
+is public in the strict sense that anyone who downloads and parses the JSON can find it, and
+invisible in the practical sense that no reader will.</p>
+<p><strong>This is a distinct failure mode from hiding data, and arguably a harder one to catch.</strong> A project
+that publishes raw receipts earns, correctly, a reputation for rigour; that reputation then attaches
+to the README, which is the only document anyone reads, and which is free to select. The right
+response is not to distrust the receipts — they are the most valuable thing here — but to read them
+rather than the prose they support.</p>
+<h2>The honest comparison the project does publish</h2>
+<p>To be fair to it, the second benchmark section does the opposite and is the best writing in the
+repository. On a different model and GPU, four configurations are run on one host: the project at
+131.9 tok/s warm, stock <code>llama.cpp</code> with its own expert-cache flag at 125.4, a stock manual tensor
+split at 50.4, and stock with the naive flag at 30.1.</p>
+<p>The advertised multiple against the naive baseline is <strong>4.39x</strong>. Against the stock flag a competent
+operator would actually use, it is <strong>+5.2 per cent</strong> — and the project prints both, in the same
+table, with the fitted baseline labelled as such. It also reports exact token parity (6 of 6)
+against that baseline, which is the check that makes a speed claim meaningful at all. A reader who
+sees only "4.39x" has the number the project did not lead with.</p>
+<p>Fidelity is reported the same way: against a BF16 reference the shipped quantization costs +0.17 per
+cent perplexity, 0.00211 mean KL divergence and 98.1 per cent top-1 agreement — small, specific, and
+stated rather than asserted.</p>
+<h2>Tradeoffs and failure modes</h2>
+<ul>
+<li><strong>Cold versus warm is a 3x difference on prefill.</strong> The 3090 receipt records 29.53 tok/s cold
+  prefill against 92.87 warm on the short-code suite. The tables report warm.</li>
+<li><strong>The gains require the workload to be concurrent.</strong> A single interactive user gets the worst
+  cell in the project's own table.</li>
+<li><strong>One open issue, thirteen forks, one day old.</strong> Nothing here speaks to stability, and the
+  version numbering already spans v1, v1.1 and v1.2 with features moving between opt-in flags.</li>
+<li><strong>Several optimizations are opt-in and experimental</strong> (<code>--experimental-prefetch</code>,
+  <code>--experimental-sniper</code>), so a published figure may not describe the default build.</li>
+<li><strong>The benchmark model is the project's own packaging</strong> of a preview-weight model it also
+  distributes, which makes the headline configuration one the authors control end to end.</li>
+<li><strong>The quality benchmarks ran on a 96 GB card</strong>, not on the 24 GB configuration the project is
+  advertised for, and 22 of 198 science answers were truncated at the context cap.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>When a project quotes throughput, find out whether the figure is decode-only or wall-clock, and
+  whether prompt processing is inside it. Ask for time to first token separately.</li>
+<li>When two performance numbers for the same hardware differ, check whether they came from the same
+  machine, and which machine carried the baseline.</li>
+<li>For any "runs X on a Y GB GPU" claim, find the host memory on the machine that produced the
+  number, not the one in the requirements table.</li>
+<li>Read the receipts, not the README. A project rigorous enough to publish structured evidence is
+  also rigorous enough to have recorded the comparison it chose not to feature.</li>
+<li>For any speedup multiple, identify the baseline configuration and ask whether an informed operator
+  would have run it.</li>
+<li>Check cold versus warm, and confirm which the published table reports.</li>
+</ul>

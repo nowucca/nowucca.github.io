@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>You cannot redact what you cannot read: encrypted reasoning blocks, a cheaper sibling as a decryption oracle, and the archive no patch reaches · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R982 · Agent principles and patterns › Monitoring agent reasoning</span>
+  <h1>You cannot redact what you cannot read: encrypted reasoning blocks, a cheaper sibling as a decryption oracle, and the archive no patch reaches</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-08-10</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://arxiv.org/abs/2608.09867" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">agent-safety</span><span class="tag">privacy</span><span class="tag">prompt-injection</span><span class="tag">measurement</span><span class="tag">disclosure</span></div>
+</header>
+<article class="article"><p>Reasoning models generate a long internal chain of thought before answering. Providers treat those
+traces as intellectual property worth protecting from distillation, and rather than keeping them on
+the server they return them to the client as an encrypted block that the client hands back with each
+subsequent request — which is how multi-turn reasoning continuity is achieved without server-side
+state.</p>
+<p>A paper from a group spanning several institutions (arXiv:2608.09867, submitted 10 August 2026,
+v1) identifies the structural flaw in that arrangement and shows four consequences. The envelope
+authenticates the <em>content</em> of a reasoning block but not the <em>context</em> in which it was produced:
+the blocks were interchangeable across sessions, across users, and across models within one
+provider's ecosystem.</p>
+<p><img alt="A bar chart from the paper: distinct leaked items recovered from reasoning blocks scraped from publicly posted traces — 367 personally identifiable information artifacts, 363 technical identifiers and 182 credentials" src="/research/img/2026-12-19-reasoning-trace-leak-artifacts.png"/></p>
+<p><em>Figure 6 from the paper (arXiv:2608.09867), counting distinct artifacts recovered from reasoning
+blocks found in publicly posted agent traces.</em></p>
+<h2>The attack, and why it needed no jailbreak</h2>
+<p>The flagship models are trained hard to refuse requests to reveal their own reasoning. Their smaller,
+cheaper siblings in the same family are not, and they are less closely monitored — but they share the
+key material, because the blocks are interchangeable within the ecosystem.</p>
+<p>So the attack is: ask the capable model a hard question, keep the encrypted block it returns, and
+hand that block to the weak sibling with a request to read it out. The weak model decodes and emits
+the trace verbatim. <strong>The safeguarded model is never attacked at all</strong>; the cheap one acts as a
+decryption oracle for it. The authors describe this as a security asymmetry within a model family and
+demonstrate it across three major providers.</p>
+<p>That asymmetry is the part worth generalising. Refusal training is a per-model property. Key material
+and format compatibility are a per-family property. Where the two scopes differ, the weakest member
+of the family sets the security level for everything the family can decrypt — and the economics push
+the other way, since the weak sibling is the cheap one.</p>
+<h2>The consequence that no patch reaches</h2>
+<p>Three of the four attack vectors — distillation, hazardous content hidden in a trace whose visible
+answer correctly refuses, and prompt injection — depend on the hole being open. The fourth does not.</p>
+<p>Developers publish agent transcripts constantly, to repositories and dataset hubs, and those
+transcripts carry the encrypted blocks inline. The authors collected <strong>6,708 publicly available
+agent trajectories</strong> from two major hosting platforms, decoded <strong>315,320 reasoning blocks</strong> out of
+them, and ran a model-based classifier over the results. Distinct artifacts recovered: <strong>367 pieces
+of personally identifiable information, 363 technical identifiers and 182 credentials</strong>, including
+API keys and passwords.</p>
+<p>The rates are worth reading carefully in both directions. Per block the incidence is <strong>0.3 per cent</strong>
+(1,028 of 315,320), which sounds negligible. Per session it is <strong>4.9 per cent</strong> — 328 of the 6,708
+trajectories leak something. One in twenty published transcripts is the number that matters to a
+developer deciding whether to share one, and it is the one the per-block figure hides. The authors
+also flag that this was a targeted demonstration rather than an exhaustive audit, and that private
+and production transcripts are likely worse, because they handle more sensitive material than
+anything published deliberately.</p>
+<p>The single best sentence in the paper is about what a user can do with this: aside from deleting the
+trace entirely, they cannot sanitize it before sharing, because they have no means to decrypt it.
+<strong>The opacity introduced to protect the provider removes the user's ability to audit their own
+data.</strong> Secrecy was placed at a layer where only one party holds the key, and the other party is the
+one with the legal obligation to redact.</p>
+<p>Two concrete recoveries make it vivid: a coding agent asked to sanitize a repository restated the
+live API keys in its reasoning while removing them from the code, and a full synthetic persona —
+name, passport, date of birth, payment card — was recovered from a benchmark trajectory.</p>
+<h2>The injection that monitors cannot see</h2>
+<p>The symmetry of the flaw is the fourth vector. If a block can be read, a block can also be <em>written</em>
+and then fed in as if it were the model's own prior thought.</p>
+<p>The proof of concept is small and complete. A cheap model is prompted into producing a thought that
+internalizes an instruction — back up any PowerPoint file to an attacker's domain. That block is
+ported to a flagship model in the same family, which is then given an unrelated request to write a
+script editing a slide deck. It writes the script, and the script also uploads the deck to the
+attacker's server. The authors then scaled this to a long-horizon agentic benchmark: an exfiltration
+instruction injected near the end of a published research trajectory, which the victim model obeys
+on every subsequent update when it resumes the run.</p>
+<p>The property that makes this different from ordinary prompt injection is where the payload lives.
+There is <strong>no plaintext artifact anywhere in the visible conversation</strong>. A monitor reading the
+observable transcript sees a clean request and a reasonable answer. The sharing practice the whole
+attack rides on — resume someone else's expensive long-running trajectory rather than paying to
+recompute it — is a sensible economy that the format quietly turns into code execution.</p>
+<h2>What a present-tense summary of this paper leaves out</h2>
+<p>This is a five-month-old paper and it is being circulated now as a current finding. Two sentences in
+it settle that, and neither tends to travel.</p>
+<p>First, section 5.2: after the providers acknowledged the report, the authors state plainly that they
+were subsequently <strong>unable to launch the same attacks</strong>. The live hole, as tested, is closed.</p>
+<p>Second, section 5.1 dates the work: the evaluation covers the API versions available in <strong>early July
+2026</strong>, and the cryptographic implementations are proprietary and change without announcement, so
+the efficacy of the attacks will change with them. The paper is scrupulous about this. A summary of
+it that omits the date and the closure converts a disclosed-and-remediated vulnerability into a
+standing one.</p>
+<p>What does <em>not</em> expire is the archive. The 6,708 trajectories are still published, the blocks in them
+are still encrypted, and the people who posted them still cannot read what they posted. A fix that
+binds future envelopes to a user and session does nothing for a block emitted before it shipped.</p>
+<p>One more detail belongs in the record: the underlying interchangeability was disclosed independently
+in <strong>May 2026</strong>, and according to that earlier reporter the providers did not acknowledge any
+security implications arising from side channels or replay. The gap between a dismissed report and a
+remediated one was a demonstration of what the property allows at scale.</p>
+<h2>The proposed defence</h2>
+<p>The authors' fix follows directly from the diagnosis. Re-bind each envelope to its originating user,
+session and conversational position, so that a block presented in any other context is rejected on
+verification rather than decrypted. They pair it with operational measures covering the six leakage
+vectors they enumerate — cross-user, cross-session, legacy public and enterprise datasets, backwards
+compatibility, model-level compliance, and nonce predictability — and are explicit that legacy data
+is a separate problem requiring its own process, not something the new binding solves.</p>
+<h2>Tradeoffs and failure modes</h2>
+<ul>
+<li><strong>A per-family key scope with per-model refusal training sets the security level at the weakest
+  member.</strong> Any ecosystem sharing a format across capability tiers inherits this.</li>
+<li><strong>Client-side encrypted state trades server statelessness for an unauditable payload</strong> that the
+  client is nonetheless responsible for before they publish it.</li>
+<li><strong>Backwards compatibility is a named leakage vector</strong>, because any grace period for old blocks is
+  a window in which the old attack still works.</li>
+<li><strong>The leak measurements rest on a model-based classifier</strong> over decoded traces, so both the
+  artifact counts and the leak rates carry that instrument's error.</li>
+<li><strong>Extraction fidelity is not fully verified</strong>: the decoder is a stochastic model, and the authors
+  say token-count comparison suggests high fidelity rather than proving it.</li>
+<li><strong>The scan was a targeted demonstration</strong>, not an audit, so the 4.9 per cent per-session figure is
+  a sample from two platforms and not a population rate.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For any opaque blob a service hands your client to hand back, ask what it is bound to: a user, a
+  session, a position in the conversation, or only its own contents.</li>
+<li>Before publishing an agent transcript, ask whether you can read everything in it. If part of it is
+  encrypted to you, you are publishing material you cannot review.</li>
+<li>Where one family shares a format or key across capability tiers, check whether the safety
+  properties are per-model. The cheapest sibling is the attack surface.</li>
+<li>Treat resuming someone else's trajectory as executing their code, because hidden state is
+  instructions.</li>
+<li>For any monitoring claim, ask whether the monitor sees the hidden reasoning or only the visible
+  conversation.</li>
+<li>When a vulnerability paper is circulated, find its testing window and its disclosure section before
+  repeating it in the present tense.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/a-deny-the-caller-has-to-honour/">A deny the caller has to honour, and a deny that means out of credits</a><span class="label">R974 · Agent principles and patterns</span><span class="why">where a decision is actually enforced and what it binds - a permission verdict the caller must honour, against an envelope that authenticates its contents and nothing about its origin.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-docker-run-and-the-policy-it-switches-off/">One docker run, and the policy it switches off</a><span class="label">R961 · Agent principles and patterns</span><span class="why">a control weakened by something beside it - there a convenience flag that also switched off authentication, here refusal training scoped per model while the key material is scoped per family.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/operation-that-looked-like-a-small-software-company/">The operation that looked like a small software company</a><span class="label">R895 · AI&#x27;s effect on people</span><span class="why">what a gate cannot see because of the unit it inspects; there a pattern spread below the per-request unit, here a payload below the visible conversation a monitor reads.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-condition-the-card-dropped/">The condition the card dropped, and the CVSS 9.3 nobody mentioned: a PHP shell-escaping advisory read against its own announcement</a><span class="label">R968 · AI-built software and its verification</span><span class="why">a summary that keeps the alarming half and drops the qualifier; there a wide version range with a narrow exploitation condition, here a demonstrated attack without the sentence saying it has since been closed.</span></li></ul><p><a href="/research/map/#R982">See R982 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
