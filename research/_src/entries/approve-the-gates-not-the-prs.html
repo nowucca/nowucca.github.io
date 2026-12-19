@@ -1,0 +1,162 @@
+<p><strong>Source:</strong> Andy Tiffany (VP of Engineering, Arketa), <a href="https://www.arketa.com/blog/2027-software-development-lifecycle">The 2027 Software Development Lifecycle</a>, arketa.com engineering blog, 17 December 2026.</p>
+<p>Arketa sells booking and business software to fitness studios. This post is one engineering
+leader's account of how his team now runs projects. It is a practitioner report, not a study:
+there are no measurements, and the author says the screenshots' people, projects and numbers
+are made up. It is worth filing because it is concrete about <strong>where human review moved to</strong>,
+and because its own stage table contains a gap that the prose argues against.</p>
+<h2>The claim in one paragraph</h2>
+<p>Agents write the code, so human attention should go to the decisions agents can't own:
+product plans, visual designs and major architectural choices. Most PRs are auto-approved by
+<strong>custom risk classifiers</strong>, backed by heavy automated tests, monitoring, alerting and feature
+flags (the classifiers are deferred to a later post). Projects are staffed with <strong>one
+engineer</strong>, because splitting a project's work costs more in coordination than it returns.
+Every project names three roles: DRI, approving PM and Designer. These are project roles, not
+job titles, so an engineer can act as PM. The process lives in a Slack bot plus a board,
+<strong>Product Machine</strong>, which acts as the TPM. It moves each project through six stages, each
+with artifacts and a named gate, chases whoever owns the next move, and brings usage numbers
+every Monday after launch.</p>
+<h2>Product Machine, as described</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Artifacts</th>
+<th>Gate to move on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 Concept</td>
+<td>Value assessment, success metric, beta customer</td>
+<td>PM signs off</td>
+</tr>
+<tr>
+<td>2 Design</td>
+<td>Screens and flows</td>
+<td>Designer and PM sign off</td>
+</tr>
+<tr>
+<td>3 Eng design</td>
+<td>Eng design doc, architecture diagram</td>
+<td><strong>DRI's decision</strong></td>
+</tr>
+<tr>
+<td>4 Prototype</td>
+<td>PR plus usable prototype behind a feature flag</td>
+<td>PM signs off</td>
+</tr>
+<tr>
+<td>5 Ship</td>
+<td>Checklist and staged rollout</td>
+<td>Rollout reaches 100%</td>
+</tr>
+<tr>
+<td>6 Adoption</td>
+<td>Weekly usage check-in</td>
+<td>DRI marks it done</td>
+</tr>
+</tbody>
+</table>
+<p><img alt='The Product Machine board with example projects. Six columns, Concept, Design, Eng design, Prototype, Ship and Adoption, each holding project cards. Every card leads with a person, their role and their next move (for example "Maya Chen, PM: sign off on the prototype"), then the project name, its success metric, a beta date or beta user, and status chips such as On track or Deadline at risk. One Concept card shows "Metric: not set, Beta user: not set". A filter at the top right reads "Whose move".' src="/research/img/2026-12-19-arketa-product-machine-board.png"/></p>
+<p><em>Figure: the board, from the article. Example data, per the author.</em></p>
+<p>Design choices worth noting:</p>
+<ul>
+<li><strong>Every card leads with whose move it is.</strong> This is the board's main view, and it can be
+  filtered by it. The object being tracked is the waiting, not the task.</li>
+<li><strong>The advance button doesn't exist until every gate is met</strong>, and the approve button names
+  who may press it. Gates are enforced in the UI rather than by convention.</li>
+<li><strong>Slack and the board stay in sync both ways.</strong> An idea posted in the channel becomes a
+  concept card with a DRI and a list of what's missing. A sentence in the thread such as "we'll
+  measure this by gifted packs per month" updates the card's metric.</li>
+<li><strong>The agent can draft any stage's artifacts</strong>, or a person can link their own.</li>
+<li><strong>The success metric is set at Concept and read back at Adoption.</strong> The bot posts usage
+  against the goal every Monday and asks the DRI whether the goal has been met.</li>
+<li><strong>The machine improves itself.</strong> For a small change, you prompt the bot in the channel to
+  open a PR against itself. Every engineer is responsible for improving it, and the author
+  says it took a day to build.</li>
+</ul>
+<p><img alt="A project blade for the example project &quot;Family accounts&quot;, Design, stage 2 of 6. A highlighted &quot;Whose move&quot; box says the Designer and the PM sign off on the design. Roles: DRI, Designer, and a PM labelled &quot;Engineer, acting as PM&quot;. &quot;Gates to leave Design, 1 of 3 met&quot;: Beta Deadline set (checked), Designer's sign-off pending since Tuesday, PM's sign-off pending since Tuesday. Footer: &quot;The button to move on to Eng design appears once every gate is met&quot;, with links to the Slack thread, the brief and the designs." src="/research/img/2026-12-19-arketa-product-machine-blade.png"/></p>
+<p><em>Figure: a project blade, from the article. Example data.</em></p>
+<p>The blade shows one small inconsistency with the table: it lists <strong>three</strong> gates for Design
+(a beta deadline plus the two sign-offs), while the table lists two. Most likely the table is
+a summary and the tool carries more gates than the prose states. If you copy the design, take
+the gate list from the tool's real configuration, not from the table.</p>
+<h2>The gap: whose review covers architecture?</h2>
+<p>The article's strongest argument is that engineers should stop reading PRs and instead
+"understand, review and critique" product plans, designs and <strong>the major architectural
+decisions</strong> a project calls for. It names migration strategy as something you "can't fully
+leave to AI" and that deserves "a focused discussion".</p>
+<p>But look at who holds each gate. Every gate has a named approver except <strong>Eng design</strong>, where
+the gate is "DRI's decision". With one engineer per project, that DRI is usually the engineer
+who wrote the design. Put the three choices together:</p>
+<ol>
+<li>PRs are auto-approved by a risk classifier, so no human reads the code.</li>
+<li>One engineer per project, so no built-in second engineer has context.</li>
+<li>The engineering-design gate is cleared by its own author.</li>
+</ol>
+<p>Together they mean <strong>the one artifact the post says humans must review is the only stage
+without a second signer.</strong> The PM and Designer gates check the product, not the architecture.
+Taken at face value, the system removed code review on the grounds that design review would
+replace it, then made design review optional.</p>
+<p>The post leaves two partial answers open. Live design reviews in meetings do happen, as with a
+four-engineer session on phone auth whose transcript Claude turned into a flow chart within
+five minutes. And the team "still owns delivery across a domain together". Both are
+discretionary, though, and the tool enforces the gates. Anyone adopting this should either
+give Eng design a named second reviewer, at least for changes the risk classifier flags
+(schema and data migrations, auth, cross-service contracts), or say plainly that architecture
+review is advisory.</p>
+<h2>Other failure modes the post doesn't address</h2>
+<ul>
+<li><strong>The process can rewrite its own rules.</strong> The bot can open PRs against itself, and most PRs
+  are auto-approved. Unless the risk classifier treats changes to gates and approver roles as
+  high risk, a one-line prompt can quietly remove a sign-off. Gate definitions are policy and
+  should get policy-grade review.</li>
+<li><strong>The risk classifiers carry the whole argument and aren't shown.</strong> Giving up PR review is
+  only as safe as the classifier's false-negative rate on the changes that matter, and the post
+  offers no number, no categories and no escape rate. Until the follow-up post exists, "we
+  stopped reviewing most PRs" is a claim about trust in an unseen component.</li>
+<li><strong>Bus factor and on-call.</strong> One engineer per project concentrates context. With no PR review,
+  the second person to read the code is often whoever gets paged. The Adoption stage helps with
+  outcomes but not with understanding the code.</li>
+<li><strong>Agent-proposed concepts.</strong> "A growing share of our concepts are now proposed by agents
+  that research in the background." The gates are the same whoever proposes, which is the right
+  rule, but the PM sign-off at Concept then becomes the only filter on a stream that can grow
+  without limit. That is the same validation bottleneck described elsewhere on this site,
+  arriving one stage earlier.</li>
+<li><strong>Metric chosen at Concept, judged by the DRI.</strong> The weekly check-in asks the person who
+  shipped the feature whether it worked, and the DRI marks it done. That is reasonable for a
+  small company, but it is self-assessment, and the example shows the hard case: 187 of 300,
+  with a plausible story for the shortfall.</li>
+</ul>
+<h2>What transfers</h2>
+<ul>
+<li><strong>Track whose move it is, not task status.</strong> A board whose main column is the person being
+  waited on, with "waiting since Tuesday", targets the real delay in agent-heavy delivery:
+  projects stall on approvals, not code.</li>
+<li><strong>Make roles per-project data, not job titles.</strong> "Engineer, acting as PM" is written down,
+  so the approval rights follow the role.</li>
+<li><strong>Gates are UI, not etiquette.</strong> No advance button until every gate is met, and the approve
+  button names its approver.</li>
+<li><strong>Concept requires a metric and a beta customer before any design.</strong> The board shows an
+  unfilled concept as "Metric: not set", which makes the gap visible rather than blocking.</li>
+<li><strong>Read the outcome back to the owner every week after launch.</strong> This is the cheapest
+  feedback loop in the system, and most processes stop at shipping.</li>
+<li><strong>Meeting transcripts as agent input.</strong> Live review stays valuable because an agent turns
+  the discussion into an artifact within minutes, and the thread refines it from there.</li>
+</ul>
+<h2>Review checklist for an "approve plans, not PRs" process</h2>
+<ul>
+<li>Does every gate, <strong>including engineering design</strong>, have an approver other than the author?</li>
+<li>What does the PR risk classifier escalate, and what is its measured miss rate on changes
+  that later caused incidents?</li>
+<li>Are changes to the process itself (gates, approver roles, the bot's own rules) classified
+  as high risk and sent to a human?</li>
+<li>Where a feature ships dark, who reviews the flag removal, and is that a gated step?</li>
+<li>Who besides the DRI can explain a project's code if the DRI is unavailable?</li>
+<li>Is "goal met" judged against the metric set at Concept, and by someone other than the DRI?</li>
+</ul>
+<h2>Not verified here</h2>
+<p>Everything is the author's account. No measured cycle time, defect rate, escape rate or team
+size is given, and the screenshots use invented data by the author's own statement. "It took
+a day to get Product Machine off the ground" and the claim that projects move faster are
+uncheckable from the post. The risk classifiers are described only as existing.</p>

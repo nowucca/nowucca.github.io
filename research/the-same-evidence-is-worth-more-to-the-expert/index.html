@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The same evidence is worth three times more to the expert: an enterprise text-to-SQL benchmark with a human reference line · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R979 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The same evidence is worth three times more to the expert: an enterprise text-to-SQL benchmark with a human reference line</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-06-02</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://arxiv.org/abs/2606.03363" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">measuring</span><span class="tag">retrieval</span><span class="tag">human-oversight</span><span class="tag">data-engineering</span><span class="tag">test-oracles</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://arxiv.org/abs/2606.03363">EntSQL: A Benchmark for Grounding Text-to-SQL in Long-Context Enterprise Knowledge</a>, arXiv:2606.03363v3, CC BY 4.0. Liao, Xu, Chen, Xu, Wang, Wang, Zhang, Chen, Yang and Wen (HKUST Guangzhou, Alibaba Group, Qwen Team, and a Shenzhen laboratory). Submitted 2 June 2026, revised to v3 on 14 July 2026.</p>
+<p>Most text-to-SQL benchmarks test whether a model can navigate an unfamiliar schema. This
+one tests something a production deployment actually runs into: the query is only
+answerable if you already know the company's internal definitions — which metric is which,
+what the reporting conventions are, which organizational rules apply. The schema does not
+contain that, and neither does the question.</p>
+<h2>The headline is a floor, and it is very low</h2>
+<p>1,066 aligned Chinese–English examples across five business domains, drawn from real
+enterprise workloads. Most require knowledge beyond the question and the schema, and most
+involve structurally complex SQL. Eight systems were evaluated: seven standalone frontier
+models from five vendors, plus one interactive agent.</p>
+<p>Three input settings, and the progression is the paper's argument:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What the system receives</th>
+<th>Best average accuracy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>question + schema</td>
+<td><strong>6.8%</strong></td>
+</tr>
+<tr>
+<td>w/Doc</td>
+<td>plus the long-form domain document</td>
+<td><strong>15.9%</strong></td>
+</tr>
+<tr>
+<td>w/Evidence</td>
+<td>plus expert-curated, localized evidence</td>
+<td><strong>21.4%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>In the Base setting the best accuracy on the Hard group is <strong>0.8%</strong>. The paper's own
+reading is the right one: the question and the schema alone are not close to sufficient for
+enterprise SQL, and handing over the whole document is only about half as useful as handing
+over the relevant paragraph. <strong>Enterprise knowledge helps when it is localized</strong>, which
+means the retrieval problem has not been solved by making the context window larger.</p>
+<h2>The measurement that makes this entry worth filing</h2>
+<p>The authors also ran human experts over a 212-example English subset, under the same
+schema, documentation and business-rule constraints — which they are careful to call a
+practical reference ceiling, not an oracle.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Agent</th>
+<th>Expert</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Base</td>
+<td>6.1%</td>
+<td>33.5%</td>
+<td>+27.4</td>
+</tr>
+<tr>
+<td>w/Doc</td>
+<td>14.6%</td>
+<td>46.2%</td>
+<td>+31.6</td>
+</tr>
+<tr>
+<td>w/Evidence</td>
+<td>20.3%</td>
+<td>84.0%</td>
+<td>+63.7</td>
+</tr>
+</tbody>
+</table></div>
+<p>Read the columns as deltas rather than levels. Going from Base to localized evidence is
+worth <strong>+50.5 points to the expert and +14.2 to the agent.</strong> The same artifact, handed to
+both, is roughly three and a half times more valuable to the person.</p>
+<p><strong>That is a measurement of who can use context, not of how much context there is</strong>, and it
+is the thing almost no benchmark reports. The usual conclusion from a context-ablation
+table is "give the system more and better context". This table says the returns on better
+context are themselves unequal, so an improvement that looks large in a human pilot can
+arrive small in production. <strong>Any context-engineering result worth acting on needs the
+human arm run under the same conditions</strong>, or there is no way to tell whether the context
+got better or the consumer did.</p>
+<p>Note what the expert line also says about the documents: even a human reaches only 46.2%
+from the long-form document, against 84.0% from the curated evidence. The documents are
+genuinely hard for everyone. The difference is that the human converts localization into
+answers and the system largely does not.</p>
+<h2>The failures are not syntax</h2>
+<p>An error analysis over 982 failed predictions from one of the evaluated models gives the
+shape of what goes wrong:</p>
+<p><img alt="A horizontal bar chart of primary SQL-level error types among 982 failed predictions. Wrong Filter accounts for 54.6 percent, Wrong Scope 14.4 percent, Wrong Aggregation 10.0 percent, and Other 21.1 percent, where Other aggregates syntax, join, calculation, classification and missing-metric errors." src="/research/img/2026-12-19-entsql-error-distribution.png"/></p>
+<p><em>Figure: error-type distribution, from the paper cited above (CC BY 4.0).</em></p>
+<p><strong>Wrong filter is 54.6% of failures</strong> — missing a required condition, adding a redundant
+one, using an incorrect enumeration value, or filtering on the wrong column. Wrong scope is
+14.4%: the wrong date range, reporting period, organizational unit or table granularity.
+Wrong aggregation is 10.0%. Syntax and join errors are small enough to be folded into the
+21.1% remainder.</p>
+<p>So the systems can write SQL. What they cannot reliably do is <em>bound</em> it. Every one of the
+dominant failure categories is a business rule misread rather than a language misused, and
+every one produces a query that <strong>runs and returns a plausible number</strong>. The paper's own
+caveat applies — this is a single model's errors, diagnostic rather than cross-model — but
+the direction matters for anyone putting such a system in front of analysts: the failure
+mode is a confident wrong answer, not an error message, so a review step that only checks
+whether the query executed catches none of it.</p>
+<h2>Reading the provenance</h2>
+<p>The benchmark comes from a group including the vendor of one of the evaluated models, which
+is also the model used for the error analysis. Two things make that less troubling than
+usual: the headline result is a <em>low</em> score for everybody, which is not the direction a
+vendor benchmark usually leans; and the human reference line is the paper's most flattering
+number for nobody's product. Worth stating anyway, because a comparison should carry its
+author.</p>
+<p>The Limitations section is honest in a way worth imitating: five business-intelligence
+domains from a <strong>single enterprise</strong>, explicitly not representative of enterprise text-to-SQL
+in general; English material translated and validated from Chinese originals, so
+cross-language differences may be translation artifacts; and anonymization that may have
+abstracted away organization-specific details that matter in deployment. It also names what
+was not built — multi-turn clarification, permission-aware querying, latency-sensitive
+deployment.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When reporting a context or retrieval improvement, run a human arm under identical
+  conditions. A delta without one cannot distinguish better context from a better consumer.</li>
+<li>Prefer localized evidence over whole documents, and treat "we gave it the document" as a
+  materially weaker intervention than "we gave it the paragraph".</li>
+<li>For a natural-language-to-query product, measure on questions that require internal
+  definitions, not only on schema navigation; schema benchmarks will overstate readiness.</li>
+<li>Classify failures by what was misbounded (filter, scope, aggregation) rather than by
+  whether the query ran. The expensive failures all execute.</li>
+<li>Treat execution success as no evidence of correctness in this class of system, and design
+  the review step accordingly.</li>
+<li>Before quoting a single-enterprise benchmark as an industry number, read its limitations
+  section; this one says plainly that it is one company's five domains.</li>
+</ul>
+<h2>Not verified here</h2>
+<p>Nothing was run or reproduced. The figures are the paper's own, read from v3; Sections 1,
+2 and 4, every table beyond those quoted, and the referenced prior benchmarks were not read.
+The error analysis is one model's and the authors say so.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-held-the-model-fixed/">The harness held the model fixed, and the model held the harness up</a><span class="label">R950 · Agent principles and patterns</span><span class="why">a gain that does not survive a swap - there the same harness on a weaker backbone, here the same localized evidence handed to a person instead of an agent, worth three and a half times more.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-benchmark-the-training-pipeline-built/">A benchmark the training pipeline built</a><span class="label">R952 · Agent architecture</span><span class="why">both ask who built the evaluation that a model is measured on; here the benchmark&#x27;s authors include the vendor of one evaluated model, which is also the model used for the error analysis, and the entry says so.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">two evaluations that report a human reference line beside the machine score, which is what makes either number interpretable at all.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">a check is only informative where it has something the subject lacked - a reviewer reading the generator&#x27;s own evidence there, a review step that only confirms the query executed here.</span></li></ul><p><a href="/research/map/#R979">See R979 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
