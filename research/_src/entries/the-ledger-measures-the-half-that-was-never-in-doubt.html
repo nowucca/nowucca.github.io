@@ -1,0 +1,125 @@
+<p><code>web-agent-testers</code> is an MIT-licensed plugin for a terminal coding agent that points persona-driven
+browser testers at a URL, records what each one does, and compiles every path into an ordinary
+Playwright test that replays in CI with no model in the loop. It is the web sibling of the
+mobile project covered in R223 and implements the same Explore-Compile-Replay format whose
+specification and preprint are covered in R828; this entry is about what the web implementation adds
+and, more usefully, about what its own measurements do and do not cover.</p>
+<p>Repository snapshot on 19 December 2026: 146 stars, created 9 December 2026, pushed the same
+morning, MIT. The project publishes a reliability ledger, four real runs against
+third-party sites, and a cost measurement — an unusually complete evidence set for a three-week-old
+repository, which is what makes the gap in it worth naming.</p>
+<p><img alt="Three panels: a desktop tester adding an item while the cart counter stays at zero, the same shop on a phone where nothing visible changes, and the Playwright test compiled from the desktop path with the defect written in as a known-bug check" src="/research/img/2026-12-19-web-agent-testers-demo.png"/></p>
+<p><em>The project's own demo figure, from the web-agent-testers repository (MIT), showing two personas on
+a deliberately broken shop and the test compiled from one of their paths.</em></p>
+<h2>The architecture, in one pass</h2>
+<p>A run gives each persona its own emulated browser and a goal. Seven ship with the plugin — three
+desktop (Chrome, Safari via WebKit, Firefox) and four phones — carrying a language, dark mode,
+reduced motion or high contrast, and any Playwright device definition can be added. The testers do
+not script; they drive a small command line (<code>look</code>, <code>click</code>, <code>fill</code>, <code>expect visible</code>, <code>bug
+visible</code>, <code>save</code>), receiving a screenshot and a numbered list of what is on screen after each
+command.</p>
+<p>Two design choices carry most of the weight.</p>
+<p><strong>The locator is chosen and verified during exploration, not reconstructed afterwards.</strong> Every action
+goes through the locator that will be written into the test — a test id, a role and name, a label, a
+placeholder, a text — and the recorder confirms on the live page that this locator resolves to
+exactly the element the tester picked. The replayed test therefore exercises what was explored,
+rather than a best-effort reconstruction of it.</p>
+<p><strong>A known defect is a first-class state.</strong> A problem the tester records as a bug is compiled into the
+test as a <code>knownBug</code> block: it reports as <code>known bug</code> while the defect is present and flips to <code>bug
+fixed</code> once it is gone, without halting the rest of the path. This is the same four-way verdict
+described for the mobile sibling, and its value is that the gate retires itself — a pass/fail suite
+needs a person to remember to delete the assertion.</p>
+<p>Secrets are structural rather than policy: a typed value is recorded by parameter name and never by
+value, screenshots mask it, and a saved sign-in lives in a file outside the project. Compiled tests
+run under plain Playwright with no dependency on the plugin, and a published GitHub Action replays
+them against a preview deployment.</p>
+<h2>Five accessibility checks measured rather than inferred</h2>
+<p>The genuinely new mechanism relative to the mobile sibling is that five accessibility properties are
+measured on the page and re-measured at every replay: a target under 24x24 px, a control with no
+accessible name or only a placeholder, text contrast in light or dark mode, the page at 200% zoom,
+and what still moves when reduced motion is requested. A keyboard-only persona reports, for each key,
+where focus went and whether it is visible.</p>
+<p>This matters because it converts a class of finding that is normally a one-off observation into a
+standing assertion. On TodoMVC the testers found that every to-do checkbox has no accessible name
+(the label is neither <code>for</code>-linked nor wrapping), that "Clear completed" is 19 px high against the
+24 px minimum of WCAG 2.2 success criterion 2.5.8, and — the finding the project leads with — that
+the only control for deleting an item appears under the mouse on desktop and only after touching the
+row on a phone. The four resulting tests replay in about 1.5 seconds.</p>
+<h2>The finding: a ledger that measures the deterministic half</h2>
+<p>The project publishes a reliability ledger covering 9 to 18 December: across 337 CI jobs, roughly
+39,000 replays of its example paths, <strong>one</strong> test failure (a Firefox replay of one path that passed
+on the other 59 replays in the same job and on every run since) and three jobs that never ran a test
+because an operating-system package host refused the browser installation on the runner. Each failure
+is listed with its cause.</p>
+<p>That is excellent practice, and it measures the part of the system that was never the risk. The
+compiled test is deterministic by construction: no model runs, the locators are fixed, and the
+builds under test are pinned to a commit. The project says so itself — a pinned build never changes,
+so the numbers describe how stable a replay is, not how a test holds up when the site changes.</p>
+<p>The risky half is the exploration, and the ledger's closing section states its position plainly: the
+testers have run a few times only, never twice with the same inputs; one run's cost has been measured
+(0.48 USD and 86 seconds for three personas on a documentation site, split 0.36 for the orchestrating
+skill and 0.12 for the three testers); and <strong>whether two runs find the same bugs is not known</strong>.</p>
+<p>So the right reading of "39,000 replays, one failure" is that the compiler and the replay engine are
+sound, and the question a buyer actually has — if I run this twice on Tuesday, do I get the same
+report? — is explicitly open. The sibling project does publish repeated agent runs, which is where
+that number will have to come from.</p>
+<h2>What the false-alarm accounting shows</h2>
+<p>The VitePress run is the most useful document in the repository, because every problem in the merged
+report was re-checked by hand with plain Playwright, on the persona's own device, engine and
+language, and the verdicts are published: three of six held, three were false alarms.</p>
+<p>The three true findings are real and specific — Portuguese words inside the Spanish guide, Spanish
+questions missing their opening punctuation, two controls both named "Menu" on phone pages. The three
+false alarms are each explained, and two of the explanations indict the tool rather than the tester:</p>
+<ul>
+<li>A button named for an action opening a page named for its subject looked like an inconsistency; the
+  English site does the same.</li>
+<li>A language menu was faulted for not announcing a language the site does not have — which the
+  project attributes to its own goal text asking whether the menu "makes that clear".</li>
+<li>Several controls were flagged as small targets although each passes WCAG 2.5.8 through the
+  <strong>spacing exception</strong>, which the tool does not implement. The report had also quoted 44 px, which
+  is the AAA criterion, not the AA one being tested against.</li>
+</ul>
+<p>Four defects in the tool itself are published in the same document, including a strict-mode
+collision that made true text assertions read as false (since fixed), and the fact that two of three
+testers declined to write the report file the brief asked for because a competing instruction told
+them to answer in their reply instead. The run ends with "Nothing was left unclear."</p>
+<p>The transferable point is about the shape of the evidence, not the score. A generated report checked
+against the generator's own traces would have confirmed every one of those six findings, because each
+is faithfully derived from what the tester saw. What made three of them fall was an <strong>independent
+instrument</strong> — a hand-written Playwright script, run afterwards, that measures the page directly. A
+review pass with no input the generator lacked would have certified all six.</p>
+<h2>Tradeoffs and failure modes</h2>
+<ul>
+<li><strong>Recall is unmeasured and probably the weak axis.</strong> Everything published is about precision
+  (which reported problems held) and determinism (whether the test replays). Nothing says what
+  fraction of a site's real defects a run finds, and with the agent side unrepeated there is no way
+  to estimate it from the published material.</li>
+<li><strong>A false alarm rate near half, on the one run where it was measured.</strong> That is tolerable for a
+  tool whose output a person triages and would be unacceptable for a gate that blocks a merge. The
+  compiled tests inherit only the findings a person keeps, so the two surfaces have different
+  standards — worth separating when deciding where the output lands.</li>
+<li><strong>A tool-level flag can manufacture a class of false alarm.</strong> The missing spacing exception
+  produced a finding reported by three personas at once, which reads as corroboration and is a single
+  cause repeated three times. Independent-looking agreement between personas sharing one checker is
+  not independent.</li>
+<li><strong>Compiled tests check addresses and titles more than text</strong>, as a consequence of the strict-mode
+  bug above; a trace recorded before the fix carries that bias into CI.</li>
+<li><strong>Cost is an estimate against a list-price table</strong>, measured on one run, so it moves with both the
+  plan and the models used.</li>
+<li><strong>Scope is stated:</strong> no sign-in through a third-party site, cross-origin iframes are noted rather
+  than entered, and the testers are instructed to stop before any payment.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For any "N replays, M failures" claim, ask which half of the system is non-deterministic and
+  whether the measurement covers it. A pinned build and a model-free replay measure the compiler.</li>
+<li>Ask whether a generated-then-reviewed artifact's reviewer had an input the generator did not. A
+  re-check against the same trace certifies internal consistency only.</li>
+<li>When several agents or personas report the same problem, check whether they share a checker before
+  treating the agreement as corroboration.</li>
+<li>For an accessibility flag, confirm the criterion and its exceptions: 24 px is WCAG 2.2 AA (2.5.8)
+  with a spacing exception; 44 px is AAA (2.5.5).</li>
+<li>Ask who writes the assertion. A recorded path is a reachability test until someone adds a check.</li>
+<li>Before adopting a record-and-replay gate, ask what it costs per run and whether that number comes
+  from more than one sample.</li>
+</ul>
