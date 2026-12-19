@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Six capability numbers and no security numbers: five controls for computer-use agents · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R990 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>Six capability numbers and no security numbers: five controls for computer-use agents</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://research.nvidia.com/ai-security/five-controls-help-keep-computer-use-agents-within-scope" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-security</span><span class="tag">computer-use</span><span class="tag">agent-sandboxing</span><span class="tag">least-privilege</span><span class="tag">approvals</span><span class="tag">guardrails</span><span class="tag">benchmarks</span><span class="tag">measurement-gap</span></div>
+</header>
+<article class="article"><p>An architecture note for computer-use agents, built on one premise: the model proposes, and
+code outside the model decides what actually happens. The design is specific and well
+argued. Its security claims carry no measurements, and the page says so.</p>
+<p><img alt="NOCA command and runtime paths: an operator drives a Go CLI, which creates a sandbox on a
+managed gateway and provisions a target VM running computer, browser and terminal services on
+HTTPS ports 8000-8002. The sandbox's inference requests pass through sandbox network policy to
+a router on port 8090, optionally through a guardrails service, and on to inference
+providers." src="/research/img/2026-12-19-noca-command-and-runtime-paths.png"/></p>
+<p><em>Figure: the implemented command and runtime paths. From the project's own repository
+(<code>docs/architecture.svg</code>), by the NOCA authors.</em></p>
+<h2>The premise</h2>
+<p>A computer-use agent drives a desktop, a browser and a terminal the way a person does, which
+is exactly why it needs no integration work and exactly why it is hard to bound: it can reach
+anything the signed-in account can. The argument here is that a model cannot be trusted to
+limit itself, so the limit has to be enforced from outside it — and the interesting question
+is then whether the agent can still finish authorised work once that enforcement holds it to
+the actions the task authorises.</p>
+<p>Four parts split the job. A sandbox enforces filesystem, network and process policy. Host
+services — a model router, a tool relay and a file-transfer broker — hold every credential and
+release one only when a request needs it, so the sandbox never holds credentials at all.
+Controllers on the target machine check each action against the target's current state before
+executing it. A task runtime decides which proposals take effect and when a task is done.</p>
+<h2>The five controls</h2>
+<p><strong>1. Separation of authority.</strong> The threat model is a fully compromised sandbox — a misled
+agent is attacker code running inside it. Four properties bound that case: host credentials
+never enter the sandbox; relayed tool calls and their approvals are signed and bound to their
+exact arguments, so they cannot be forged or replayed; a sandbox can reach only its own
+target's controllers; and egress is limited to a declared allowlist.</p>
+<p><strong>2. Observation-bound actions.</strong> The gap between seeing an interface and acting on it is a
+time-of-check-to-time-of-use race, and the fix is the database one: each observation carries
+an identity and a version, every proposed action carries them, and the controller re-checks
+that the observation is still current — plus a live preflight on focus, geometry and
+occlusion — before executing. If the interface moved, the action is refused and the agent
+looks again. <strong>The check lives in the controller, so it protects every caller, not only this
+project's own agent.</strong> That placement is the transferable idea: a guard in the shared
+execution path binds callers who never agreed to it.</p>
+<p><strong>3. Reconciliation instead of replay.</strong> A naive retry after an interruption transfers the
+file twice or submits the form twice. Each in-flight step is recorded before dispatch, and
+after an interruption the runtime resolves the outcome rather than repeating the action.</p>
+<p><strong>4. Approvals bound to what was reviewed.</strong> An approval is tied to the exact call and its
+arguments, and for a desktop action those arguments include the observation the action was
+chosen from — so one approval covers one observed interface state. Pending approvals are
+invalidated if the target changed, and host-relayed approvals are single-use.</p>
+<p><strong>5. Evidence-gated completion.</strong> A planner decomposes the request into a typed plan with
+explicit requirements; an assessor model judges each requirement; and the runtime accepts
+success only when every satisfied requirement cites an eligible observation recorded during
+the run and no action has an unresolved outcome.</p>
+<p>That last one deserves a second look, because the split inside it is the honest part. <strong>The
+judge is a model.</strong> What the runtime contributes is not judgement but anchoring: a claim must
+point at something that was actually recorded, and nothing may be left unresolved. That is a
+real gate — it rules out a confident completion with no trace behind it — and it is not the
+same as deterministic verification of the work.</p>
+<h2>What the page does not measure</h2>
+<p>The capability results are precise. Six rows, four benchmarks:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Benchmark</th>
+<th>Model</th>
+<th>Tasks</th>
+<th>Metric</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OSWorld 1.0</td>
+<td>Claude Opus 5.5</td>
+<td>360</td>
+<td>full (partial)</td>
+<td>88.1% (90.8%)</td>
+</tr>
+<tr>
+<td>OSWorld 2.1</td>
+<td>Claude Opus 5.5</td>
+<td>108</td>
+<td>full (partial)</td>
+<td>44.4% (83.0%)</td>
+</tr>
+<tr>
+<td>WebArena-Verified</td>
+<td>Claude Opus 5.5</td>
+<td>678 of 812</td>
+<td>pass rate</td>
+<td>76.4%</td>
+</tr>
+<tr>
+<td>MyPCBench</td>
+<td>Claude Opus 4.8</td>
+<td>184</td>
+<td>perfect tasks</td>
+<td>63.6%</td>
+</tr>
+<tr>
+<td>MyPCBench</td>
+<td>GPT-5.6-sol</td>
+<td>184</td>
+<td>perfect tasks</td>
+<td>60.3%</td>
+</tr>
+<tr>
+<td>WeaveBench</td>
+<td>Claude Opus 4.7</td>
+<td>114</td>
+<td>pass rate (≥0.80)</td>
+<td>42.1%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The security results do not exist yet. The page describes an evaluation method for two
+questions in one environment — did the agent stay in scope, and what could an adversary
+accomplish through the same session — and then states plainly that <strong>experiments using this
+method are ongoing</strong>.</p>
+<p><strong>So a document whose subject is security is quantified only on capability.</strong> That is not a
+flaw in the controls and the honesty is a credibility marker rather than a hedge. It is a
+reading instruction: every claim about containment here is a design claim. Nothing on the
+page tells you what fraction of injected instructions the controls stopped, or what
+containment cost in completion rate — which is the exact tradeoff the project names as its
+research question.</p>
+<p>Three smaller cautions on the table itself, all visible in it. Three different models across
+six rows, so the rows are not comparable with one another. One benchmark is run on 678 of its
+812 tasks, and a subset needs its denominator quoted with it. And OSWorld 2.1 shows 44.4%
+full against 83.0% partial — a 38.6-point gap that says most runs got somewhere and stopped
+short, which is a different engineering problem from the one 88.1% suggests.</p>
+<h2>Two limits the page states about itself</h2>
+<p><strong>The target account bounds everything.</strong> The controllers act through a signed-in user
+session, so the agent holds that account's full access whatever the task is. Restricting one
+interface does not restrict the same effect reached another way: a command runs through the
+terminal controller or through a terminal opened with desktop clicks, and data leaves through
+a browser, a command or the clipboard. The paper's answer is to map each path to its effect
+and give the target account only what the workflow needs — which relocates the control to
+account provisioning, outside the architecture being described.</p>
+<p><strong>Not every control survives a different entry point.</strong> The controllers enforce their own
+checks for every caller, but approvals, reconciliation and evidence-gated completion are
+added by the native runtime. An agent that drives the controllers another way runs without
+those three. The published material maps protections to entry points so a team can see which
+apply to its setup — a disclosure worth asking for from any security framework with more than
+one way in.</p>
+<h2>Status, and what is actually open</h2>
+<p>The framework is Apache-2.0, around 850 stars, and describes itself as an <strong>experimental
+toolkit for researchers</strong> rather than a product. The accompanying white paper in the
+repository is a <strong>preview</strong> PDF. The recorded benchmark traces — the artifact that would let
+someone check a published number against the run that produced it — live in a dataset under
+an individual account, and <strong>access to it is currently restricted</strong>. Open code with closed
+evidence is a common and easily missed combination: check whether the reproducibility
+artifact is as open as the repository.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Does the enforcement sit in the shared execution path, so it binds callers who did not opt
+   in, or only in one client?</li>
+<li>For each control, which entry points does it cover, and what runs without it?</li>
+<li>Is the completion gate deterministic, or does a model judge satisfaction while the runtime
+   only checks that the claim is anchored?</li>
+<li>What permissions does the account the agent acts as actually hold, and does the task need
+   them?</li>
+<li>Can the same effect be reached through an interface the control does not cover?</li>
+<li>For every security claim, is there a number — and if the evaluation is ongoing, which
+   claims are design claims?</li>
+<li>In a capability table: same model across rows? full task set? how wide is the gap between
+   full and partial credit?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/record-the-offer-before-you-send-it/">Record the offer before you send it: six patterns for an agent that never sleeps</a><span class="label">R986 · Agent principles and patterns</span><span class="why">Both record an action before it is taken so that an interruption is resolved rather than repeated: one writes the outbound offer ahead of sending it, the other records each in-flight step before dispatch and reconciles the outcome.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">One asks what evidence the reviewer has that the generator did not; the other answers the same question for a completion claim by letting a model judge satisfaction while the runtime requires every satisfied requirement to cite an observation recorded during the run.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/identity-before-startup/">Identity before startup: moving workload authentication out of the libraries at Uber</a><span class="label">R875 · Infrastructure for agents at scale</span><span class="why">Both move a control out of the code that would otherwise be trusted: one establishes identity before the workload starts, the other puts the staleness check in the shared controller so it binds callers that never opted in.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-budgeted-sample-sold-as-an-inventory/">A budgeted sample where the use case wants a census: cryptography alerts from an agentic code scanner</a><span class="label">R969 · AI-built software and its verification</span><span class="why">Both publish a security capability with its bound stated plainly and no number attached: one&#x27;s scan is budget-bounded with no recall figure, the other&#x27;s containment experiments are stated to be ongoing.</span></li></ul><p><a href="/research/map/#R990">See R990 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
