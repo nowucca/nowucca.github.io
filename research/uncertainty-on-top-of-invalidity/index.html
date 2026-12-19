@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uncertainty on top of invalidity: a $30M AI lie detector and the labels it cannot have · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R983 · AI&#x27;s effect on people › AI incidents and policy response</span>
+  <h1>Uncertainty on top of invalidity: a $30M AI lie detector and the labels it cannot have</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-09-25</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://www.technologyreview.com/2026/09/25/1145144/pentagon-ai-lie-detector/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">measurement</span><span class="tag">governance</span><span class="tag">policy</span><span class="tag">evaluation</span></div>
+</header>
+<article class="article"><p>A US Defense Department budget line asks for <strong>$30.3 million over five years</strong> to modernise the
+polygraph with machine learning. The programme — reported as <strong>Polygraph+ / Polygraph Next</strong> and run
+by the <strong>Defense Counterintelligence and Security Agency (DCSA)</strong> — names two work items: AI/ML
+scoring algorithms, and <strong>"standoff sensing"</strong>, meaning measurement without attaching anything to the
+subject. The budget document was first reported by <em>Inside Defense</em> and the programme's stated uses
+are personnel vetting and insider-threat detection. DCSA did not respond to the reporting outlet's
+questions.</p>
+<p>The engineering interest here is not the sensing. It is the <strong>supervision problem</strong>, and it is the
+cleanest real-world instance of it available.</p>
+<h2>The labels do not exist</h2>
+<p>A scoring model needs examples labelled truthful or deceptive. The only large corpus available is
+decades of polygraph examinations — and <strong>every one of those labels is an examiner's judgement, not a
+verified outcome</strong>. A researcher quoted in the reporting puts it directly: even with every polygraph
+record ever taken, you do not know whether those tests were right.</p>
+<p>So a model trained on that corpus learns to <strong>reproduce examiner judgements</strong>, including their
+disagreements and their demographic skew. Its accuracy is measured against the same judgements. The
+evaluation and the training signal come from one source and there is no independent arbiter, which is
+precisely the condition under which a benchmark stops measuring the thing it is named after. A
+validity failure upstream does not get fixed by a better classifier downstream; it gets laundered
+into a number.</p>
+<p>A criminologist quoted in the piece states the compound outcome in one phrase: combining AI with the
+polygraph is <strong>"the worst of both worlds"</strong>, because it adds uncertainty on top of invalidity. The
+model's own error is stacked on an instrument whose validity was never established, and the model
+cannot be reliably linked to lying <strong>because there is no real ground truth</strong>.</p>
+<h2>The prior evidence, and the base-rate arithmetic</h2>
+<p>The instrument has not materially changed since the 1920s. The US Office of Technology Assessment
+found very limited evidence for its use in employee screening in <strong>1983</strong>. The National Research
+Council called the evidence <strong>"weak at best"</strong> in <strong>2003</strong>. For scale, humans detect a lie slightly
+better than chance.</p>
+<p>The industry body, the American Polygraph Association, claims <strong>80–94% accuracy</strong>. Take that figure
+at face value and apply it to the <strong>2.8 million</strong> Defense Department employees the NRC used as its
+denominator: the false-accusation count runs to tens of thousands of people. That is the NRC's own
+observation, and it is the standard low-base-rate screening result — a test can be accurate by its own
+metric and still be useless as a filter when the population is large and the positive rate is small.</p>
+<p>Three further properties, all long documented:</p>
+<ul>
+<li>Interpretation is subjective, and members of minority groups are more likely to be judged deceptive.</li>
+<li>Countermeasures are learnable. A pin in the shoe is the classic one. A psychologist quoted in the
+  reporting puts the general rule as: if you know how it works, you can beat it.</li>
+<li>The main working effect is <strong>deterrence</strong> — and deterrence only operates while subjects believe the
+  device works. That makes the publicity around a programme like this part of the mechanism, which is
+  an uncomfortable position for anyone trying to evaluate it as a measurement.</li>
+</ul>
+<h2>Three predecessors that quietly faded</h2>
+<p>Multi-modal deception detection has been built and deployed before. <strong>Silent Talker</strong> (Manchester
+Metropolitan University), <strong>iBorderCtrl</strong> (an EU border pilot) and <strong>AVATAR</strong> (a US border kiosk) all
+scored facial, vocal and physiological signals. The reporting's summary is that they "have quietly
+faded away" — no published refutation, no retraction, simply no continuing deployment. For a reader
+assessing the new programme, <strong>the absence of a result from three prior systems is itself the prior</strong>,
+and it is the kind of evidence that never appears in a budget line.</p>
+<h2>What a reviewer should take from this</h2>
+<p>The transferable check is short. Deception detection decomposes into at least three distinct
+underlying signals — physiological stress, cognitive load, and conscious concealment — and the
+polygraph addresses one of them. A system that scores more channels is measuring more things, not
+necessarily the right thing, and the headline claim ("detects deception") names a construct none of
+the channels observe directly.</p>
+<p>So, for any classifier proposed over human behaviour:</p>
+<ol>
+<li><strong>Name the label source and say who validated it.</strong> Where the labels are prior expert judgements,
+   the model's ceiling is agreement with those experts, and its accuracy figure is an inter-rater
+   statistic wearing different clothes.</li>
+<li><strong>Compute the false-positive count, not the accuracy rate</strong>, at the real population size and the
+   real base rate.</li>
+<li><strong>Ask whether the deployed effect depends on belief in the system.</strong> Where it does, the system's
+   reported performance and its public reputation are not independent variables.</li>
+</ol>
+<p>A closing line from the reporting is worth keeping as the summary of the whole field: there is still
+no Pinocchio's nose.</p>
+<p><em>Source: Amit Katwala, "The Pentagon wants $30 million to build an AI-powered lie detector", MIT
+Technology Review, 25 September 2026.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">One holds that a held-out test must fail without the fix or the oracle proves nothing; the other finds that demand unmeetable, because polygraph records carry no outcome against which a score could fail.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">One describes a reviewer that reads only the generator&#x27;s own evidence; the other&#x27;s classifier is trained and scored against the same examiner judgements, with no independent input anywhere in the loop.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-benchmark-the-training-pipeline-built/">A benchmark the training pipeline built</a><span class="label">R952 · Agent architecture</span><span class="why">One asks who built the evaluation format and the grader; the other is the case where the grader is the historical examiner and the format is the instrument under test.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-condition-the-card-dropped/">The condition the card dropped, and the CVSS 9.3 nobody mentioned: a PHP shell-escaping advisory read against its own announcement</a><span class="label">R968 · AI-built software and its verification<span class="weak-tag">weak</span></span><span class="why">One separates a wide version range from a narrow exploitation condition; the other separates a claimed accuracy rate from the false-positive count it implies at the real population size.</span></li></ul><p><a href="/research/map/#R983">See R983 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
