@@ -1,0 +1,110 @@
+<p>A third terminal coding agent has shipped on top of an open-source agent harness, and its
+documentation settles a question that a recent four-arm experiment could only measure from the
+outside: what "supports the Agent Skills specification" actually buys you. The answer is nothing about
+placement. The specification governs a skill file's contents. Where an agent looks for that file is a
+per-implementation search path, published separately, and this one publishes six entries.</p>
+<p><img alt="Skill discovery: skills are loaded at startup from six directories — the agent's own user and
+project directories, the shared .agents directories, and two directories belonging to a competing
+agent marked experimental; when duplicate skill names exist, later-precedence directories override
+earlier ones" src="/research/img/2026-12-19-dcode-skill-discovery.png"/></p>
+<p><em>The skill-discovery section of the agent's own documentation, as published on 2026-12-19.</em></p>
+<h2>Six directories, two of them a competitor's</h2>
+<p>The startup search path, in the documented precedence order, is the agent's own user-level and
+project-level directories, the two shared <code>.agents</code> directories, and then two directories belonging to
+a different vendor's coding agent, both explicitly labelled experimental. Later entries override
+earlier ones on a duplicate skill name.</p>
+<p>Read against a measurement published two days earlier — four arms, six runs each, in which two widely
+used coding agents each loaded only their own directory and silently ignored the other's — this is the
+third implementation choosing the opposite strategy. It does not define a convention and wait for
+adoption. <strong>It enumerates everybody's directories, including its competitors', and reads them all.</strong></p>
+<p>The same pattern runs through the plugin system. A plugin's manifest lives in <code>.claude-plugin/plugin.json</code>,
+with <code>.codex-plugin/plugin.json</code> also recognised. The newest entrant ships no manifest directory under
+its own name at all; it adopts both incumbents'. The documentation states the goal plainly, that it
+supports Claude- and Codex-style plugin manifests and marketplace catalogs.</p>
+<p><strong>The transferable reading: in an ecosystem with a shared file format and no shared placement rule,
+compatibility is not a property of the format. It is a list, maintained by whichever implementation
+cares most about being compatible, and it goes stale the moment a competitor adds a directory.</strong> A
+project that writes one <code>SKILL.md</code> and expects three agents to honour it is relying on that list, not
+on the specification.</p>
+<p>The precedence rule carries a hazard worth stating. The recommended fix for the two-agent case is to
+expose one skills directory under both conventional names with a symlink. On an agent that reads both
+names, the same skill then appears twice. Identical content makes that harmless; divergent content
+means the winner is decided by a precedence order most readers have never looked up.</p>
+<h2>A memory file nobody points at is not read</h2>
+<p>The memory design states the same principle in its own words, and it is the clearest vendor
+formulation of a result that has been arrived at the hard way elsewhere. Two files load at session
+start: a global instruction file under the agent's home directory, and a project one at a fixed path
+in the project root. Additional structured knowledge may be added alongside, but — in the
+documentation's own terms — <strong>those files are not read at startup, and the agent is unaware of them
+unless the loaded instruction file references them.</strong></p>
+<p>That is the boundary between a file existing and a file counting. An agent that can find a document is
+not an agent that will apply it, and the remedy the documentation prescribes is an explicit pointer
+from the file that does load. Any project memory scheme that relies on the agent noticing a directory
+is relying on behaviour no vendor has promised.</p>
+<p>Note also that the project-level instruction file sits inside the agent's own dot-directory rather than
+at the repository root, which is a third convention again for a filename widely treated as shared.</p>
+<h2>An authorization heuristic that declines to be a security boundary</h2>
+<p>The approval system gates writes, shell execution, web requests and subagent delegation, while
+read-only tools run unprompted. Three modes: ask every time, a reviewed middle mode, and an
+unrestricted mode behind a stored one-time acknowledgement. The middle mode runs two stages. Routine
+actions — a write to an ordinary source file, a read-only version-control command — proceed. Anything
+touching a sensitive target such as a CI workflow file, or any mutating command, goes to a second
+model that judges whether the action matches the outcome the user asked for. High-risk effects, named
+as including sending local content to an unconfigured destination, still require explicit
+authorization. After repeated denials or classifier failures the mode stops and surfaces a normal
+prompt.</p>
+<p>What distinguishes this from the usual release copy is the sentence directly under the mode table:
+the reviewed mode is <strong>an authorization heuristic for a local coding agent, not sandbox containment,
+an operating-system boundary, or a guarantee that model-generated actions are safe.</strong> A limitations
+section then names six further constraints, and three of them are the ones a buyer needs:</p>
+<ul>
+<li><strong>The reviewing model is not an independent security authority.</strong> This is stated by the vendor. It
+  is also structural: when no classifier is configured, the default reviewer is a smaller model from
+  the same provider as the agent being reviewed. A reviewer drawing on the same training and the same
+  provider as the generator can confirm consistency and little else.</li>
+<li><strong>Parent-level review does not extend into delegated subagents</strong>, nor into broader configured
+  evaluation fan-out. The gate has a unit, and work pushed below that unit is ungated.</li>
+<li><strong>Providers and tracing backends may observe the reviewer's inputs and outputs even though the
+  interface hides them.</strong> The gate's own deliberations are traffic, and they leave the machine.</li>
+</ul>
+<p>A fourth is a disclosed tradeoff rather than a limit: read-only annotations advertised by external
+tool servers are trusted, described as a deliberate beta decision. That is a trust assumption pointed
+outward at code the project does not control.</p>
+<p>The availability rules are where the design is at its strongest, because they fail closed in the
+situations where nobody is watching. The reviewed and unrestricted modes are interactive-only. A
+remote sandboxed session forces manual approval. In non-interactive runs the flags that enable them
+are ignored outright, and headless execution falls back to fail-closed tool routing and an explicit
+shell allow-list. Decisions are bound to the thread, mode, batch and exact calls, so a replay, a
+missing state or a mid-flight mode switch drops back to human review rather than executing a stale
+verdict.</p>
+<p>Skills get the same treatment. A headless run cannot show a trust prompt, so a skill resolving outside
+the configured trusted roots causes the turn to be <strong>denied</strong>, with the configuration key to widen
+those roots named in the error. Set that beside the measured behaviour of a different agent facing the
+same situation, which read the skill file and quietly dropped its rules while reporting success: one
+design fails closed and says why, the other fails open and says nothing.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any agent you expect to honour a shared instruction or skill file, find its <strong>documented search
+  path</strong> and compare it to where your files actually are. "Implements the specification" is not an
+  answer to this question.</li>
+<li>Where more than one search path matches, establish the <strong>precedence order</strong> before relying on a
+  symlink or a copy to serve two agents.</li>
+<li>For project memory, verify that every file you expect to matter is <strong>referenced from a file that
+  loads at startup</strong>. Treat unreferenced files as absent.</li>
+<li>For any model-reviewed approval gate, ask what the reviewer knows that the generator did not. Where
+  the answer is "the same provider's smaller model, same context", the gate measures consistency.</li>
+<li>Check whether the gate's unit covers delegated work. Subagents and fan-out are the usual gap.</li>
+<li>Check whether gate decisions are visible to third parties through tracing, independently of what the
+  interface displays.</li>
+<li>Confirm what happens in non-interactive and sandboxed runs. A gate that silently relaxes when nobody
+  can answer a prompt is the failure mode worth testing for.</li>
+</ul>
+<h2>What this does not establish</h2>
+<p>This entry is written from vendor documentation. There are no measurements in it: no accuracy figure
+for the reviewing classifier, no false-approval rate, no latency or cost for the review stage, and no
+test of whether the six documented directories behave as documented. The experimental label on two of
+them is the vendor's own and is not qualified further. The install path advertised in the project's
+materials is a shell pipeline fetched from a redirector, which is a supply-chain surface the
+documentation does not discuss. The claims above are what the project says about itself, which is
+useful precisely because several of them are concessions — and concessions are the part of a
+documentation set least likely to be generous.</p>
