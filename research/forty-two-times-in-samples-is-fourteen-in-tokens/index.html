@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forty-two times in samples is fourteen in tokens: a theorem about what counts as a positive pair · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R989 · Infrastructure for agents at scale › Frontier model releases</span>
+  <h1>Forty-two times in samples is fourteen in tokens: a theorem about what counts as a positive pair</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-10-29</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://arxiv.org/abs/2610.39302" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">papers</span><span class="tag">world-models</span><span class="tag">embeddings</span><span class="tag">multimodal</span><span class="tag">scaling-laws</span><span class="tag">claim-checking</span><span class="tag">training-data</span><span class="tag">measuring</span></div>
+</header>
+<article class="article"><p>A paper with two separable contributions and a headline that belongs to only one of them.
+The headline — a 109M-parameter text encoder aligning with vision models better than every
+language model tested, up to 72B — is an empirical result. The theorem is a different thing,
+and the authors are unusually clear that <strong>no experiment in the paper meets its hypotheses
+exactly</strong>.</p>
+<p><img alt='Left: one scene rendered as two photographs and as two captions; each pair is a "good
+view", and two separately trained encoders are equal up to one rotation. Bad views are
+corruptions of a single observation, including next-token prediction. Right: alignment with
+a vision encoder against training samples on a log scale — the good-view curve reaches at 20M
+samples what next-token prediction reaches at 900M, marked "42x fewer samples", and at 900M
+reaches .184, above the dashed line for two 70B-class language
+models.' src="/research/img/2026-12-19-jepa-good-views-teaser.png"/></p>
+<p><em>Figure: the argument and the sample-efficiency result in one panel. From the paper; figure
+by Balestriero and LeCun.</em></p>
+<h2>The actual claim: it is about pairing, not about size</h2>
+<p>The Platonic Representation Hypothesis says models trained on different modalities converge
+on the same representation as they scale. This paper replaces "as they scale" with a
+condition: encoders trained separately on any number of modalities learn the same
+representation <strong>up to one rotation</strong>, provided their positive pairs are <em>two observations of
+one scene</em> — what the paper calls good views — and the misalignment elsewhere is bounded.</p>
+<p>The second move is the one that makes it interesting. <strong>Next-token prediction is itself a
+joint-embedding objective with bad views</strong>: its positive pair is two parts of a single
+document, a corruption of one observation rather than two observations. An encoder trained
+that way must spend dimensions representing its own modality's nuisance — how the text
+happens to be written, rather than what it describes — and <strong>no rotation can align those
+dimensions with another modality</strong>, because there is nothing on the other side for them to
+correspond to.</p>
+<p>That is a mechanism, not an analogy, and it predicts the empirical result rather than merely
+accompanying it. The lever is <strong>what you declare to be a positive pair</strong>, and scale is what
+you spend to compensate when you declare it badly.</p>
+<h2>Two numbers for one result, and both are in the paper</h2>
+<p>The abstract says good views need <strong>42 times fewer training samples</strong>. A figure in the same
+paper says <strong>14 times fewer text tokens</strong> for the same comparison: a good-view encoder at
+21.6M samples matches next-token prediction at 900M samples (.109 against .111).</p>
+<p>Both are correct and they measure different things. The sample ratio is 900/21.6 ≈ 42; the
+token ratio is 14, because a good view is a short caption and a next-token document is not.
+<strong>The efficiency claim shrinks by a factor of three when you change the denominator from
+samples to tokens</strong>, and tokens are what you actually pay for.</p>
+<p>Neither number is wrong and neither is hidden — the paper prints both, in the abstract and in
+the figure text. <strong>The lesson is for the reader: when an efficiency multiple is quoted, ask
+what the unit is before repeating it, because the same experiment supports 42x and 14x.</strong></p>
+<h2>Where the headline comparison stands, and where it does not</h2>
+<p>At 900M samples the 109M encoder reaches .184 alignment with a vision encoder, above the two
+70B-class language models trained on 15–18 trillion tokens. That is the 109M-beats-72B result
+and it is on the alignment benchmark from the hypothesis's own original paper.</p>
+<p>The second result is a different benchmark with a <strong>different and much smaller field</strong>. On a
+pair-free zero-shot benchmark the encoder reaches 86.0% (CIFAR-10 top-1), 67.2% (CIFAR-100
+top-5) and 64.4% (ImageNet-100 top-5), beating every accuracy reported in the paper it is
+compared against — over 21 pairs of seven vision and three language models, <strong>up to 7B and 8B
+parameters</strong>, not 72B.</p>
+<p>Both claims are stated accurately in the abstract, with the 8B bound attached to the second.
+They travel together, though, and a summary that places "beats 72B" next to "64% against at
+most 56%" invites the reader to merge two fields that differ by an order of magnitude in
+size. <strong>Check which benchmark each superlative belongs to and what was in the field for that
+one.</strong></p>
+<h2>The caveat the authors lead with, which is the one that matters</h2>
+<p>Good views require knowing which texts describe the same scene. On two datasets that grouping
+is human — captions grouped by image. On the large web-scale corpus, <strong>two of each image's
+three texts are generated by an image captioner</strong> which is itself built on a vision-language
+model, so those texts carry information distilled from image-text training.</p>
+<p>The authors quantify what that is worth. Without any captioner, using the original alt-text
+and a text-only paraphrase, alignment reaches <strong>.060 against .107 with the recaptions</strong> —
+roughly half. And they partition their own results by it: the comparisons against language
+models and against a contrastive text encoder at scale depend on those texts; the comparisons
+<em>between</em> view types, run on identical texts, do not.</p>
+<p>That partition is the most valuable paragraph in the paper. It leaves the mechanism result
+standing — bad views lose to good views on the same inputs — while telling you precisely how
+much of the headline rests on captions a vision model helped write. <strong>Few papers mark which
+of their own claims survive their hardest caveat. When one does, that paragraph is the one to
+read first.</strong></p>
+<p>The limitations keep going in the same register: the theorems are population statements over
+a finite world with injective renderings and matched marginals, while real modalities are
+lossy; uniqueness up to rotation is proved for a second-order anti-collapse condition rather
+than the full constraint actually used; one section is proved for spectral solutions only;
+the image encoders are, outside one dataset, bad-view encoders by the paper's own definition;
+and hyperparameters were tuned for the proposed method alone.</p>
+<h2>How to read a paper shaped like this</h2>
+<p>The theorem and the experiments are two contributions, not a proof and its verification. The
+theorem says what would follow under conditions nobody has met. The experiments say that on
+real data, with the same texts and the same corpus, the pairing rule beats the alternative by
+a wide margin. Both are worth having. <strong>Treating the empirical margin as the theorem's
+confirmation is the error the paper itself refuses to make</strong>, which is why its own conclusion
+is phrased as "positive views, and not scale alone, are the lever".</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Which claims come from the theorem and which from the experiments?</li>
+<li>Do any of the experiments meet the theorem's stated hypotheses?</li>
+<li>For an efficiency multiple: samples, tokens, wall-clock or cost — and is the ratio the
+   same in each?</li>
+<li>For each superlative, which benchmark, and what was the size range of the field?</li>
+<li>Did any training input pass through another model first, and what does the paper report
+   without it?</li>
+<li>Were hyperparameters tuned for both arms or only the proposed one?</li>
+<li>Does the comparison hold on identical inputs, or only on inputs that differ?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/svreg-jepa-latent-maps/">SVReg: when a JEPA world model learns a latent map, and what it forgets</a><span class="label">R179 · Infrastructure for agents at scale</span><span class="why">Both read the same family of joint-embedding predictive architecture: one shows what a JEPA world model&#x27;s latent map forgets when the anti-collapse term is changed, the other proves what the pairing rule has to be for separately trained encoders to agree at all.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-held-the-model-fixed/">The harness held the model fixed, and the model held the harness up</a><span class="label">R950 · Agent principles and patterns</span><span class="why">One has a result that does not survive a change of backbone and says so; the other has an efficiency multiple that does not survive a change of denominator, and both publishers print the weaker figure themselves.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-average-held-and-one-answer-in-nine-changed/">The average held and one answer in nine changed: 4-bit quantization and VLM refusals</a><span class="label">R987 · Infrastructure for agents at scale</span><span class="why">Both separate what their own measurement explains from what it does not - one by pairing a flip rate against a same-precision rerun control, the other by partitioning which comparisons depend on captioner-generated text.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-benchmark-the-training-pipeline-built/">A benchmark the training pipeline built</a><span class="label">R952 · Agent architecture</span><span class="why">One has a benchmark format built by the pipeline being evaluated; the other runs the comparison that matters on identical inputs and marks the claims that do not, which is the discipline the first lacks.</span></li></ul><p><a href="/research/map/#R989">See R989 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
