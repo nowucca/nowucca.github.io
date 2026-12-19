@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The eight bytes that decide what you can do with a 30 GB file: reading the safetensors format · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R984 · Infrastructure for agents at scale › Model supply chain and weight integrity</span>
+  <h1>The eight bytes that decide what you can do with a 30 GB file: reading the safetensors format</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-19</span></div>
+  <p><a href="https://github.com/safetensors/safetensors" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">formats</span><span class="tag">security</span><span class="tag">storage</span><span class="tag">open-source</span><span class="tag">teaching</span></div>
+</header>
+<article class="article"><p><img alt="The safetensors repository README header: the project banner, the Apache-2.0 licence tab, and the one-sentence rationale — a format for storing tensors safely, as opposed to pickle, and still fast." src="/research/img/2026-12-19-safetensors-readme-header.png"/></p>
+<p><em>Figure: the safetensors repository README header. Banner and wording by the safetensors project
+(Apache-2.0).</em></p>
+<p>Most people have downloaded tens of gigabytes of <code>.safetensors</code> files without ever reading the
+specification. It is short, it is in the repository README, and it repays the ten minutes, because the
+file layout is what decides whether you can inspect a model without loading it, whether a stranger's
+weights can run code on your machine, and whether a shard can be loaded by eight processes at once.</p>
+<p>The repository is <code>safetensors/safetensors</code>, Apache-2.0, 4,086 stars as of 2026-12-19, created
+September 2022 and pushed the day before.</p>
+<h2>The layout, in three parts</h2>
+<ol>
+<li><strong>Eight bytes.</strong> An unsigned little-endian 64-bit integer, <code>N</code> — the size of the header.</li>
+<li><strong><code>N</code> bytes of JSON</strong>, UTF-8. A dict mapping tensor name to <code>{"dtype", "shape", "data_offsets"}</code>,
+   where <code>data_offsets</code> is <code>[BEGIN, END)</code> <strong>relative to the start of the byte buffer</strong>, not an
+   absolute file position. One reserved key, <code>__metadata__</code>, holds a free-form string-to-string map —
+   strings only, no nested JSON.</li>
+<li><strong>The rest of the file</strong>: one flat byte buffer.</li>
+</ol>
+<p>That is the whole format. A worked example makes the consequence concrete: a 4096 × 4096 tensor in
+FP16 holds 16,777,216 values at two bytes each, so it occupies exactly 32 MiB. The header says where
+those 32 MiB begin and end, so a loader can seek to them and read nothing else. Everything the format
+is good for follows from that one property.</p>
+<h2>What the structure buys, and what it does not</h2>
+<p><strong>Lazy and partial loading.</strong> Because offsets are explicit, a process can map the file and pull only
+the tensors it owns. The README's own figure for this is the strongest number on the page: loading
+BLOOM across 8 GPUs went from about 10 minutes with regular PyTorch weights to <strong>45 seconds</strong>. In a
+distributed setting this also means you do not need separate copies of the weights for pipeline versus
+tensor parallelism.</p>
+<p><strong>Zero-copy, with the caveat stated by the authors.</strong> The README refuses the marketing version of its
+own term: no format is really zero-copy in ML, since bytes still have to reach RAM or GPU RAM, and on
+GPU a copy is always required. On CPU it is genuinely zero-copy only when the file is already in page
+cache. <strong>The header itself is not zero-copy either</strong> — JSON was chosen because deserialising it is
+negligible beside the tensor data, and readable. Writing that down is the mark of a specification
+worth trusting.</p>
+<p><strong>Safety that is narrower than the name.</strong> "Safe" here means one thing precisely: loading a file
+downloaded from a stranger does not execute arbitrary code, which is exactly what <code>pickle</code> — PyTorch's
+default — does not guarantee. It does <strong>not</strong> mean the weights are trustworthy. A backdoored model
+ships perfectly well inside a safetensors file. The format closes the deserialisation hole and leaves
+the supply-chain question untouched, and conflating the two is the most common misreading of the word
+on the tin.</p>
+<h2>Three defences that are in the code, not just the prose</h2>
+<p>The README claims DOS resistance. The implementation backs each claim, and they are worth naming
+because they are the kind of thing a reimplementation silently drops:</p>
+<ul>
+<li><strong>A hard header cap.</strong> <code>MAX_HEADER_SIZE</code> is 100,000,000 bytes, and it is enforced on both the write
+  path and the read path, so a file cannot force a parser into an arbitrarily large JSON parse.</li>
+<li><strong>Strict contiguity.</strong> Validation walks the tensors in order and requires each one to begin exactly
+  where the previous ended, and requires the declared byte length to equal <code>shape × dtype</code> exactly.
+  There are no holes and no overlaps, which is what prevents a <strong>polyglot file</strong> — one byte range
+  interpreted as two different things.</li>
+<li><strong>Exact coverage.</strong> On read, <code>header + data</code> must equal the file length exactly; anything else is
+  rejected as "file not fully covered". So there is no trailing region to hide a payload in.</li>
+</ul>
+<p>Things the format deliberately does not check: tensor values are not validated, so NaN and ±Inf can be
+present; empty tensors (a zero dimension) and 0-rank scalars are both legal; duplicate keys are
+disallowed by the spec but, in the README's own words, not all parsers may respect this. Endianness is
+little-endian and layout is row-major, both fixed. Sub-byte dtypes have arrived and make alignment
+awkward: the library errors out on a non-aligned read rather than guessing.</p>
+<h2>Reading the comparison table honestly</h2>
+<p>The README carries a format comparison — pickle, H5, SavedModel, MsgPack, Protobuf, Cap'n Proto,
+Arrow, Numpy, Paddle — across seven columns. Three observations a reader should make before quoting
+it:</p>
+<ul>
+<li><strong>The author labels it.</strong> It is introduced as a personal and probably biased view. That disclosure
+  is a credibility marker, not a disclaimer to skip.</li>
+<li><strong>The subject loses exactly one column, and it is the interesting one.</strong> Safetensors scores a tick
+  everywhere except <strong>Flexibility</strong> — defined as being able to store more than pure tensors and use it
+  later with no custom code. That is precisely what people use pickle for, so the one lost column is
+  the reason the unsafe format persists.</li>
+<li><strong>One row is entirely question marks.</strong> Arrow is listed with <code>?</code> in every capability column except
+  bfloat16. An unpopulated row is not a low score; it means nobody filled it in, and the comparison is
+  silent there rather than unfavourable.</li>
+</ul>
+<p><strong>One load-bearing argument has gone stale and is checkable in a minute.</strong> The case against HDF5 is
+partly a code-size argument: "210k lines of code vs ~400 lines for this lib currently". Counting the
+Rust crate's source today, three files alone — <code>lib.rs</code>, <code>tensor.rs</code>, <code>slice.rs</code> — come to about
+3,400 lines, of which roughly <strong>1,800 are non-test code</strong>, before any other module or the Python
+bindings. The ratio the argument rests on is off by something like a factor of four or five. The
+argument may still hold directionally; the number does not, and a README figure that was true at
+version 0.1 is quoted as if it were current.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a format advertises "safe", ask <strong>safe against what</strong>. Here: arbitrary code execution at load
+  time, and nothing else.</li>
+<li>When a format advertises "zero-copy", ask <strong>which copy is removed and on which device</strong>. The answer
+  is usually narrower than the word.</li>
+<li>For a format's DOS claims, <strong>find the constant in the source and check both the read and the write
+  path.</strong> A limit enforced on write only is not a limit.</li>
+<li>For a comparison table, count the populated cells per row, and check which column the subject
+  actually loses — that column is the honest reason the alternative survives.</li>
+<li>For any quantitative argument in a long-lived README, check whether the number still describes the
+  current tree.</li>
+</ul>
+<p><em>Source: the safetensors format specification and rationale, <code>github.com/safetensors/safetensors</code>
+README and Rust crate source at main, Apache-2.0, as of 2026-12-19.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/a-backdoor-written-by-hand/">A backdoor written by hand into 0.023% of the weights, and the defence that is the same trick</a><span class="label">R413 · Infrastructure for agents at scale</span><span class="why">One hand-writes a backdoor into 0.023% of a model&#x27;s weights, which is exactly the threat the other&#x27;s format does not address - a file can be perfectly safe to deserialise and carry a planted capability in its numbers.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/when-the-signature-stops-proving-anything/">When the signature stops proving anything: the HashiCorp release-key theft</a><span class="label">R672 · Infrastructure for agents at scale</span><span class="why">One is a signing key that stopped proving anything; the other is the complementary question of what a file format can prove about itself without any signature at all.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/your-model-is-a-dependency/">Your model is a dependency: a lockfile, a statistical upgrade gate and an exit plan for LLMs</a><span class="label">R357 · Infrastructure for agents at scale</span><span class="why">One treats a model as a dependency needing a lockfile and an upgrade gate; the other is the layer below - what the artifact being pinned actually is on disk.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-gpu-that-dealt-the-cards/">The GPU that dealt the cards: reading hardware off published weights</a><span class="label">R808 · Infrastructure for agents at scale<span class="weak-tag">weak</span></span><span class="why">One reads facts about training hardware off published weights; the other describes the header that makes a weights file inspectable without loading it.</span></li></ul><p><a href="/research/map/#R984">See R984 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
