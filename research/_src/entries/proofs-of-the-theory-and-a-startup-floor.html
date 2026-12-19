@@ -1,0 +1,84 @@
+<p><strong>Source:</strong> <a href="https://github.com/penserai/sroiq">penserai/sroiq</a> (Apache-2.0; repository created 2026-12-15, last push 2026-12-18, no stars or forks as of 2026-12-19), its README, <code>paper/README.md</code> and the preprint <a href="https://github.com/penserai/sroiq/blob/main/paper/sroiq-paper.pdf"><em>SROIQ: A Byte-Deterministic, Source-Certified Hybrid OWL 2 DL Reasoner …</em></a> (Renzo Sanchez-Silva and "Gemini Neon", December 2026), plus the raw benchmark files in <code>paper/data/</code>. Announced in <a href="https://www.linkedin.com/posts/renzosanchezsilva_ontologies-rustlang-knowledgegraphs-share-7538698071807832065-TFsK/">a LinkedIn post by Renzo Sanchez-Silva</a>, about 2026-12-16.</p>
+<p>SROIQ is a new pure-Rust reasoner for the full OWL 2 DL description logic, SROIQ(D): the
+expressive profile with disjunction, nominals, inverse roles and qualified cardinality that
+the fast commercial triple stores deliberately leave out. The open-source engines that cover
+the whole logic (HermiT, Openllet, FaCT++, Konclude) have not shipped a release in years, so
+an embeddable, deterministic, actively maintained one is a real gap filled, if it holds up.
+The post sells it as "the strongest overall open-source OWL 2 DL reasoner available today",
+with 44 machine-checked Lean 4 proofs and 82.9% timed wins against Konclude. The paper and
+its raw data are more careful than the post, and reading them changes what each headline
+number means.</p>
+<h2>What it is</h2>
+<p>An eight-crate Rust workspace: a hypertableau core with fast paths for the polynomial
+EL, RL, QL and Horn profiles; incremental maintenance of inferred facts (the forward/backward
+"FBF/DRed" family) so a small change to the data does not force a full recomputation; a
+columnar store; stratified Datalog, SWRL, SHACL Core validation and a SPARQL 1.1 engine with
+worst-case-optimal joins; and a PDDL bridge for planners. Two design choices matter for anyone
+embedding it: <strong>byte determinism</strong> (insertion-ordered containers, <code>HashMap</code> banned by lint, a
+100-run byte-identical harness), so the same ontology gives the same output on every run and
+thread count; and <strong>certificate export</strong>, where a non-entailment is refuted by a small
+countermodel that can be checked in Lean independently of the reasoner.</p>
+<h2>The Konclude win is mostly a startup floor</h2>
+<p>The post's "82.9% timed wins against Konclude" is 58 of 70 matchups on the first 15 ontologies
+of each of the six ORE 2015 competition tracks. The per-ontology CSV in the repository shows
+what those matchups are. <strong>Twenty-five of the 70 Konclude times sit between 0.056 s and 0.07 s</strong>,
+which is Konclude's own process start-up: the paper says cold runs include about 55 ms of C++/Qt
+initialisation for Konclude and under 2 ms for SROIQ. On those ontologies SROIQ wins because it
+starts faster, not because it reasons faster. Summed across all 70 timed ontologies, <strong>SROIQ
+takes 34.3 s and Konclude 23.0 s</strong>. Two of the six track rows in the paper's own Table 1 show an
+aggregate ratio below one (0.13x on DL consistency, 0.40x on DL instantiation), and DL
+instantiation is a 5-6 loss even by count.</p>
+<p><img alt="Table 2 of the SROIQ preprint: cold-process classification times for SROIQ, Konclude v0.7.0 and HermiT 1.4.5 on seven ontologies. SROIQ leads on the small TBoxes; Konclude leads on UOBM-DL-1 (0.30x) and real Galen (0.23x)." src="/research/img/2026-12-19-sroiq-head-to-head-table.png"/></p>
+<p><em>Figure: Table 2 from the SROIQ preprint (page 18), as published in the repository on 2026-12-19.</em></p>
+<p>The head-to-head table makes the same point by itself. On the five small ontologies every
+Konclude time is 57-71 ms, its start-up floor, and SROIQ "wins" 3.7x to 7.2x. On the two
+workloads large enough to measure reasoning, <strong>UOBM-DL-1 and real Galen, Konclude is 3.3x and
+4.3x faster</strong>. The post's "5x on real GALEN" is the comparison with HermiT, which pays about
+300 ms of JVM start-up on every run; Konclude finishes Galen in 158 ms against SROIQ's 675 ms.
+The paper says all of this in its own text and its threats-to-validity section, which is the
+honest place to read it: startup "magnifies speedups" on small inputs, and dense non-Horn
+ontologies "remain 2x-4x faster in Konclude". The summary sentence in the post leaves it out.</p>
+<p>Two more limits on the panel: the harness <strong>skips every ontology over 20 MiB</strong> (17 of 90, the
+largest ones), and it uses only the first 15 ranks per track. "0 mismatches" is true of the
+results that came back; five of the 73 did not (two SROIQ timeouts, three HermiT).</p>
+<p>Against HermiT the speedups are real and large across the board, and the result against the
+triple stores is the most useful one in the paper: on UOBM-DL-1, GraphDB with OWL 2 RL and
+Virtuoso with its RDFS rule set both return <strong>0 rows</strong> for the two queries that need qualified
+cardinality and existential equivalence, where SROIQ returns 14 and 5. That is the concrete
+cost of the polynomial-profile shortcut, measured.</p>
+<h2>What the Lean proofs verify, and what they do not</h2>
+<p>The proofs are real and cheap to re-run: <code>cd paper/lean &amp;&amp; ./verify.sh</code> builds a core-only
+Lean 4 project with no Mathlib, and the captured axiom audit shows only Lean's standard
+foundations (<code>propext</code>, <code>Classical.choice</code>, <code>Quot.sound</code>), no <code>sorry</code>, no custom axioms. Three
+things narrow what they mean.</p>
+<ul>
+<li><strong>They verify the meta-theory, not the Rust.</strong> Each theorem is about a mathematical model in
+  Lean (a Tarskian semantics for SROIQ, set algebra over least fixpoints, a list-based join),
+  proving that the <em>algorithm as described</em> is sound. Nothing links the Rust implementation to
+  those models; a bug in the Rust that departs from the algorithm is outside every proof. This
+  is the same gap that <a href="/research/google-anneal-rust-verifier/">R758</a> builds a whole verifier to
+  close and that SROIQ does not attempt.</li>
+<li><strong>The checkable certificates cover only part of the output.</strong> Countermodels (refuting a
+  non-entailment) and constructive subsumption proofs export as Lean files the kernel checks.
+  The paper's construct-validity paragraph states that general hypertableau refutation export
+  "currently emits axiomatized step skeletons rather than kernel-replayed tableau rules". So an
+  inconsistency or entailment found by the main tableau path is <em>not</em> independently
+  re-checked, which is where the post's "catch contradictions with 100% certainty" would need it.
+  The repository's <code>ExportedCertificates.lean</code> holds two examples, on a two-element domain.</li>
+<li><strong>The count moved in three days.</strong> The post says 44 proofs; the README and paper now say 64.
+  The "11 real soundness bugs" split, per Remark 1 of the paper, into five found while
+  formalising one theorem in Lean and six caught by differential testing against the full
+  tableau oracle. Both are genuine, and the second set is the stronger argument for the
+  differential harness, not for the proofs.</li>
+</ul>
+<h2>Review checklist for an embeddable reasoner</h2>
+<ol>
+<li>Read the per-ontology timings, not the win count; subtract each engine's start-up floor.</li>
+<li>Ask which ontologies the panel skipped, and why. Size guards remove the hardest cases.</li>
+<li>For "formally verified", ask: verified <em>what</em>, the algorithm or the code, and which outputs
+   carry a certificate the kernel replays.</li>
+<li>Check that the incremental path is compared against a cold recompute on the same input; the
+   paper skips the per-round parity oracle at 100k individuals.</li>
+<li>A three-day-old, single-author repository with an AI co-author is a candidate, not a
+   dependency; the reproducibility scripts are the thing to run first.</li>
+</ol>
