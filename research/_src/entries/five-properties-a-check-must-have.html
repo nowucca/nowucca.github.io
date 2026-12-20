@@ -1,0 +1,118 @@
+<p>A test suite written for people and a test suite written for an agent are not the same artifact.
+People bring memory of where the code is fragile; an agent brings only the repository and the
+prompt. This piece works through what that difference costs, rung by rung, and the most useful
+part of it is a specification the usual advice leaves out.</p>
+<p><strong>Source:</strong> Addy Osmani,
+<a href="https://x.com/addyosmani/status/2133821323004760171">"Testing for coding agents"</a>, 18 December
+2026.</p>
+<p><img alt="The article's title card: &quot;Testing for coding agents&quot; beside a six-rung ladder reading, from the bottom, types-lint-build, unit, integration, end-to-end (highlighted), property-based, TLA+" loading="lazy" src="/research/img/2026-12-20-testing-for-coding-agents-ladder.png" style="max-width:100%;height:auto"/></p>
+<p><em>Title card by the article's author, Addy Osmani.</em></p>
+<h2>The specification, which is the part to copy</h2>
+<p>Most writing on this stops at "write more tests". The article instead states what a check must
+be before an agent can use it unattended:</p>
+<ul>
+<li><strong>Runnable in one step</strong> — no manual login, no service to start by hand.</li>
+<li><strong>Unambiguously pass or fail</strong> — the agent should not have to interpret the output.</li>
+<li><strong>Informative on failure</strong> — <em>expected total $40, got $45</em> beats <em>test failed</em>.</li>
+<li><strong>Deterministic</strong> — otherwise a flaky test is just a retry the agent learns to take.</li>
+<li><strong>Fast enough to run many times</strong> — an hour-long check gets run once, at the end.</li>
+</ul>
+<p>Types, linters and builds already satisfy all five, which is why they come first. They catch a
+great deal and say nothing about whether the application is correct.</p>
+<p><strong>Read the list as a filter rather than a wish list.</strong> Every check already in a repository can be
+scored against it, and the ones that fail a criterion are precisely the ones an agent will route
+around: the flaky one it reruns, the slow one it defers, the one whose output needs a human to
+read.</p>
+<h2>Why the agent writing both sides is the problem</h2>
+<p>The failure the article builds everything else around: ask for a 10% discount on orders over
+$100, and an agent may read that as <em>$100 or more</em>, write <code>total &gt;= 100</code>, then write a test
+asserting that a $100 order is discounted. <strong>The test passes and proves only that the code
+matches what the agent thought you meant.</strong> Generator and oracle came from the same
+misunderstanding, so agreement between them carries no information.</p>
+<p>Three cheap repairs follow, and they are all about moving the oracle out of the generator's
+reach. Give exact input–output pairs — <em>a $100 order costs $100, a $101 order costs $90.90</em> —
+which is one line with nothing left to infer. Have the test written first and <strong>watch it fail</strong>,
+because a test that has never failed has not been shown to check anything. For a bug, demand a
+reproduction test before the fix, so you know the fix is what turned it green.</p>
+<h2>The ladder, and what each rung buys</h2>
+<p><strong>Integration tests</strong> catch what belongs to no single component: a rename that reached the code
+but not the migration, a date written in one timezone and read in another, an API returning null
+where the consumer expects an empty list. Use real services where you can — a real database in a
+container catches invalid queries and missing constraints that a mock cannot.</p>
+<p><strong>End-to-end tests</strong> change the contract with the agent to <em>don't change the test, just make this
+pass</em>. Because the test is not part of the implementation, the agent may rewrite the cart, swap
+the state library, restructure the API, and still has to deliver a user who can buy something.
+That makes them the right instrument for handing off a large change. Harder to cheat is not
+impossible — the article names hardcoding and special-casing the test user, and the countermeasure
+is to <strong>assert at more than one point</strong>, so the total on the confirmation page and the order in
+the history must both be right.</p>
+<p>Which journeys? The ones you would want to be woken up for at 3am. Signing up, logging in and
+paying usually qualify; changing an avatar usually does not. Then add the ways those journeys
+fail: a declined payment, an item going out of stock.</p>
+<p>On flakiness, the claim worth repeating is that it is <strong>a lack of investment rather than a
+property of the technique</strong>: per-test seeded data and users, selectors that find the button by
+its label as a user would, a hermetic environment, parallelism only once seeding is right, and
+waiting for the confirmation to appear rather than sleeping two seconds. <strong>Flaky tests are bugs,
+because a team learns to ignore them and an agent cannot distinguish a flake from a real
+failure.</strong></p>
+<p><strong>Property-based tests</strong> invert the authorship problem directly: write what must always be true
+and let a generator produce the cases, so the agent cannot fit the code to inputs it has not
+seen. Four patterns are given as a starting vocabulary — round trips (save then load returns the
+same thing), boundaries (a total never goes negative), idempotence (processing a webhook twice
+equals once), and consistency (a fast implementation agrees with a known-correct slow one). The
+caveat is sharp and easy to skip: <strong>one property is rarely enough, because a cart total that
+always returns zero never goes negative either.</strong> Pair it with one that pins the normal case.</p>
+<p><strong>Model checking</strong> sits at the top for a narrow class of problem: a worker claims a job, the claim
+expires, another worker picks it up, the first worker was merely slow and finishes anyway, and
+the customer is billed twice. Ordinary tests find this only if they happen to produce that
+interleaving; a checker tries every order in the model and hands back the sequence that breaks
+it. The article is honest that it checks the design and not the code, that the same rules then
+have to be carried into property tests or assertions, and that it is <strong>not worth it for most
+applications</strong> — the bar is several things touching the same state where being wrong is
+expensive, such as payments, locking, retries or device sync. Formal specs being tedious to
+write is now less of an objection, since agents write and maintain them well; the discipline that
+replaces it is to <strong>ask the agent to restate the spec in plain language and then break the design
+deliberately to confirm the checker complains.</strong></p>
+<h2>Building the suite, and the gate that is not a gate</h2>
+<p>The seven-step workflow — list the journeys, agree the expected behaviour, pick a framework,
+make one complex journey pass by one command with seeded data, add the rest one at a time, run
+it on a real browser, then record the command and add hooks — is sensible, and two steps carry
+more weight than their position suggests.</p>
+<p><strong>Checking the journey list is the step everything else rests on</strong>, because the code says what
+the application can do and cannot say what the business cares about. And when a new test fails,
+ask whether the test or the application is wrong <em>before</em> anything is changed; the article's
+expectation is that this finds real bugs.</p>
+<p>The most valuable paragraph is the one that undercuts its own recommendation. A hook that stops
+the agent editing test files <strong>only covers the agent's editing tools</strong> — the same file is still
+reachable through a shell command. So the actual control is the ordinary one: run the suite in CI
+and require manual review on pull requests touching the end-to-end directory. <strong>A guard that
+binds one interface to a file is a convenience, not a boundary</strong>, and the article says so rather
+than leaving the reader to discover it.</p>
+<h2>The argument underneath</h2>
+<p>Teams hide a weak suite behind institutional memory. Someone remembers that the date handling
+cannot be touched without breaking billing, or that one page must be checked by hand before a
+release. <strong>A rule that exists only in someone's head does not exist for an agent</strong>, which has the
+repository and the prompt and nothing else. The prescription is a ratchet: every time you catch
+something you would have tested but did not, convert it into a test case, once, and it becomes a
+fact available to every agent and every new hire.</p>
+<p>This also sets the scale at which you can work. The stated figure is that about 90% of the Claude
+Code team's code is written by Claude, and that without verification loops you can run one or two
+agents and with them dozens — one person can review a diff at a time, not ten. <strong>Suite quality is
+therefore a throughput constraint, not a hygiene metric.</strong> No measurement is offered for that
+figure or for the dozens; treat it as a practitioner's report.</p>
+<p>And the boundary is drawn explicitly: a suite cannot tell you whether a feature is worth
+building, whether the interface looks right, whether the code will be maintainable in a year, or
+whether it is secure. It covers the flows you expected.</p>
+<h2>A checklist</h2>
+<ul>
+<li>Score every existing check against the five properties; the ones that fail are the ones an
+  agent will route around.</li>
+<li>Never accept a test from the same pass that wrote the code without pinning the expected values
+  yourself.</li>
+<li>Make every new test fail once before you trust it, and break the feature deliberately after it
+  goes green.</li>
+<li>Pair each property with a second one, so a degenerate implementation cannot satisfy it.</li>
+<li>Treat a flaky test as a bug with a ticket, not as a retry.</li>
+<li>Assume any hook protecting test files can be bypassed through another interface, and put the
+  real gate in CI and in review.</li>
+</ul>
