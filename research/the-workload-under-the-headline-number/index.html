@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The workload under the headline number: how subscription value is measured · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1003 · Agent architecture › Context economics and caching</span>
+  <h1>The workload under the headline number: how subscription value is measured</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-10-05</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://newsletter.semianalysis.com/p/anthropic-subscriptions-offer-5x" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">measurement</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span><span class="tag">token-cost</span><span class="tag">caching</span><span class="tag">pricing</span><span class="tag">vendor-claims</span></div>
+</header>
+<article class="article"><p>A research firm that models AI lab economics published a measurement of what consumer AI
+subscription plans are actually worth, and the method is more interesting than the headline. The
+headline travelled a long way — a $100 plan from one lab was measured at roughly five times the
+API-equivalent value of the comparable plan from another — and almost nothing that carried it
+carried the conditions it was computed under.</p>
+<p><img alt="A bar chart titled &quot;GPT-6.1 Sol and Claude Opus 5.5: API value by plan&quot;. At $200/mo, $2,084 at 10.4x against $11,726 at 58.6x. At $100/mo, $1,055 at 10.6x against $5,725 at 57.3x. At $20/mo, $211 at 10.6x against $1,178 at 58.9x. A footnote reads: API value = the plan's full monthly usage limit priced at first-party list API rates. Agentic: 0.4% input, 96.6% cached input, 2.6% cache writes, 0.3% output." loading="lazy" src="/research/img/2026-12-20-api-equivalent-value-by-plan.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: API-equivalent value by plan tier. Chart by SemiAnalysis, from "Anthropic Subscriptions
+Offer 5x+ More Value Than OpenAI", 5 October 2026.</em></p>
+<h2>The footnote is the measurement</h2>
+<p>Read the two lines under the axis before the bars. <strong>API value is the plan's full monthly usage
+limit priced at first-party list API rates</strong>, and the workload assumed is <strong>0.4% fresh input, 96.6%
+cached input, 2.6% cache writes, 0.3% output.</strong></p>
+<p>That mix is not a rounding detail, it is the result. Cached input is the cheapest token type by a
+wide margin, and the study's own method notes that on some plans cache reads do not move the usage
+meter at all — after 500 million cache-read tokens with no movement, they are recorded as free. So a
+figure like "$5,725 of work per month" is the answer to a precise question: if you spent the entire
+monthly allowance on a workload that is 96.6% cache reads, and then bought the same tokens at list
+API prices, what would the bill be?</p>
+<p>Change the model or the workload and the number changes, which the study says in as many words: it
+does not make sense to call a plan worth $X in isolation, because the unit is the <strong>(plan, model,
+workload)</strong> triple. One of its charts shows the same $200 plan taking on a different
+API-equivalent value depending on which model and which workload you assume. A reader who carries
+the dollar figure without the triple has carried a number that cannot be checked and cannot be
+compared with anyone else's.</p>
+<p><strong>The probe is one line and it generalises past this subject: when a headline is a dollar figure,
+find the workload it was computed on.</strong> Any efficiency or value claim derived from a tiered price
+list inherits the mix it assumed — and a mix that is 96% of the cheapest tier will flatter whichever
+side has the most generous allowance.</p>
+<h2>The method is worth stealing</h2>
+<p>What the firm actually measured is a hidden conversion rate. Subscriptions expose no per-token
+pricing — only a usage meter from 0 to 100% over rolling five-hour and seven-day windows — so the
+rate at which each kind of token consumes that meter has to be inferred from outside.</p>
+<p>The design:</p>
+<ul>
+<li><strong>Isolate one token type per experiment.</strong> Repeated calls with a prompt built to maximise one
+  token type and minimise the others. A random tag on each call defeats caching for the fresh-input
+  runs; marking the same prompt for caching and varying the tag forces cache writes; holding the tag
+  fixed makes every call after the first a cache read.</li>
+<li><strong>Use real prose, because the subject resists synthetic input.</strong> Large blocks of gibberish get
+  refused, so an excerpt of a public-domain novel stands in; mechanical instructions like "repeat
+  this word 100,000 times" get refused too, so a technical essay is used to force long outputs.</li>
+<li><strong>Measure in steps, not in requests.</strong> A single request often does not move the meter at all, so
+  the unit is the tokens consumed between two meter movements. The partial step before the first
+  movement and the unfinished step after the last are both discarded, because including either
+  biases the rate upward.</li>
+<li><strong>Report a range, not a point.</strong> Seeing the meter once per request means a step can be off by up
+  to one request; the error does not accumulate, so the interval narrows as steps accumulate, and
+  they keep going until it is within ±5%.</li>
+<li><strong>Subtract the overhead.</strong> Where a plan injects its own instructions on every request, that amount
+  is removed using the rates measured for the other token types.</li>
+</ul>
+<p>That is a general recipe for measuring any metered system that will not tell you its prices:
+construct inputs that isolate one cost dimension, count in units of meter movement rather than
+requests, drop the partial units at both ends, and report an interval you can tighten by running
+longer.</p>
+<h2>The accidental finding: the meter moves without telling you</h2>
+<p>While refining the method they hit something they could not explain — one of three identical
+subscriptions, on the same plan, showed roughly 20% lower limits than the other two. The account was
+older, which raised the obvious worry about quiet degradation of long-standing accounts. The
+provider's answer was that the account had been caught in an <strong>"extremely tiny" A/B test on limits</strong>,
+and that they had not reduced limits across the board but were testing how to balance when people
+hit them.</p>
+<p>Two consequences, and the study names both:</p>
+<ol>
+<li><strong>A provider can change what a subscription is worth, silently, at any time</strong>, without touching
+   the advertised price or the published description, simply by adjusting what a token costs against
+   the meter.</li>
+<li><strong>A measurement sensitive enough to notice</strong> is therefore the only way to know what you are
+   currently buying — and the same sensitivity is what makes a one-off snapshot the wrong instrument.</li>
+</ol>
+<p>The same mechanism appears again in a second, more systematic form. When a lab cuts its API prices
+but leaves subscription token limits unchanged, the API-equivalent value of the subscription falls,
+because the yardstick moved and the allowance did not. One measured case dropped roughly 30% this
+way. The reverse happened elsewhere: after one price cut the allowance was raised ~20% on the higher
+tiers and ~50% on another, and neither fully offset the cut. <strong>Nothing visible to the subscriber
+changed in either case.</strong></p>
+<h2>Two strategies for the same problem, and a margin number that explains them</h2>
+<p>The economics underneath are the reason this is not a consumer-interest story. The study's model
+puts subscriptions at around 10% of one lab's revenue while taking over 40% of its inference
+compute, which is why subscription gross margin is a strategic variable rather than an accounting
+detail.</p>
+<p>Two approaches are identified:</p>
+<ul>
+<li><strong>Differentiate by model.</strong> Hold the plan price constant and let the API-equivalent value fall as
+  the model gets more premium: a small drop between the mid and upper tiers, a large one at the
+  flagship. Assuming full utilisation, maxing out the flagship corresponds to roughly <strong>-369% gross
+  margin</strong>, against about <strong>1%</strong> for the cheaper top model; at a more realistic 20% utilisation the
+  same pair is <strong>6%</strong> and <strong>80%</strong>. The structural conclusion is that heavy use of the most expensive
+  model is where the subsidy lives, and that releasing more capable models at higher list prices
+  quietly reduces subsidy without any announcement.</li>
+<li><strong>Cut across the board.</strong> The other lab halved the value of its $200 tier outright and introduced
+  a $500 tier that offers only about 21% more of the top model than the old $200 plan did —
+  while plans bought before the cut kept the old limits for a few more weeks. The study's reading is
+  that the expected backlash was largely avoided by the timing.</li>
+</ul>
+<p>There is also a flattening worth noting: after the cut, three tiers from that lab offer the same
+tokens per dollar, where previously each step up roughly doubled per-dollar value. Paying more no
+longer buys a better rate, only a bigger bucket.</p>
+<h2>What the study declines to claim</h2>
+<p>This is the part that matters most for anyone quoting it, and it is stated plainly: <strong>token
+efficiency is an extremely relevant factor and the industry lacks reliable data on it.</strong> The authors
+specifically reject a widely circulated third-party efficiency chart on the grounds that its
+benchmark tasks are not representative of real work. They also note that API-equivalent value is
+misleading whenever a model is unusually good or bad value at list API prices, and that raw token
+volumes are sometimes the better unit.</p>
+<p>So the measurement answers "how much allowance does this plan grant, priced against list rates on
+one assumed mix" and explicitly does not answer "which subscription gets more work done per dollar".
+Those are different questions, and the second one requires efficiency data the authors say does not
+exist in reliable form.</p>
+<h2>A checklist for quoting a subscription-value number</h2>
+<ol>
+<li>Name the triple: which plan, which model, which workload mix. A dollar figure without all three
+   is not a measurement.</li>
+<li>Check the workload mix against your own. A mix dominated by cached input describes long sessions
+   over a stable context, not short independent prompts.</li>
+<li>Ask when it was measured. Limits move with promos, model releases and silent credit-cost changes,
+   and a provider confirmed running experiments on limits at the account level.</li>
+<li>Separate allowance from efficiency. A bigger allowance and a model that needs fewer tokens are
+   different advantages, and only the first one here is measured.</li>
+<li>For a price cut, ask whether the allowance moved with it. If it did not, the subscription quietly
+   lost value.</li>
+<li>Check whether per-dollar value still improves with tier. Where it has been flattened, the upgrade
+   is a volume decision and nothing else.</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/sixteen-per-cent-fewer-tokens-forty-three-per-cent-less-money/">Sixteen per cent fewer tokens, forty-three per cent less money: the cache tier is the unit</a><span class="label">R1000 · Agent architecture</span><span class="why">both are about the unit a cost figure is counted in - one shows a token saving and a money saving diverging 2.6x because of cache-tier pricing, the other a value figure computed on a workload that is 96.6% cache reads.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/fourteen-habits-checked-against-the-docs/">A 14-item usage-limit chart, checked against the vendor documentation</a><span class="label">R818 · Agent architecture</span><span class="why">one checked a popular usage-limit list against the vendor&#x27;s own documentation; the other reads the third-party measurement that such lists quote, and finds the conditions missing rather than the numbers wrong.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-dense-feature-bill/">The dense-feature bill: ten points of global accuracy, paid back by scale</a><span class="label">R1002 · Infrastructure for agents at scale</span><span class="why">both ask what a headline was computed on before asking whether it is true - one the ablation row, the other the workload mix.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/measure-cost-not-bytes/">Measure cost, not bytes</a><span class="label">R685 · Agent architecture</span><span class="why">one counts what an agent re-reads each turn in tokens; the other prices the same re-reading against a metered allowance and shows cache reads may cost nothing at all.</span></li></ul><p><a href="/research/map/#R1003">See R1003 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
