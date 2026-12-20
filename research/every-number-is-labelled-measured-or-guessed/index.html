@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every number is labelled measured or guessed, and the accuracy table says which film it came from · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R993 · Agent principles and patterns › Harness building blocks</span>
+  <h1>Every number is labelled measured or guessed, and the accuracy table says which film it came from</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-20</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://github.com/TiElixir/blender-anything" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-skills</span><span class="tag">computer-vision</span><span class="tag">provenance</span><span class="tag">measuring</span><span class="tag">claim-checking</span><span class="tag">open-source</span><span class="tag">human-verification</span><span class="tag">tool-release</span></div>
+</header>
+<article class="article"><p>An agent skill that turns a phone video of a room into editable Blender geometry at real
+size. The engineering is photogrammetry done the long way round, with an agent doing the
+marking and the iterating. What makes it worth filing is not the output: it is that the
+project treats provenance as a first-class output and publishes its accuracy with the
+conditions still attached.</p>
+<p><img alt="Six side-by-side pairs, original frame on the left and rebuilt render on the right. Three
+show an interior lit by a curved LED strip, with flat-shaded boxes standing in for furniture
+and small marker dots on the walls; three show a courtyard with a pitched-roof building,
+coloured slabs and tiled ground. Walls, shadows and the lamp's glow line up closely between
+each pair." src="/research/img/2026-12-20-blender-anything-test-scenes.jpg" loading="lazy" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the two scenes behind the published accuracy table, film frame left and rebuild
+right. From the project's repository (<code>docs/assets/examples.jpg</code>), by its author. Note that
+both are synthetic scenes — which is the point, and the project says so.</em></p>
+<h2>The pipeline</h2>
+<p>Six stages, each inspectable. Pull frames and work out when the video was shot and what lit
+it. Mark where corners, screws and tile joints appear across frames. Solve for the cameras and
+surfaces that explain all the marks at once. Generate a Python script that builds the scene.
+Fit the phone's exposure and lens glow, then correct colours. Render from the solved cameras,
+put renders beside frames, and go round again.</p>
+<p>Scale comes from one declared known size — floor tiles at 60 cm, a brick, a door height.
+Without it the reconstruction is only relative, which the documentation states rather than
+leaving to be discovered. Two optional inputs act as <strong>checks rather than sources</strong>: a robot
+vacuum's floor-plan screenshot, and a phone LiDAR or photogrammetry scan.</p>
+<p>The vacuum idea is the kind of resourcefulness worth repeating, and the write-up is careful
+about its limits in the same breath: the map agreed with the solve on a wall angle (about 19°
+against about 18°) and on scale (within about 5%), but it is built from 5 cm squares, it shows
+where the robot could drive so furniture against a wall reads as wall, and it knows nothing
+about heights. <strong>Treat it as a check, not as the plan.</strong></p>
+<h2>The design idea: provenance per dimension</h2>
+<p>The listed outputs include "the evidence" — every object recorded as <strong>measured, estimated or
+guessed</strong>, with an error in centimetres where one exists. The hero illustration is labelled the
+same way: clock ±4 cm, floor tiles 60 cm, box depth <em>guess</em>.</p>
+<p>That is a small idea with wide reach. A reconstruction is a mixture of things the camera saw
+from two angles, things inferred from one, and things invented because the video never showed
+them — and the finished mesh looks identical in all three cases. <strong>Attaching the provenance to
+each dimension rather than to the artefact as a whole is what makes the output checkable</strong>,
+and it is the move most generative pipelines skip. Anything the video never shows is a guess
+and is labelled as one.</p>
+<h2>The accuracy table, and the sentence that qualifies it</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>night room</th>
+<th>courtyard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cameras solved</td>
+<td>24 of 24</td>
+<td>24 of 24</td>
+</tr>
+<tr>
+<td>typical position error</td>
+<td>0.8 cm</td>
+<td>1.6 cm</td>
+</tr>
+<tr>
+<td>focal length</td>
+<td>636 px (true 640)</td>
+<td>642 px (true 640)</td>
+</tr>
+<tr>
+<td>exposure vs true</td>
+<td>within 0.2 stops</td>
+<td>within 0.01 stops</td>
+</tr>
+</tbody>
+</table></div>
+<p>Those are excellent numbers and they are honestly derived — but of a specific thing. The
+caption says the two scenes <strong>are made up, so their true dimensions are known and every error
+is a real measurement</strong>, and the paragraph below adds that these are <strong>clean test films where
+a script places the marks</strong>, with human-sized slips added. In other words the table measures
+the solver against ground truth, which is the only way to get an error bar at all, and does
+not measure the whole pipeline on real footage.</p>
+<p>The project then publishes the real-footage figure in the next sentence, which is the part
+that earns the entry: on a 33-second real clip, <strong>32 of 38 frames solved</strong> from rough guesses,
+marks 1.6 px off at the median, and <strong>room sizes within about 5% of a careful hand-tuned solve
+of the same clip</strong> — note the reference there is a hand solve, not a survey instrument. And
+the demo room at the top of the page "went through several rounds of corrections by hand", its
+camera path refined for the demo by aligning renders to the video.</p>
+<p><strong>The probe: when a repository prints sub-centimetre errors, find the sentence that says what
+the test footage was.</strong> Here it is one line under the table, and the honest real-world number
+is one paragraph further on. Most projects publish the first table and stop; this one publishes
+both and labels the demo as hand-corrected.</p>
+<p>The same register runs through the rest. Works well on rooms, shops, facades, streets and boxy
+objects; <strong>badly on trees, terrain, water, crowds, mirrors and glass</strong>, with a pointer to use
+photogrammetry or Gaussian splatting instead. Cloth folds, clutter and patterns are made to
+resemble the original, not copied. And the note that matters most to anyone budgeting: <strong>it is
+not one-click — the agent marks points, reads error reports and goes round several times, and
+a detailed room can take an hour or more.</strong></p>
+<p>Third-party sensor comparisons are given with the same care: against a survey laser scanner on
+public data, iPad LiDAR was 2.2 cm out on a typical wall-to-wall distance and within 5 cm for
+95% of them; photogrammetry from good stills and one known distance was 1.3 cm out <strong>in the
+one scene tried</strong>; and on a mirrored, glossy bathroom the same tool placed only a third of the
+frames.</p>
+<h2>Two things worth copying regardless of the subject</h2>
+<p><strong>The inputs table separates required from recommended from optional, and says what each is
+for.</strong> A video is required; one known size is recommended and without it sizes are relative; a
+floor plan and a scan are optional checks. A reader can price the setup before installing
+anything.</p>
+<p><strong>The privacy section is specific rather than performative.</strong> A video of a home shows how
+someone lives; film what you are allowed to film and ask before sharing a model of someone
+else's. The skill instructs the agent to leave people out and to replace readable screens,
+letters and number plates. And the one developers forget: <strong>the agent sees the frames, so its
+model provider's terms apply to them.</strong> The scripts run locally, but the frames do not stay
+local.</p>
+<p>Status: MIT, about 1,000 stars, created four days earlier, Blender 5 and Python
+3.10+, installed as a plugin. Only one coding agent has been tried so far, at high reasoning
+effort; the skill folder is readable by any agent that reads that format.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>For any accuracy table: what was the test footage, and is there a separate real-world
+   number?</li>
+<li>Is the headline demo an out-of-box result, or hand-corrected? Does the page say?</li>
+<li>Which outputs are measured, which inferred, and which invented — and can you tell them
+   apart after the fact?</li>
+<li>What sets the scale, and what happens to every number if that one input is wrong?</li>
+<li>Are the optional inputs checks or sources? What does each one not know?</li>
+<li>What is the stated failure set, and does your subject fall in it?</li>
+<li>Where do the frames go, and whose terms apply to them once they leave the machine?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/the-ledger-went-down/">The ledger went down: 442 of 442 became 416, and every gap cites the user who found it</a><span class="label">R991 · AI-built software and its verification</span><span class="why">both projects publish the number that undercuts their own headline - a completion ledger falling to 416 of 442 in one, a synthetic-footage caveat and a real-clip result in the other - and are more credible for it</span></li><li style="--c:var(--t4)"><a class="to" href="/research/the-dashboard-prices-the-adjective/">The dashboard prices the adjective: &quot;compiler-verified&quot; is 56.5% on the showcase repo</a><span class="label">R992 · Knowledge for agents</span><span class="why">one entry&#x27;s probe is to find the instrument that scores an adjective; in the other the instrument is built into the output, every dimension carrying measured, estimated or guessed with an error where one exists</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">one describes a reviewer who saw only the generator&#x27;s own evidence; a synthetic test film is the benign form of that problem, which is why the real-clip figure printed beside the table is what makes the table usable</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-held-the-model-fixed/">The harness held the model fixed, and the model held the harness up</a><span class="label">R950 · Agent principles and patterns</span><span class="why">both state the configuration a number came from rather than letting it travel bare - one by reporting the same harness on a weaker backbone, the other by naming the test footage under its own accuracy table</span></li></ul><p><a href="/research/map/#R993">See R993 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

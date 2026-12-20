@@ -87,6 +87,11 @@ def main():
     for img in soup.find_all("img", src=True):
         m = re.match(r"blob/([A-Za-z0-9_-]+)$", img["src"])
         if not m:
+            # A Markdown summary links its figure directly. Without this the
+            # image renders at its natural width and overflows the page.
+            if img["src"].startswith("/research/img/"):
+                img["loading"] = "lazy"
+                img["style"] = "max-width:100%;height:auto"
             continue
         hits = sorted(img_dir.glob(m.group(1) + ".*")) if img_dir.is_dir() else []
         if hits:
