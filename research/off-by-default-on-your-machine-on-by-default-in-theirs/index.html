@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Off by default on your machine, on by default in theirs: where a desktop-control agent&#x27;s risk boundary moved · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1014 · AI infrastructure to use and watch › Agent computers and sandboxes</span>
+  <h1>Off by default on your machine, on by default in theirs: where a desktop-control agent&#x27;s risk boundary moved</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-15</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/computer-use" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">sandboxing</span><span class="tag">permissions</span><span class="tag">developer-tools</span><span class="tag">governance</span><span class="tag">computer-use</span></div>
+</header>
+<article class="article"><p>A coding agent that can click, type and drag in desktop applications now runs that capability in a
+vendor-hosted Linux sandbox as well as on your own computer. The release note is a minute long and
+carries no mechanism. The documentation behind it is the artifact, and it is unusually candid about
+four things the announcement does not mention.</p>
+<p><img alt="A Warning callout from the documentation: computer use can automate interactions across desktop applications but also introduces security risks; ambiguous instructions or unexpected on-screen content may cause unintended actions affecting the device, data or connected accounts, including personal, financial or enterprise systems; computer use is not a substitute for human judgment; review the target application, requested permissions and result, particularly before allowing actions that modify data or affect other people." loading="lazy" src="/research/img/2026-12-20-copilot-computer-use-warning.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the security warning as published in the vendor's documentation.</em></p>
+<h2>The default inverts when the work moves off your machine</h2>
+<p>The sentence worth carrying out of the whole page is the pair of defaults. <strong>In local sessions,
+computer use is disabled by default and must be enabled before an agent can use its tools. In cloud
+sessions, it is turned on by default.</strong></p>
+<p>The reasoning is legible and probably right: in a cloud session the agent is driving a desktop
+inside an isolated environment the vendor hosts, so it interacts with applications in the sandbox
+rather than with anything on your computer, and the blast radius looks contained. But the
+containment is an argument about <em>where</em> the keystrokes land, not about <em>what</em> the agent was told to
+do or what it read on screen while doing it. The same ambiguous-instruction and unexpected-content
+risks the warning names apply inside the sandbox, against whatever credentials, repositories and
+connected accounts the session was given. A default flip is the cheapest possible change to make and
+the hardest one for a user to notice, and it is the kind of thing that belongs in the release note
+rather than three clicks away.</p>
+<p>For teams, the one control that survives this is the enterprise policy: administrators can disable
+computer use through managed settings, and enabling it locally does not override that. Policy
+precedence is stated explicitly, as is the rule that a permission rule denying a tool beats both
+automatic and saved approvals.</p>
+<h2>Three disclosures a product page would normally omit</h2>
+<p><strong>A system setting is changed and not changed back.</strong> On Linux, computer use turns on the desktop's
+accessibility setting so it can read and interact with applications, and the documentation says
+plainly that it does not turn the setting back off. That is a persistent, system-wide change to the
+machine left behind after the session ends, disclosed without euphemism. Accessibility APIs are
+precisely the interface that lets any process read other applications' contents, so the residue is
+not cosmetic.</p>
+<p><strong>A browser sandbox is dropped under root.</strong> On Linux, if the CLI or app runs as the root user,
+computer use starts Chromium-based browsers without their sandbox — and the page says what that
+sandbox is for before advising against running as root. Most vendors would have written "run as a
+non-root user" and left the consequence unstated.</p>
+<p><strong>Control degrades on Wayland, and the workaround is named.</strong> In a Wayland session, applications are
+started on XWayland so the agent can fully control them, with limited control of applications
+already open in native Wayland windows. That is a specific, checkable claim about which windows the
+agent can actually drive, and it predicts the failure a user would otherwise diagnose as flakiness.</p>
+<p>The limitations paragraph that precedes these is also worth the comparison. The named failure modes
+are interface drift across application versions, operating systems and window states; selecting the
+wrong control; entering text in the wrong location; difficulty with non-standard or dynamic
+controls; and timing or window-state changes that cause a repeated action or a stall. Those are the
+real failure modes of screen-driven automation, stated as defects rather than as "may vary".</p>
+<h2>The routing rule inside the docs is the design advice</h2>
+<p>A tip on the page tells you when not to use the feature at all: if an API, MCP server, terminal
+command, filesystem tool or dedicated browser tool can complete the task directly, that tool
+typically gives more structured information and more predictable results. Computer use is positioned
+for the residual — legacy and GUI-only software with no API, CLI or MCP integration, and workflows
+that move information between such applications. Browser work is a separate capability with its own
+page.</p>
+<p>That ordering is the same shape worth demanding of any agent toolbox: the most general instrument is
+also the least structured and least reliable, so it should be the last one reached for, not the
+first. A vendor writing that down about its own newest feature is the opposite of the usual
+incentive.</p>
+<h2>What is not here</h2>
+<p>There are no measurements of any kind: no task success rate, no comparison against the structured
+tools the tip prefers, no latency, no cost, and nothing on how often the named failure modes occur.
+The feature is marked public preview. So this is a capability and a risk disclosure, not evidence
+that screen-driving works well, and the four disclosures above are better read as a checklist for
+evaluating it than as reassurance.</p>
+<p>Two companion pages — on cloud sandboxes and on browser use — were not read.</p>
+<p><strong>Sources:</strong> <a href="https://blog.github.com/changelog/2026-12-15-github-copilot-computer-use-available-on-linux-and-in-the-cloud-select-an-option/">GitHub Copilot now supports computer use in cloud sessions</a>
+(changelog, 15 December 2026); <a href="https://docs.github.com/en/copilot/concepts/agent-capabilities/agent-powered-workflows-and-operations/computer-use">About computer use in GitHub Copilot</a>
+(documentation).</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/six-capability-numbers-and-no-security-numbers/">Six capability numbers and no security numbers: five controls for computer-use agents</a><span class="label">R990 · Agent principles and patterns</span><span class="why">One designs for a fully compromised computer-use sandbox by keeping credentials outside it; the other is the same sandbox shipped with the capability on by default, and the containment argument doing the work the first declines to make.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-agent-plays-its-own-game/">The agent plays its own game: a bounded verification runtime, and the page that says what it does not protect</a><span class="label">R604 · AI-built software and its verification</span><span class="why">Both are vendor pages that state what they do not protect - one bounds a verification runtime, the other names the accessibility setting it leaves on and the browser sandbox it drops.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-live-feed-instead-of-a-screenshot-loop/">A screenshot loop replaced by a live video feed, and a 10x with no task attached</a><span class="label">R844 · Agent principles and patterns</span><span class="why">The same capability from the other side - one on how a computer-use agent sees the screen, the other on what it is permitted to do with it and where.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-validator-that-ships-without-a-measurement/">The validator that ships without a measurement: a second agent that checks what the request actually asked for</a><span class="label">R1013 · AI-built software and its verification</span><span class="why">Both publish a trust boundary explicitly - one marks the user request as data rather than instructions, the other warns that unexpected on-screen content can cause unintended actions, which is the same boundary with no marking available.</span></li></ul><p><a href="/research/map/#R1014">See R1014 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
