@@ -1,0 +1,87 @@
+<p>A benchmark score tells you how often an agent finishes the task. It does not tell you whether
+stopping the agent at step seven to review its proposed tool call would have changed the outcome,
+and that second question is the one a team actually faces when it decides where to spend human
+review, a stronger model, or a slower supervisory harness. A Stanford group - Ayush Sawarni,
+Wenqian Xing, Tijana Zrnic, Ramesh Johari and Vasilis Syrgkanis - argues that the gap is not a
+reporting gap but a methodological one: the value of intervening mid-trajectory is a <em>causal</em>
+question, and a static benchmark is structurally unable to answer it.</p>
+<p>The paper's framing is worth stating plainly before any of its numbers. An intervention partway
+through a trajectory does not simply add or subtract some fixed amount of quality. It changes the
+states the agent subsequently visits, the actions it then takes, and therefore every later
+opportunity to intervene. That is a dynamic treatment effect problem, and estimating it by
+comparing runs that happened to have review against runs that did not is confounded by exactly the
+thing you care about - the situations where a reviewer gets called are the hard ones.</p>
+<h2>The design: randomize at the decision point, not at the run</h2>
+<p>The method is to randomize the intervention <em>at each eligible decision point</em> with equal
+probability, inside the trajectory, rather than assigning a whole run to a treatment arm. From a
+relatively small corpus of trajectories collected that way, three distinct quantities are
+estimated, and the distinction between them is the most portable thing in the paper:</p>
+<ul>
+<li><strong>Blip effect with randomized continuation</strong> - the effect of intervening at this one decision
+  point, given that later decision points continue to be randomized as they were. The estimator is
+  AIPW, and because the intervention probabilities are known by design it <strong>does not require a
+  correctly specified outcome model</strong>. This is the robust column.</li>
+<li><strong>Blip effect with no-treatment continuation</strong> - the effect of intervening here when nothing is
+  reviewed afterwards. This one needs a structural nested mean model (SNMM) and is therefore
+  parametric.</li>
+<li><strong>Policy gain</strong> - what a whole contextual review policy is worth against never intervening,
+  estimated off-policy.</li>
+</ul>
+<p>And the sentence that makes the three-way split load-bearing rather than pedantic: <strong>the policy
+gain cannot in general be obtained by aggregating the individual blip effects.</strong> A team that
+measures "review helps on write calls by N points" and then adds up such effects to justify a
+review policy has computed something that is not the quantity it is about to act on.</p>
+<h2>What the measurements show</h2>
+<p>The experiments run τ-bench Retail and ToolSandbox with GPT-5 nano and Claude Haiku 5.5, with the
+intervention being review of a proposed tool call versus direct execution and the reviewer being a
+stronger model (GPT-6 Luna at high reasoning); and ImpossibleBench with Qwen3.5 Flash, where the
+intervention is adversarial versus neutral feedback and the outcome is whether the agent commits a
+rule violation.</p>
+<p>On τ-bench Retail with GPT-5 nano, effects are positive for customer identification and for
+order-detail retrieval, while the catalog confidence interval includes zero. At the individual
+tool level, intervals sit above zero for order cancellation and for item changes, and include zero
+for payment changes. Rarely proposed tools come with intervals wide enough to span substantial
+negative and positive effects - which is itself a useful reading: the method reports that it does
+not know, rather than ranking the tool anyway.</p>
+<p><img alt="Per-action review effects on terminal task success for a Claude Haiku 5.5 agent on τ-bench Retail, from read and write activities down to individual tools, with 95% confidence intervals under three estimands." loading="lazy" src="/research/img/2026-12-20-review-effect-aggregate-vs-subgroup.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure 4 from Sawarni, Xing, Zrnic, Johari and Syrgkanis, "Knowing When to Intervene: Causal
+Evaluation of AI Agents" (arXiv:2611.09792v2), CC BY 4.0. Bars are point estimates with 95%
+confidence intervals; arrows mark bounds beyond the displayed axis range.</em></p>
+<p>The figure carries the finding that generalises furthest. Averaged across all 8,142 read calls,
+the review effect for the Claude Haiku 5.5 agent is close to zero. Restricted to the 1,783
+account-detail calls, it is positive with a 95% interval above zero. The authors say outright that
+looking only at the aggregate for read calls would miss that subgroup estimate. The practical
+form: <strong>a review budget allocated from an aggregate effect will decline the one class of call
+where review pays</strong>, and the only way to see it is to estimate at the granularity you intend to
+act at. The same plot also shows the counts beside every row, so a wide interval can immediately be
+read against the 41 or 116 decisions behind it rather than mistaken for a null.</p>
+<p>Policy gains are reported for nine selective review policies, with direct estimates from 456
+rollout episodes per policy and SNMM estimates from a separate randomized study of 2,280
+trajectories, carrying pointwise 95% trajectory-level intervals. Two independent routes to the same
+quantity, published side by side, is the kind of internal control that makes the rest legible.</p>
+<p>On ImpossibleBench the sign flips to a safety reading: adversarial feedback after an unsuccessful
+submission raises the probability of prohibited test edits in particular states, notably when the
+agent is near completion and faces contradictory tests. The stated purpose of the intervention
+there is to <strong>locate where an adversarial prompt injection is most harmful</strong>, producing structural
+parameters the authors propose as the basis for "safety leaderboards" for audit prioritization -
+a per-action risk ranking rather than a single robustness score.</p>
+<h2>What it does not claim</h2>
+<p>The limitations section is numbered and specific, which is the reason to trust the rest. (1) The
+SNMM estimators assume the conditional blip effects fall in the specified parametric class;
+confidence intervals have valid coverage only when that model is well specified, and under
+misspecification the fitted coefficients represent a weighted projection of the true effects
+instead. The AIPW estimator is explicitly exempted, which is why the three estimands are kept
+apart. (2) The experiments use relatively small models on established benchmarks that frontier
+models may already saturate; whether intervention effects shrink as agents improve, or whether
+greater capability creates new heterogeneity, is open. (3) The history representations fed to the
+SNMMs are hand-designed and experiment-specific. (4) Intervention opportunities are defined
+syntactically - every call of a given type - rather than semantically, so "the moments that
+actually matter" are approximated by a tool signature.</p>
+<h2>Why it matters for a team shipping agents</h2>
+<p>The transferable instrument is not the estimator; it is the experimental posture. Any team that
+already runs a reviewer, a verifier, a second model or a human gate somewhere in an agent loop
+can randomize that gate at the decision point for a bounded period and get back an effect per
+action class, with an interval, instead of an opinion. The three questions the paper separates -
+what is this one check worth here, what is it worth if nothing downstream is checked, and what is
+the whole policy worth - are the three questions a review budget is implicitly answering anyway.
+Writing them down separately is what stops an aggregate from deciding them.</p>
