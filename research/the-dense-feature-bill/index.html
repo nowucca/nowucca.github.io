@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The dense-feature bill: ten points of global accuracy, paid back by scale · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1002 · Infrastructure for agents at scale › Frontier model releases</span>
+  <h1>The dense-feature bill: ten points of global accuracy, paid back by scale</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-03-15</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://arxiv.org/abs/2603.14482" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">world-models</span><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">papers</span><span class="tag">robotics</span><span class="tag">representation-learning</span></div>
+</header>
+<article class="article"><p>V-JEPA 2.1 is a family of self-supervised video models from FAIR at Meta (arXiv:2603.14482, v3 of
+11 June 2026, CC BY-NC-ND). Its goal is specific and worth stating precisely, because the headline
+claims only make sense against it: the previous model in the line produced excellent <em>global</em> video
+representations — what is happening in this clip, what will happen next — and poor <em>dense</em> ones,
+meaning per-pixel structure of the kind depth estimation, segmentation and tracking need. The
+question the paper answers is what it costs to get both from one encoder.</p>
+<p>The answer is in the paper's own first table, and it is the most useful thing in the work.</p>
+<p><img alt="A seven-row ablation ladder. V-JEPA 2 scores 82.2 IN1K, 72.8 SSv2, 0.682 NYU RMSE, 22.2 ADE20K. Adding the context loss moves them to 72.6, 62.5, 0.474, 33.8. Each later row recovers global accuracy while improving the dense columns, ending at 85.5, 77.7, 0.307, 47.9." loading="lazy" src="/research/img/2026-12-20-vjepa21-component-ladder.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the component ladder, Table 1 of the paper. Table and caption by Mur-Labadia, Muckley, Bar,
+Assran, Sinha, Rabbat, LeCun, Ballas and Bardes, "V-JEPA 2.1: Unlocking Dense Features in Video
+Self-Supervised Learning".</em></p>
+<h2>The core idea costs ten points, and the rest of the recipe is repayment</h2>
+<p>The dense idea is one line: the original objective supervises only the masked patches, so apply a
+weighted version of the same predictive loss to the <em>visible</em> (context) patches too, forcing the
+encoder to ground every token spatially rather than only to summarise the clip.</p>
+<p>It works, and the bill is immediate. Adding that context loss alone moves semantic segmentation from
+22.2 to 33.8 mIoU and depth RMSE from 0.682 to 0.474 — and drops image classification from 82.2 to
+<strong>72.6</strong> and video classification from 72.8 to <strong>62.5</strong>. About ten points on each global axis, in
+one step.</p>
+<p>Everything that follows in the ladder is mostly repayment rather than new ground. A multi-level
+predictor applying the objective at several intermediate encoder layers restores most of it (80.8 /
+72.1), a broader image-video data mix and modality-specific tokenizers add a point or two, and the
+last stretch to 85.5 / 77.7 comes from doubling the model to 2B parameters and a cool-down phase.
+The paper's own caption says this plainly: the context loss "improves dense tasks but reduces
+classification performance", and the deep supervision "restores" it.</p>
+<p><strong>The transferable form: when a system gains a new capability, find the row where the new mechanism
+is switched on alone, and read what it cost before the rest of the recipe hid it.</strong> A cumulative
+ladder is the cheapest instrument for that, and a paper that publishes one is handing you the price
+it paid. The thing to carry away here is not that dense and global features trade off — it is the
+<em>size</em> of the trade, and that three of the five later ingredients exist to pay it back.</p>
+<h2>The dial is not a dial</h2>
+<p>A second table sweeps the weight on that context loss, and the curve is not the monotone trade-off
+the framing suggests. At weight 0.05, segmentation 26.4 and video classification 71.0. At 0.2,
+29.6 / 62.5. At 0.5, <strong>27.5</strong> / 53.8. At 1.0, 24.6 / 51.1. Past about 0.2, pushing harder loses on
+<em>both</em> axes — the dense metric peaks and then falls while the global one keeps collapsing.</p>
+<p>What moves the whole curve instead is the schedule: warming the coefficient up rather than holding
+it fixed takes the 0.5 setting from 27.5 / 53.8 to 32.2 / 61.5, and weighting it per layer reaches
+33.8 / 62.5 — better on both axes than any fixed coefficient. <strong>A knob that appears to trade A
+against B usually stops trading at some interior point and starts losing both, and the fix is
+normally the schedule rather than the value.</strong> Anyone tuning a mixed objective, a reranking weight
+or a penalty term is one sweep away from finding this out, and most publish only the chosen value.</p>
+<h2>Where the matched-size comparison lands</h2>
+<p>The ladder's bill shows up again in the results tables, and it is why reading the parameter column
+matters. Against its own predecessor at the <em>same</em> 1B size, the new model is behind on every global
+benchmark reported: Something-Something-V2 77.3 → 76.9, Diving-48 90.2 → 89.0, Kinetics-400
+87.3 → 87.0, ImageNet-1K 85.1 → 84.8. On the egocentric action-anticipation benchmark the same
+pattern holds (noun 57.1 → 56.2, action 39.7 → 38.4). The headline numbers — 77.7 on SSv2, 40.8
+action anticipation — belong to the 2B model, and Diving-48 is still below the old 1B model's score
+even there.</p>
+<p>So the honest summary of the global columns is that the recipe buys dense features and buys back
+global parity with capacity, and the abstract's "while retaining strong global scene understanding"
+is true at 2B and not at 1B.</p>
+<h2>Where it genuinely wins, and where a smaller image model is still ahead</h2>
+<p>The paper is unusually complete about this, which is its best credibility signal: it prints the rows
+where it loses.</p>
+<ul>
+<li><strong>Depth is the clean win.</strong> 0.307 RMSE on NYUv2 and 2.461 on KITTI, against 0.642 and 4.650 for
+  its own predecessor — and 0.352 / 2.635 for a strong 0.8B image-only model, i.e. ahead at roughly
+  2.5× the parameters, and level with a 7B model on NYUv2 (0.309).</li>
+<li><strong>Temporal anticipation is the other.</strong> 7.71 mAP on the Ego4D short-term object-interaction task,
+  against 5.68 for a 7B image model evaluated under the same protocol and 6.02 for its predecessor.
+  This is the task where modelling motion should matter, and it does.</li>
+<li><strong>Segmentation and tracking are not wins.</strong> The 0.8B image model leads the 2B video model on
+  ADE20K (54.8 vs 47.9), Cityscapes (79.5 vs 73.5), VOC (85.8 vs 85.0) and both video-object
+  segmentation columns (71.1 vs 69.0, 74.0 vs 72.7). "State of the art in dense visual
+  understanding" is carried by the depth columns.</li>
+<li><strong>The most practical result is not in the abstract's first sentence.</strong> On open-loop navigation
+  planning the representation cuts average planning time from 103.2 s to 10.6 s at essentially
+  unchanged trajectory error (average ATE 3.032 → 2.975). A ~10× planning speed-up at parity is the
+  kind of number a robotics team can act on, and it is reported almost in passing.</li>
+</ul>
+<h2>Read the denominator on the embodied headline</h2>
+<p>The abstract's most quotable claim is a 20-point improvement in real-robot grasping. The table it
+comes from has <strong>ten tasks per skill</strong>, so every percentage moves in steps of one task, and it
+reports two configurations rather than one:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Planning budget</th>
+<th>Reach</th>
+<th>Grasp</th>
+<th>Pick-and-place</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Predecessor — 800 samples, 10 iterations, horizon 1, 3 s</td>
+<td>100%</td>
+<td>60%</td>
+<td>80%</td>
+</tr>
+<tr>
+<td>This model — same budget</td>
+<td>100%</td>
+<td>70%</td>
+<td>80%</td>
+</tr>
+<tr>
+<td>This model — 300 samples, 15 iterations, horizon 8, 14 s</td>
+<td>100%</td>
+<td>80%</td>
+<td>80%</td>
+</tr>
+</tbody>
+</table></div>
+<p>At the matched planning budget the improvement is <strong>one task in ten</strong>. The 20 points require a
+different search configuration costing about 4.7× the planning time, and pick-and-place does not
+move in either. The caption then adds, on its own initiative, that the remaining failures are poor
+planning over gripper actions — closing the gripper too early, or opening it in transit — rather
+than failures of spatial understanding, which is to say the thing this paper improved is not what is
+limiting the number it is quoted for.</p>
+<p>None of that makes the result false. It makes it a result about ten cup-grasping trials, and the
+difference matters to anyone deciding whether a perception change is what their manipulation stack
+needs.</p>
+<h2>The compact-model result is the one to use</h2>
+<p>Distilling the 2B model into a 300M one recovers nearly all of the dense quality: ADE20K 46.7
+against the teacher's 47.9, KITTI 2.490 against 2.461, DAVIS 68.7 against 69.0 — and well clear of
+the same 300M architecture trained from scratch (42.0, 2.914, 64.5). Roughly seven times fewer
+parameters at close to teacher-level dense features is the part of this work most likely to end up
+in production, and it is reported without fanfare.</p>
+<h2>What is not here</h2>
+<p>There is no limitations section. The closing section is "Conclusion and Future work", and the future
+work is scaling — more parameters, more data — plus a note that building an actual world model on
+top of these representations is left to later work. For a paper whose evaluation includes a
+ten-trial robot study and several benchmarks where a smaller model from a neighbouring line wins,
+the absence of a page naming those boundaries is itself worth recording. The tables are honest; the
+framing around them is not where the honesty lives.</p>
+<p>One more caveat the tables cannot settle: the recipe changes the training objective, the tokenizers,
+the data mix and the model size together. The data mix in particular is reweighted heavily
+(one large video corpus from 0.188 to 0.720 of the sampling weight, another from 0.318 to 0.100, a
+curated image set replacing ImageNet), so attributing the global regression to the dense objective
+alone is not something the published ablations support either way.</p>
+<h2>A checklist for reading a model-release table</h2>
+<ol>
+<li>Find the row where the new mechanism is on and nothing else is, and read the columns that got
+   worse.</li>
+<li>Compare at matched parameter count before comparing at best result. If the headline needs a
+   bigger model, say so.</li>
+<li>On any percentage, find the denominator. Ten trials is a different claim from ten thousand.</li>
+<li>Check whether the two arms of a comparison had the same compute budget at inference, not just at
+   training.</li>
+<li>For any weighted objective, ask for the sweep, not the chosen value — and check whether the curve
+   is monotone.</li>
+<li>Note which competitor rows are present. A table that includes the models beating it is a
+   different artifact from one that does not.</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/svreg-jepa-latent-maps/">SVReg: when a JEPA world model learns a latent map, and what it forgets</a><span class="label">R179 · Infrastructure for agents at scale</span><span class="why">both read the same joint-embedding family and both ask what a representation gives up; one shows what a latent map forgets when the anti-collapse term changes, the other prices the dense objective at about ten points of global accuracy.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/forty-two-times-in-samples-is-fourteen-in-tokens/">Forty-two times in samples is fourteen in tokens: a theorem about what counts as a positive pair</a><span class="label">R989 · Infrastructure for agents at scale</span><span class="why">one proves what counts as a positive pair for these architectures, the other measures what happens when the same family is pushed to supervise the visible patches as well as the masked ones.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/score-the-method-on-its-known-failure-mode/">Score the method on its known failure mode, not only on its benchmark</a><span class="label">R1001 · AI education</span><span class="why">one asks for a pathology score beside the benchmark score, the other is the same demand along a recipe rather than across methods - read the row where the new mechanism is alone, and read the column it made worse.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/sixteen-per-cent-fewer-tokens-forty-three-per-cent-less-money/">Sixteen per cent fewer tokens, forty-three per cent less money: the cache tier is the unit</a><span class="label">R1000 · Agent architecture</span><span class="why">both turn on a denominator - one on the unit an efficiency figure is counted in, the other on the ten trials and the unmatched planning budget behind a headline robotics number.</span></li></ul><p><a href="/research/map/#R1002">See R1002 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
