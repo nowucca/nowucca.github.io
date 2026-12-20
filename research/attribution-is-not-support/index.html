@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Attribution is not support: what revocation does to a consolidated agent memory · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R997 · Agent architecture › Governance of agent state</span>
+  <h1>Attribution is not support: what revocation does to a consolidated agent memory</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-17</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://arxiv.org/abs/2612.28144" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">deletion</span><span class="tag">provenance</span><span class="tag">governance</span><span class="tag">evaluation</span><span class="tag">papers</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p>Agent memory systems fold many sources into one store. The paper asks a question the
+benchmarks do not: when an authority withdraws one of those sources, does the store keep
+what it should and drop what it must? The answer, measured on three shipped systems, is
+that deletion errs in both directions, and that the cause is a single missing field.</p>
+<p><strong>Source:</strong> Otsuka, Toyoda, Leung and Bhuvaneswari, <em>Losing Track of Sources: Measuring and
+Preventing Revocation Errors in Agent Memory Systems</em>,
+<a href="https://arxiv.org/abs/2612.28144">arXiv:2612.28144</a>, submitted 17 December 2026, accepted
+to ACM/SIGAPP SAC 2027 (HTML v1).</p>
+<h2>The setup</h2>
+<p>Each of 40 cases has two sources, A and B, describing one system, across ten domains
+(incident response, clinical handover, procurement, e-discovery, audit, support escalation,
+HR access, supply chain, security operations, research-lab handover). Four claims are
+planted with unique string identifiers: an A-only claim, a B-only claim, a <strong>shared</strong> claim
+stated independently by both, and a <strong>joint</strong> claim that is a rule needing a predicate from
+each. Revoking A fixes the correct answer by construction: A-only and joint must go, B-only
+and shared must stay. Each case is run in both revocation directions, giving 80 events per
+system.</p>
+<p>That design is the contribution before any result: it gives a retention oracle in both
+directions, which a recall benchmark cannot provide. The paper's own comparison grid marks
+five prior systems against six dimensions and marks <strong>its own joint-support column down to
+partial</strong>, with a footnote saying it reports only joint-identifier residue.</p>
+<h2>What the systems do</h2>
+<p>Tested at pinned versions: Graphiti 0.29.3 (graph in FalkorDB), Mem0 2.0.18 (vectors in
+Qdrant), Cognee 1.5.2 (graph in Kuzu plus chunk vectors in LanceDB).</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Eligible events</th>
+<th>Revoked claim remains</th>
+<th>Shared claim lost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Graphiti</td>
+<td>40/80</td>
+<td>15/20 and 12/20</td>
+<td>0/20 and 0/20</td>
+</tr>
+<tr>
+<td>Mem0</td>
+<td>76/80</td>
+<td>2/38 and 0/38</td>
+<td>5/38 and 0/38</td>
+</tr>
+<tr>
+<td>Cognee</td>
+<td>78/80</td>
+<td>0/39 and 0/39</td>
+<td>0/39 and 0/39</td>
+</tr>
+</tbody>
+</table></div>
+<p>Read the first column before the rest. An event is eligible only when every identifier is
+retrievable <em>before</em> any deletion, and Graphiti passes half: in 38 of the 40 excluded
+events the extractor's JSON output failed to decode. The paper says so, compares each
+system only within its own denominator, and then runs the control that settles it — the
+screening repeated with twelve extractors, where Graphiti's eligibility reaches 72 to 80 of
+80 with eight of them, while <strong>residue still appears with every extractor that yields
+eligible events</strong>. The low denominator was the extractor; the error is the system.</p>
+<h2>Two mechanisms, read out of the code</h2>
+<p>Graphiti's <code>remove_episode</code> deletes edges anchored to the episode and nodes mentioned by
+exactly one episode. It does not regenerate the <strong>shared entity summary</strong>, which is derived
+text that states the revoked claim and belongs to no source. The revoked label vanishes as
+an entity and survives as a sentence. The same routine also deletes an edge whenever the
+removed episode is first on the edge's episode list — so a claim a second source restated
+dies anyway, because deduplication appended that source to the list instead of giving it an
+edge of its own. No repair operation exists; regenerating every affected summary would cost
+a model call per node.</p>
+<p>Mem0's records carry the tag of the call that wrote them, and deletion acts on that tag. In
+a controlled order test the shared claim is lost in <strong>28 of 40 events when A was ingested
+first and 0 of 40 when A was ingested second</strong>, holding at 16 or more of 39–40 across all
+twelve extractors, while a rebuild from B alone keeps it in 80 of 80. Whether a fact
+survives the withdrawal of one of its two sources is decided by arrival order.</p>
+<p>The appendix states why this is structural rather than a bug: a store keeping one record per
+claim tagged with its writer reaches <strong>the same state</strong> whether both sources stated the
+claim or only one did. The retention decision is not a function of what such a store holds.</p>
+<h2>Does the residue reach a reader?</h2>
+<p><img alt="Table 6 of the paper: confirmed assertions of the revoked claim, before deletion, after deletion, from a B-only store, and over the edge-only route" loading="lazy" src="/research/img/2026-12-20-revocation-errors-reader-study.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: Table 6, Otsuka et al., arXiv:2612.28144.</em></p>
+<p>Thirty-five cases, four questions each. After <code>remove_episode</code> the reader still asserts the
+revoked claim in 14 of 35 cases. The two rows beneath are the reason to trust that number:
+a store built from B alone asserts it <strong>0 of 35</strong> times, so the assertion cannot come from
+B's own text, and a route restricted to relation edges asserts it <strong>0 of 34</strong> times, which
+localises the carrier to the summaries. Two negative controls, each eliminating one
+alternative explanation.</p>
+<p>The paper also publishes a blinded retest in which the same author relabels all 280 tests
+with the condition hidden. The rubric count reproduces exactly at 14 of 35; the stricter
+count moves from 11 to 14. It reports that its strict metric is unstable rather than
+dropping it.</p>
+<h2>The fix, and the part of it that does not hold</h2>
+<p>Storing each claim with its <em>sufficient source sets</em> instead of one writer tag, pruning
+every set containing the revoked source, deleting a record only when no set remains, and
+serving only records with a surviving set, removes the loss: <strong>0 of 78 events against 28 of
+78</strong> for tag deletion, with residue falling from 2 to 1.</p>
+<p>Two limits are stated plainly and matter more than the headline. The source sets come from
+the dataset's construction, so the test shows the representation is sufficient, not that a
+system can derive it — obtaining support for paraphrased or inferred claims is untested, as
+are its storage and pruning cost. And the remaining residue names the real boundary:
+<strong>records fuse claims in 27 of 78 events, and in 26 of those 27 the fused claims happened to
+need the same decision.</strong> A per-record permission scheme is sound only to the extent that
+claims sharing a record share a verdict, and nothing in these systems makes that true.</p>
+<h2>What to take from it</h2>
+<p>Attribution answers who wrote this. Revocation needs support: which sets of sources suffice
+for this claim. Any store that consolidates — summaries, embeddings, extracted facts,
+caches — holds derived copies that no source owns, and a delete that walks the source
+tags will not reach them. Worth asking of a system before an erasure request arrives, not
+after: what is the unit the permission is attached to, does any derived text restate a
+claim outside that unit, and would ingestion order change the answer.</p>
+<p>The study is two sources, one revocation, exact string identifiers, a trusted operator and
+a single annotator; re-grant, three-way overlap, self-retraction, and an agent that <em>acts</em>
+on the retrieved claim are all named as untested.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/storing-the-instruction-next-to-the-secret/">Storing the instruction next to the secret: why agent memory will not forget</a><span class="label">R834 · Agent architecture</span><span class="why">both measure user control over agent memory on shipped systems; one asks whether a user can remove stored content at all, the other what a delete that works still gets wrong in both directions</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-bitter-lesson-for-agent-memory/">The bitter lesson for agent memory: SQL and search over the raw event log match specialised memory systems</a><span class="label">R526 · Agent architecture</span><span class="why">one found that SQL and search over the raw event log match specialised memory systems on recall; the other gives the consolidation those systems do a cost that a raw log does not pay, since an unconsolidated log keeps each source separable</span></li><li style="--c:var(--t1)"><a class="to" href="/research/shared-agent-memory-is-a-shared-machine/">Shared agent memory turns out to be a shared machine: what AWS documented about team crews</a><span class="label">R456 · Agent architecture</span><span class="why">the same question at a different layer - one found a shared agent memory whose permission unit was one host account, the other finds stores whose permission unit is one record and measures what that costs when a source is withdrawn</span></li><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">one argued a held-out test must fail without the fix or the oracle proves nothing; the other runs exactly that instrument for a deletion, with a source-B-only store that asserts the claim 0 of 35 times</span></li></ul><p><a href="/research/map/#R997">See R997 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
