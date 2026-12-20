@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The validator that ships without a measurement: a second agent that checks what the request actually asked for · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1013 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>The validator that ships without a measurement: a second agent that checks what the request actually asked for</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-17</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://kiro.dev/blog/validation-agent/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">test-oracles</span><span class="tag">agent-evaluation</span><span class="tag">code-review</span><span class="tag">gates</span><span class="tag">claim-checking</span><span class="tag">developer-tools</span></div>
+</header>
+<article class="article"><p>A coding agent that builds cleanly and passes its tests can still have missed half the request. The
+proposal here is a second agent whose only job is to decide whether the change does everything that
+was asked, and whose design is published in full while its performance is not published at all.</p>
+<p><img alt="Flow diagram: a user request reaches the coding agent, then a dispatch gate decides whether to run the validation agent; the validation agent takes the request, a change summary and the list of tests already run, decomposes the request into claims, assesses each claim with a deterministic check, an execution-based check or an LLM judge, and emits a machine-parseable verdict; a failing verdict gets one bounded correction pass before the result reaches the user." loading="lazy" src="/research/img/2026-12-20-kiro-fta-validation-flow.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the validation flow as described in the announcement.</em></p>
+<h2>Functional task alignment, as distinct from passing</h2>
+<p>The term the post introduces is <strong>functional task alignment</strong>: a change is aligned with a task when
+it does everything the task asked for, not merely when it compiles and the suite is green. The gap
+the authors are aiming at is the request with several distinct requirements where the agent
+satisfies four of five and reports success, because nothing in the build or the test run encodes
+the fifth.</p>
+<p>The post is explicit that asking the coding agent to review its own output does not close this gap.
+Its stated reason is worth keeping: a self-review "reads the request through the same assumptions
+that caused the miss". The remedy is structural rather than exhortative — the validator starts from
+a <strong>fresh context</strong> and receives only three things: the original request, a short change summary
+from the coding agent, and the list of tests that were already run. The summary is treated as a
+hint; the validator opens the changed files itself rather than taking the note's word for what
+happened.</p>
+<p>Two framing details in the published flow are worth noting independently of the feature. The user
+request is passed to the validator marked as <strong>data, not instructions</strong> — an explicit boundary on a
+string that is otherwise the most natural injection surface in the design. And the verdict is
+emitted as a machine-parseable final line (<code>VALIDATION_VERDICT: PASS</code> or <code>FAIL (n failed claims)</code>),
+which is what makes the gate programmable by whatever sits above it.</p>
+<h2>Decompose, then pick the cheapest check that answers the claim</h2>
+<p>The validator's work is a decomposition followed by a per-claim assessment. The request becomes a
+small set of concrete claims, aimed at what is most likely to be wrong, across four axes the
+diagram names: inverted or off-by-one <strong>logic</strong>, missed <strong>edge cases</strong> (the clause after the
+"and Y"), the <strong>right target</strong> (whether the named function is the one that changed), and
+<strong>completeness</strong> against the full set of requirements.</p>
+<p>Each claim is then assessed with the simplest instrument that can settle it, in a declared order of
+preference: a <strong>deterministic</strong> check by default (read the changed code, grep, file checks), an
+<strong>execution-based</strong> check where a targeted run can produce the expected value named in the request,
+and an <strong>LLM-as-judge</strong> only as a last resort, reserved for subjective claims. That ordering is the
+part most worth copying. A judge is the expensive and least reliable instrument, and designs that
+reach for it first tend never to discover how many of their claims a grep would have settled.</p>
+<h2>The dispatch gate, and the sentence inside it</h2>
+<p>The validator does not run on everything. It is dispatched when a request has several distinct
+requirements or the change spans several files, <strong>and</strong> the coding agent has not already checked
+each requirement individually. Small single-goal changes skip it.</p>
+<p>The clause that carries the most weight is the disqualifier: a passing regression suite does not
+count as having checked the requirements, because it only shows that old behaviour still works. That
+is a precise statement of what a regression suite is for, and it rules out the most common way a
+gate like this would be quietly defeated — by pointing at CI and declaring the check already done.</p>
+<p>Speed is defended by three stated choices: reuse the coding agent's test results rather than
+re-running suites, skip full builds, and note flaky and pre-existing failures without flagging them.
+The last of those is a precision-over-recall decision stated as such, and it is the one that decides
+whether people keep the gate switched on.</p>
+<h2>One correction pass, then the user</h2>
+<p>Failed claims get a single round of fixes — minimal edits plus one targeted test for the failed
+lines — and then the loop stops. Anything still unfixed reaches the user word for word. The
+justification given is that a single round keeps the user from waiting on a retry loop and leaves
+the final call with them. A bounded repair attempt with a hard stop and verbatim escalation is a
+more honest shape than an unbounded one, because the failure mode of an unbounded loop is an agent
+that eventually reports success.</p>
+<h2>The limitation, and it is the whole evidence base</h2>
+<p><strong>The announcement contains no measurements of any kind.</strong> There is no catch rate, no false-positive
+rate, no latency or token cost, no benchmark, no before-and-after on any task set, and no comparison
+against the self-review it rejects. A scan of the article for numeric figures returns the
+publication date and nothing else.</p>
+<p>So everything above is a design, not a result. The claim that a fresh-context validator catches
+misses a self-review does not is stated as a reason for the architecture and is never shown. The
+claim that the dispatch gate fires on the right requests is unquantified in both directions — no
+figure for how often it declines to run, and none for what it costs when it runs unnecessarily. A
+feature whose purpose is to verify an agent's work, shipped without a verification of the verifier,
+is asking to be taken on exactly the trust it was built to replace.</p>
+<p>That is not a reason to ignore the design. The decomposition axes, the cheapest-instrument ordering,
+the regression-suite disqualifier and the bounded single repair pass are all portable to any
+review gate, and each is specific enough to implement this week. It is a reason to treat every
+effectiveness claim attached to it as unmeasured until someone publishes a number — including by the
+vendor's own standard, since the feature's premise is that a confident report is not evidence of a
+completed task.</p>
+<p>The feature is described as available now, rolling out gradually to the CLI and IDE, with a manual
+trigger available by asking for the validation agent by name.</p>
+<p><strong>Source:</strong> <a href="https://kiro.dev/blog/validation-agent/">Introducing the validation agent in Kiro</a>,
+Pardis Pashakhanloo, Murali Krishna Ramanathan and Shweta Garg, 17 December 2026.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">Both are about a reviewer that cannot see past the generator - one measures what happens when the reviewer reads the generator’s own evidence, the other answers it by giving the validator a fresh context and making it open the changed files itself.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-empty-chair-at-the-scoring-table/">The empty chair at the scoring table: a minimal-pair test for evaluations that grade the wrong thing</a><span class="label">R998 · AI&#x27;s effect on people</span><span class="why">One argues for keeping the ranking score and the release gate apart; the other ships exactly such a gate, with a pass/fail verdict separate from any quality judgement.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/a-board-that-disclaims-its-own-arithmetic/">A board that disclaims its own arithmetic</a><span class="label">R995 · AI education</span><span class="why">The same gap in both - a verification promise shipped with no trail a reader can follow, here a validator published with no measurement of what it catches.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/shared-agent-memory-is-a-shared-machine/">Shared agent memory turns out to be a shared machine: what AWS documented about team crews</a><span class="label">R456 · Agent architecture</span><span class="why">The same vendor’s agent product, read at a different seam - one on what shared crew state exposes, the other on what a single change is checked against before it reaches the user.</span></li></ul><p><a href="/research/map/#R1013">See R1013 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

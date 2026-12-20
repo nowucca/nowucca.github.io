@@ -2965,7 +2965,8 @@
       "R889",
       "R939",
       "R980",
-      "R999"
+      "R999",
+      "R1013"
      ],
      "also": [
       {
@@ -3295,6 +3296,10 @@
       {
        "id": "R1008",
        "why": "the review classifier splits risk, reviewer count and routing into three separate decisions, and sends flaky-test fixes down a lane with no human at all"
+      },
+      {
+       "id": "R1013",
+       "why": "a review gate that runs only when a request has several requirements and the agent has not already checked each one"
       }
      ]
     },
@@ -6855,6 +6860,10 @@
       {
        "id": "R1011",
        "why": "human triage as the bottleneck: maintainers made six times as many decisions as the previous year and still fell behind, and the fair-window measure separates a real 6.1-point decline from a 13.5-point artifact"
+      },
+      {
+       "id": "R1013",
+       "why": "the design rejects self-review explicitly, on the ground that the generator reads the request through the assumptions that caused the miss"
       }
      ]
     },
@@ -27250,6 +27259,26 @@
    ],
    "summary": "",
    "file": "entries/the-audit-that-contradicted-the-trust-page.html"
+  },
+  {
+   "id": "R1013",
+   "slug": "the-validator-that-ships-without-a-measurement",
+   "title": "The validator that ships without a measurement: a second agent that checks what the request actually asked for",
+   "by": "",
+   "source": "https://kiro.dev/blog/validation-agent/",
+   "published": "2026-12-17",
+   "added": "2026-12-20",
+   "artifact": "",
+   "tags": [
+    "test-oracles",
+    "agent-evaluation",
+    "code-review",
+    "gates",
+    "claim-checking",
+    "developer-tools"
+   ],
+   "summary": "",
+   "file": "entries/the-validator-that-ships-without-a-measurement.html"
   }
  ],
  "edges": [
@@ -45132,6 +45161,30 @@
    "b": "R999",
    "strength": "strong",
    "why": "One lists the properties a check needs before an agent can rely on it; the other is the case where the check existed, wrote its output, and was never run, plus the vocabulary that makes an absent checker legible."
+  },
+  {
+   "a": "R1013",
+   "b": "R962",
+   "strength": "strong",
+   "why": "Both are about a reviewer that cannot see past the generator - one measures what happens when the reviewer reads the generator’s own evidence, the other answers it by giving the validator a fresh context and making it open the changed files itself."
+  },
+  {
+   "a": "R1013",
+   "b": "R998",
+   "strength": "strong",
+   "why": "One argues for keeping the ranking score and the release gate apart; the other ships exactly such a gate, with a pass/fail verdict separate from any quality judgement."
+  },
+  {
+   "a": "R1013",
+   "b": "R995",
+   "strength": "medium",
+   "why": "The same gap in both - a verification promise shipped with no trail a reader can follow, here a validator published with no measurement of what it catches."
+  },
+  {
+   "a": "R1013",
+   "b": "R456",
+   "strength": "medium",
+   "why": "The same vendor’s agent product, read at a different seam - one on what shared crew state exposes, the other on what a single change is checked against before it reaches the user."
   }
  ]
 }
