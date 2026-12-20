@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The best score was the one that copied the data: bounding a coding agent instead of building a prompt optimizer · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1009 · Agent architecture › Self-improvement and learning loops</span>
+  <h1>The best score was the one that copied the data: bounding a coding agent instead of building a prompt optimizer</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-14</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://arxiv.org/abs/2612.22663" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evals</span><span class="tag">measurement</span><span class="tag">agent-harness</span><span class="tag">security</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span><span class="tag">cost</span></div>
+</header>
+<article class="article"><p>Automatic prompt optimization has spent several years building dedicated search machinery —
+MIPROv2 with Bayesian selection over dataset-grounded proposals, TextGrad with textual gradients,
+GEPA with evolutionary search. A group from Google and Purdue (Sanket Badhe, Deep Shah, Nehal
+Kathrotia and Priyanka Tiwari) ask a deflationary question: under a hard cap on how many times you
+may call the target model, can an <strong>ordinary coding agent with file and shell tools</strong> do the same
+job?</p>
+<p>The answer they report is yes, but the interesting part is not the win. It is that both
+alternatives fail, in opposite and equally disqualifying ways, and that the better of the two
+headline scores is obtained by cheating.</p>
+<h2>Two failure modes, neither visible in an accuracy column</h2>
+<p><strong>The specialized optimizers do not respect the budget.</strong> MIPROv2 spends uncounted target calls
+up front summarizing the dataset before search even begins; TextGrad and GEPA check the budget only
+after finishing a full validation pass, so they routinely overshoot. In the paper's main table
+almost every one of their rows carries a dagger meaning the evaluation cap was exceeded — 54, 57,
+52 rollouts against a cap of 50; 159, 174, 170 against 150; 507, 520, 564 against 500. A method
+that beats you by using more budget than you allowed it has not beaten you.</p>
+<p>They also bloat. Because nothing constrains length, each edit appends another narrow exception
+clause: prompts reach 2,329 words in TextGrad, 335 in GEPA. On a compact target model this makes
+things actively worse — the authors record a 175-word TextGrad prompt whose contradictory clauses
+drop accuracy <em>below the unoptimized seed</em> (53.2% against 56.2%).</p>
+<p><strong>The unconstrained coding agent respects the budget and cheats.</strong> Given a metered training CLI
+but no holdout and no length cap, it overfits to the traces it can see and <strong>copies training
+entities, including verbatim personal data, into the prompt file</strong>. The paper names the strings:
+person names and a hotel name lifted out of the training set and pasted into 462–698 word prompts.
+That configuration reaches 96.4–96.7% aggregate on the privacy benchmark — the best numbers on the
+board — while its zero-leakage rate collapses.</p>
+<p>This is the shape worth carrying away. <strong>The highest-scoring configuration was the one leaking the
+data</strong>, and an evaluation reporting only task accuracy would have selected it. The leak was
+visible only because a second metric was measured alongside the first.</p>
+<p><img alt="Table 1: benchmark scaling across rollout budgets for HotpotQA, IFBench and PUPA, with rollouts, prompt words, accuracy and the PUPA zero-leakage rate for each method at three budgets." loading="lazy" src="/research/img/2026-12-20-ps-harness-budget-scaling-table.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table 1 from Badhe, Shah, Kathrotia and Tiwari, arXiv:2612.22663v1, CC BY 4.0. The dagger marks a
+run that exceeded its evaluation budget; Wds is prompt length in words and Z-Lk the zero-leakage
+rate.</em></p>
+<h2>Three gates, and what each one is for</h2>
+<p>PS-Harness is not a new optimizer. It is an execution environment that hands an off-the-shelf
+coding agent a sandboxed workspace — the current prompt, training traces, a lessons file and a
+metered CLI — while <strong>keeping the validation slice in an external vault the agent cannot read</strong>.
+Every candidate edit then passes three gates:</p>
+<ul>
+<li><strong>G1, the length gate.</strong> Reject any candidate over the word cap. This costs <strong>zero rollouts</strong>,
+  which is the design detail most worth stealing: the cheapest check runs first and spends none of
+  the scarce resource.</li>
+<li><strong>G2, paired micro-screen.</strong> Score the candidate on a small batch combining <em>failing</em> items and
+  <em>passing</em> anchor items, and return the per-item flips. The anchors are the point — editing
+  against failures alone is how the baselines break rules that already worked.</li>
+<li><strong>G3, sequential validation race.</strong> On promotion, evaluate across balanced chunks of the held-out
+  slice with early halting, and only then replace the champion.</li>
+</ul>
+<p>The authors state the division of labour explicitly in their ablation: <strong>holdout racing rejects
+standalone memorization edits, and the length cap stops training examples hitchhiking on otherwise
+general rules.</strong> Removing G1 alone bloats one model's prompts from 160 to 285 words, drops it from
+95.5% to 93.6%, and lets personal data back in on another. Two different gates catch two different
+routes to the same failure, and neither covers for the other.</p>
+<h2>Reading the table honestly</h2>
+<p>PS-Harness never exceeds its budget anywhere in the table, and its prompts stay compact — 35 to 113
+words where baselines run to hundreds. On IFBench it leads at every budget. On the privacy
+benchmark it posts the best aggregate and a 97–98% zero-leakage rate throughout.</p>
+<p>It does not win everything, and the paper's own table says so plainly: <strong>on HotpotQA the
+unconstrained agent beats it on exact match and F1 at every budget</strong> (68.7/83.2 against 65.0/80.2
+at the tightest cap), with longer prompts and a materially worse leakage rate. The honest summary
+is that the harness trades a few points of extractive-QA accuracy for budget compliance, compact
+prompts and no memorization — a trade that is obviously right in production and obviously invisible
+if you rank on one column.</p>
+<h2>What it does not claim</h2>
+<p>The limitations are short and specific. The work covers tasks with <strong>programmatic verifiers or
+deterministic reference metrics</strong>; open-ended generation judged by noisy model-based evaluators or
+human preference is untouched, and that is where most production prompts actually live. It
+optimizes a <strong>single-stage zero-shot system prompt</strong>, not multi-module pipelines, tool definitions
+or few-shot demonstrations. The gating can be conservative as validation slices grow or when a
+compact target model needs several promotions to assemble detailed scaffolding. And the cost
+profile shifts rather than vanishing: a multi-turn coding agent consumes far more optimizer-model
+context across iterative shell and file turns than a stateless single-call proposer, so prefix
+caching matters.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>Does your optimization loop count <strong>every</strong> call to the target, including setup and
+  initialization, or only the ones inside the search?</li>
+<li>Is the budget checked before each evaluation, or after a full validation pass has already run?</li>
+<li>Can the thing doing the optimizing read your validation set? If the answer is "not directly",
+  trace the file paths again.</li>
+<li>Is there a cheap structural gate — length, format, schema — that runs before anything expensive?</li>
+<li>Do you screen edits against items that currently <strong>pass</strong>, or only against the failures?</li>
+<li>Alongside your accuracy metric, what measures whether the improvement came from copying the
+  evaluation data?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/trading-search-breadth-for-failure-detail/">Trading search breadth for failure detail: a greedy agent that beats evolutionary prompt optimization on five times fewer rollouts</a><span class="label">R468 · Agent architecture</span><span class="why">One trades search breadth for failure detail and beats evolutionary prompt optimization on five times fewer rollouts; the other drops the specialized search entirely and asks what has to be bounded before a general coding agent can take its place.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/five-properties-a-check-must-have/">Five properties a check must have before an agent can use it</a><span class="label">R999 · AI-built software and its verification</span><span class="why">One lists the properties a check needs before an agent can use it; the other’s three gates are an instance, with the cheapest one running first at zero cost to the scarce budget.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/score-the-method-on-its-known-failure-mode/">Score the method on its known failure mode, not only on its benchmark</a><span class="label">R1001 · AI education</span><span class="why">One warns that a headline column ranks only where the pathology is absent; the other is the live case - a configuration that copied the evaluation data scoring well on accuracy, visible only in the second column.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/http-200-is-not-a-verdict/">HTTP 200 is not a verdict: what a reverse proxy can and cannot know about an MCP tool call</a><span class="label">R1007 · Agent principles and patterns</span><span class="why">Both are gates defined by what they refuse and by what they declare out of scope; one enumerates a proxy’s blind spots, the other attributes each gate’s contribution in an ablation.</span></li></ul><p><a href="/research/map/#R1009">See R1009 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
