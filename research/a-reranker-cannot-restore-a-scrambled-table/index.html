@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A reranker cannot restore a scrambled table: nine layers of production RAG, and where the failure actually sits · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1004 · AI education › Teaching materials and glossaries</span>
+  <h1>A reranker cannot restore a scrambled table: nine layers of production RAG, and where the failure actually sits</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-20</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://www.linkedin.com/in/shivanivirdi/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">retrieval</span><span class="tag">evals</span><span class="tag">teaching</span><span class="tag">context-engineering</span><span class="tag">agent-architecture</span><span class="tag">security</span></div>
+</header>
+<article class="article"><p>A demo retrieval system is three steps — chunk, embed, search. A production one is a stack, and
+the organising claim of this taxonomy is a dependency rule rather than a list: <strong>each layer can
+only work with what the layer beneath it handed over.</strong> A reranker reorders what retrieval
+returned; it cannot bring back a table the parser scrambled. An agent loop plans better searches;
+it still calls the same retriever. The practical consequence is a diagnostic one — a wrong answer
+reads exactly as fluently as a right one, while the cause usually sits several layers below the
+place the symptom appeared.</p>
+<p><img alt="A single-page map of production RAG: an offline path from source documents through parser,
+chunker, embedder and vector index, an online path from the user question through rewrite, ACL
+filter, hybrid vector/keyword search, rank fusion, reranking and context assembly into the model,
+and four cross-cutting panels — agentic retrieval, evaluate, secure and operate — with all 39
+numbered terms placed on the diagram." loading="lazy" src="/research/img/2026-12-20-rag-39-terms-map.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: "RAG: 39 terms you need in production", by Shivani Virdi (neosage.io). Reproduced from
+the author's post.</em></p>
+<h2>The nine layers</h2>
+<p><strong>Offline, on every document change.</strong> (1) <em>Prepare</em>: parse PDFs, slides and scans into text that
+keeps tables and headings; split into chunks; tag each chunk with source, date and permissions.
+(2) <em>Index</em>: embed and index the chunks, and keep the index in sync with the source.</p>
+<p><strong>Online, per question.</strong> (3) <em>Retrieve</em>: rewrite the query, search by meaning and by keyword,
+fuse the two result lists, rerank. (4) <em>Answer</em>: assemble the context, cite each claim to its
+chunk, and decline when the context falls short. (5) <em>Agentic retrieval</em>: on harder questions,
+let an agent plan sub-queries, route each to a source, read, and decide whether it has enough.</p>
+<p><strong>Cross-cutting, applying to everything above.</strong> (6) <em>Evaluate retrieval</em> against real questions
+with known answers, balancing recall@k against precision@k. (7) <em>Evaluate answers</em> for
+faithfulness to what was retrieved and relevance to what was asked. (8) <em>Secure</em>: enforce the
+asking user's permissions at query time, isolate tenants, and treat retrieved text as untrusted.
+(9) <em>Operate</em>: trace which chunks shaped each answer, and watch quality, latency and cost per
+query, all three of which drift as documents and traffic change.</p>
+<h2>Four claims worth separating from the diagram</h2>
+<p><strong>A deleted file that never syncs is still retrievable.</strong> Index freshness is framed not as a
+staleness nuisance but as a correctness and access-control property: sync has to cover deletes and
+permission changes, not just edits. This is the same failure that agent-memory work has measured
+directly — a store that tracks which source <em>wrote</em> an object can still serve a claim after that
+source is withdrawn.</p>
+<p><strong>Keyword search is not legacy.</strong> Hybrid search exists because vectors miss exact identifiers,
+error codes and part numbers; rank fusion (RRF, combining by rank position rather than score)
+merges the two lists without needing their scores to be comparable. Dropping the keyword arm is
+the cheapest way to make a system that answers conceptual questions well and identifier questions
+badly.</p>
+<p><strong>Abstention has to be built in.</strong> Given thin context, models answer anyway. "Say so when the
+documents don't cover it" is a behaviour that must be specified, prompted for and evaluated, not
+an emergent property of good retrieval.</p>
+<p><strong>Faithfulness is not correctness.</strong> The two answer-side metrics measure different things: an
+answer can be perfectly faithful to the retrieved chunks and still be wrong, because retrieval
+brought the wrong chunks. Reporting only one of the pair hides an entire class of failure.</p>
+<h2>The agentic layer is a budget problem</h2>
+<p><img alt="The agentic retrieval loop: plan, route, call search as a tool over several sources, read, and a
+sufficiency check that either answers or refines the query and searches again, with a search-budget
+meter showing three of five steps used, and panels defining search as a tool, query planning,
+routing, iterative search, sufficiency check, just-in-time retrieval, index-free search and search
+budget." loading="lazy" src="/research/img/2026-12-20-rag-agentic-retrieval-loop.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: "Agentic retrieval", by Shivani Virdi (neosage.io). Reproduced from the author's post.</em></p>
+<p>Layer 5 adds eight terms, and the honest framing in the taxonomy is that it adds steps to <em>every</em>
+question while still depending on the retriever underneath. Three of its terms are the ones most
+often left out of agent designs:</p>
+<ul>
+<li><strong>Sufficiency check</strong> — an explicit decision point for "is this enough to answer?", whose two
+  branches are <em>search again</em> and <em>abstain</em>. Without it, the loop has no defined terminating
+  condition other than running out of steps.</li>
+<li><strong>Just-in-time retrieval</strong> — keep pointers (<code>policy.pdf §3</code>, <code>ticket #4417</code>) in context and load
+  full text only when a step needs it, so the context holds what the current step needs rather
+  than everything the plan might need.</li>
+<li><strong>Search budget</strong> — a cap on steps, tokens and latency, made visible. Every extra search costs
+  time and money, and an agent loop without a budget converts a retrieval-quality problem into an
+  unbounded cost problem.</li>
+</ul>
+<p>Alongside them, <strong>index-free search</strong> (grep the live files, no index) is listed as a genuine
+alternative rather than a fallback: always current, strong on code and exact names, weaker on
+concepts. For a corpus that changes faster than it can be re-embedded, the index is the liability.</p>
+<h2>Tradeoffs the taxonomy states plainly</h2>
+<ul>
+<li><em>Chunk size</em>: small loses context, large blurs topics.</li>
+<li><em>Contextual enrichment</em>: better retrieval, at one model call per chunk at index time.</li>
+<li><em>ANN index</em>: trades a little recall for speed.</li>
+<li><em>Filtered search</em>: strict filters can return too few.</li>
+<li><em>Reranking</em>: more accurate than vector similarity, and slower.</li>
+<li><em>Context assembly</em>: more chunks means more recall, more tokens and more noise.</li>
+<li><em>Query rewriting</em>: a bad rewrite changes the user's intent — a failure that is invisible
+  downstream, because every later layer performs correctly on the wrong question.</li>
+</ul>
+<h2>Review checklist</h2>
+<ol>
+<li>For each layer, can you name the metric that would catch its failure, and does it exist?</li>
+<li>Are retrieval quality and answer quality measured <strong>separately</strong>? If a single end-to-end score
+   is all you have, you cannot tell a parsing defect from a prompting defect.</li>
+<li>Does your sync path cover deletes and permission changes, or only edits and additions?</li>
+<li>Is permission filtering applied at <strong>query</strong> time against the asking user, or baked into the
+   index at build time?</li>
+<li>Is there a golden dataset of real questions with known answers, and when was it last refreshed
+   against the current corpus?</li>
+<li>Does the system have a defined abstention behaviour, and is it tested?</li>
+<li>Is retrieved document text treated as untrusted input to the model?</li>
+<li>Can you trace, for a given production answer, exactly which chunks were in the context?</li>
+<li>Does the agent loop have a step/token/latency budget, and what happens when it is exhausted?</li>
+</ol>
+<h2>Caveats</h2>
+<p>This is a teaching artifact, not a measurement: there are no benchmark numbers, no system under
+test and no evidence offered for any of the tradeoffs, which are stated as experience. Its value
+is as a checklist and a shared vocabulary — the dependency rule between layers, and the
+separation of retrieval metrics from answer metrics, are the two parts most likely to change a
+design. Treat the 39 terms as an inventory of things to decide, not as an architecture to copy;
+several of them (index-free search versus a vector index, agentic retrieval versus one-shot
+retrieval) are alternatives, not components to stack.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t4)"><a class="to" href="/research/rag-chunk-size-last-knob/">RAG chunk size is the last knob: measure, fix boundaries, restore context</a><span class="label">R204 · Knowledge for agents</span><span class="why">one found chunk size to be the last knob worth turning, after boundaries and context restoration; the layer map is the general statement of why - chunking sits two layers below the answer, so its defects surface as answer defects.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/anthropic-knowledge-graph-cookbook/">Anthropic&#x27;s knowledge-graph cookbook: precision 1.00, recall 0.38</a><span class="label">R374 · Knowledge for agents</span><span class="why">precision 1.00 against recall 0.38 is the concrete instance of the pair this taxonomy insists on reading together.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/attribution-is-not-support/">Attribution is not support: what revocation does to a consolidated agent memory</a><span class="label">R997 · Agent architecture</span><span class="why">layer 2&#x27;s rule that a deleted file which never synced is still retrievable is exactly the revocation error measured in three agent memory stores.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/graduate-llm-syllabus-one-year-diff/">What a graduate LLM syllabus moved in one year</a><span class="label">R892 · AI education<span class="weak-tag">weak</span></span><span class="why">the other recent teaching artifact to read as a map of a field rather than as instruction.</span></li></ul><p><a href="/research/map/#R1004">See R1004 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
