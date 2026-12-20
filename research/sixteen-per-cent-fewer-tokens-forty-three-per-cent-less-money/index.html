@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sixteen per cent fewer tokens, forty-three per cent less money: the cache tier is the unit · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1000 · Agent architecture › Context economics and caching</span>
+  <h1>Sixteen per cent fewer tokens, forty-three per cent less money: the cache tier is the unit</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-04-04</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://github.com/JuliusBrussee/caveman" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">token-cost</span><span class="tag">prompt-caching</span><span class="tag">agent-harness</span><span class="tag">claim-checking</span><span class="tag">benchmarks</span><span class="tag">open-source</span><span class="tag">context-economics</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://github.com/JuliusBrussee/caveman">JuliusBrussee/caveman</a> (Apache-2.0, Go,
+created 2026-04-04, pushed 2026-12-16, 127,738 stars / 7,497 forks / 193 open issues as of
+2026-12-20). This entry covers the README, <code>docs/HONEST-NUMBERS.md</code> and the committed 32-task
+benchmark report in full; the two cited papers only at their arXiv abstracts.</p>
+<p>A skill plus a local proxy that sits between a coding agent and its model provider. Six parts: a
+terse output voice, a tool-output compressor, a model/effort router, a code-mode script cache, a
+token-waste report, and a compressed browser. It is one of the most-starred repositories on GitHub,
+it started in April 2026 as a joke about talking to models like a caveman, and the interesting part
+is that its own measurements have since told it the joke was the least valuable thing in it.</p>
+<p><img alt="The project's committed 32-task benchmark table: five workload rows with passed counts, session
+input tokens, session cost, cost saved and recovery calls, including a fail-closed control row at
+-2.5%, plus an all-32 total of -16.3% tokens and 42.9% cost" loading="lazy" src="/research/img/2026-12-20-caveman-32-task-benchmark.png" style="max-width:100%;height:auto"/></p>
+<p><em>Image: the 32-task benchmark table from the project's own README (JuliusBrussee/caveman,
+Apache-2.0), captured 2026-12-20.</em></p>
+<h2>The headline is an arithmetic lesson, not a product claim</h2>
+<p>Wrapping one agent across 32 tasks on a mid-tier model, both arms passing 32 of 32: <strong>input tokens
+fall 16.3% (95% bootstrap CI 5.1% to 26.6%) and session cost falls 42.9%.</strong> A figure that is two
+and a half times its own token saving usually means someone has changed denominators. Here it does
+not, and the provider breakdown in the committed report says exactly why.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Billed stream</th>
+<th style="text-align: right;">Direct</th>
+<th style="text-align: right;">With the proxy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raw (uncached) input</td>
+<td style="text-align: right;">44,884</td>
+<td style="text-align: right;">44,892</td>
+</tr>
+<tr>
+<td>Cache <strong>writes</strong></td>
+<td style="text-align: right;">497,432</td>
+<td style="text-align: right;"><strong>212,966 (-57.2%)</strong></td>
+</tr>
+<tr>
+<td>Cache reads</td>
+<td style="text-align: right;">1,904,792</td>
+<td style="text-align: right;">1,789,162</td>
+</tr>
+<tr>
+<td>Output</td>
+<td style="text-align: right;">13,767</td>
+<td style="text-align: right;"><strong>14,710 (+6.8%)</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Raw input is unchanged. Output went <em>up</em>. The entire result is one column: fresh tool output, which
+is billed as a cache write at 1.25x, while the warm system prompt and tool definitions it sits
+beside are billed as cache reads at 0.1x. A token removed from the fresh stream is therefore worth
+roughly twelve removed from the cached prefix, so a 57.2% cut to one column moves the bill far more
+than the 16.3% headline token count suggests.</p>
+<p><strong>The transferable rule: a token count is the wrong unit for an agent's bill. Weight each token by
+the tier that bills it, then decide what to compress.</strong> Any context-saving measured in tokens
+rather than in price-weighted tokens is reporting a number that does not predict the invoice, in
+either direction.</p>
+<p>This also settles an apparent contradiction with <a href="/research/measure-cost-not-bytes/">R685</a>, which
+reported a failed two-week attempt at the same idea and derived a hard ceiling: tool output is about
+30% of what gets re-read each turn, so eliminating it perfectly caps out at 2-4% of cost. That is a
+share-of-tokens calculation. This one is a share-of-price calculation over the same slice, on a
+different harness and workload. The two are not in conflict and the gap between them is the whole
+point; they are the same intervention measured in two units, and only one of them is money. Treat
+that reconciliation as this entry's reading rather than either source's claim.</p>
+<h2>The limits the project publishes against itself</h2>
+<p><code>docs/HONEST-NUMBERS.md</code> is the rarer artifact, and it is worth reading before the benchmark.</p>
+<ul>
+<li>It names four issue numbers where the tool is <strong>net-negative</strong> and does not argue with them:
+  fixed rule overhead exceeding any output saving on terse coding questions; per-request billing,
+  where a shorter answer is still the same billable request, so the saving is structurally zero;
+  session totals diverging sharply from output-only changes; and one A/B in another editor that
+  recorded 4.3M tokens with the tool against 1M without, at twice the wall-clock time. That last
+  one is reported as not reproducible, which is used as a reason to publish it with a narrowed
+  conclusion rather than as a reason to drop it.</li>
+<li>Two rows of the measurement table are refusals. Output reduction against default verbose replies:
+  <strong>not published</strong>, because the repository holds no committed reviewed raw result. Input cost the
+  rules add: <strong>not measured yet</strong>, with the note that file size is not a billed token count.</li>
+<li>It carries a retraction. Earlier releases applied a flat 65% output ratio with no committed
+  result behind it; current reports ignore those stored fields, keep the original history rows, and
+  the status line no longer shows a savings number at all.</li>
+<li>The benchmark report carries a corpus SHA-256, the exact command, and a build ref, keeps the
+  deliberately fail-closed control row (-2.5%, a small loss) inside the aggregate, and counts all
+  three recovery calls and their follow-up turns in full against its own arm.</li>
+</ul>
+<p>Against that, the claim boundaries are stated plainly and should travel with every number above:
+n=1 per task, one model, one controlled benchmark, not production billing.</p>
+<h2>The famous part is the part that does not matter</h2>
+<p>The voice that made the repository famous is measured at <strong>3% shorter than a plain "Answer
+concisely." control at the median</strong> (n=10, single run, output length only, and on a rule text two
+versions old). The most aggressive mode reaches 35%. The honest-numbers page draws the conclusion
+itself: an agent run's bill is mostly input and cache re-reads, which an output-style instruction
+cannot touch.</p>
+<p>That conclusion did not come from introspection. It came from two outside measurements, and the
+project visibly changed shape because of them.</p>
+<ul>
+<li><strong>Adobe Research, CAVEWOMAN</strong> (<a href="https://arxiv.org/abs/2606.24083">arXiv:2606.24083</a>, Adeyemi,
+  Rossi and Dernoncourt, 23 June 2026): a two-channel protocol scoring eight models on five
+  datasets at five reduction levels, with prompt-side and response-side compression measured on the
+  same items. Compressing the response cuts realized cost 1.4x to 2.4x per model, up to 3x.
+  Compressing the prompt is, in the paper's words, a strict lose-lose: it <em>raises</em> net cost by
+  about 1.15x on the five-benchmark mean, up to 1.8x on the worst dataset and 2.7x under stronger
+  compression, because models answer at greater length to compensate even as accuracy collapses.
+  It also reports a divergence the cost numbers hide: on the non-reasoning models roughly half of
+  all generations are correct yet no longer entail the model's own unconstrained baseline, and that
+  survives length-controlled re-scoring and multiple-comparisons correction.</li>
+<li><strong>JetBrains</strong> (blog, July 2026): 86 real coding tasks, paired A/B, 8.5% fewer output tokens and
+  no measurable quality loss (p = 0.82) - i.e. the voice is safe and small.</li>
+</ul>
+<p>The design consequences are stated as such: never rewrite the user's own prompt, and go after what
+the agent <em>reads</em>. <strong>Outside measurements that redirect a product's design, rather than decorate
+its landing page, are the thing to look for</strong> - and the cheapest way to spot one is to check
+whether the vendor's own headline feature survived the evidence.</p>
+<h2>Smaller things worth carrying</h2>
+<ul>
+<li>Code mode has a second-order waste the obvious framing misses: the agent writes the same helper
+  script, throws it away, and writes it again. The project cites a Purdue measurement of the habit
+  at up to 9.57% of task cost (<a href="https://arxiv.org/abs/2609.30725">arXiv:2609.30725</a>, Hu, Jiang,
+  Liang, Dey, Wu and Tan). Its own comparison table shows a cached test-summary block at 76 tokens
+  against 397 for the pipeline an agent types by hand - and one row where the cached block <strong>loses</strong>
+  to a bare <code>grep</code> (489 against 250). The losing row is left in.</li>
+<li>Three of the six parts are marked "Not measured yet" in the same table as the measured ones,
+  which is the right way to ship an unproven feature next to a proven one.</li>
+<li>The router's interim result (0.46x the cost of a top model at maximum effort on 85 tasks) is
+  published with the admission that the run is half done and that a 0.5-point quality difference
+  cannot be told apart at +/-7.</li>
+<li>Privacy is written down rather than implied: the local parts send nothing, the CLI sends usage
+  statistics by default (<code>DO_NOT_TRACK=1</code> or <code>caveman telemetry off</code>), and the optional routing and
+  hosted-model features are the ones that send request content off the machine.</li>
+</ul>
+<h2>What was not read</h2>
+<p>The proxy and engine source, the trim-2 technical document, the browse and compress benchmark
+pages, the two cited papers beyond their abstracts, the JetBrains and Elastic posts beyond the
+figures the README attributes to them, and the separate blocks repository. Every number above is
+either from the committed benchmark report or attributed to the source the README names.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/measure-cost-not-bytes/">Measure cost, not bytes</a><span class="label">R685 · Agent architecture</span><span class="why">the same intervention, compressing an agent&#x27;s tool output, measured in two units - one bounds it at 2-4% of cost from tool output&#x27;s ~30% share of re-read tokens, the other reports 42.9% of cost from a 57.2% cut to the cache-write tier; neither is wrong and the unit is the lesson.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-longer-prompt-can-be-the-cheaper-one/">A longer prompt can be the cheaper one: inside a 5.7x agent-architecture claim</a><span class="label">R825 · Agent architecture</span><span class="why">both argue that the cheaper option is not the one with fewer tokens - there a longer inlined prompt that stays cached, here a smaller fresh tool payload beside a warm prefix.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-mode-its-own-readme-advises-against/">The mode its own README advises against: an agent security auditor that publishes what it costs and what it misses</a><span class="label">R796 · AI-built software and its verification</span><span class="why">two projects that publish what they cost and what they miss; one README advises against its own mode, the other&#x27;s limitations page names the workloads where the tool loses money and retracts a figure it previously shipped.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/skip-the-call-you-already-decided/">Skip the call you already decided: what HarnessMM&#x27;s 87% is made of</a><span class="label">R806 · Agent architecture</span><span class="why">cache economics decide the design in both - skipping a call you have already decided, and rewriting old tool output only when the cache math says rewriting beats resending.</span></li></ul><p><a href="/research/map/#R1000">See R1000 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
