@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A board that disclaims its own arithmetic · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R995 · AI education › Teaching materials and glossaries</span>
+  <h1>A board that disclaims its own arithmetic</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-20</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://aiengineerready.space/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">teaching</span><span class="tag">education</span><span class="tag">learning-resources</span><span class="tag">agent-architecture</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p>An animated, free course on AI agents whose best move is refusing the model it has just drawn.</p>
+<p><strong>Artifact:</strong> AI Engineer Ready, <code>https://aiengineerready.space/</code> — 45 animated "board" lessons
+across two paths (AI Agents, 24 lessons in 9 units; LLM System Design, 21 lessons in 9 units),
+made by Hao Hoang at AI Engineer Labs LLC. This entry covers the opening lesson <em>What Makes an
+Agent</em> (9 steps, "8 min", Beginner), plus the home, about and pricing pages, as of 2026-12-20.</p>
+<p><img alt="The step-8 board: chance of finishing an n-step task at 95% and 99% per step" loading="lazy" src="/research/img/2026-12-20-ai-engineer-ready-errors-compound.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the lesson's step-8 board. Credit: AI Engineer Ready (AI Engineer Labs LLC), snapshot 2026-12-20.</em></p>
+<h2>The shape worth copying</h2>
+<p>The lesson is a running example — put a pepper shaker in a drawer — carried from the first step
+to the last. Step 1 is a chatbot answering once and moving nothing. Steps 2 to 6 add a world and
+tools and turn the single reply into think → act → observe → loop. Two live counters sit above the
+board the whole way: <strong>model calls</strong> and <strong>things moved</strong>. That pairing is the pedagogical move:
+the failure mode of a one-pass answer is not that the words are wrong, it is that one counter
+advances and the other does not.</p>
+<h2>The lead: the arithmetic, and the sentence that takes it back</h2>
+<p>Step 8 does the compounding calculation in the open. Assume a step succeeds 95% of the time and
+<strong>assume failures are independent</strong>: two steps both succeed about 90% of the time; twenty steps,
+about 36%. Raise the per-step rate to 99% and twenty steps still finish about 82% of the time.
+The chart plots both curves, and the counters above it read <em>Per step 95% / 20-step task 36%</em>.
+The arithmetic is right (0.95²=0.9025, 0.95²⁰≈0.359, 0.99²⁰≈0.818).</p>
+<p>Then, in the same paragraph, the lesson calls it <strong>a back-of-the-envelope model</strong>, because real
+agents notice and fix their own mistakes — "which is why recovery matters so much." A teaching
+page that states an independence assumption, draws the consequence, and then says the assumption
+does not hold in the systems it is describing is doing something most introductions do not: it
+makes the model <em>and</em> its bound available at the same time, so the reader learns the shape of the
+curve without learning to quote the number.</p>
+<p>The transferable form: <strong>a compounding argument is a statement about systems with no recovery
+term.</strong> It bounds nothing once detection and repair are in the loop, and the gap between the two
+is where the engineering lives.</p>
+<h2>The second good move: the counter-case gets a callout</h2>
+<p>Step 7 is workflow versus agent, framed as <em>who picks the next step</em> — in a workflow the code
+fixes the boxes and the model works inside them; in an agent the model chooses. The honest part
+is the "Notice" panel, which spends its space arguing <strong>for</strong> the weaker-sounding option:
+AlphaCode 2 is a fixed pipeline that samples, filters with tests and ranks, and it placed around
+the 85th percentile of human competitors. Teaching material usually reserves its callouts for the
+thing it is selling.</p>
+<h2>What a reader cannot check</h2>
+<p>The about page states an editorial policy in two sentences: every number on the board and in the
+text is checked, and claims that cannot be backed up are left out. Both lessons' numbers held up
+when recomputed or recalled. But <strong>there are no citations anywhere</strong> — not on the AlphaCode 2
+figure, not on the per-step success rates, not in a sources section; the term glossary is the only
+reference apparatus. So verification is offered as a promise rather than as a trail, and a reader
+who wants to follow a figure upstream has nowhere to start. For material explicitly aimed at
+interview preparation, where the learner will be asked to defend a number, that is the one gap
+worth naming.</p>
+<h2>Scope and cost</h2>
+<p>Lessons, quizzes and the glossary are free with no account; progress is kept in the browser until
+you sign in. The paid layer is <em>Interview mode</em> — 180 questions across the 45 lessons, with what a
+strong answer covers and the follow-up that comes next — at $19 a month, $149 a year, or $199
+once; two lessons' questions are free samples. The split is clean: the explanations are given
+away and the practice is sold.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any compounding or reliability argument: name the independence assumption, then name the
+  recovery term that invalidates it. A curve without both is a slogan.</li>
+<li>Treat two counters (work attempted, work done) as a cheaper diagnostic than a success rate.</li>
+<li>In teaching material, read the callouts: whether the counter-case gets one tells you whether
+  you are reading an explanation or a pitch.</li>
+<li>Ask whether an editorial promise of verification comes with a trail. "We checked" and "here is
+  what we checked against" are different artifacts.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t8)"><a class="to" href="/research/stanford-cs329z-engineering-ai-agents/">Stanford CS329Z: Engineering AI Agents, a free course map</a><span class="label">R087 · AI education</span><span class="why">one maps a free university course on engineering AI agents; the other is the same genre built as animated step-boards with the arithmetic drawn out, and both are judged on what a learner can check afterwards</span></li><li style="--c:var(--t4)"><a class="to" href="/research/rag-chunk-size-last-knob/">RAG chunk size is the last knob: measure, fix boundaries, restore context</a><span class="label">R204 · Knowledge for agents</span><span class="why">one is a teaching post that insists a retrieval knob be measured rather than guessed; the other is a teaching site that works the numbers on the board and then bounds them</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-held-the-model-fixed/">The harness held the model fixed, and the model held the harness up</a><span class="label">R950 · Agent principles and patterns</span><span class="why">one audits a frontier agent and argues unchecked per-stage error compounds geometrically while detection and repair restore the base; the other draws exactly that curve for a beginner and names the recovery term as the reason the curve is only a bound</span></li><li style="--c:var(--t8)"><a class="to" href="/research/seven-repos-learning-path-autograd-chat-model/">Seven repos as a learning path from autograd to a chat model</a><span class="label">R277 · AI education<span class="weak-tag">weak</span></span><span class="why">both are free self-study paths into AI engineering, one assembled from repositories and one authored as lessons</span></li></ul><p><a href="/research/map/#R995">See R995 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
