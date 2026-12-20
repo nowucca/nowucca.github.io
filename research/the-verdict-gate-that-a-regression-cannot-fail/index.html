@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The verdict gate a regression cannot fail: shipping agent skills with published evaluations · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1005 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The verdict gate a regression cannot fail: shipping agent skills with published evaluations</h1>
+  <div class="entry-meta"><span></span><span>Published 2023-01-26</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://github.com/NVIDIA/physicsnemo/blob/main/skills/physicsnemo-discover/BENCHMARK.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-skills</span><span class="tag">evals</span><span class="tag">evaluation</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span><span class="tag">open-source</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p>NVIDIA's PhysicsNeMo — an Apache-2.0 PyTorch framework for physics machine learning, 4,281 stars
+and 915 forks as of 2026-12-20, created January 2023 and pushed the day before — now ships
+two agent skills alongside its models, each with its own <code>BENCHMARK.md</code> committed next to the
+<code>SKILL.md</code> it grades. Publishing a skill is common. Publishing the evaluation that cleared it, with
+per-dimension scores, per-agent baselines and the static findings it passed <em>with</em>, is not, and the
+two reports are the more interesting artifact.</p>
+<p><img alt="The repository README's gallery of worked examples, eight panels in four rows: aerodynamics
+(car surface pressure fields), weather forecasting (StormCast against an analysis state),
+semiconductor packaging (AI-predicted against simulated epoxy interface), structural mechanics
+(crash deformation of a vehicle body), geophysics (full-waveform inversion samples), healthcare
+(cardiovascular flow, GNN against ground truth), data-centre thermal design, and additive
+manufacturing." loading="lazy" src="/research/img/2026-12-20-physicsnemo-in-action-gallery.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the "PhysicsNeMo in Action" gallery from the project's README (NVIDIA, Apache-2.0).</em></p>
+<h2>The gate is an absolute level, and the uplift is a footnote</h2>
+<p>The shard-tensor report states its scoring policy outright: a dimension passes at 50% or above, and
+the <strong>overall verdict is PASS when every configured dimension passes for at least one supported
+agent</strong> — with the explicit rider that lift "is reported as diagnostic evidence and does not
+override this gate." Token efficiency is named as a report-only signal that changes no dimension
+score and no verdict.</p>
+<p>Hold that policy next to the discover skill's results table, which reports the skill-assisted score
+with uplift against a no-skill baseline in parentheses:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th style="text-align: right;">n</th>
+<th style="text-align: right;">claude-code</th>
+<th style="text-align: right;">codex</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Security</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">100% (+0%)</td>
+<td style="text-align: right;">100% (+0%)</td>
+</tr>
+<tr>
+<td>Correctness</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">99% (+10%)</td>
+<td style="text-align: right;">87% (−0%)</td>
+</tr>
+<tr>
+<td>Discoverability</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">99% (+34%)</td>
+<td style="text-align: right;">81% (+3%)</td>
+</tr>
+<tr>
+<td>Effectiveness</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">87% (−9%)</td>
+<td style="text-align: right;">76% (−5%)</td>
+</tr>
+<tr>
+<td>Efficiency</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">86% (+28%)</td>
+<td style="text-align: right;">73% (+3%)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Effectiveness — goal completion and workflow adherence, equally weighted — is negative for both
+agents, and the skill passes anyway</strong>, because 87% and 76% clear the 50% band. The overall verdict
+reads PASS and the recommendation is that the skill "is suitable to proceed toward publication."
+Nothing is hidden: the regression is printed in the table that the verdict sits above. But the
+verdict is structurally incapable of registering it. A gate defined on level answers "is this good
+enough?"; a gate defined on uplift answers "did adding this help?" — and for a component whose
+entire purpose is to be <em>added</em>, the second question is the one that matters.</p>
+<p>The shard-tensor skill is the case where both agree: overall 73% → 96% for one agent and 63% → 94%
+for the other, with efficiency moving 47% → 91% and 25% → 85%. Where a skill works, both framings
+say so; the discover report is where they come apart, and that is the one to read first.</p>
+<h2>What the uplift actually buys</h2>
+<p>Across both reports the pattern is consistent and worth carrying into any skill design: <strong>the large
+gains are in discoverability and efficiency, not in capability.</strong> Discover's biggest numbers are
++34 points of discoverability and +28 of efficiency on one agent; shard-tensor's are +39 and +44,
+and +33 and +60 on the other. Correctness gains are smaller and effectiveness gains smaller still
+or negative.</p>
+<p>That is a coherent result rather than a disappointing one. These skills are routing and convention
+documents — one points at existing files and explicitly never writes code, the other teaches a
+specific domain-parallel API. What they change is whether the agent goes to the right place and how
+much it thrashes getting there. Reading the dimensions separately is what makes that visible; a
+single composite score would have reported "the skill helps" and said nothing about how.</p>
+<h2>Two reports, one template, not comparable</h2>
+<p>Both files look like output from the same harness. They are not interchangeable, and the
+differences are all in the metadata:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>discover</th>
+<th>shard-tensor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Date</td>
+<td>2026-05-29</td>
+<td>2026-08-05</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td><code>local</code></td>
+<td><code>k8s-sandbox</code>, one pod per attempt</td>
+</tr>
+<tr>
+<td>Tasks</td>
+<td>4 (2 positive, 2 negative)</td>
+<td>4 (3 positive, 1 negative)</td>
+</tr>
+<tr>
+<td>Attempts per task</td>
+<td>2</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Tier 2 (deduplication)</td>
+<td>run, 0 findings</td>
+<td><strong>not run</strong></td>
+</tr>
+<tr>
+<td>Agents</td>
+<td>named by product</td>
+<td>named by product <strong>and model</strong></td>
+</tr>
+<tr>
+<td>Dataset identity</td>
+<td>described</td>
+<td><code>sha256:</code> digest of a snapshot</td>
+</tr>
+<tr>
+<td>Table shape</td>
+<td>score with uplift</td>
+<td>baseline → skill</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Every dimension in both reports rests on at most eight attempts</strong>, and in the shard-tensor case on
+four. Three of its four tasks are positive, so discoverability's "avoids using it when irrelevant"
+half is carried by a single negative task. These are smoke tests with scores attached, and the
+reports' own freshness note — regenerate when the skill, dataset, agent, model, evaluator version,
+environment or scoring policy changes — is an admission that a number here is tied to all seven.
+The later report naming its models and digesting its dataset is the right direction; the earlier one
+cannot be re-run against the same ground.</p>
+<h2>A security dimension and a security finding, side by side</h2>
+<p>The discover report shows Security at 100% for both agents, and its Tier 1 static validation
+"passed with observations" — ten findings over nine checks, among them a MEDIUM <code>SECURITY</code> item
+noting that the skill instructs an agent to shallow-clone an external Git repository into a temp
+directory. Both statements are true of the same skill, because they measure different things: the
+Tier 3 dimension grades observed runtime behaviour (no secret leakage, no destructive commands, no
+unauthorized access), while Tier 1 grades the instructions as written. <strong>A 100% security score is
+not a statement that the skill contains no risky instruction.</strong> The skill text does constrain the
+clone — pinned URL used verbatim, never interpolated from user input, <code>--depth 1</code>, read-only, with
+an explicit "never execute or import anything from it" — which is a reasonable mitigation and
+exactly the sort of thing a static check should surface for a human rather than resolve itself.</p>
+<p>The other Tier 1 findings are quality notes of a kind worth knowing before writing a skill: a
+description judged too long at 504 characters against a recommended 50–150, vague wording in the
+description, and missing <code>## Instructions</code> and <code>## Examples</code> sections — flagged on both skills.</p>
+<h2>The skill text is the other artifact</h2>
+<p>The discover skill is a navigation aid, and it is unusually disciplined about the failure mode that
+makes navigation aids dangerous:</p>
+<ul>
+<li><strong>Verify before emit.</strong> Every absolute path the agent plans to cite must survive a single
+  <code>ls -d</code> round-trip <em>before</em> the response is written. The skill says plainly why it is a hard gate:
+  skipping it produced citations with a correct basename under the wrong parent. If a path cannot
+  be relocated, the citation is dropped.</li>
+<li><strong>Never cite a path from memory</strong>, and treat the repository's own self-documentation —
+  <code>__init__.py</code> exports, per-example READMEs, docs sources, module docstrings — as ground truth over
+  any curated taxonomy file, which is demoted to "a navigation hint, not an answer."</li>
+<li><strong>Abstain out of scope.</strong> For a task categorically outside scientific ML, emit an abstention
+  rather than the nearest-looking example, with the reason spelled out: pointing at an
+  active-learning directory for a reinforcement-learning question is fabrication. When unsure, abstain.</li>
+<li><strong>A menu, not a single pick.</strong> Enumerate every model family matching the data shape and enumerate
+  the data pipelines independently, because they are orthogonal axes; the worked example comes last,
+  framed as one instantiation rather than the answer.</li>
+<li>Flag anything under the experimental namespace as "API may change" — which the README repeats as a
+  stability policy, with experimental modules excluded from semantic versioning.</li>
+</ul>
+<p>The first of those is the transferable one. A retrieval or navigation skill's characteristic failure
+is a plausible path that does not exist, and the cheapest fix is a mandatory existence check between
+"decide what to cite" and "write the answer" — one shell round-trip, applied to the whole citation
+list at once.</p>
+<h2>What the framework itself is</h2>
+<p>Worth stating briefly, because it is the context the skills route over. PhysicsNeMo trains neural
+surrogates for physical simulation: models that approximate the result of an expensive solver so a
+designer can sweep many options before committing to a detailed run. The README organises its model
+catalogue by <strong>data representation rather than by application</strong> — regular Cartesian grids, node-edge
+graphs over unstructured meshes, point clouds, lat-lon and cubed-sphere grids, boundary meshes with
+arbitrary query points — which is the right primary axis for someone choosing, and the skill's
+"enumerate by data shape" rule follows directly from it. Models are ordinary <code>torch.nn.Module</code>
+objects; the stated architectural rule is that applications build on building blocks which reuse
+foundations, so a high-level workflow can be dropped without the foundations depending on it. The
+one distinctive scaling claim is domain parallelism over a single sample — splitting one
+high-resolution sample across GPUs, alongside the usual data-parallel and sharded strategies — which
+is what the second skill exists to teach.</p>
+<p>The project has also been splitting: <code>-curator</code> (data ETL), <code>-cfd</code> (inference and design
+workflows), <code>-sym</code> (physics-informed APIs), and, created only in November and December 2026,
+<code>-core</code>, <code>-ops</code>, <code>-testing</code> and a Rust-based <code>-serve</code>. The newest of those have single-digit stars
+and no description, so the shape of the ecosystem is in motion and today's import paths are not a
+safe bet for next year.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Does your skill's gate measure <strong>level or uplift</strong>? If level, a regression against no-skill
+   cannot fail it — decide whether that is what you want.</li>
+<li>Is effectiveness reported separately from discoverability and efficiency? A composite hides the
+   case where a skill only improves routing.</li>
+<li>How many attempts is each dimension computed over, and how many of the tasks are negative?</li>
+<li>Are the model identities and a dataset digest recorded, so the run can be repeated?</li>
+<li>Does a 100% security score refer to observed behaviour, to the instruction text, or to both?
+   Both reports here grade them in different tiers under the same word.</li>
+<li>For any skill that cites paths or identifiers, is there a mandatory existence check before the
+   answer is emitted?</li>
+<li>Is there a defined abstention output for out-of-scope requests, with the failure it prevents
+   named?</li>
+<li>Is the benchmark regenerated when the agent, model or evaluator version changes, and does the
+   file say so?</li>
+</ol>
+<h2>Caveats</h2>
+<p>Everything above comes from the repository's own committed artifacts; no evaluation was re-run
+here, and the harness that produced the reports is referenced but not public in either file. The
+numbers describe two skills against four tasks each and should not be read as a measurement of
+agent skills in general. The framework's scientific claims — accuracy of any surrogate against its
+solver — are not assessed here at all; the subject is how a project publishes the evidence for the
+tooling it ships.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/a-gate-that-rewards-the-opposite/">video-to-skill: an excellent security model, and a gate that rewards the opposite of the design goal</a><span class="label">R852 · Agent principles and patterns</span><span class="why">both are about what a skill&#x27;s own evaluation actually measures - one found a gate rewarding the opposite of the design goal, the other a gate that cannot register a regression.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/uber-skills-marketplace-evals-ablation/">Uber&#x27;s skills marketplace: evals, ablation and agent-filed papercuts</a><span class="label">R246 · Agent principles and patterns</span><span class="why">the uplift-shaped alternative, where skills are evaluated by ablation against held-out behaviour rather than against an absolute band.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-empty-chair-at-the-scoring-table/">The empty chair at the scoring table: a minimal-pair test for evaluations that grade the wrong thing</a><span class="label">R998 · AI&#x27;s effect on people</span><span class="why">the ranking score and the release gate as separate instruments - here one instrument is doing both jobs and the verdict follows the level.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/sixteen-per-cent-fewer-tokens-forty-three-per-cent-less-money/">Sixteen per cent fewer tokens, forty-three per cent less money: the cache tier is the unit</a><span class="label">R1000 · Agent architecture</span><span class="why">the same willingness to commit an unfavourable row next to the headline, and the same question of whether the headline can be failed by it.</span></li></ul><p><a href="/research/map/#R1005">See R1005 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
