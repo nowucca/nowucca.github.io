@@ -1,0 +1,98 @@
+<p>The usual reason a team does not pick the fastest language is that nobody on the team writes it.
+Katelyn Lesse, who leads platform engineering at Anthropic and previously led engineering teams at
+Stripe, describes in a Pragmatic Engineer interview a decision that inverts that constraint: her
+team rewrote the Messages API — the service that authenticates, tokenizes, bills and safety-checks
+every request before it reaches the GPU stack — from a Python monolith to Rust in roughly five
+months, with a handful of engineers and <strong>nobody on the team an expert in Rust</strong>.</p>
+<p><img alt='A podcast video frame with the title bar "Why choose Rust when engineers had not shipped production Rust before? — Katelyn Lesse on The Pragmatic Engineer, Head of Engineering for Claude".' loading="lazy" src="/research/img/2026-12-20-why-rust-without-rust-engineers.png" style="max-width:100%;height:auto"/></p>
+<p><em>The episode's own promotional frame, from The Pragmatic Engineer.</em></p>
+<h2>Why the constraint moved</h2>
+<p>The honest version of the language choice, as she tells it, is a social one as much as a technical
+one. The team wanted the most efficiency available without the tradeoffs, and her read on the
+alternative is memorable: she does not know how many engineers would have quit if the answer had
+been C. Rust was interesting enough to enough people to be acceptable. What made the inexperience
+tolerable was the assumption that implementation details could be handled by the models — and, she
+is careful to add, that help ran in two directions: half the battle is the model writing the code,
+and the other half is the model explaining what the code is doing.</p>
+<p>That is a sharper claim than "AI made us faster." It says the binding constraint on a language
+choice was never typing speed; it was <strong>comprehension</strong>, and comprehension is the half a team
+notices when the generated code starts failing.</p>
+<p>The backstory explains why the debt existed at all. The API was built in 2023 when the company was
+still research-shaped, by a small team overlapping heavily with research, and Python made
+integration with inference infrastructure easy. The interview notes OpenAI took the same path and
+the same correction. The forcing function was CPU footprint — and adding CPU is not simply a
+purchasing decision under a global shortage.</p>
+<h2>The oracle, and the 20%</h2>
+<p>The rewrite did not use strict code reviews. It used something better suited to the situation:
+the existing Python API as a complete test harness. The Rust service shadowed the live one, and
+the team iterated until responses were identical. Lesse estimates engineers looked closely at
+<strong>about 20% of the generated code</strong>, with the reasoning stated plainly — once something can be
+boiled down to be verifiable in some way, you do not have to read every line.</p>
+<p>Note what is actually being claimed, because it is easy to over-generalise. The 20% is not a
+statement about Rust or about model quality. It is a statement about having an oracle that decides
+every case: a legacy system that answers the same questions on the same traffic. Teams without that
+asset cannot transfer the ratio, and a greenfield build has no such oracle at all. This is the
+argument's load-bearing condition, and it is the one most likely to be dropped when the number gets
+quoted.</p>
+<h2>The review pipeline, which is the transferable part</h2>
+<p>Around the rewrite sits machinery that generalises further than the rewrite does. A classifier runs
+against every pull request and makes three decisions:</p>
+<ul>
+<li><strong>Does this need a human review at all?</strong> Mechanical, low-risk changes — an SDK version bump,
+  moving to a newer model — can be routed past human review entirely. Flaky-test fixes go further:
+  another model reviews, merges and deploys them.</li>
+<li><strong>How many human reviews?</strong> For changes that do need one, the risk is scored and additional rules
+  decide the count.</li>
+<li><strong>Which team reviews?</strong> The PR is routed to the right owners.</li>
+</ul>
+<p>The design worth copying is not the automation; it is that the three questions are kept <strong>separate
+and explicit</strong>. Most review policies conflate "is this risky" with "who should look at it", and
+answer both with one CODEOWNERS file. Splitting them makes each decision auditable on its own, and
+makes "no human review" a position the system has to argue for rather than a gap in coverage.</p>
+<p>Oncall follows the same staged pattern. An agent shadowed the API oncall rotation for months as
+training; once the team trusted it to distinguish a real alert from noise, it was allowed to
+categorize incoming alerts first. The stated long-term goal is handling incidents without waking a
+human, and the stated current position is that they are not there. A capability introduced in
+shadow mode, promoted one decision at a time, with the remaining gap named — that sequence is the
+reusable artifact.</p>
+<h2>What did not change, which is the more useful half</h2>
+<p>Four things in the account stayed put, and they bound the enthusiasm better than any caveat.</p>
+<p><strong>Planning and alignment did not get cheaper.</strong> Her team works with inference, research, safety and
+app teams, and kickoff still costs significant time. Her blunt framing: planning time has not
+changed much from pre-AI, and <strong>the average engineer spends more time coordinating than
+implementing.</strong> If implementation compresses and coordination does not, coordination becomes the
+whole job — which is an argument for investing in interfaces and ownership, not in more generation.</p>
+<p><strong>Teams are still 5–8 people.</strong> The reason given is specific: that is the size at which a complex
+system can be understood and an oncall rotation staffed. And ownership stays collective — a team,
+not an individual, is responsible for each system.</p>
+<p><strong>Engineers build far more tooling than before,</strong> including on product teams, and including
+unassigned work; one engineer set up a Slack channel that runs a multi-agent team toward a single
+goal, on their own initiative.</p>
+<p><strong>Onboarding changed shape rather than disappearing.</strong> The architecture walkthrough from a buddy
+has been replaced by asking a model connected to the codebase and internal systems, which can
+generate interactive tutorials. The interview notes this matches practice reported at OpenAI.</p>
+<h2>Two measurement problems worth borrowing</h2>
+<p>Both are cases where an established metric stopped measuring anything.</p>
+<p><strong>Hiring.</strong> The team phased out the coding interview because strong candidates kept failing it —
+candidates who did well everywhere else, because they no longer write code by hand. There is no
+settled replacement; they are experimenting with interviews conducted alongside coding agents. The
+architecture and project-deepdive interviews were left unchanged, which is the interesting detail:
+the signals that survived are the ones that were never about typing.</p>
+<p><strong>Promotion.</strong> Time-to-complete is described as meaningless when a year-long project can take days
+or weeks, so evaluation falls back on impact — CPU saved, latency reduced, incidents avoided. That
+is a harder measurement than duration and a better one, and the move from a proxy that stopped
+tracking the thing to a direct measure of the thing is the pattern, not the specific metrics.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>If you are about to quote a "we only reviewed N% of the code" figure, name the oracle that made
+  the rest verifiable. Without one, the figure does not transfer.</li>
+<li>Does your review policy answer "does this need a human", "how many", and "which team"
+  separately, or does one file answer all three implicitly?</li>
+<li>Which of your automated steps were run in shadow mode before they were trusted, and for how long?</li>
+<li>If implementation time halves and coordination time does not, what is your plan for the ratio?</li>
+<li>Which of your levelling or hiring signals are proxies for hand-writing code, and what do they
+  measure now?</li>
+</ul>
+<p>Related entries: R317 covers the same migration from the published engineering write-up, with the
+shadow-diff technique as its subject, and R745 covers the classifier-routed review pipeline in its
+own right.</p>
