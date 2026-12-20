@@ -1,0 +1,110 @@
+<p><code>fabio-rovai/open-ontologies</code> (MIT, Rust, 3,304 stars / 374 forks) ships ontology changes the way
+Terraform ships infrastructure — plan, apply, drift, rollback — plus a step Terraform has no
+analogue for: <strong>certify</strong>, which writes the reasoner's derivation as plain text files that a
+separately verified Lean 4 checker accepts or refuses.</p>
+<p>Version 2.2.0, released 20 December 2026, is unusual in what it mostly contains. The headline
+feature is a lockfile for ontology dependencies. The substantial content is the project measuring
+claims it had already published about itself, and finding most of them wrong.</p>
+<p><img alt="The project's README front page, showing a certified run over ies-core.ttl with the verdict legend: ASSERTED 420, CERTIFIED 257, REJECTED 1, UNASKED 1, beside a panel explaining what each verdict is worth." loading="lazy" src="/research/img/2026-12-20-open-ontologies-verdict-legend.png" style="max-width:100%;height:auto"/></p>
+<p><em>The project's own README front page, <code>fabio-rovai/open-ontologies</code> (MIT). The legend is the
+design idea: four verdicts, each meaning something different, none collapsible into "passed".</em></p>
+<h2>The audit, and what it found</h2>
+<p>A Lean proof is only as strong as the axioms it rests on. This project pins that explicitly: each
+hand-written public theorem carries a three-line idiom — a <code>#guard_msgs</code> expected message naming
+the exact axiom footprint, then <code>#print axioms</code> — so a footprint that changes fails the build.</p>
+<p>The published trust page said <strong>44</strong> hand-written theorems were unpinned. Then someone counted.</p>
+<ul>
+<li>The first scan found <strong>88</strong> unpinned at the base.</li>
+<li>Measuring the pins' <em>transitive closure</em> found <strong>47 more</strong> (23 in <code>Fo</code>, 17 in <code>Lrat</code>, 4 in
+  <code>OOCert</code>, 2 in <code>MatCert</code>, 1 in <code>Dl</code>).</li>
+<li>So <strong>135</strong> were unpinned, roughly three times the documented figure. All 135 are now pinned, and
+  all <strong>681</strong> hand-written public theorems parsed out of the source are covered, none outside.</li>
+<li>Pin coverage went from 167 anchored pins across 24 files to <strong>302 across 42</strong>.</li>
+</ul>
+<p><strong>The audit did not confirm the claim; it found three real holes.</strong> <code>Fo.F_unsat</code> and
+<code>Lrat.F₁_unsat</code>/<code>F₂_unsat</code> were proved by <code>native_decide</code>, whose axiom on Lean v4.33.1 is a
+per-declaration constant outside the allowlist <code>[propext, Classical.choice, Quot.sound]</code>. The three
+demos use <code>decide</code> now, so — in the project's own framing — the trust base is finally what the page
+said it was.</p>
+<p>Pins only cover names a human typed, so a second instrument covers the rest: <code>AxiomAudit.lean</code>
+walks <code>Environment.constants</code> for theorem constants in every library module it can import, public
+or private, calls <code>Lean.collectAxioms</code>, and fails elaboration naming the theorem and the offending
+axiom. Measured on the shipped tree: <strong>2,660 theorem constants, <code>propext</code> used by 1,068,
+<code>Classical.choice</code> by 251, <code>Quot.sound</code> by 380, none outside the allowlist.</strong> A deliberately
+introduced <code>sorry</code>, and a private one, were both caught — verified, then removed.</p>
+<p><strong>The limits are stated rather than discovered.</strong> The auditor cannot audit itself. Ten executable
+entry modules cannot be imported at all, because Lean forbids two root <code>main</code> declarations in one
+environment, so they sit outside the walk and a separate CI step replays every module through
+<code>lake env leanchecker</code> instead.</p>
+<p><strong>The documentation was then rewritten to match.</strong> The pin count (121), theorem-constant count
+(1,178), unpinned count (44) and an import-gap claim were all replaced with measured values, and
+the claim that a bare <code>lake build</code> catches a <code>sorry</code> anywhere became the narrower, true "wherever a
+pin reaches".</p>
+<h2>The checker that was never run</h2>
+<p>The second correction is sharper for being so ordinary. <code>certificate_dir</code> had been writing
+<code>refutation.tsv</code> beside the certificate files — and <strong>nothing in the source ever called the
+checker on it</strong>. The status word was honest about this: <code>refutation_written_not_yet_checked</code>.</p>
+<p>2.2.0 runs <code>oo-refute</code> over its own output, and the resulting vocabulary is the part worth
+stealing. An accepting run mints a distinct word, <code>refutation_accepted_by_this_machines_checker</code>.
+A rejection keeps the weaker <code>clash_found_by_this_engine</code> and carries the checker's raw bytes. A
+machine with no checker installed reports <code>checker_absent_nothing_was_checked</code> — and the changelog
+says in as many words that this <strong>is not a pass</strong>.</p>
+<p><strong>Four states that a single boolean would have collapsed into two</strong>, with the absent-checker case
+named rather than defaulted. The engine also never copies the checker's verdict or theorem name
+into an engine field, so the two sources of truth cannot be confused downstream.</p>
+<p>A third stale claim went the same way: the certificate vocabulary had said only <code>cax-dw</code> was
+certifiable. Measured, <code>OOCert.RefuteConditions</code> carries <strong>twelve of the seventeen</strong> clash rules
+and the engine detects <strong>ten of those twelve</strong> — and certifiability is per witness, so a zero
+written <code>owl:maxCardinality 0</code> typed <code>xsd:integer</code> is detected and reported <code>certifiable: false</code>
+because the checker requires the canonical <code>"0"^^xsd:nonNegativeInteger</code> spelling.</p>
+<h2>The lockfile, and the hardening around it</h2>
+<p>The announced feature is real. <code>onto_marketplace</code> can install versioned releases and checks each
+file's hash before loading. The motivating defect is stated plainly: the existing catalogue and
+community registry store <strong>only a URL, with no version or hash</strong>, so the same id can load a
+different file next time without anyone noticing.</p>
+<p>The design details that make it usable:</p>
+<ul>
+<li>A reference such as <code>w3c/prov-o@2013</code> always contains a <code>/</code> while curated and community ids never
+  do, so the namespaces cannot clash — enforced by a test over every curated id and every pack.</li>
+<li>File selection is deterministic: the publisher's original over a converted file, Turtle over
+  RDF/XML, then by URL. RDFS, SHACL, LinkML and Ossie files are never loaded as the ontology.</li>
+<li><strong>On a size or <code>sha256</code> mismatch nothing is loaded</strong>, and the error shows both hashes.</li>
+<li>The result distinguishes what was loaded (<code>ohi.reference</code>) from the pin that reproduces it
+  (<code>ohi.pin</code>), because <code>@2013</code> means <em>the latest revision of 2013</em> and moves when a new revision
+  is published. <strong>A reference that still resolves is not the same object as a pin.</strong></li>
+</ul>
+<p>The review fixes recorded on landing are more interesting than the feature, because they are the
+adversarial cases: a URL is refused before any request rather than being fetched as release
+metadata; a release whose file sits outside the catalogue, or that answers for a different
+ontology, is refused; and <strong>a download longer than its metadata claims is cut off from
+<code>Content-Length</code> or as soon as the bytes pass it, after a 300 MiB answer to a 10-byte file peaked
+at 666 MB of memory.</strong></p>
+<h2>The discipline running through all of it</h2>
+<p>Every gate in this release was watched failing before it was trusted. Seven mutations of
+<code>src/ohi_source.rs</code> — no hash check, no size check, converted file before original, SHACL loadable,
+RDFS loadable, no roots filter, no URL tie-break — each made its test fail. Five mutations of the
+translation gates each failed the test written for them, and nine tests failed with the new file
+absent. The <code>sorry</code> was introduced on purpose, caught, then removed.</p>
+<p><strong>A test that has never been seen to fail is a test whose failure mode is unmeasured.</strong> This is
+the cheapest discipline in the release and the one most worth copying.</p>
+<h2>What this does not establish</h2>
+<p>The Lean work bounds the axiom footprint of the checker, not the correctness of the reasoning
+engine. The certificate theorem proves a conditional — <em>if</em> the asserted graph is as given and
+<em>if</em> the steps check, the conclusions follow — which is the point an earlier entry on this project
+examined in detail. A pinned footprint tells you the proof rests on nothing unexpected; it does not
+tell you the proof says what you wanted.</p>
+<p>The release is also effectively single-maintainer work on a project with a hosted commercial
+version, and the measurements quoted here are the project's own, read from its changelog rather
+than reproduced.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any claim in your own documentation that is a <em>count</em>, when was it last measured rather than
+  edited?</li>
+<li>Does your verification have a distinct state for "the checker was not present"? Is that state
+  prevented from reading as a pass?</li>
+<li>For a dependency fetched by id, is there a hash? Does a mismatch fail closed and say what it
+  expected?</li>
+<li>Is the thing that <em>resolves</em> the same object as the thing that <em>pins</em>?</li>
+<li>Which of your gates have you watched fail?</li>
+<li>When coverage is partial, is the fraction published — ten of twelve, not "supported"?</li>
+</ul>
