@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Score the method on its known failure mode, not only on its benchmark · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1001 · AI education › Teaching materials and glossaries</span>
+  <h1>Score the method on its known failure mode, not only on its benchmark</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-20</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://www.linkedin.com/in/kbala42/recent-activity/all/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">teaching</span><span class="tag">reinforcement-learning</span><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">papers</span><span class="tag">claim-checking</span><span class="tag">exploration</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> "Module I — Unit 3: Distributional Value Coding, Dopamine, and Intrinsic Exploration",
+a 33-page unit of an open-draft 12-unit monograph, <em>Decoding the Brain's Hidden Algorithms via
+Q-Learning and AI</em>, by Kamil Bala, published 2026-12-20 as a free attachment with no gate. This
+entry covers all 33 pages, closely for the two comparison tables, the abstract, the dopamine
+section's statistics and the closing open question; the derivations only in outline, and the
+roughly 277 numbered references not checked individually.</p>
+<p>A systematic review, not a result. It covers the move from scalar action values to full return
+distributions, the neurophysiological evidence that the midbrain does something analogous,
+non-stationary bandit exploration, and a taxonomy of intrinsic-motivation methods. The reason it is
+worth an engineer's time is not the subject — it is how the author scores the work he reviews.</p>
+<h2>The instrument: a robustness column beside the score column</h2>
+<p>The taxonomy ends in a matrix with one row per intrinsic-motivation method and four columns:
+family, formal mechanism, <strong>the exact benchmark result against its own matched baseline</strong>, and
+<strong>robustness to the known failure mode of the whole family</strong> — the Noisy-TV problem, in which an
+agent rewarded for prediction error discovers a source of noise it can trigger itself and sits in
+front of it forever.</p>
+<p>The benchmark column is specific and always paired with its baseline: a count-based agent reaching
+3,705.5 on one sparse Atari game against 0.0 for the unaugmented baseline, and 8,358.7 against
+146.7 (a factor of 57) on another; a neural-density variant at 15,806.5 (108×) on that same game,
+1,356.3 (8.3×) and 859.1 (1.8×) on two others; a curiosity agent at 100% mean and median on a
+sparse 3D shooter where the baseline scores 0.0; an information-gain method at 46.1% mean and 27.1%
+median against 26.0% and 0.0%; an episodic-plus-lifelong method scoring 8,400 on a game where every
+prior bonus method scored zero.</p>
+<p>The robustness column then grades each of those same rows <strong>Vulnerable</strong> or <strong>High</strong>, with the
+reason. The count-based methods are vulnerable because novel random frames inflate the bonus
+directly. The curiosity method is vulnerable to stochasticity the agent itself triggers. Random
+network distillation rates High against transition noise, because its target network is fixed and
+deterministic — but the entry is qualified rather than clean: still vulnerable if the noise changes
+the state. The information-gain methods rate High because they target reducible parameter
+uncertainty rather than surprise.</p>
+<p><strong>That pairing is the transferable instrument, and it costs one column.</strong> A table of headline gains
+ranks methods by how well they do when the failure mode is absent. A table that scores the failure
+mode alongside the gain tells you which of them you can actually deploy. Every family here looks
+strong in column three; they separate in column four. Generalise it to any catalogue of techniques
+with a known pathology — retrieval methods and distractor passages, caching and invalidation,
+agents and prompt injection, linters and false positives: <strong>publish the pathology score beside the
+benchmark score, or the benchmark score is a best case presented as a result.</strong></p>
+<p>The author earns that column by first stating why the comparison is hard: benchmark protocols vary
+in frame budgets and parallel actor counts, and he names which cited work reported learning curves
+graphically rather than in numeric tables, as against which reported head-to-head convergence
+tables under a uniform setup. <strong>A comparison table that opens by saying which of its sources cannot
+be compared cleanly is a different kind of artifact from one that does not.</strong></p>
+<h2>The same discipline in the architecture table</h2>
+<p>The distributional-RL section ends in a second matrix with a <strong>Key Limitation</strong> column per
+architecture, filled in for every row including the winner. Human-normalised scores across 55 Atari
+games, mean and median: a fixed-grid categorical method at 701% / 178%, a fixed-quantile method at
+902% / 193%, an implicit continuous-quantile method at 1,112% / 218%, a fully parameterised method
+at 1,426% / 272%, against a composite non-distributional baseline at 1,213% / 227% and the original
+deep Q-network at 79% median.</p>
+<p>The limitations are not decorative. The fixed-grid method is bounded by its resolution and its
+assumed return range. Two of the methods can produce crossed quantiles — a predicted distribution
+whose quantile function is not monotone, which is to say not a distribution — unless extra
+constraints are imposed, and the review says plainly that neither prevents it structurally. The
+best-scoring method's compute grows with the number of quantile fractions, where the
+implicit-quantile method's wall-clock speed does not. <strong>The winning row carries a cost the headline
+number does not express</strong>, which is the ordinary case and is usually left out.</p>
+<h2>The finding underneath: range adaptation is bought with transitivity</h2>
+<p>The behavioural section contains the sharpest single sentence. Representing the full outcome
+distribution rather than a scalar average is what lets an agent anchor a shifting reference point
+and adapt its dynamic range to the local context — people learn well inside a low-magnitude context
+and inside a high-magnitude one — and the review reports pronounced irrational preference reversals
+when the same options are paired across contexts in transfer, with effect sizes given for both
+(R² = 0.19 and R² = 0.42).</p>
+<p>It states this as a price rather than a defect: the representational property that buys local
+sensitivity is the same one that costs cross-context transitivity. <strong>Any system that normalises
+against a local window inherits that trade</strong> — a scoring rubric calibrated per batch, a
+relevance score normalised per query, an anomaly threshold fitted per host. Local adaptation and
+global comparability are the same knob.</p>
+<h2>How the neuroscience is argued, which is the part worth copying</h2>
+<p>The claim that midbrain dopamine neurons carry a distributional rather than a scalar error signal
+is supported the way a careful engineer would want: cross-validated model comparison preferring
+cell-specific asymmetry over a shared-asymmetry model, a one-way ANOVA on the diversity of the
+fitted asymmetries, parameters estimated on one half of the trials and the prediction tested on the
+disjoint half, twenty adversarial simulations built specifically to produce the effect as an
+artifact and failing to, and finally the reward distribution decoded from the fitted neurons and
+compared against uniform, Gaussian and mirrored controls. <strong>Five separate ways of being wrong, each
+closed explicitly.</strong> Compare any vendor claim that rests on a single favourable comparison.</p>
+<p>The unit ends on an open question rather than a conclusion — whether novelty-driven exploration is
+computed inside the reward-valuation loop or by an anatomically separate system that arbitrates
+with it — and names the two findings that keep it open.</p>
+<h2>What this is and is not</h2>
+<p>It is a draft, self-published, circulated for critique before a full manuscript, and no part of it
+is peer-reviewed in this form. It presents no new experiment and no new algorithm; every number is
+attributed to a cited paper and none of those papers were checked independently. Its value to a practitioner
+is the two tables and the habit behind them, not the literature coverage.</p>
+<p>The reference apparatus is the opposite of the common failure in this genre: roughly 277 numbered
+entries for 27 pages of body, every quantitative claim carrying its source. Where a review's prose
+is the only thing a reader can carry away, the figures do not survive being passed on; here they
+do.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/forty-two-times-in-samples-is-fourteen-in-tokens/">Forty-two times in samples is fourteen in tokens: a theorem about what counts as a positive pair</a><span class="label">R989 · Infrastructure for agents at scale</span><span class="why">both turn on which column a headline is taken from - there a sample-efficiency factor that shrinks when restated in tokens, here a benchmark gain that only means anything beside the failure-mode grade for the same row.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/a-board-that-disclaims-its-own-arithmetic/">A board that disclaims its own arithmetic</a><span class="label">R995 · AI education</span><span class="why">two teaching artifacts worth reading for their instrument rather than their results, and exact opposites on sourcing - one states a verification policy with no citation trail at all, the other carries roughly 277 references for 27 pages of body.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/sixteen-per-cent-fewer-tokens-forty-three-per-cent-less-money/">Sixteen per cent fewer tokens, forty-three per cent less money: the cache tier is the unit</a><span class="label">R1000 · Agent architecture</span><span class="why">a limitations column filled in for every row, including the winning one, is the table-shaped version of a project publishing the workloads where its own tool loses.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/what-a-stage-list-asserts/">What three graded curricula assert about a harness</a><span class="label">R868 · AI education<span class="weak-tag">weak</span></span><span class="why">both read a teaching artifact by asking what its structure asserts - there what a stage list claims is necessary, here what a comparison column claims is comparable.</span></li></ul><p><a href="/research/map/#R1001">See R1001 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
