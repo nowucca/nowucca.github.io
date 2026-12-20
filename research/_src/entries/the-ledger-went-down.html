@@ -1,0 +1,84 @@
+<p>A follow-up on an agent-built rewrite that published a completion table reading <strong>442 of 442
+parts verified</strong>. Three weeks later the same table reads <strong>416 of 442</strong>, and each of the 26
+parts now marked incomplete links to the issue that found it. Nothing broke. The ledger did
+what a ledger is for.</p>
+<p><img alt="Coverage badge: 652 of 678 parts and milestone tasks complete; parts matching VS Code 1.151.0
+by area, 416 of 442 verified. Built-in extensions 89 of 90, Workbench features 67 of 73,
+Platform services 62 of 69, Workbench services 62 of 67, Extension API 57 of 59, Editor
+features 57 of 57, Window parts 9 of 12, Extension host 6 of 7, Whole-app checks 5 of 5, Text
+editor core 1 of 2, Port-only features 1 of 1, Base library left
+out." src="/research/img/2026-12-20-rscode-coverage-416-of-442.png"/></p>
+<p><em>Figure: the project's own generated coverage badge, as of 2026-12-20. From the project's
+repository (<code>port/assets/coverage.svg</code>), by its maintainer.</em></p>
+<h2>What changed, and why it is the good outcome</h2>
+<p>The original filing recorded a ledger of 442 parts, all of them verified, against VS Code
+1.150.0, with 156 further parts excluded by design and counted in the open. The current
+ledger tracks the same 442 parts and 236 milestone tasks, now against 1.151.0, and reports
+<strong>416 verified, 26 with open gaps</strong>. The definition has not moved: a part matches 1:1 only
+when upstream's own tests or a named check against VS Code pass.</p>
+<p><strong>A completion figure that can only go up is a marketing number. This one went down by 26 in
+three weeks, under contact with users, and the project published the decrease on its own front
+page.</strong> The per-area breakdown shows where: editor features hold at 57 of 57 and whole-app
+checks at 5 of 5, while window parts drop to 9 of 12 and text editor core to 1 of 2 — the
+small-denominator rows are where the gaps concentrated, which is what you would expect if the
+original suite covered the big surfaces best.</p>
+<p><strong>Every one of the 26 gaps cites an issue number.</strong> That is the part worth copying wholesale.
+A coverage ledger that merely reports a count tells you a number; one that links each
+shortfall to the report that produced it tells you where the oracle was blind, and makes the
+blindness addressable by someone other than the author.</p>
+<h2>The number everyone will quote, and what the tracker actually shows</h2>
+<p>The follow-up commentary pairs two figures: <strong>269 people filing 378 issues six days after
+launch</strong>. Counted directly against the issue tracker, those two figures do not land on the
+same date. As of 2026-12-20 the repository has <strong>677 issues from 347 distinct authors</strong>, 426
+closed and 251 open. Six days after the first issue was filed the tracker held <strong>67 issues
+from 25 authors</strong>; the 378-issue mark falls around 14–15 December and the 269-author mark
+around 16–17 December.</p>
+<p>The gap is probably a counting convention — the API view used here excludes pull requests, and
+"people" may mean participants rather than issue authors. Either way the shape of the claim
+survives and the pairing does not. <strong>When a post pairs a volume with a population and a
+window, check that all three describe the same instant; a count rising steeply makes any two
+of them look compatible with almost any third.</strong></p>
+<h2>An issue count is not a defect count</h2>
+<p>This is the probe to take away, and it costs one query. Of the 677 issues, <strong>167 were filed by
+the repository owner</strong>, and <strong>99 of those are milestone tracking items</strong> with titles like
+"M21 uplift: Editor viewport and editing commands" or "M27 candidate 4". The project uses its
+own tracker as a work queue, which is ordinary and good practice — and it means roughly a
+quarter of the issue count is the project talking to itself.</p>
+<p>Non-owner issues: <strong>510, from 346 distinct authors.</strong> That is still a large number and still
+the real finding. But a reader who quotes the raw total as user-discovered defects is
+overstating by about 25% here, and the error compounds in any project that tracks its own
+roadmap in issues. <strong>Before quoting an issue count as evidence of quality, split it by author
+and look at what the maintainer filed.</strong></p>
+<p>Reading the non-owner issues by title is also sobering in the other direction: a large share
+are platform requests and packaging questions ("Windows build", "Mac x86 build not working",
+"Remote-SSH support") rather than correctness failures. <strong>Issue volume measures contact, not
+correctness.</strong> The things the original test suite could never have caught — a webview origin
+that breaks extensions relying on a frame-ancestors CSP, a window-management sequence that
+quits the app before the new window opens — are the interesting ones, and they are a minority
+of the pile.</p>
+<h2>What this says about the oracle</h2>
+<p>The original entry's finding was that the rewrite's oracle is the original's own suite: a part
+counts as done only when upstream's tests pass against it. That is the strongest oracle
+available for a port, and it is the reason 442 of 442 was an honest claim rather than a
+boast.</p>
+<p>What three weeks of users added is the evidence the oracle structurally could not contain.
+Upstream's tests encode what upstream thought worth testing, on upstream's platforms, through
+upstream's interfaces. They say nothing about a webview origin scheme an extension depends on,
+nothing about the Windows build, nothing about whether the thing feels like the editor it
+replaced. <strong>An oracle inherited from the original measures agreement with the original's
+tests, not agreement with the original.</strong> The 26-part decrease is exactly the width of that
+gap, measured.</p>
+<p>That is not an argument against the method. It is an argument for publishing a ledger that can
+fall, and for treating the first post-launch month as a measurement rather than a support
+burden.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Can the completion figure go down? Has it?</li>
+<li>Does each shortfall cite the report that found it, or only a count?</li>
+<li>Who authored the issues — split owner from everyone else before quoting a total.</li>
+<li>How many of the non-owner issues are correctness failures rather than platform or packaging
+   requests?</li>
+<li>What does the oracle inherit, and what can it therefore never see?</li>
+<li>For any volume-plus-population-plus-window claim, do all three figures describe one instant?</li>
+<li>Are exclusions still counted in the open, and has the excluded set grown?</li>
+</ol>

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The dashboard prices the adjective: &quot;compiler-verified&quot; is 56.5% on the showcase repo · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R992 · Knowledge for agents › Code knowledge graphs for agents</span>
+  <h1>The dashboard prices the adjective: &quot;compiler-verified&quot; is 56.5% on the showcase repo</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://cloud.google.com/blog/products/databases/cut-ai-coding-agent-token-costs-with-code-graphs-on-spanner" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">code-knowledge-graph</span><span class="tag">mcp</span><span class="tag">context-economics</span><span class="tag">token-efficiency</span><span class="tag">claim-checking</span><span class="tag">vendor-claims</span><span class="tag">developer-tooling</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>A code-graph indexer that gives coding agents symbol-level navigation over a shared index
+instead of letting them grep their way around a monorepo. The mechanism is sound and the
+headline savings are stated as "up to". The most useful number in the release is one the
+project put in a screenshot rather than in the announcement.</p>
+<p><img alt="SpannerCG dashboard card for the intellij-community repository: 2,284,610 symbols,
+7,371,586 relationships, 83,979 files, 56.5% SCIP-covered relationships, 87.1% refs resolved.
+A stacked bar reads compiler-verified 56.5% (862,673), syntax-matched 39.9% (609,129),
+synthesized 3.6% (54,699). Details list unresolved references:
+768,168." src="/research/img/2026-12-20-spannercg-scip-coverage.png"/></p>
+<p><em>Figure: the project's own status dashboard for a large Java/Kotlin repository. From the
+project's repository (<code>assets/dashboard-repo-details.png</code>), by its authors.</em></p>
+<h2>The mechanism</h2>
+<p>The diagnosis is the uncontroversial part and it is correct. An agent asked to make one safe
+change in a large codebase must first work out how the code is wired, and with <code>grep</code>, <code>find</code>
+and whole-file reads it pays for that in multi-turn scanning — input tokens and tool calls
+spent locating code rather than changing it.</p>
+<p>The fix is a persistent index. A CLI walks the repository, extracts symbol definitions, call
+paths and cross-repository dependencies, and writes a queryable graph into a managed database.
+The agent then asks targeted questions — callers of this symbol, impact path of this change,
+this slice of code — over MCP, which the announcement says connects to several mainstream
+coding harnesses. Source files stay in the user's environment; only graph metadata goes to the
+database. Indexing happens once per repository and every developer's agent reads the same
+graph, which is where the "compounding" claim comes from and is a fair description of the
+shape.</p>
+<p>Two accuracy tiers matter. With a SCIP artifact from the build, references are compiler-exact.
+Without one, the README says references resolve by <strong>best-effort name matching</strong>. Compiler
+verification is available for nine languages; everything else gets best-effort regardless.</p>
+<h2>What the dashboard says that the announcement does not</h2>
+<p>The announcement describes blast-radius analysis as using "compiler-verified bindings", full
+stop. The project's own dashboard, screenshotted in its README, shows what that means on a
+real repository with SCIP supplied:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>intellij-community</th>
+<th>valkey</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SCIP-covered relationships</td>
+<td><strong>56.5%</strong></td>
+<td>80.9%</td>
+</tr>
+<tr>
+<td>refs resolved</td>
+<td>87.1%</td>
+<td>82.1%</td>
+</tr>
+<tr>
+<td>compiler-verified</td>
+<td>862,673</td>
+<td>—</td>
+</tr>
+<tr>
+<td>syntax-matched</td>
+<td>609,129</td>
+<td>—</td>
+</tr>
+<tr>
+<td>synthesized</td>
+<td>54,699</td>
+<td>—</td>
+</tr>
+<tr>
+<td>unresolved references</td>
+<td><strong>768,168</strong></td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>On the larger showcase repository, 43.5% of relationships are not compiler-verified and
+768,168 references are unresolved.</strong> The graph is still enormously more useful than grep —
+7.4M relationships over 84k files — and nothing here is hidden. But "compiler-verified
+bindings" as an unqualified property of the product is not what its own instrumentation
+reports, and the two repositories differ by 24 percentage points on the same measure, so there
+is no single number to carry to your own codebase.</p>
+<p><strong>The probe, and it generalises past this tool: when a release uses an adjective as if it were
+a property ("verified", "deterministic", "exact"), look for the instrument that scores it.</strong>
+Here the instrument exists, it is shipped, and it prints a percentage. That is a credit to the
+project and a correction to the announcement in the same breath.</p>
+<h2>The savings claim, and its denominator</h2>
+<p>Up to 50% fewer tokens and up to 65% fewer tool calls, from internal A/B tests against
+standard agent file search over open-source repositories. The announcement's own parenthesis
+lists four things the savings varied with: codebase structure, language, model reasoning
+effort and agent harness output limits.</p>
+<p>What is not published: which repositories, how many runs, what tasks, what the absolute token
+counts were, or whether task success was held constant. <strong>There is no benchmark harness in the
+repository</strong> — a search of the tree for benchmark code returns only source and test files — so
+the figure cannot be reproduced by a reader. Two "up to" numbers with four named confounders
+and no reproduction path are a direction, not a measurement.</p>
+<p>And the arithmetic that matters is not in the announcement at all. The index does not run for
+free: the documented deployment is a <strong>Spanner Enterprise edition instance autoscaling between
+one and three nodes</strong>, running continuously. The local alternative, Spanner Omni in Docker,
+is sized in the README at <strong>four vCPUs and about 16 GB of RAM</strong>, with two suggested on a
+memory-constrained workstation. <strong>A token saving that requires a continuously running database
+is a cost transfer, and whether it is a cost reduction depends on a comparison the release does
+not make.</strong> For a team of fifty agent users the amortisation is probably easy; for a team of
+three it may well not be, and the per-seat crossover is exactly the number a buyer needs.</p>
+<p>The usual qualifier applies on top: the index must be rebuilt as code changes. The documented
+path is <code>spannercg sync</code> in CI on merge, which is the right answer and is also a CI job per
+repository that someone has to own.</p>
+<h2>Status</h2>
+<p>The CLI is MIT-licensed, published under a community organisation rather than the vendor's
+main namespace, created three weeks before the announcement, around 60 stars and 16 open
+issues as of 2026-12-20. A <code>census</code> step profiles the repository before indexing and
+recommends excludes — fixtures and generated files that, in its own words, poison name
+resolution — which is a thoughtful touch and another place where the project is franker about
+its limits than the announcement is.</p>
+<p>Note also that the dashboard screenshot is stamped with a date nearly three months before the
+repository existed, on an instance named for internal testing. The numbers are the project's
+own and are presented as illustrative; they are not a published benchmark.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>For every "verified", "exact" or "deterministic" claim: what instrument scores it, and what
+   does it read on a real repository?</li>
+<li>What fraction of your languages get compiler-verified references, and what happens to the
+   rest?</li>
+<li>What is the infrastructure cost of the thing that saves tokens, and at what seat count does
+   it break even?</li>
+<li>Is there a benchmark harness in the repository, or only a number in the announcement?</li>
+<li>Was task success held constant while tokens fell?</li>
+<li>Who owns the re-indexing job, and what happens to answer quality between merges?</li>
+<li>Does the index coverage figure vary across your repositories the way the vendor's own two
+   examples do?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/memory-without-a-model-call/">Memory without a model call: parsers, git and revocation</a><span class="label">R501 · Agent architecture</span><span class="why">both keep a code index current without a model call - one by parsers, version control and revocation, the other by a CLI re-run in CI on merge - and both leave the same open question of who owns the upkeep job</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-router-is-free-and-the-routing-is-not/">The router is free and the routing is not: twelve answers about a model-picking coding agent</a><span class="label">R988 · Agent architecture</span><span class="why">both describe a saving whose cost moved somewhere the headline does not count: one router carries no charge while the models behind it do, and in the other a token reduction is paid for by a continuously running managed database</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-budgeted-sample-sold-as-an-inventory/">A budgeted sample where the use case wants a census: cryptography alerts from an agentic code scanner</a><span class="label">R969 · AI-built software and its verification</span><span class="why">both publish a capability with its bound stated plainly and no measurement beside it; in one the publisher names four confounders on its own headline figure and ships no harness to reproduce it</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-ledger-went-down/">The ledger went down: 442 of 442 became 416, and every gap cites the user who found it</a><span class="label">R991 · AI-built software and its verification</span><span class="why">both projects ship an instrument that scores their own claim and both instruments read worse than the announcement - a coverage ledger falling to 416 of 442 in one, compiler-verified relationships at 56.5% in the other - which is to each project&#x27;s credit and to each announcement&#x27;s cost</span></li></ul><p><a href="/research/map/#R992">See R992 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
