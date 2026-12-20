@@ -1,0 +1,98 @@
+<p>Put an MCP server behind a reverse proxy and most of the proxy's vocabulary stops working. Over
+HTTP, a tool call is a JSON-RPC request POSTed to a single endpoint - <code>/mcp</code> - with the RPC method
+in <code>method</code> and the tool in <code>params.name</code>. Every call is the same URL, the same verb, the same
+status code family. A per-path rate limit cannot distinguish <code>get_forecast</code> from <code>delete_records</code>.
+An error-rate alarm built on 5xx sees a healthy service while tools fail all day, because <strong>HTTP
+200 can carry a JSON-RPC error or a tool result with <code>isError: true</code></strong>.</p>
+<p>F5's <code>nginx/nginx-mcp-js</code> is a set of NGINX routing recipes and nine runnable demos addressing
+exactly that gap. Apache-2.0, 28 stars, created February 2026, last pushed October 2026. It is a
+small repository and the interesting thing about it is not its size but its precision about what a
+gateway can establish and what it cannot.</p>
+<h2>Routing on the body, and the mismatch check</h2>
+<p>MCP 2026-07-28 mirrors the RPC method and tool name into HTTP headers (<code>Mcp-Method</code>, <code>Mcp-Name</code>),
+which hands a proxy something to route on. NGINX's HTTP JSON module (available since 1.31.5,
+needs <code>--with-http_json_module</code>) plus <code>client_body_early_read</code> makes the body's own fields
+available <em>before</em> routing and access checks, via <code>json_set</code>:</p>
+<pre><code class="language-nginx">json_set $mcp_body_method $request_body method;
+json_set $mcp_body_tool   $request_body params.name;
+
+map "$mcp_body_method:$mcp_body_tool" $mcp_upstream {
+    default                   "";
+    "tools/call:get_forecast" forecast_backend;
+}
+</code></pre>
+<p>The configuration then rejects with 400 when <code>$http_mcp_method</code> differs from <code>$mcp_body_method</code>, or
+<code>$http_mcp_name</code> from <code>$mcp_body_tool</code>, and with 403 when the mapped upstream is empty. The
+repository's own one-line justification is the part worth memorising: comparing headers with the
+body <strong>prevents a caller from routing to one tool while asking the backend to execute another</strong>.
+A gateway that trusts the header alone authorizes <code>get_forecast</code> and forwards a body that calls
+something else, and nothing in the HTTP layer notices. Any protocol that advertises its intent in
+a cheap-to-read place and carries its real instruction in an expensive-to-read place has this
+shape; the fix is to read both and refuse on disagreement, not to pick the convenient one.</p>
+<h2>Six outcomes where a status code offers two</h2>
+<p><img alt="A six-row table: complete, tool_error, rpc_error, input_required, invalid_response, unobserved, each with its meaning." loading="lazy" src="/research/img/2026-12-20-mcp-response-outcome-taxonomy.png" style="max-width:100%;height:auto"/></p>
+<p><em>The response-outcome taxonomy from the njs observer's documentation in F5's <code>nginx/nginx-mcp-js</code>,
+Apache-2.0.</em></p>
+<p>An njs body filter observes JSON-RPC responses while forwarding the original buffers, and exports
+<code>$mcp_outcome</code> and <code>$mcp_rpc_code</code> as OpenTelemetry attributes. The taxonomy is the contribution.
+<code>complete</code> and <code>tool_error</code> both arrive as 200. <code>rpc_error</code> is a protocol-level failure, also 200.
+<strong><code>input_required</code> is an interim result that is neither a success nor a failure</strong> - the category
+most monitoring stacks lack entirely, and the one that silently poisons a success rate whichever
+way you bucket it. <code>invalid_response</code> covers malformed JSON or envelope, and <code>unobserved</code> is the
+observer declaring its own blind spots.</p>
+<p>Those blind spots are stated rather than discovered later. Observation is capped at <strong>64 KiB</strong>;
+larger responses are still forwarded in full but not classified. <strong>SSE and compressed responses
+are unobserved</strong> - this is a JSON-only observer, not a general MCP/SSE parser and not a schema
+validator. Known RPC codes stay numeric and everything else collapses to <code>other</code>, deliberately,
+to keep metric cardinality bounded. And a line that belongs in more runbooks than it appears in:
+<strong>tool errors do not imply unhealthy infrastructure.</strong></p>
+<h2>Per-tool protection, with the policy's limits written down</h2>
+<p>The circuit-breaker demo blocks a failing tool while other tools on the same MCP server keep
+serving. Shared dictionaries (<code>js_shared_dict_zone</code>) hold per-tool failure counters and cooldown
+state across workers; an admission check via <code>js_set</code> rejects blocked calls before proxying, and
+recording happens once in the log phase, after upstream status and response observation.</p>
+<p>The demo policy <strong>opens after three failures in a fixed five-second window, then blocks for ten
+seconds.</strong> What counts is enumerated: internal RPC errors and upstream HTTP 500/502/503/504.
+What does not: <strong>business tool errors, invalid or unobserved JSON, and interim results neither
+count as success nor reset the failure counter.</strong> In-flight calls may complete after the breaker
+opens. And the documentation says plainly it is a fixed-window threshold with a cooldown, <strong>not a
+half-open probe scheduler</strong> - traffic simply resumes when the cooldown expires.</p>
+<p>That last paragraph is the model. A breaker whose documentation does not say which outcomes it
+counts is a breaker nobody can reason about during an incident, and "business tool errors do not
+open the breaker" is precisely the decision that determines whether the thing protects you or
+amplifies an outage.</p>
+<h2>What it refuses to claim</h2>
+<p>The protocol scope section is short and unusually firm. Discovery, catalog aggregation and legacy
+initialization/session support are outside the direct-call examples; clients that need tool
+discovery require an additional endpoint or adapter, and the examples do not aggregate backend tool
+catalogs. Allowlists use header-safe ASCII names, and <strong>Base64-sentinel <code>Mcp-Name</code> values are
+rejected rather than decoded</strong> - a refusal to be clever where cleverness becomes a parser
+differential. Backends remain responsible for complete JSON-RPC and tool schema validation. And
+the sentence a security review should quote back at anyone deploying this: <strong>request metadata is
+not an authenticated identity.</strong> The gateway routes and observes; it does not establish who is
+calling. Authorization lives in a separate demo requiring a commercial subscription - the one
+non-OSS item among the nine.</p>
+<h2>The measurement caveat, volunteered</h2>
+<p>Three observation layers are tabulated with what each sees and what each requires: native NGINX
+(routing, header/body checks, status, request latency), server-side instrumentation (MCP operation
+outcomes and backend latency, requiring an instrumented SDK), and njs at the proxy (tool and RPC
+errors in JSON responses, requiring no backend instrumentation). Coverage is then stated against
+itself: the server-side example instruments <strong>three of the eight tools</strong> via the Python MCP SDK's
+built-in OpenTelemetry support, and <strong>Go backends remain uninstrumented</strong>.</p>
+<p>Followed by the rule that generalises past MCP entirely: backend operation metrics and proxy
+request metrics have different boundaries and different counters, so <strong>they should be compared,
+not added together.</strong> Two honest counts of nominally the same thing, summed, produce a number
+that describes nothing - and a stack that aggregates gateway and application telemetry into one
+success rate has already made that mistake.</p>
+<h2>A review checklist for an MCP gateway</h2>
+<ul>
+<li>Does anything between client and server read <code>params.name</code>, or does every tool look identical to
+  your rate limits, routing and audit log?</li>
+<li>When the header and the body disagree about which tool is being called, what happens?</li>
+<li>What does your success rate do with a 200 carrying <code>isError: true</code>, and with an interim
+  <code>input_required</code> result?</li>
+<li>Which outcomes open your circuit breaker, and is a business-logic tool error one of them?</li>
+<li>Is there a declared byte cap or content type beyond which your observer stops classifying, and
+  do you know what fraction of traffic lands there?</li>
+<li>Does your audit record establish identity, or only metadata the caller supplied?</li>
+</ul>
