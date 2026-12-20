@@ -1,0 +1,149 @@
+<p>Two pieces of writing are involved, and they are worth separating because they point in opposite
+directions.</p>
+<p>One is Robert Youssef's one-paragraph wrapper prompt on X (20 Dec 2026): paste Greg
+Isenberg's article into ChatGPT or Claude and tell it to "become my personal AI systems architect",
+mine all your chat history, memory and files, build memory files, skills, agents, workflows and
+quality checks, rank them by estimated hours saved, implement them in that order, and interrupt you
+only for essential information or consequential approvals. It closes with a promise of saving 365
+days in 2027. Nothing in the post is measured.</p>
+<p>The primary is the article it quotes: Greg Isenberg, "How to get dangerously good with AI agents
+(Claude, Grok Bot, Gemini etc)", an X article from 3 Dec 2026, about 26 minutes of reading. It is a practitioner guide with no data of its own, but its fourth part is a
+more careful eval procedure than most guides in this genre carry.</p>
+<p><img alt="An illustration of a person whose head opens into a card-file drawer with tabs labelled AGENTS.md, me.md, voice.md, taste.md, SKILL.md and evals/." loading="lazy" src="/research/img/2026-12-20-isenberg-agent-setup-cover.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The article's cover image. Greg Isenberg, X article, 3 Dec 2026.</em></p>
+<h2>The thesis: the edge is the setup, not the model</h2>
+<p>The guide's claim is that people with an advantage use the same models as everyone else and differ
+in what they built around them: a way to brief the model, a memory it reads, written instructions
+for repeated jobs, a test of whether any of it works, and a written standard of what good looks
+like. Seven parts follow, each with prompts and file layouts to copy.</p>
+<p><img alt='Diagram: "The edge is the setup around the model". A box labelled The model, the same one everyone else has, sits above five boxes inside a dashed "Your setup" frame: Briefs (what you want), Memory (what you know), Skills (how you work), Evals (how you check), Taste (what good is).' loading="lazy" src="/research/img/2026-12-20-isenberg-setup-around-the-model.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The article's opening diagram. Greg Isenberg, X article, 3 Dec 2026.</em></p>
+<ol>
+<li><strong>Briefs.</strong> Goal, context, what done looks like, what to avoid, how to check the work, and a
+   closing "ask me up to five questions". The useful habit is fixing the brief rather than the
+   output when a result misses, so the improvement survives to the next run.</li>
+<li><strong>Memory.</strong> A <code>brain/</code> folder of plain files (<code>AGENTS.md</code>, <code>me.md</code>, <code>voice.md</code>, <code>facts.md</code>,
+   <code>decisions.md</code>, <code>people/</code>, <code>projects/</code>) with rules: never delete, date every new fact, and when
+   two files disagree, ask. Keep each file to about a page, run a weekly contradiction sweep, and
+   write <code>handoff.md</code> before starting a fresh session to escape context rot.</li>
+<li><strong>Skills.</strong> Do the job once with the agent, correct it, then have it write a one-page
+   <code>SKILL.md</code> including every correction as a dated "mistake to avoid". Write the reason into each
+   rule ("never estimate a number, because people forward this email"), since a reason
+   generalises to cases the rule did not foresee. A skill is finished when a fresh session with no
+   chat history does the job from the file alone.</li>
+<li><strong>Evals.</strong> Covered below. It is the substantive part.</li>
+<li><strong>Taste.</strong> A <code>taste.md</code> built from rejections (one sentence per rejected draft), plus a
+   reviewer agent that returns ship, fix or start over and is told not to rewrite. Also: a list
+   in <code>AGENTS.md</code> of what an agent may decide alone (reversible things) and what always comes back
+   (spending money, anything sent to a customer).</li>
+<li><strong>Parallel agents.</strong> One git worktree per agent, a manager agent that hands out briefs, a
+   reviewer on a different lab's model, and one summary for the human. The binding constraint is
+   named as the human's review time, not the model's usage limit.</li>
+<li><strong>Connectors and schedules.</strong> Connect tools one at a time, read-only first. A morning briefing
+   that only drafts. A nightly review that reads the day's sessions for corrections and repeated
+   asks and writes proposed changes to <code>brain/proposed/&lt;date&gt;.md</code>, explicitly not to the real
+   files. Every new routine stays in draft mode for a couple of weeks until its drafts have been
+   accepted ten times in a row.</li>
+</ol>
+<h2>The eval procedure, which is the part to keep</h2>
+<p>Most of this genre says "run evals" and stops. This guide gives an order of operations that
+matches what careful eval practice recommends:</p>
+<ul>
+<li><strong>Read before you test.</strong> Open the last thirty runs of the job, whole sessions including
+  intermediate steps, and mark each pass or fail with one line on what went wrong. The four or
+  five failures that repeat are what the test has to catch.</li>
+<li><strong>About twenty real cases</strong>, each a folder of <code>input.md</code>, <code>great.md</code> and <code>notes.md</code>, with at
+  least a third hard and some taken from past failures.</li>
+<li><strong>Binary checks, not a 1 to 5 scale</strong>, three to six per case, each traced to a failure seen in
+  the reading. A run's score is the share of checks passed.</li>
+<li><strong>A judge from a different model than the worker</strong>, calibrated against ten hand-graded results
+  until the two mostly agree. Pairwise "which is better" judging for writing and design.</li>
+<li><strong>Three runs per case</strong>, reading the spread, with cost and time recorded beside each score.</li>
+<li><strong>Five held-back cases</strong> never looked at while tuning.</li>
+<li><strong>Ablation as deletion</strong>: run with a step on and off to see whether it still earns its place.</li>
+</ul>
+<p>Then it hands the loop to the agent, in the pattern it credits to Andrej Karpathy: the agent may
+edit one file (the skill), never the cases or the grader, makes one change at a time, keeps a
+change only if the pass rate rises, logs every attempt, stops at 95 per cent or 20 iterations, and
+finishes with one run on the held-back cases.</p>
+<p><img alt='Diagram: "The agent keeps a change only when the pass rate goes up". Four boxes in a loop: Run the eval (record the pass rate), Read the failures (pick the most common), Make one change (in the skill file only), Run it again (up: keep it, down: undo it), with "repeat up to 20 times".' loading="lazy" src="/research/img/2026-12-20-isenberg-skill-hill-climb-loop.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The article's hill-climbing diagram. Greg Isenberg, X article, 3 Dec 2026.</em></p>
+<p>Locking the cases and the grader is the right instinct: an optimiser that can edit its own test
+will make the test easier. That is the same failure that held-out vaults and frozen graders exist
+to prevent in research harnesses.</p>
+<h2>Where the loop is weaker than it looks</h2>
+<p>The procedure's own numbers do not support the decision rule it gives the agent.</p>
+<ul>
+<li><strong>"Keep it if the pass rate went up" has no margin.</strong> With twenty cases, one case flipping moves
+  the score by five points before any per-check weighting. The guide tells the human to run each
+  case three times and look at the spread, but the autonomous loop prompt it supplies does not
+  repeat runs and does not ask for a minimum improvement. Twenty accept-or-reject decisions on a
+  single noisy run each is a ratchet: changes that scored up by chance are kept, and changes that
+  scored down by chance are undone, so the pass rate climbs even when the skill does not improve.</li>
+<li><strong>Five held-back cases cannot detect much.</strong> One case moves a five-case score by twenty points.
+  The held-back set can catch a collapse. It cannot confirm a modest improvement, which is the
+  claim the loop's final report is used to make.</li>
+<li><strong>The judge is calibrated once.</strong> Ten hand grades check the judge at the start. A loop that
+  edits the skill twenty times overnight can move outputs into territory the calibration never
+  covered, and the guide does not say to re-check the judge after the loop.</li>
+</ul>
+<p>None of this makes the procedure wrong. It makes the overnight log a list of candidate changes to
+review, not a measured improvement. The fix is cheap: require each kept change to clear the spread
+seen across the three repeat runs, and report the held-back result as "no regression detected"
+rather than "improved".</p>
+<h2>What the wrapper prompt changes</h2>
+<p>The guide closes with its own setup prompt, and it is careful. It tells the agent to work "one
+step at a time" and wait for an answer before moving on, to ask before anything that cannot be
+undone, and to say which steps the tool cannot do. Part 7 adds draft mode for the first couple of
+weeks and the ten-accepted-drafts rule before any routine runs alone. The nightly review writes
+proposals, never the real files.</p>
+<p>Youssef's wrapper keeps the guide's vocabulary and removes most of that. It asks the agent to
+"implement every relevant framework" at once, to analyse "all my accessible chat history, memory,
+projects, files", to "make reasonable, reversible decisions independently", and to interrupt only
+for essential information or consequential approvals. Three things are lost:</p>
+<ul>
+<li><strong>The pacing.</strong> The guide's order (memory first, then one skill, then an eval for that skill)
+  exists because each later part depends on the earlier one being right. The wrapper asks for all
+  of it, ranked by estimated hours saved. Those estimates are the model's guesses, and the guide's
+  own eval part is the only thing that would check them, which the wrapper does not ask the agent
+  to run before ranking.</li>
+<li><strong>The draft period.</strong> "Reversible" is left to the agent to judge, and the guide's rule that a
+  routine earns autonomy only after ten accepted drafts does not survive.</li>
+<li><strong>The separation between proposing and changing memory.</strong> The guide's nightly review writes to
+  <code>brain/proposed/</code> for approval. The wrapper tells the agent to turn what it learned into memory
+  files that "continuously improve" behaviour, with no approval step named.</li>
+</ul>
+<p>There is also a scoping point a staff engineer would raise first: handing an agent "all my
+accessible chat history" and every connected integration, with instructions to build and connect
+things on its own, is a broad grant. The guide's advice to connect tools one at a time, read-only
+first, with a test task after each, is the opposite approach.</p>
+<p><img alt='Diagram: "Three agents work, one reviews, and you read one summary". A Manager agent that hands out briefs fans out to Agent 1, Agent 2 and Agent 3, each in its own worktree, which feed a Reviewer on a different model, which feeds You, reading one summary.' loading="lazy" src="/research/img/2026-12-20-isenberg-manager-reviewer-agents.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The article's parallel-agents diagram. Greg Isenberg, X article, 3 Dec 2026.</em></p>
+<p><img alt='Diagram: "Each night the setup learns from the work of the day". A loop of four boxes: You work with your agents (every session is saved), The nightly review runs (corrections and repeated asks), It proposes changes (to your memory and your skills), You approve in the morning (a few minutes of reading), around the label "Better memory and skills every day".' loading="lazy" src="/research/img/2026-12-20-isenberg-nightly-review-loop.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The article's nightly-review diagram. Greg Isenberg, X article, 3 Dec 2026.</em></p>
+<h2>Evidence and caveats</h2>
+<ul>
+<li>The article reports no measurements. Its "better than 99.9% of people" line and the post's "365
+  days" are marketing, not findings.</li>
+<li>Product descriptions in the article (Grok Bot's per-bot memory with shared skills, routines,
+  group chats, and learning a skill by watching a browser session) are the author's description
+  and were not checked against vendor documentation.</li>
+<li>The eval advice matches widely taught practice (error analysis before metrics, binary checks,
+  calibrating the judge against human grades, a different judge model) but the guide cites no
+  source for it beyond naming Karpathy for the loop pattern.</li>
+<li>The post is promotional, and its author is not on any trusted list here. It is filed as a
+  pointer to the article, whose substance is the reason for the entry.</li>
+</ul>
+<h2>A review checklist</h2>
+<ul>
+<li>If you ran an overnight skill-tuning loop, does it require a kept change to beat the run-to-run
+  spread, or only to score higher once?</li>
+<li>How many held-back cases do you have, and what is the smallest change they could detect?</li>
+<li>Is the judge re-checked against hand grades after the outputs it grades have changed?</li>
+<li>Can the agent that edits the skill also edit the cases, the grader or the log?</li>
+<li>Do memory updates land as proposals someone approves, or straight into the files every later
+  session reads?</li>
+<li>Which routines run without a human, and how many accepted drafts did each need first?</li>
+<li>When a setup prompt says "make reversible decisions independently", who decides what is
+  reversible?</li>
+</ul>

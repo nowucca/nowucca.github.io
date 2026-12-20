@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The mandatory fields are at 100%: reading a platform’s own vulnerability-reporting data · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1011 · Infrastructure for agents at scale › Developer infrastructure under agent load</span>
+  <h1>The mandatory fields are at 100%: reading a platform’s own vulnerability-reporting data</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-30</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://blog.github.com/security/vulnerability-research/private-vulnerability-reporting-is-reshaping-open-source-security-on-github/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">measurement</span><span class="tag">open-source</span><span class="tag">claim-checking</span><span class="tag">governance</span><span class="tag">benchmarks</span></div>
+</header>
+<article class="article"><p>GitHub has published aggregate data on private vulnerability reporting (PVR) from the feature's
+2022 launch through August 2026. PVR gives a security researcher a confidential channel to a
+maintainer on a public repository, and gives the maintainer a structured object to triage, accept
+or close, and eventually publish as an advisory.</p>
+<p>The headline is a surge. Researchers submitted <strong>85,520 reports from January through August 2026,
+8.4 times the full-year 2025 total of 10,147</strong>. Enablement grew to match: 680,651 repositories
+turned PVR on in those eight months, against 485,436 in all of 2025.</p>
+<p>What makes the report worth reading is not the surge. It is that the publisher repeatedly declines
+to let its own numbers mean more than they do, and the four places it does that are each reusable
+on a dashboard you own.</p>
+<h2>1. A metric pinned at 100% because it is mandatory</h2>
+<p>Advisory metadata completeness looks excellent:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>2024</th>
+<th>2025</th>
+<th>Jan–Aug 2026</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Severity (required)</td>
+<td>100.0%</td>
+<td>100.0%</td>
+<td>100.0%</td>
+</tr>
+<tr>
+<td>Affected versions (required)</td>
+<td>100.0%</td>
+<td>100.0%</td>
+<td>100.0%</td>
+</tr>
+<tr>
+<td>Credit</td>
+<td>99.3%</td>
+<td>99.4%</td>
+<td>99.8%</td>
+</tr>
+<tr>
+<td>CVSS assessment</td>
+<td>76.0%</td>
+<td>77.6%</td>
+<td>78.1%</td>
+</tr>
+<tr>
+<td>Patch or fixed version</td>
+<td>89.4%</td>
+<td>89.0%</td>
+<td>86.4%</td>
+</tr>
+<tr>
+<td>CWE</td>
+<td>48.5%</td>
+<td>44.6%</td>
+<td>38.2%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The report then says the quiet part itself: the 100% values "primarily reflect publication
+requirements rather than optional metadata adoption" — the platform will not publish an advisory
+without them. <strong>A field that cannot be omitted measures the form, not the filer.</strong></p>
+<p>Strip the mandatory rows and the picture inverts. The two genuinely optional fields are the two
+that fell during the surge: patch-or-fixed-version 89.4% → 86.4%, and <strong>CWE classification
+48.5% → 38.2%</strong>, a ten-point drop. The only columns free to move moved down.</p>
+<p><strong>The probe:</strong> on any completeness, compliance or coverage dashboard, separate the fields the
+system enforces from the fields a human chooses. Report only the second group as a behaviour
+metric. A green board whose green comes from validation rules is measuring its own form design.</p>
+<h2>2. An alarming ratio, recomputed on a fair window</h2>
+<p>Triage share fell hard: decisions covered 73.8% of intake in 2024 and 72.9% in 2025, but only
+<strong>59.9%</strong> from January through August 2026 — about 13.5 points.</p>
+<p>A vendor could report that as a maintainer-capacity story, or bury it. Instead the report names
+the confound: decisions land days or weeks after submission, so a sharp rise in intake depresses
+a same-period ratio even if nobody got slower. Then it builds the matched measure — <strong>first action
+within 30 days, counting only reports that have had a full 30 days</strong> — and reports what that shows:
+58.4% across 2024–25 against 52.3% for the 2026 cohort. <strong>A 6.1-point decline, not 13.5.</strong></p>
+<p><img alt="Triage decisions as a share of intake against first action within 30 days, for 2024, 2025 and January through August 2026." loading="lazy" src="/research/img/2026-12-20-pvr-triage-share-vs-30-day-action.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table from "Private vulnerability reporting is reshaping open source security on GitHub",
+Jonathan Evans, GitHub Blog, 30 November 2026. The final column counts only reports that have had
+a full 30 days to receive an action.</em></p>
+<p>Both numbers are published, side by side, with the reason they differ. <strong>The generalisable move:
+when a rate's denominator grew sharply inside the measurement window, rebuild it on a cohort that
+has had equal time to complete, and publish both figures.</strong> This bites any funnel, SLA, response
+time, resolution rate or conversion metric measured during growth — a flat or falling ratio is the
+expected shape of a surge, and quoting it as a performance decline is a reporting error.</p>
+<p>The real degradation is in the stock, not the flow, and the report separates those too: reports
+waiting for triage went from 6,256 to 40,440, and — the part that cannot be explained by growth —
+<strong>from 28.5% to 37.6% of all reports</strong>. The report makes the argument explicitly: had the backlog
+grown only because the population grew, its share would have held.</p>
+<h2>3. An aggregate that averages two unrelated populations</h2>
+<p>Adoption is reported as <strong>1,891,639 repositories, which is 0.9%</strong> of the 200+ million eligible
+public repositories. Both numbers are true and the headline could be either.</p>
+<p>The stratification is the finding:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Stars</th>
+<th>Eligible repos</th>
+<th>PVR enabled</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–9</td>
+<td>209,033,688</td>
+<td>1,685,251</td>
+<td>0.8%</td>
+</tr>
+<tr>
+<td>10–99</td>
+<td>1,515,059</td>
+<td>130,299</td>
+<td>8.6%</td>
+</tr>
+<tr>
+<td>100–999</td>
+<td>402,991</td>
+<td>52,315</td>
+<td>13.0%</td>
+</tr>
+<tr>
+<td>1,000–9,999</td>
+<td>90,537</td>
+<td>19,198</td>
+<td>21.2%</td>
+</tr>
+<tr>
+<td>10,000+</td>
+<td>12,444</td>
+<td>4,576</td>
+<td><strong>36.8%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The 0.9% aggregate is almost entirely the 209 million-repository tail, which is 99.5% of the
+denominator. <strong>More than one in three repositories with 10,000+ stars have PVR on — a 46-fold
+difference from the tail rate, invisible in the average.</strong> Any adoption figure over a population
+with a long tail of inactive members is a statement about the tail.</p>
+<p>The report adds the companion caution: enablement is not use. Of repositories that enabled PVR in
+January 2026, <strong>0.55% received a report within 180 days</strong>. A channel being open says nothing about
+traffic through it.</p>
+<h2>4. The number everyone will reach for, and the refusal to supply it</h2>
+<p>An 8.4x surge in a single year invites one explanation. The report has a column that looks like
+the answer — <strong>Tool credit, which appears on 0.6% of published advisories</strong> — and immediately
+refuses it: Tool credit identifies a tool used to discover a vulnerability, "does not measure all
+research assisted by artificial intelligence", and these values therefore cannot show how often AI
+contributed.</p>
+<p>So the cause of the surge is unmeasured and declared unmeasured. That is the honest position, and
+it is worth more than a confident attribution would be. <strong>A field that is optional, sparsely used
+and not designed to answer your question does not become an answer because it is the only number
+available.</strong></p>
+<p>The surrounding statistics are consistent with concentrated automated submission without
+establishing it: in August, <strong>69.1% of active reporters were making their first appearance</strong>, while
+<strong>the top 1% of reporters submitted 29.8% of all reports and the top 10% submitted 63.3%</strong>. The
+guidance section quietly addresses the pattern — researchers are asked to avoid opening duplicate
+reports across repositories unless each contains an independently affected product — but no figure
+is attached to it.</p>
+<h2>What the data does not cover</h2>
+<p>Stated by the publisher: no private report text is analysed and no individual reporter identified.
+The snapshot tables are cumulative across all submissions rather than per-cohort, so a year's row
+mixes reports with very different amounts of elapsed time. The 2026 column is eight months, not
+twelve, and the enablement table's 2026 values are projected from that period. Acceptance is
+defined as a maintainer having accepted the report regardless of what happened afterwards.</p>
+<p>Two figures the report does not publish, which would change how the surge reads: a per-cohort
+triage completion curve, and any measure of report validity beyond accept/close. Acceptance fell
+from 33.0% of 2025 reports to 24.6% of 2026 reports, and published advisories from 24.4% to 15.8%
+— derived here from the report's own table, and left unexplained in it.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Which fields on this dashboard are enforced by validation? Report them separately from the ones
+  a human chooses to fill.</li>
+<li>Did the denominator grow sharply inside the measurement window? Rebuild the rate on an
+  equal-time cohort before reading a decline as a performance change.</li>
+<li>Is the backlog's <strong>share</strong> moving, or only its count? Only the share survives growth.</li>
+<li>Does this aggregate span populations with different base rates? Publish the stratified table.</li>
+<li>Is enablement being quoted as usage?</li>
+<li>Is the one number available being used to answer a question it was not designed for — and does
+  the source say so?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/a-restated-base-and-a-declared-floor/">A restated base and a declared floor: GitHub&#x27;s Octoverse 2026</a><span class="label">R936 · AI-built software and its verification</span><span class="why">Both are the same publisher’s own platform data, and in both the sentence that governs every headline is in the methodology - a restated base and a declared floor there, publication requirements and an equal-time cohort here.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-budgeted-sample-sold-as-an-inventory/">A budgeted sample where the use case wants a census: cryptography alerts from an agentic code scanner</a><span class="label">R969 · AI-built software and its verification</span><span class="why">One is a budget-bounded scan read as an inventory it never claimed to be; the other is a 0.6% Tool-credit field that the publisher refuses to let stand as a measure of AI involvement - the same discipline, applied before the misreading rather than after.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/mdash-ai-findings-to-fixes/">Codename MDASH: 9,791 AI findings filtered to 99 reports with fixes</a><span class="label">R186 · AI-built software and its verification</span><span class="why">One filters thousands of machine-found findings down to 99 actionable reports; the other measures what happens to a disclosure pipeline when nobody does that filtering first.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-cryptography-scare/">The cryptography scare as a disclosure-process failure</a><span class="label">R857 · AI&#x27;s effect on people</span><span class="why">Both locate the failure in the disclosure process rather than in the vulnerability - there in how a scare was communicated, here in a triage queue growing as a share.</span></li></ul><p><a href="/research/map/#R1011">See R1011 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
