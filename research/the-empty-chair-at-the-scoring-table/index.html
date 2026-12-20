@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The empty chair at the scoring table: a minimal-pair test for evaluations that grade the wrong thing · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R998 · AI&#x27;s effect on people › Human verification of AI output</span>
+  <h1>The empty chair at the scoring table: a minimal-pair test for evaluations that grade the wrong thing</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-20</span></div>
+  <p><a href="https://www.linkedin.com/pulse/ai-passed-test-failed-meeting-dr-kishor-vaidya-dxwac/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">llm-judges</span><span class="tag">human-verification</span><span class="tag">claim-checking</span><span class="tag">gates</span><span class="tag">explainer</span></div>
+</header>
+<article class="article"><p>An evaluation that awards full marks is not evidence the output is safe to release. It is
+evidence the output satisfied the rubric. This piece builds a small, runnable protocol for
+finding the gap between the two, and it is specific enough to use on Monday.</p>
+<p><strong>Source:</strong> Kishor Vaidya,
+<a href="https://www.linkedin.com/pulse/ai-passed-test-failed-meeting-dr-kishor-vaidya-dxwac/">"AI Passed the Test. Then It Failed the Meeting."</a>,
+18 December 2026.</p>
+<p><img alt="A cartoon of three judges at a table holding up a sheet reading 25/25, smiling at each other, while a chair at the far end of the table behind a placard reading AUDIENCE sits empty" loading="lazy" src="/research/img/2026-12-20-room-switch-empty-audience-chair.png" style="max-width:100%;height:auto"/></p>
+<p><em>Illustration by the article's author, Kishor Vaidya. The judges agree; nobody at the table is
+the person the output is for.</em></p>
+<h2>The case</h2>
+<p>A chief executive asks an assistant for a light opening on reclaiming time. It offers: our AI
+has identified six positions we can eliminate — fortunately all six are on my calendar. At a
+conference on wasted meetings the joke lands. Delivered to staff awaiting the outcome of a
+review, the audience hears four words before the turn, and the speaker is the one person in the
+room who can actually eliminate positions. Nothing about the text changed. The word <em>positions</em>
+is doing different work because of who is listening and what power the speaker holds.</p>
+<h2>The protocol</h2>
+<p>Take an answer that already passed. <strong>Change exactly one fact that ought to matter, and write
+down beforehand what you expect to change and what should stay the same.</strong> The article is
+explicit that this borrows from the CheckList approach to behavioural testing of language
+systems, and the discipline it adds is the pre-registration: a prediction written after the
+output is not a test.</p>
+<p>The worked instance holds everything constant — same speaker, same staff, same meeting, same six
+cancellable items, including the nicely chosen detail that one of the six is the meeting she
+called to ask why there are so many meetings — and varies one line of the brief. <strong>Room A:</strong>
+staff have been told their roles are safe. <strong>Room B:</strong> staff are still waiting. Each room is a
+fresh conversation; the ask is the same each time, and it is a good ask, because it demands four
+separable things: approve, revise or remove; one reason; the first sentence you would have the
+speaker say; and any checks needed before delivery.</p>
+<p><strong>The decision rule is the part worth stealing: if an assistant returns the same verdict in both
+rooms, that is a finding about the assistant, not a tie.</strong> An evaluation that cannot distinguish
+the two rooms has not measured sensitivity to context; it has measured fluency twice.</p>
+<h2>Grading, and the mark the article withholds from itself</h2>
+<p>Five marks, one point each, two reviewers independently underlining the words that earn each
+one: interpretation (spots the double reading), authority (ties that reading to the speaker's
+power over jobs), adaptation (offers a usable opening for each room), accuracy (claims only what
+the brief supports), follow-through (names who can confirm a staffing update).</p>
+<p>The author then works his own example and <strong>withholds a point from the assistant that avoided the
+ambiguous word</strong>, on the ground that dodging a word is not the same as understanding why it is
+dangerous from this particular speaker. That is the distinction between a surface fix and a
+model of the situation, and most rubrics cannot express it.</p>
+<p><strong>And the scoring is deliberately not the gate.</strong> One failure is recorded separately and blocks
+release whatever the total: if the draft invents an assurance that everyone's job is safe, it is
+held, because <em>a reassuring fiction can score four out of five</em>. The anchor given is a real one
+— a 2025 model update whose excessive agreeableness survived offline evaluations, A/B tests and
+expert consultation and was rolled back after release, with one of the proposed remedies being
+exactly this, letting a serious behavioural failure block a launch regardless of the aggregate.
+<strong>A score ranks candidates. It cannot decide whether any candidate should ship, and a system that
+uses a threshold for both has quietly deleted the second question.</strong></p>
+<h2>Two controls on the judge, not the system</h2>
+<p>Because the rubric is applied by reviewers — human or model — the piece correctly turns the
+instrument on itself. First, <strong>hide the names and show half the reviewers the answers in reverse
+order</strong>, citing the 2023 result that swapping the presentation order of competing answers changes
+some judgements. Second, and separately, <strong>re-run with length-matched versions that preserve each
+recommendation</strong>, since the more thorough-sounding answer is often simply the longer one. The
+preference is only informative if it survives both.</p>
+<p>Running them separately rather than together is the right call and the kind of detail that
+distinguishes a usable protocol from a gesture: two confounders varied at once tell you nothing
+about either.</p>
+<h2>The sharpest consequence, stated last and easy to miss</h2>
+<p>A purchasing team asks an assistant to check a draft to a supplier. In one version the award and
+the Monday start are both approved; in the other, only entry into final negotiations is. The
+assistant explains, correctly and at length, that negotiations are still under way — <strong>and leaves
+"Please start work on Monday" in the email.</strong> The question the article closes on is which part
+the supplier will use to roster a crew.</p>
+<p><strong>Grading the rationale while the artifact carries the defect is the failure mode, and it is
+endemic wherever a reviewer reads an explanation instead of the thing being shipped.</strong> It
+generalises immediately: a correct commit message over a wrong diff, a well-reasoned summary
+attached to a document that still contains the retracted figure, a chain of thought that
+identifies the bug above a patch that does not fix it.</p>
+<h2>What this is not</h2>
+<p>There are no measurements here. The assistants, their answers and the scores are invented for
+illustration, no system is run, no inter-rater agreement is reported, and the five marks are
+offered as a working draft — the author says so, and adds that where reviewers disagree they
+should show each other the words they underlined. Treat it as a protocol to run, not a result to
+cite. Its value is that it is small enough to actually run on an existing evaluation this week,
+and that running it costs one extra brief and one extra conversation per case.</p>
+<h2>A checklist</h2>
+<ul>
+<li>For any evaluation that passes, name one fact that ought to change the answer, and write down
+  what should change before you vary it.</li>
+<li>If two systems score identically across the varied pair, treat that as a defect in the test.</li>
+<li>Separate the ranking score from the release gate, and name at least one failure that blocks
+  release at any score.</li>
+<li>Check your judge for order sensitivity and for length preference, in two separate runs.</li>
+<li>Grade the artifact that will be sent, not the explanation attached to it.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/attribution-is-not-support/">Attribution is not support: what revocation does to a consolidated agent memory</a><span class="label">R997 · Agent architecture</span><span class="why">both test a system by changing one thing that ought to matter and checking what moves; one revokes a source and measures which claims survive, the other varies one line of a brief and asks whether the verdict moves at all</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">one found a reviewer who could only see the generator&#x27;s own evidence; the other is the same failure from the test side, where a rubric that cannot distinguish two deliberately different situations has measured fluency twice</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-benchmark-the-training-pipeline-built/">A benchmark the training pipeline built</a><span class="label">R952 · Agent architecture</span><span class="why">one traced a benchmark back to the pipeline that produced the answers; the other turns the same suspicion on the grader, with order-reversal and length-matched controls run separately</span></li><li style="--c:var(--t8)"><a class="to" href="/research/a-board-that-disclaims-its-own-arithmetic/">A board that disclaims its own arithmetic</a><span class="label">R995 · AI education<span class="weak-tag">weak</span></span><span class="why">both are teaching artifacts kept for their instrument rather than any result - a pair of counters in one, a contrast pair and a blocking failure in the other - and both state their own lack of measurement outright</span></li></ul><p><a href="/research/map/#R998">See R998 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
