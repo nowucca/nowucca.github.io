@@ -195,7 +195,7 @@ def build_authors(entries, guides, theme_of, sub_of):
     for slug in names:
         p = people.get(slug, {})
         name = p.get("name") or raw_name.get(slug) or slug
-        rids = sorted((rid for rid, m in cred.items() if slug in m), reverse=True)
+        rids = sorted((rid for rid, m in cred.items() if slug in m), key=lambda r: int(r[1:]), reverse=True)
         if not rids:
             continue
         rows, score, n_first, n_reviewed = [], 0.0, 0, 0

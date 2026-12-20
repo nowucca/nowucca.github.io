@@ -61,7 +61,7 @@ def main():
             link.unwrap()
 
     def hidden_lead(text):
-        m = re.match(r"\s*(R\d{3})\b", text)
+        m = re.match(r"\s*(R\d{3,})\b", text)
         return bool(m and m.group(1) not in public)
 
     for li in soup.find_all("li"):
@@ -123,7 +123,7 @@ def main():
                 sys.exit(f"{a.entry_id}: rule matched {n} times: {old[:80]!r}")
             html = html.replace(old, new)
 
-    leftovers = sorted({r for r in re.findall(r"\bR\d{3}\b", html) if r not in public})
+    leftovers = sorted({r for r in re.findall(r"\bR\d{3,}\b", html) if r not in public})
     if leftovers:
         print(f"warning: {a.entry_id} still mentions non-public entries: {', '.join(leftovers)}", file=sys.stderr)
 

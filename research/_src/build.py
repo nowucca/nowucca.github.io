@@ -323,7 +323,7 @@ def index_page(cfg, entries, theme_of, sub_of, updated):
     reg = "".join(
         f'<tr><td>{e(x["id"])}</td><td><a href="/research/{x["slug"]}/">{e(x["title"])}</a></td>'
         f'<td class="hide-sm">{e(sub_of[x["id"]]["n"])} {e(sub_of[x["id"]]["title"])}</td><td class="hide-sm">{e(x["added"])}</td></tr>'
-        for x in sorted(entries.values(), key=lambda v: v["id"], reverse=True)
+        for x in sorted(entries.values(), key=lambda v: int(v["id"][1:]), reverse=True)
     )
     parts.append(
         '<section class="theme" id="all-entries"><header><h2>All entries</h2></header><div class="table-scroll"><table class="registry">'
@@ -565,7 +565,7 @@ def short_title(t):
 
 
 def map_page(cfg, entries, theme_of, updated):
-    ids = sorted(entries)
+    ids = sorted(entries, key=lambda r: int(r[1:]))
     pos = layout(ids, cfg["edges"])
     data = {
         "nodes": [dict(id=r, title=entries[r]["title"], short=short_title(entries[r]["title"]), slug=entries[r]["slug"],
@@ -634,7 +634,7 @@ def main():
     print(f"search index: {n_docs} pages, {size // 1024} KB")
     print(f"built {len(entries)} entries, index, map and {len(AUTHORS)} author pages (updated {updated[1]})")
     if uncredited:
-        print(f"no author credited for {len(uncredited)} entries (paper author lists are not credited): {' '.join(sorted(uncredited))}")
+        print(f"no author credited for {len(uncredited)} entries (paper author lists are not credited): {' '.join(sorted(uncredited, key=lambda r: int(r[1:])))}")
 
 
 if __name__ == "__main__":

@@ -82,7 +82,7 @@ def build(src, out, entries, theme_of, sub_of, guides, authors):
              "meta": f'Field guide · {len(g["entries"])} sources · updated {g["updated"]}',
              "summary": g["summary"], "tags": [], "by": ""},
             (src / "guides" / f'{g["slug"]}.html').read_text())
-    for rid in sorted(entries, reverse=True):
+    for rid in sorted(entries, key=lambda r: int(r[1:]), reverse=True):
         x = entries[rid]
         add({"k": "entry", "id": rid, "title": x["title"], "url": f'/research/{x["slug"]}/',
              "meta": f'{theme_of[rid]["title"]} › {sub_of[rid]["title"]} · added {x["added"]}',

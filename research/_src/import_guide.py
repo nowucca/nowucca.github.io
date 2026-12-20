@@ -48,7 +48,7 @@ def main():
         if not m:
             continue
         t = by_artifact.get(m.group(1))
-        cid = re.match(r"\s*(R\d{3})-[fc]\d+\s*$", link.get_text())
+        cid = re.match(r"\s*(R\d{3,})-[fc]\d+\s*$", link.get_text())
         if cid and cid.group(1) in by_id:
             t = by_id[cid.group(1)]  # one doc can hold several entries; the claim id names the right one
         if t:
@@ -62,7 +62,7 @@ def main():
                 sys.exit(f"rule matched {html.count(old)} times: {old[:80]!r}")
             html = html.replace(old, new)
     text = BeautifulSoup(html, "html.parser").get_text(" ")
-    bad = sorted({r for r in re.findall(r"\bR\d{3}\b", text) if r not in public})
+    bad = sorted({r for r in re.findall(r"\bR\d{3,}\b", text) if r not in public})
     terms = sorted({m.group(0) for m in PRIVATE.finditer(text)})
     if bad or terms:
         sys.exit(f"not written: non-public entries {bad} private terms {terms}")

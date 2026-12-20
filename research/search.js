@@ -116,7 +116,13 @@
       const r = scoreDoc(doc, terms);
       if (r) results.push(r);
     }
-    results.sort((a, b) => b.score - a.score || (a.doc.id < b.doc.id ? 1 : -1));
+    const idn = s => (/^R\d+$/.test(s) ? parseInt(s.slice(1), 10) : null);
+    const byId = (a, b) => {
+      const x = idn(a), y = idn(b);
+      if (x !== null && y !== null) return x < y ? 1 : x > y ? -1 : 0;
+      return a < b ? 1 : a > b ? -1 : 0;
+    };
+    results.sort((a, b) => b.score - a.score || byId(a.doc.id, b.doc.id));
     return { terms, results };
   }
 
