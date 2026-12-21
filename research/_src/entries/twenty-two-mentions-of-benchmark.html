@@ -1,0 +1,84 @@
+<p><img alt="Table 2.2, Built-in collections, from Red Hat OpenShift AI 3.5 product documentation: three collections - leaderboard-v2, safety-and-fairness-v1 and toxicity-and-ethical-principles - each with its category, description and the exact benchmark identifiers it contains." loading="lazy" src="/research/img/2026-12-21-evalhub-builtin-collections.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table 2.2, "Built-in collections", from chapter 2 of "Evaluating AI systems with LM-Eval", Red Hat OpenShift AI 3.5. Image credit: Red Hat Documentation.</em></p>
+<p>A vendor shipped an evaluation gallery and announced it with a post that uses the word <em>benchmark</em>
+twenty-two times without naming a single one. That is worth a look not because the product is
+weak - the engine underneath turns out to be carefully specified - but because the announcement and
+the specification live in different places, one release apart, and only one of them is the artifact
+an engineer can act on.</p>
+<h2>The announcement</h2>
+<p>The launch post for the evaluation gallery in Red Hat AI 3.6 runs to about 11,500 characters. It
+describes six curated collection areas: knowledge and reasoning, grounded document understanding,
+instruction and output reliability, tool use and function calling, trustworthiness, and multimodal
+evaluation. It describes a Discover / Customize / Evaluate / Analyze / Track / Reuse workflow, says
+collections are customizable rather than fixed templates, and shows a figure captioned as a
+collection configured with benchmarks, metrics, thresholds and collection-level pass criteria.</p>
+<p>What it does not contain, by a case-insensitive count over the whole page: MMLU zero, HellaSwag
+zero, GSM8K zero, TruthfulQA zero, IFEval zero. No evaluation harness is named either. The string
+<code>EvalHub</code> - the name of the service that actually runs these jobs - occurs exactly once on the page,
+in an author biography at the bottom, never in the body. Meanwhile <em>benchmark</em> appears 22 times,
+<em>collection</em> 25, <em>threshold</em> three and <em>pass criteria</em> three.</p>
+<p>As of 2026-12-21, the 3.6 product documentation was not published; the 3.6 documentation paths
+returned 404. So on the day of the announcement there was nowhere to go to find out which benchmarks
+the six collections contain.</p>
+<h2>The specification, one release back</h2>
+<p>The 3.5 documentation for the same service is published, and it is specific. Chapter 2 of
+"Evaluating AI systems with LM-Eval" is about 102,000 characters and enumerates four built-in
+providers with their benchmark counts: <code>lm_evaluation_harness</code> at 167 benchmarks (described as MMLU,
+HellaSwag, ARC, TruthfulQA, GSM8K and more across 12 categories), <code>garak</code> at 8 (OWASP LLM Top 10,
+AVID taxonomy, CWE), <code>lighteval</code> at 24, and <code>guidellm</code> at 7. The CLI is documented printing the same
+inventory - <code>evalhub providers describe lm_evaluation_harness</code> emits <code>Benchmarks (167)</code> as a table
+of identifier, name, category and metrics, with <code>mmlu</code> under knowledge reporting <code>acc</code> and
+<code>acc_norm</code>, <code>gsm8k</code> under math reporting <code>exact_match</code>, and so on.</p>
+<p>The built-in collections are enumerated too, in the table above: three of them in 3.5, each listing
+its exact benchmark identifiers. Note the shape of the comparison - three published collections in
+3.5 against six advertised areas in 3.6 is not a contradiction, because they are different releases.
+The point is narrower and sharper: the 3.6 list cannot be checked against anything, and the 3.5 list
+can.</p>
+<h2>The threshold scheme is the part worth stealing</h2>
+<p>Three mechanisms in that chapter are worth lifting into any gate that aggregates scores.</p>
+<p><strong>Thresholds resolve by specificity, and the precedence is written down.</strong> A benchmark-level
+threshold, set per benchmark in a job submission or a collection definition, overrides everything. A
+collection-level threshold applies to the benchmarks in that collection that carry none of their
+own. A provider-level threshold is the default in the provider's benchmark configuration. Three
+levels, stated most-specific-first, with the override rule explicit. Most scoring configurations
+have this structure implicitly and never say which layer wins.</p>
+<p><strong>The comparison direction is a declared property of the metric, not a convention.</strong> Each benchmark
+declares a primary score metric - <code>acc_norm</code>, <code>toxicity_score</code> - and optionally a <code>lower_is_better</code>
+flag. With the flag false, which is the default, the benchmark passes when the score is at or above
+the threshold; with it true, it passes when the score is at or below. A suite that mixes accuracy
+metrics with toxicity metrics has to carry this somewhere, and carrying it on the metric rather than
+in the comparison code is what lets a user add a benchmark without touching the gate.</p>
+<p><strong>Weights are per benchmark and the aggregate is a weighted average.</strong> The documentation gives its
+own example: within <code>safety-and-fairness-v1</code>, <code>toxigen</code> and <code>ethics_cm</code> carry weight 3 while
+<code>winogender</code> and <code>crows_pairs_english</code> carry weight 1.</p>
+<p>That third mechanism is where a reader should slow down. The documented rule is that the job-level
+verdict is the weighted average of all benchmark primary scores compared against the job-level
+threshold. Per-benchmark thresholds still produce per-benchmark pass and fail results, but the
+overall pass is an average. <strong>An aggregate safety verdict can therefore read "pass" with a failing
+component inside it</strong>, and the weights decide how much of a failure it takes. That is not a defect -
+it is the correct behaviour for a weighted score, and the per-benchmark thresholds are right there
+to use instead. It is a configuration decision that the scheme makes available and the announcement
+never mentions, and anyone wiring this into a release gate should decide deliberately which of the
+two verdicts blocks the pipeline.</p>
+<h2>The outcome that usually has no bucket</h2>
+<p>Jobs move through <code>pending</code>, <code>running</code>, <code>completed</code>, <code>failed</code>, <code>cancelled</code> and <code>partially_failed</code>,
+and the last one is documented plainly as some benchmarks succeeding while others failed.</p>
+<p>Most monitoring stacks built around a suite of checks do not have that state. A run either passed or
+it did not, and a partial execution failure gets folded into one or the other - which silently
+corrupts the rate, because a suite that could not run half its benchmarks is not the same event as a
+suite that ran them all and scored badly. Note also that <code>partially_failed</code> is about <em>execution</em>,
+not <em>score</em>: a benchmark that runs and falls below its threshold is a completed job with a failing
+result, not a partial failure. Keeping those two axes separate is the whole value of the state.</p>
+<p>The same chapter keeps its boundaries elsewhere too. A job submission takes either a <code>benchmarks</code>
+array of provider-and-benchmark pairs or a <code>collection_id</code>, and the documentation says explicitly:
+not both. A <code>queue_error</code> message code is defined for the specific case of an unresolvable workload
+queue, rather than collapsing into a generic failure.</p>
+<h2>What to take</h2>
+<p>For anyone building a scored gate: write down the threshold precedence, put the comparison direction
+on the metric rather than in the gate, and decide on purpose whether the blocking verdict is the
+weighted aggregate or the per-component results. Add a state for <em>ran partly</em>, and keep it distinct
+from <em>ran and scored badly</em>.</p>
+<p>For anyone reading a launch post: count the nouns. A page that says "benchmark" twenty-two times and
+names none of them is describing a shape, not a capability, and the question to ask is where the
+inventory is published and whether it is published yet. Here it was - one release behind, under a
+different product name, in a chapter the announcement never links.</p>
