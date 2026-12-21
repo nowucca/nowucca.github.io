@@ -1,0 +1,107 @@
+<p>Open source has used the same trust mechanism for decades: show up, send a patch, take
+responsibility for it, stick around. The patch was expensive to produce, and that expense was a
+reasonable proxy for good faith. In June 2026 one browser project said that proxy had stopped
+working and closed public pull requests entirely. Six months on, the repository's public history
+says something more interesting than either side of the argument predicted.</p>
+<p><img alt="Table comparing merged pull requests, distinct authors and top-author share before and after the policy change" loading="lazy" src="/research/img/2026-12-21-ladybird-merged-prs-before-after.png" style="max-width:100%;height:auto"/></p>
+<p><em>Measured against the public GitHub search API on 21 December 2026.</em></p>
+<h2>The argument, which is about signalling and not about AI-written code</h2>
+<p>The maintainer's case is short and does not depend on disliking generated code. Paraphrased:</p>
+<ul>
+<li>A substantial patch used to imply substantial effort, and that effort was evidence of good faith.
+  Tools the project itself uses every day have made it fast and cheap to produce work that <em>looks</em>
+  like a serious contribution, so the pull request no longer says as much about the person sending
+  it.</li>
+<li>The threat model makes this acute for a browser specifically. A browser runs untrusted input from
+  the whole internet on the user's machine, and one well-disguised vulnerability is enough. The post
+  notes that patient, well-resourced campaigns to earn maintainer trust and then abuse it already
+  exist in open source; what changed is the cost of mounting one.</li>
+<li>Every merged change becomes the maintainers' liability: it has to fit the architecture, survive
+  refactoring, interact correctly with the rest of the system, and be understood by whoever
+  maintains it next.</li>
+</ul>
+<p>The sentence that carries the whole position is that whether code was typed by hand is beside the
+point — <strong>what matters is who is responsible for it once it is in the browser</strong>, and the people
+introducing changes should be the people who decide those changes belong and who answer for the
+consequences.</p>
+<p><strong>This is worth separating from the usual "AI slop" complaint, because it is a different claim.</strong>
+The project is not asserting that generated patches are bad. It is asserting that an <em>expensive
+signal became cheap</em>, and that a trust system built on the expense no longer works. That argument
+applies anywhere a costly artifact is used as a proxy for commitment or competence: take-home
+exercises, written applications, detailed bug reports, RFC drafts, conference submissions. When the
+cost of producing the artifact collapses, the institution resting on it has to find a new signal or
+restrict who may send one.</p>
+<h2>Three design choices in the policy worth copying or arguing with</h2>
+<p><strong>It closed the existing queue, deliberately.</strong> All open public pull requests were closed, with the
+stated reasoning that leaving the queue open would keep the contribution path open in practice.
+Measured: 78 pull requests were closed unmerged over 5–7 June. This is the unpopular half, and it is
+also the honest one — a policy that exempts work already in flight is a policy with an indefinite
+tail.</p>
+<p><strong>It refused a shadow channel.</strong> No patches by issues, comments, email, or forks treated as a review
+queue. External forks may of course exist under the licence. <strong>The reasoning generalises: a stated
+restriction with an informal bypass is not a restriction, it is a queue with worse ergonomics and no
+audit trail.</strong></p>
+<p><strong>It enumerated what remains open</strong>, rather than leaving outsiders to guess: bug reports,
+reductions, website testing, standards discussion, design discussion, security reports, technical
+feedback. The source remains publicly available under an open source licence. <strong>Naming the channels
+that stay open is what distinguishes a narrowed contribution policy from a project going dark</strong>, and
+it costs one sentence.</p>
+<h2>What the repository shows six months later</h2>
+<p>The public record is checkable, so it is worth checking rather than arguing about. Measured on
+21 December 2026:</p>
+<ul>
+<li><strong>Merged pull requests rose sharply.</strong> 1,903 merged between 1 January and 4 June; 6,818 between
+  6 June and 21 December. Per month that is roughly 373 against 1,049.</li>
+<li><strong>The contributor base narrowed, as designed.</strong> In the 100 most recently created merged pull
+  requests before the change there were 18 distinct authors; in the equivalent recent sample, 7 —
+  one of which is a backport bot.</li>
+<li><strong>Concentration rose sharply.</strong> The top author held 26% of that earlier sample and 65% of the
+  recent one.</li>
+</ul>
+<p><strong>The headline, then, is that closing the project to outside contributions did not reduce the rate
+at which code enters it — the rate roughly tripled while the number of people supplying it fell by
+more than half.</strong></p>
+<p><strong>Do not read that as proof the policy caused the increase, and the entry does not.</strong> Merged pull
+requests count code entering a repository, not output, quality or user-visible progress. After the
+change every maintainer edit routes through a pull request, which inflates the count by construction
+if some maintainer work previously landed another way. The team may have grown or changed its
+working style. Most importantly the comparison window coincides with the broad adoption of AI coding
+tools across the industry, which raised throughput at projects that changed no policy at all. The
+honest statement is narrow and still useful: <strong>the predicted collapse in throughput did not happen,
+and whatever the project lost by closing the door, it was not volume.</strong></p>
+<p>What the numbers cannot speak to is the thing the policy was actually about — whether the code that
+now enters is better understood and better owned. There is no public measurement of that, and the
+project has not offered one.</p>
+<h2>The wider pattern this sits inside</h2>
+<p>Projects receiving agent-assisted contributions are converging on a spectrum, and it is useful to
+see the ends together. At one end, repositories writing <strong>acceptance rules</strong> — disclosure fields in
+pull request templates, contribution policies stating that the human is the author and is
+responsible for the code, requirements that performance and correctness claims come with benchmarks
+rather than model assertions. At the other end, this: <strong>no acceptance rules, because there is no
+acceptance.</strong> Both are answers to the same question — how does a maintainer decide what to take —
+and the choice between them turns on the blast radius of a bad merge. For a library, a review policy
+can absorb the risk. For software that executes hostile input on end-user machines, the project
+concluded that it could not.</p>
+<p>The maintainer expects more large projects to follow. <strong>Whether that happens is the measurable
+prediction here</strong>, and it is checkable the same way: look for other high-profile repositories whose
+external pull request path closes, and read whether they published the reasoning.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Identify the costly signals your process depends on — take-homes, detailed patches, long written
+   applications — and ask what each one still costs the sender.</li>
+<li>Separate "we distrust generated artifacts" from "our signal got cheap". Only the second argument
+   survives contact with a team that uses the same tools itself.</li>
+<li>Size the restriction to the blast radius of a bad acceptance, not to the volume of submissions.</li>
+<li>If you restrict a path, close the in-flight queue too, or say when the exemption ends.</li>
+<li>Refuse the shadow channel explicitly, or the restriction becomes a formality.</li>
+<li>Enumerate what remains open. Narrowing one channel while naming five others is a different
+   message from silence.</li>
+<li>Before quoting any throughput change around a policy, name what the metric counts and what else
+   changed in the same window.</li>
+</ol>
+<h2>Sources</h2>
+<ul>
+<li>Andreas Kling, "Changing How We Develop Ladybird", ladybird.org, 5 June 2026.</li>
+<li>Pull request and authorship counts from the public GitHub search API for
+  <code>LadybirdBrowser/ladybird</code>, queried 21 December 2026.</li>
+</ul>
