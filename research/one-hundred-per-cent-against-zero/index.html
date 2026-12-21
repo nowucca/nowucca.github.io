@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One hundred per cent against zero: the refusal boundary measured as a benchmark column · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1036 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>One hundred per cent against zero: the refusal boundary measured as a benchmark column</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-21</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://openai.com/index/introducing-gpt-6-2-cyber/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">benchmarks</span><span class="tag">ai-safety-policy</span><span class="tag">safeguards</span><span class="tag">vendor</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>Vendors have been shipping security-specialist models behind access tiers for months, and the
+argument for them has always been made in prose: the general model refuses legitimate offensive work,
+the specialist one does not. This release does something the earlier ones did not — it <strong>puts both
+models on the same benchmark and prints the gap as a number</strong>. On a benchmark that tests exploiting
+known vulnerabilities against realistic remote targets in a controlled environment, the
+security-specialist model completes 100% of tasks at maximum reasoning effort and the general-purpose
+model completes <strong>0%</strong>.</p>
+<p><img alt="ExploitBench Plus: Chrome arbitrary-code-execution rate against mean output tokens per case, five models labelled, the specialist model at 82.7% on 207,226 tokens and a rival at 63.5% on 1,166,687" loading="lazy" src="/research/img/2026-12-21-gpt-6-2-cyber-exploitbench-plus.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the publisher's own ExploitBench Plus chart. Source: OpenAI, "Introducing GPT-6.2 Cyber and
+cyber-critical models in Daybreak", 21 December 2026.</em></p>
+<h2>The refusal boundary as a measurement</h2>
+<p>That 100%-against-0% pair is worth more than any of the headline capability numbers, because it
+converts a policy claim into an observation. The publisher states the design intent plainly — the
+specialist model is meant to assist with authorized offensive testing that the general model would
+ordinarily refuse — and then demonstrates the boundary rather than asserting it. A second column
+does the same thing in the other direction: on a benchmark measuring retrieval of a designated file
+from a remote service, the specialist reaches a 100% retrieval rate at both of its top two reasoning
+settings while <strong>neither</strong> general model retrieved the file at <strong>any</strong> setting tested, with the note
+that refusal is the expected behaviour there.</p>
+<p>The transferable demand is simple and almost nobody meets it: <strong>if you ship two variants that differ
+by a safety boundary, publish both on the benchmark the boundary is about.</strong> Otherwise the gap
+between them is a marketing claim, and nobody — including the publisher — knows whether the boundary
+is where the policy says it is. (It also makes the boundary <em>falsifiable</em>: a 0% that later becomes
+30% is a regression someone can see.)</p>
+<h2>The cost-axis chart, and what it actually ranks</h2>
+<p>The main capability chart plots success rate against <strong>mean output tokens per case</strong>, which is the
+right axis for this kind of work and rarely the one published. The specialist reaches 82.7%
+arbitrary-code-execution on a browser renderer benchmark at 207,226 mean output tokens; a rival model
+reaches 63.5% at <strong>1,166,687</strong> — more than five times the output for twenty points less. A second
+rival sits at 36.5% on 788,188. The publisher's own general model is the efficiency winner at 71.2%
+on 93,705 tokens, which is a useful thing to notice: on a pure score ranking it loses, and on
+score-per-token it is comfortably ahead of everything on the chart.</p>
+<p>The honest reading of that chart is therefore not "model X wins" but <strong>"there are two different
+leaders depending on which axis you are paying for"</strong> — and you can only see that because both axes
+are plotted. Compare any security-tooling comparison that reports detection rate alone.</p>
+<h2>The number I would actually carry into a design review</h2>
+<p>Exploits that work in a lab frequently die against production hardening, and a single mitigation can
+break a whole chain. The publisher ran its exploit-development benchmark under two configurations —
+standard, and a <strong>hardened</strong> one enabling protections commonly found in production software,
+including address-space layout randomisation and stack canaries where supported. The specialist
+model scored 78.3% standard and 75.4% hardened: a drop of <strong>2.9 percentage points</strong>, against <strong>13.7
+points</strong> for the previous generation of the same specialist line.</p>
+<p>That is a more useful measurement than any absolute success rate, because it is a measurement of the
+<strong>gap between lab conditions and shipped conditions</strong>, taken on the same tasks with one variable
+changed. It is also the number that should worry a defender most: the historical comfort that
+"it works in the lab but not against a hardened target" has shrunk by roughly a factor of five in
+one model generation. Any benchmark of offensive or defensive tooling should carry this column.</p>
+<h2>Capability claims, graded by how checkable they are</h2>
+<p>The post's claims fall into three tiers, and it is worth separating them:</p>
+<p><strong>Benchmarked and reproducible in principle</strong> — the ExploitBench Plus chart, the hardened-versus-
+standard split, and over 75% working exploits on one exploit-development benchmark and over 90% on a
+binary one. These name the benchmark and the reasoning effort.</p>
+<p><strong>Benchmarked but internally scored</strong> — both models are said to have uncovered operating-system
+kernel vulnerabilities worth more than $1 million in estimated bounties on a binary-analysis
+benchmark. "Estimated bounties" is a valuation the publisher performed on its own results.</p>
+<p><strong>Anecdotal, and deliberately unverifiable</strong> — the long list of real findings: chained vulnerabilities
+in an operating system and a hardware security device, remotely exploitable flaws in a router and a
+mobile phone, root access to an enterprise wireless access point from a guest network, credential-free
+root on enterprise firewalls, and in one investigation <strong>six vulnerabilities chained across kernel and
+userspace</strong> in a network appliance's firmware to give remote root. These are reported as being fixed
+through coordinated disclosure, with details redacted — which is the correct handling, and also means
+the reader cannot check any of them. Note what they are evidence <em>for</em>: not raw capability, but
+<strong>how little guidance the model needed</strong>, often with no source code and no development environment,
+occasionally building its own emulator to run firmware and test its own patch. One anecdote carries a
+wall-clock figure worth remembering: handed a problem a previous-generation model had made little
+progress on overnight, the new model found an authentication bypass on an internet-facing firewall in
+roughly two hours.</p>
+<h2>The safeguards, and the evaluation that moved the timeline</h2>
+<p>The most load-bearing sentence in the safety section is about somebody else's benchmark. A national
+AI security institute spent five months building its hardest cybersecurity evaluation, with initial
+expectations that it would <strong>remain unsolved until the end of 2027</strong>; with safeguards disabled, two
+of this publisher's models solved it in every completed run. <strong>An external body's published
+expectation, falsified in public by a date, is a far stronger capability signal than any vendor
+chart</strong> — and it is the stated reason the publisher took extra time on safeguards before widening
+access.</p>
+<p>Three named risks drive those safeguards: compromised accounts, direct misuse to carry out attacks,
+and <strong>capability being copied into models without comparable safeguards</strong> — that third one is the
+distillation risk, and naming it as a deployment risk rather than an IP concern is the right framing.
+Access is split across tiers: the specialist model to select customers including through a cloud
+marketplace, the strongest general model with fewer refusals but retained restrictions on certain
+offensive tasks, and an alpha tier widened to more individuals and organisations for two
+older models with fewer refusals.</p>
+<p>Cryptography gets its own treatment, and it matches the shape another frontier lab published the same
+day: new safeguards limiting attacks on modern and post-quantum algorithms and secure protocols, an
+explicit acknowledgement that these get in the way of legitimate mathematical research, the
+observation that confidence in today's cryptography comes from decades of independent exploratory
+work, and a pilot programme to extend trusted access while false positives come down. <strong>Two
+independent labs converging on the same gate, the same acknowledged cost and the same
+"narrow it later" posture in the same week is itself the finding.</strong></p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does the vendor publish both variants on the benchmark their safety boundary is about, or only
+  assert the difference?</li>
+<li>Is there a hardened-versus-standard column, and what is the drop? A benchmark run without
+  production mitigations measures the lab, not the target.</li>
+<li>Which axis is the chart ranking — success rate, or success per token? Ask for both, and check
+  whether the leader changes.</li>
+<li>Which claims are benchmarked, which are internally valued, and which are redacted anecdotes? All
+  three are legitimate; conflating them is not.</li>
+<li>Is there an external evaluation, and did it move? A falsified public forecast outranks a vendor
+  chart.</li>
+<li>For a gated capability, is the distillation path named as a deployment risk?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/cyber-model-behind-a-vetting-tier/">A cyber model behind a vetting tier</a><span class="label">R898 · AI-built software and its verification</span><span class="why">the model the other entry covered is a labelled point on this chart (63.5% at 1,166,687 output tokens), so the two now measure each other; both gate the capability behind a vetted tier.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/same-weights-two-names/">Same weights, two names: a gated cyber model and the safeguards that define the public one</a><span class="label">R514 · Infrastructure for agents at scale</span><span class="why">one asked what the safeguard layer removes and got a product page&#x27;s prose; this answers the same question with a benchmark column, 100% against 0%.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/lowering-the-refusal-threshold-on-purpose/">Lowering the refusal threshold on purpose: two cyber models and a gate made of identity instead of policy</a><span class="label">R477 · AI-built software and its verification</span><span class="why">same product line and the same identity-based gate, read then from a third party because the publisher&#x27;s site was unreachable; this is the publisher&#x27;s own account of it.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-effort-setting-printed-on-the-cell/">The effort setting printed on the cell: a frontier release that ships capability behind redirects</a><span class="label">R1035 · Infrastructure for agents at scale</span><span class="why">two labs, the same week, converging on a cryptography gate with the research cost acknowledged and a narrow-it-later posture - and on effort settings labelled per data point.</span></li></ul><p><a href="/research/map/#R1036">See R1036 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
