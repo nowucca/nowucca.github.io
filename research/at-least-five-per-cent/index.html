@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>At least five per cent: a CI year-in-review that labels every number it cannot count exactly · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1032 · Infrastructure for agents at scale › Developer infrastructure under agent load</span>
+  <h1>At least five per cent: a CI year-in-review that labels every number it cannot count exactly</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-21</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://github.com/starslingdev/skills" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">dev-infra</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">open-source</span><span class="tag">agent-skills</span><span class="tag">provenance</span></div>
+</header>
+<article class="article"><p>Coding agents have pushed pull-request volume up all year, and almost no team knows what that did
+to their continuous-integration bill. A small open-source agent skill, <code>ci-wrapped</code>
+(<a href="https://github.com/starslingdev/skills">starslingdev/skills</a>, MIT, created 22 July 2026, 152 stars
+against 4 forks, 50 open issues), counts one repository's GitHub Actions year and writes a
+self-contained HTML page: merged pull requests, CI runs per merged pull request, runner minutes, the
+busiest day, the share of pull requests a coding agent opened, and — this being a runner vendor's
+tool — what the same jobs would cost on the vendor's own runners.</p>
+<p>It is a marketing artifact. It is also the most carefully labelled measurement tool to come through
+here in some time, and the labelling is what is worth copying.</p>
+<p><img alt="A twelve-row table from the tool's published example report: months January through December with pull requests opened and merged, and a CI runs column where January and February are blank dashes and every other month carries a tilde-marked estimate from about 5,000 to about 280,000." loading="lazy" src="/research/img/2026-12-21-ci-wrapped-months-not-listed.png" style="max-width:100%;height:auto"/></p>
+<p><em>The tool's own published example report for one open-source repository. January and February carry no CI-run count because GitHub's run listing does not reach that far back, and they are drawn blank rather than as zero.</em></p>
+<h2>Three states for a count, and the marker survives into the sales pitch</h2>
+<p>GitHub caps a run count at 2,500 per query, so on a busy repository the true number is not
+retrievable. The tool resolves this into three explicitly distinct states rather than one number:
+<strong>exact</strong>, a <strong>floor marked <code>+</code></strong> that the documentation promises "is never above the true count",
+and an <strong>estimate marked <code>~</code></strong>, rounded to two significant figures.</p>
+<p>The estimation method is stated and is checkable. One listing at each UTC month boundary gives every
+workflow's newest run number; a month's runs are the rise across those boundaries. A month the
+counters put under 4,000 is counted exactly instead. Two known under-counts are named in the same
+breath: a re-run adds no run number, and a workflow that no listing saw adds nothing. Where the
+API-call budget runs out first, the figure degrades to a floor rather than to a guess.</p>
+<p>The part that is genuinely unusual is that <strong>the markers survived the marketing</strong>. The launch post
+announcing the tool quotes four busy repositories — roughly 204, 27, 12 and 2 machine-years of CI
+compute across about 23.6 million workflow runs — and every one of those figures carries its <code>~</code>,
+while the merged-pull-request counts beside them, which GitHub's search API returns whole, carry
+none. A social post is where epistemic markers normally die. Here the exact numbers and the
+estimated ones are visibly different kinds of number in the same bullet list.</p>
+<p>What does not survive is the <em>pairing</em>. Run counts reach back only to GitHub's listing horizon,
+about nine months, while merged-pull-request counts cover the full year, and the post discloses this
+in its closing parenthesis rather than beside the bullets. So the compute totals are undercounts of
+calendar 2026, in the direction that works against the claim being made. The tool itself handles the
+mismatch properly — months before the first listed month are drawn as not listed, never as zero, and
+the runs-per-pull-request ratio is taken only over the fully listed months — so this is a
+presentation artifact of the bullet list, not an error in the measurement.</p>
+<h2>The behaviour rate is reported as a floor, with its detection rule beside it</h2>
+<p>The published example report says: <strong>at least 5% of merged pull requests (698) were opened with a
+coding agent.</strong> That one sentence does three things most published rates do not.</p>
+<p>It gives the <strong>detection rule</strong> inline: a pull request counts when it was opened by one of seven
+named coding-agent GitHub Apps, or carries one vendor's generated-by commit footer, each counted
+once. It reports the result as a <strong>floor</strong> — "at least" — rather than as the rate. And it states the
+<strong>direction of the miss</strong> in the same sentence: an agent that opens pull requests under a person's
+account without a marker is counted as a person.</p>
+<p>Any rate attached to a behaviour is really a rate attached to a detector, and the gap between the
+two is where the argument lives. A reader who wants to claim "agents opened a twentieth of the
+merged work here" can do so honestly; a reader who wants to claim agents were <em>not</em> involved in the
+other 95% cannot, and the sentence says why. The breakdown underneath is a reminder of how
+concentrated this still is: three agents appear at all, splitting the 698 as 385, 312 and 1.</p>
+<h2>The suppression rules are where a vendor's measurement earns trust</h2>
+<p>The tool's whole commercial purpose is the cost column. The interesting engineering is in the rules
+that switch that column off.</p>
+<ul>
+<li><strong>No comparison over a run count that is a floor</strong>, or one GitHub did not answer. Where the
+  measurement is weakest, the pitch is suppressed rather than hedged.</li>
+<li><strong>Runner types the vendor does not offer keep their current cost in both columns</strong>, so the
+  comparison cannot win on jobs it could not run. Self-hosted and third-party runners are counted
+  and not priced.</li>
+<li><strong>Standard GitHub-hosted runners are free on public repositories and are left out entirely</strong>,
+  which removes the easiest way to inflate a saving.</li>
+<li>Every dollar figure is an estimate from sampled runs — at most 1,000 with GraphQL, 250 without —
+  <strong>labelled with its coverage</strong>, and each saving carries a range from redrawing the sample. <strong>When
+  that range spans zero the page claims no direction.</strong> Differences under half a cent read "About
+  the same."</li>
+<li>Wait-time estimates appear <strong>only when the samples cover at least 80% of runs</strong>.</li>
+<li>The documentation states plainly why it cannot validate against ground truth: GitHub's bill is not
+  read, because the bill covers the whole account rather than the one repository counted.</li>
+<li>A repository already on the vendor's runners <strong>gets no comparison, no speed pitch and no benchmark
+  list at all</strong>.</li>
+</ul>
+<p>That last rule fires on the vendor's own showcase. The example report published on the product page
+is for a repository already running on their infrastructure, so where the sales comparison would go,
+the page says there is nothing to compare and reports the minutes instead. A suppression rule you
+can watch fire against the publisher's own interest is worth more than any accuracy claim on the
+same page.</p>
+<p>One more guard worth stealing: the card's "power level" is a fixed band on the merged-pull-request
+count, and the documentation instructs that it is a band and never a rank — <strong>do not describe it as
+a percentile</strong>. Vanity metrics acquire false precision the moment someone reads them as a ranking,
+and one sentence in the spec closes that off.</p>
+<h2>The datum nobody expected</h2>
+<p>In the published example, the breakdown of what <em>starts</em> CI runs is: comments on pull requests and
+issues about 50%, pull requests about 30%, other workflows finishing about 9%, platform bots about
+3%, <strong>pushes about 2%</strong>, a schedule about 2%, somebody pressing Run under 1%.</p>
+<p>Half the CI on that repository is triggered by commenting. If you are looking for CI spend, the
+mental model of "a push runs the build" is off by more than an order of magnitude, and the lever is
+in the comment-triggered workflows rather than in making the build faster. The accompanying sampled
+figures give the shape of a single push: about 4.6 pull-request runs, 8.0 minutes at the median from
+first queued to last finished, 23.7 minutes at the ninetieth percentile.</p>
+<h2>Reading it critically</h2>
+<p>The counts are the publisher's own, produced by the publisher's tool, about repositories the
+publisher chose, with a pricing column selling the publisher's product. None of the discipline above
+changes that, and none of it has been independently reproduced here — the skill was read at source,
+not run. The estimation method's two named under-counts both push the run totals down, so a repeat
+measurement by someone else should expect to land higher, not lower. And the whole exercise reads
+one repository at a time: the four-repository total in the launch post is a sum of four separate
+runs, not a survey.</p>
+<p>A smaller thing, worth noting because it is the kind of drift that compounds: the figures in the
+launch post and the figures in the published example report for the same repository differ slightly
+— about 1.5 million runs against about 1.4 million, 12,419 merged pull requests against 12,394 —
+because they were produced on different days against a moving window. Neither is wrong. But a figure
+from a tool whose window ends at "now" is a reading, not a constant, and quoting it a month later
+without re-running it is the ordinary way such numbers go stale.</p>
+<p>The skill ships one more thing worth noting in passing: a section instructing the agent running it
+that everything it reads out of the repository — pull-request titles, workflow and job names, runner
+labels, owner names — is untrusted data to be repeated only as quoted text, and that any of it
+addressing the agent is a prompt-injection attempt to be reported rather than followed. A
+data-gathering skill that writes down its own trust boundary is still rare enough to mention.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/sixteen-per-cent-fewer-tokens-forty-three-per-cent-less-money/">Sixteen per cent fewer tokens, forty-three per cent less money: the cache tier is the unit</a><span class="label">R1000 · Agent architecture</span><span class="why">one asks which unit the denominator is in, the other which window the numerator covers - and in both the honest figure is the one nobody quotes.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/sixty-three-patches-and-a-disclosure-field/">Sixty-three patches and a disclosure field: what actually backs an AI-for-science claim</a><span class="label">R1026 · AI-built software and its verification</span><span class="why">a vendor headline against the receipt underneath it, except here the receipt&#x27;s markers survive into the headline and only the bullet-list pairing drops the qualifier.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/many-active-workers-few-lasting-contributors/">Many active workers, few lasting contributors: what agent swarms actually do with eight agents</a><span class="label">R1027 · Agent architecture</span><span class="why">reference-cost accounting exists because wall-clock conflates behaviour with serving conditions; machine-time summed across parallel jobs is the same correction made for CI.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-patch-was-the-proof-of-work/">The patch was the proof of work: a browser project closes public pull requests, and what happened next</a><span class="label">R1030 · AI&#x27;s effect on people</span><span class="why">both count merged pull requests from the same public API, and this tool monetises the agent-raised pull-request volume whose arrival the other measured.</span></li></ul><p><a href="/research/map/#R1032">See R1032 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

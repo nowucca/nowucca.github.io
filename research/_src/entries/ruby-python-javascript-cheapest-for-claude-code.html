@@ -1,0 +1,154 @@
+<p>As of 21 Dec 2026. Source: <a href="https://dev.to/mame/which-programming-language-is-best-for-claude-code-508a">Yusuke Endoh, "Which Programming Language Is Best for Claude Code?"</a> (dev.to, March 2026). Code, per-run results and logs: <a href="https://github.com/mame/ai-coding-lang-bench">mame/ai-coding-lang-bench</a> (<a href="https://github.com/mame/ai-coding-lang-bench/blob/main/results/report.md">results/report.md</a>). The headline table below was checked against the repository's report. The runs were not reproduced here.</p>
+<p><strong>Bottom line.</strong> Endoh had Claude Code (Opus 4.6, high effort) build the same small program in 13 languages, 20 times each. Ruby, Python and JavaScript came out fastest and cheapest, at $0.36 to $0.39 and 73 to 81 seconds per build, with the lowest spread. Statically typed languages took 1.4x to 2.6x as long and cost about as much more. Adding a type checker to a dynamic language (mypy, Steep) roughly doubled cost. Nearly every run passed the tests, so the difference is cost and time, not correctness. This holds for a roughly 200- to 500-line greenfield task with no libraries, one model, and an author who is a Ruby committer and says so.</p>
+<p><img alt="Total cost per language, v1 plus v2" loading="lazy" src="/research/img/2026-12-21-endoh-langbench-cost.png" style="max-width:100%;height:auto"/></p>
+<h2>The setup</h2>
+<ul>
+<li><strong>Task.</strong> A "mini-git" from a written spec, in two phases. v1 starts from an empty directory: <code>init</code>, <code>add</code>, <code>commit</code>, <code>log</code>. v2 extends the v1 result: <code>status</code>, <code>diff</code>, <code>checkout</code>, <code>reset</code>. The spec uses a custom hash instead of SHA-256, so no library is needed in any language.</li>
+<li><strong>Prompt.</strong> "Read SPEC-v1.txt, implement it, and make sure test-v1.sh passes", and the same for v2. Correctness is only what the provided shell tests check.</li>
+<li><strong>Agent.</strong> Claude Code 2.1.68 (per the report), Opus 4.6 at high effort, permissions skipped, inside Docker.</li>
+<li><strong>Scale.</strong> 13 languages plus two type-checked variants (Python/mypy and Ruby/Steep), so 15 configurations, 20 trials per phase each, 600 runs.</li>
+</ul>
+<h2>Results (means of 20 trials, v1 + v2)</h2>
+<table>
+<thead>
+<tr>
+<th>Language</th>
+<th>Time</th>
+<th>Cost</th>
+<th>LOC (v2)</th>
+<th>Tests passed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ruby</td>
+<td>73.1s ± 4.2</td>
+<td>$0.36</td>
+<td>219</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>74.6s ± 4.5</td>
+<td>$0.38</td>
+<td>235</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>JavaScript</td>
+<td>81.1s ± 5.0</td>
+<td>$0.39</td>
+<td>248</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Go</td>
+<td>101.6s ± 37.0</td>
+<td>$0.50</td>
+<td>324</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Java</td>
+<td>115.4s ± 34.4</td>
+<td>$0.50</td>
+<td>303</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Rust</td>
+<td>113.7s ± 54.8</td>
+<td>$0.54</td>
+<td>303</td>
+<td>38/40</td>
+</tr>
+<tr>
+<td>Perl</td>
+<td>130.2s ± 44.2</td>
+<td>$0.55</td>
+<td>315</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Python/mypy</td>
+<td>125.3s ± 19.0</td>
+<td>$0.57</td>
+<td>326</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>OCaml</td>
+<td>128.1s ± 28.9</td>
+<td>$0.58</td>
+<td>216</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Lua</td>
+<td>143.6s ± 43.0</td>
+<td>$0.58</td>
+<td>398</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Scheme</td>
+<td>130.6s ± 39.9</td>
+<td>$0.60</td>
+<td>310</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>TypeScript</td>
+<td>133.0s ± 29.4</td>
+<td>$0.62</td>
+<td>310</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>C</td>
+<td>155.8s ± 40.9</td>
+<td>$0.74</td>
+<td>517</td>
+<td>40/40</td>
+</tr>
+<tr>
+<td>Haskell</td>
+<td>174.0s ± 44.2</td>
+<td>$0.74</td>
+<td>224</td>
+<td>39/40</td>
+</tr>
+<tr>
+<td>Ruby/Steep</td>
+<td>186.6s ± 69.7</td>
+<td>$0.84</td>
+<td>304</td>
+<td>40/40</td>
+</tr>
+</tbody>
+</table>
+<p>The "±" figures are not defined in the article; the text calls them standard deviations. Three of 600 runs failed: two Rust, one Haskell. In one Rust log the agent decided "the tests are wrong".</p>
+<p><img alt="Time against cost, one dot per run" loading="lazy" src="/research/img/2026-12-21-endoh-langbench-time-vs-cost.png" style="max-width:100%;height:auto"/></p>
+<h2>What the numbers say</h2>
+<ul>
+<li><strong>Cost is turns, and turns are cache reads.</strong> The report's token table shows the bill is almost all cached context being re-read each turn: Ruby averaged about 253,000 cache-read tokens and Ruby/Steep about 889,000, against 4,000 and 8,800 output tokens. Time and cost lie on one line in the scatter. A language costs more because the agent needs more turns in it: Ruby/Steep took about 20 turns on v1 against Ruby's 6.</li>
+<li><strong>The spread matters as much as the mean.</strong> The three cheapest languages have a standard deviation of about 4 to 5 seconds. Go, Rust, Perl and Lua sit around 35 to 55 seconds. For an agent running unattended, a predictable language is worth something on its own.</li>
+<li><strong>Lines of code do not explain it.</strong> OCaml and Haskell wrote about as little code as Ruby (216 and 224 lines) and cost twice as much. The author puts this down to more thinking tokens, which is a guess, not a measurement.</li>
+<li><strong>The type checker is the cost, not the language.</strong> Python with <code>mypy --strict</code> costs 1.5x plain Python, and Ruby with Steep 2.3x plain Ruby. TypeScript costs 1.6x JavaScript. That isolates the type-checking loop from the runtime.</li>
+<li><strong>The 1.4x to 2.6x range is not attributed.</strong> The article does not say which languages sit at each end. Against Ruby, Go is about 1.4x in time and Ruby/Steep about 2.6x, which fits.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li><strong>Small and greenfield.</strong> Two hundred to five hundred lines, written from scratch. The author says static types may pay off in larger or longer-lived codebases and asks for someone to test it. Nothing here measures maintenance, refactoring or bugs that tests miss.</li>
+<li><strong>One model, one harness, March 2026.</strong> Opus 4.6 is an older model by December 2026. Language rankings could move with the model.</li>
+<li><strong>Tests are the only oracle.</strong> The generated code was not reviewed for quality or idiom.</li>
+<li><strong>v1 starts empty</strong>, so languages that need build files (Cargo, Maven, cabal) pay set-up turns that a real project pays once.</li>
+<li><strong>Author bias, stated.</strong> Endoh is a Ruby committer. The code and logs are public, which is the right answer to that.</li>
+<li><strong>The report header says 10 trials per language</strong> while the table counts 20 per phase. The counts are consistent with 20; the header looks stale.</li>
+</ul>
+<h2>For a staff engineer</h2>
+<ul>
+<li>If agents will write throwaway tools, scripts or prototypes, a dynamic language is the cheap, predictable default on this evidence.</li>
+<li>Treat "types help agents" as a claim about large codebases that still needs data. This study is evidence only for the small case, and there it points the other way.</li>
+<li>When comparing agent cost across stacks, count turns and cache-read tokens, not output tokens.</li>
+</ul>
