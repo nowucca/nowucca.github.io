@@ -1,0 +1,102 @@
+<p>A Microsoft principal engineer published a small MIT-licensed plugin that turns a coding agent's
+terminal session into a spoken conversation. You say what you want, it is typed into the agent's
+input and sent; while the agent streams its answer, a realtime speech model reads the prose aloud.
+Talk over it and the reading stops. The repository is two days old, has almost no stars, and is
+worth reading anyway — not for the feature, but because its own security section names an attack
+surface that most people adding a voice interface would discover later.</p>
+<p><img alt="The README's table of what the voice channel does: any request is typed into the agent pane and
+sent; speaking interrupts the readout; &quot;stop&quot; quiets the voice while the agent keeps working;
+&quot;shush&quot; ends the conversation without cancelling the agent's
+work" loading="lazy" src="/research/img/2026-12-21-talk-pilot-voice-channel.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table from the project's own README, MIT licensed.</em></p>
+<h2>The asymmetry at the centre of it</h2>
+<p>Read the table against the project's own note that <strong>nothing you say cancels the agent's work</strong> —
+to cancel a turn you must press a key in the terminal. Then read the first line of its security
+section: <strong>anyone the microphone hears can give the agent instructions</strong>, including other people in
+the room and audio from other applications, because the echo cancellation removes only the
+plugin's own synthesized voice. And requests are typed into whatever the agent's pane is currently
+showing — which may be an open question or an approval prompt. With the agent running in a mode
+that skips confirmations, it simply carries them out.</p>
+<p>So the newest, least authenticated channel in the system <strong>can answer an approval prompt but cannot
+stop the work</strong>. The destructive, irreversible action is reachable from the room; the safe,
+reversible one requires a keystroke at the keyboard. That is backwards, and it is the generalisable
+finding: when you add an input channel to a system that already has confirmation prompts, the
+prompts stop being a control unless the channel answering them is authenticated to the person whose
+authority they represent. A dialog that asks "are you sure?" is only meaningful if "yes" can come
+from exactly one party.</p>
+<p>The project is explicit about this rather than quiet, which is why it is worth the read. Its
+mitigation is manual and it says so: say the stop word or mute the microphone from the menu bar when
+you step away. That is honest and it is not a control — it depends on the operator predicting the
+moment of risk.</p>
+<h2>The data boundary, and the residual the author states anyway</h2>
+<p>The second design decision is a split by modality. The reply is divided before it reaches the
+speech model: prose is spoken, while <strong>code blocks, diffs, shell commands, URLs and Markdown syntax
+are skipped</strong> and stay on the screen. The justification is ergonomic — those are the parts you want
+to read rather than hear — but the effect is a data boundary, because only the spoken half leaves
+the machine for the cloud speech service.</p>
+<p>And then the README says the part that makes it trustworthy: <strong>replies can still quote your files in
+prose.</strong> The filter is a modality filter, not a confidentiality filter, and stripping fenced blocks
+does not stop a model from narrating the contents of a file in a sentence. A project that ships a
+filter and names what the filter does not catch is in a different register from one that ships the
+filter alone. Alongside it: sign-in uses a token from the existing cloud CLI session with nothing
+stored, the infrastructure template turns API keys off on the speech resource entirely, and the
+debug log is off by default with an exact statement of what it records when on.</p>
+<h2>A verification loop on the output channel</h2>
+<p>The mechanism most worth stealing is the smallest. Text-to-speech is usually treated as a lossless
+sink: you hand it a string, it makes a sound, nobody checks. This plugin <strong>reads back the speech
+model's own transcript of what it actually said, compares it against what it was given, and asks
+again for any sentence that was left out.</strong></p>
+<p>That is a verification loop on a channel almost nobody verifies, and it exists because the failure
+is invisible by construction — a skipped sentence produces no error, no log line and no gap the
+listener can detect. The same shape applies to any lossy or best-effort output path: a notification
+that may be dropped, a webhook with no delivery receipt, a log line past a rate limit, a summary
+that silently truncates. <strong>If the sink cannot tell you what it emitted, the only way to know is to
+read it back.</strong></p>
+<h2>The cost figure, and the half the announcement left out</h2>
+<p>The plugin bills per minute of an open session on the user's own cloud subscription: about <strong>five
+cents a minute while talking and two cents a minute idle</strong>. The announcement quoted the first
+number. The README adds the one that matters operationally — <strong>a muted microphone keeps the session
+open, so muting still bills.</strong> Naming the failure mode of your own recommended mitigation, in the
+same section as its price, is the sort of detail that only appears when someone has actually run up
+a bill.</p>
+<p>The stated limits are equally plain: one operating system and one processor architecture, a
+dependency on a specific terminal application to type into the pane (with a documented fallback
+when it is absent), an experimental setting that must be switched on in the host CLI, and a native
+audio helper compiled from source on first use.</p>
+<h2>What to take</h2>
+<ol>
+<li><strong>When you add an input channel, enumerate which existing prompts it can now answer.</strong> Approval
+   dialogs, destructive confirmations, open questions — all of them inherit the authentication
+   properties of the weakest channel that can reach them.</li>
+<li><strong>Give the least-trusted channel the reversible actions, not the irreversible ones.</strong> If a
+   channel cannot be authenticated, it should be able to stop work and not to authorise it. Here it
+   is the other way round.</li>
+<li><strong>A modality filter is not a confidentiality filter.</strong> Stripping code blocks does not stop prose
+   from quoting the file, and the gap should be stated rather than implied by the filter's
+   existence.</li>
+<li><strong>Verify a best-effort output channel by reading back what it emitted.</strong> Silent omission is the
+   default failure of anything that renders, speaks, notifies or delivers without a receipt.</li>
+<li><strong>Price an always-on channel in both of its states.</strong> An idle rate and the fact that the obvious
+   mitigation does not stop the meter are part of the cost, not a footnote to it.</li>
+</ol>
+<p><strong>And the limits of this entry.</strong> The repository is two days old, has effectively no adoption, and
+nothing here has been independently exercised — there is no measurement of latency, of interruption
+accuracy, of how often the read-back repair fires, or of whether the prose filter holds against
+adversarial output. What is being recommended is the set of questions the project asks about itself,
+which are the right ones, not evidence that its answers hold at scale.</p>
+<h2>Review checklist for adding a channel to an agent</h2>
+<ul>
+<li>Which prompts can the new channel answer that it could not before, and is an approval prompt among
+  them?</li>
+<li>Can the new channel stop work as easily as it can start it? If not, why is the asymmetry in that
+  direction?</li>
+<li>Who, physically or logically, can reach the new channel — and does the system distinguish them
+  from the operator at all?</li>
+<li>What leaves the machine on this channel, and does the filter deciding that classify by modality or
+  by sensitivity?</li>
+<li>Does the channel have a delivery receipt, and if not, is anything reading back what it emitted?</li>
+<li>What does the channel cost when nobody is using it, and does the documented mitigation stop the
+  charge?</li>
+<li>Is there a state where the channel is live but the operator has stopped paying attention, and what
+  ends the session then?</li>
+</ul>
