@@ -5,7 +5,7 @@ CC BY 4.0. The basis here is the abstract, the experimental setup, the full rubr
 evaluation settings, the first two results sections and the discussion. Sections 1–3, every
 figure, all six appendices and the references were not read. The project site and the Hugging
 Face collection were not read.</p>
-<p><img alt="Overview figure: direct research training is slow and costly, so papers are decomposed into a research graph and turned into question-answer tasks for SFT followed by rubric-guided RL" src="/research/img/2026-12-18-pesto-overview.png" loading="lazy" style="max-width:100%;height:auto"/></p>
+<p><img alt="Overview figure: direct research training is slow and costly, so papers are decomposed into a research graph and turned into question-answer tasks for SFT followed by rubric-guided RL" loading="lazy" src="/research/img/2026-12-18-pesto-overview.png" style="max-width:100%;height:auto"/></p>
 <p><em>Figure: paper overview, Qu, Acuna, Kautz, Kumar and Salakhutdinov, arXiv:2612.15445.</em></p>
 <h2>The idea</h2>
 <p>Training a model to be a good research collaborator founders on feedback: running the
@@ -130,4 +130,94 @@ agreement between that grader and human raters.</p>
 <li>Ask whether a model-graded rubric has ever been checked against human raters; without that
   number, the measurement has no scale.</li>
 </ul>
+<h2>Update, 21 December 2026: the per-column table and the rubric audit</h2>
+<p>This entry was written without Table 1's per-decision columns or the rubric audit in Section 5,
+both of which were noted above as unread. Both have since been read, and they sharpen the result
+rather than overturn it.</p>
+<p><strong>The 1.31-point average lead is not a lead everywhere.</strong> Table 1 breaks the rubric score into six
+research decisions, and the headline model wins four of them:</p>
+<table>
+<thead>
+<tr>
+<th>Research decision</th>
+<th>PESTO</th>
+<th>Claude Opus 4.8</th>
+<th>GPT-5.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Direction → idea</td>
+<td>42.14</td>
+<td><strong>50.07</strong></td>
+<td>41.12</td>
+</tr>
+<tr>
+<td>Literature → gap</td>
+<td>60.34</td>
+<td><strong>61.89</strong></td>
+<td>58.87</td>
+</tr>
+<tr>
+<td>Gap → method</td>
+<td>56.15</td>
+<td>54.62</td>
+<td><strong>58.05</strong></td>
+</tr>
+<tr>
+<td>Method → experiments</td>
+<td><strong>48.64</strong></td>
+<td>48.22</td>
+<td>40.17</td>
+</tr>
+<tr>
+<td>Results → analysis</td>
+<td><strong>55.32</strong></td>
+<td>48.82</td>
+<td>52.54</td>
+</tr>
+<tr>
+<td>Mixed</td>
+<td><strong>54.73</strong></td>
+<td>52.88</td>
+<td>51.06</td>
+</tr>
+<tr>
+<td>Average</td>
+<td><strong>54.02</strong></td>
+<td>52.71</td>
+<td>52.65</td>
+</tr>
+</tbody>
+</table>
+<p>The two it loses go to two different models, which is the part an average hides. On <strong>proposing a
+new direction</strong> it trails Opus by about eight points, the largest gap in the table and in the
+direction least flattering to a system presented as a research guide. On <strong>turning a gap into a
+method</strong> it trails GPT-5.5 by about two. Where it leads clearly is <strong>interpreting results</strong> — 55.32
+against Opus's 48.82, six and a half points. A fair one-line reading is that the model is stronger
+at assessing work than at originating it, and the average compresses that into a single number that
+says neither.</p>
+<p>The same table sharpens the ablation already discussed. The reinforcement-learning-only arm trained
+on matched data (53.66 average) actually <strong>beats the full recipe on three of the six columns</strong> —
+43.02, 61.52 and 56.45 against 42.14, 60.34 and 56.15 — and loses the average on the other three.
+The supervised stage's 0.36-point contribution is not evenly distributed; it is a trade across
+decisions rather than a uniform gain.</p>
+<p><strong>The rubric audit exists, and it reports its own failures.</strong> Section 5 constructs 100 answer
+triplets: the paper-derived reference, a valid alternative drawn from the literature and adapted to
+the question's constraints, and an invalid control carrying a substantive error such as a violated
+constraint or a reversed algorithmic step. Two independent machine-learning researchers verified
+the alternatives' correctness, matched answer lengths, and checked that controls do not address the
+question. A triplet passes only if both valid answers score at least 0.7, differ by no more than
+0.1, and the invalid control scores at most 0.1.</p>
+<p><strong>All three conditions hold jointly for 71 of the 100 questions.</strong> Among the failures: <strong>16 invalid
+controls score above the 0.1 ceiling</strong> — that is, a deliberately broken answer was not rejected —
+one valid alternative receives a near-zero reward, and the rest are cases where two equally valid
+answers scored more than 0.1 apart. The paper's own takeaway is that the rubrics accommodate valid
+alternatives in this sample while still sometimes failing to reject invalid ones.</p>
+<p>That is the number the earlier version of this entry asked for and did not have. It is not an
+agreement rate against human raters, which still does not exist, but it is a measured error rate on
+a constructed set, with two humans in the construction loop and the failures reported rather than
+summarised away. It also puts a floor under the headline: a reward signal that admits 16% of
+planted errors in audit is the instrument behind every number in Table 1, including the 1.31-point
+ordering that has no confidence interval.</p>
 
