@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The failure rate that depended on who was asking: an auditor measured against three user personas · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1018 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>The failure rate that depended on who was asking: an auditor measured against three user personas</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evals</span><span class="tag">agent-governance</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">verification</span><span class="tag">benchmarks</span></div>
+</header>
+<article class="article"><p><img alt="Five datasets from the Model Specializer evaluation, each with its challenge, the common pitfall a naive setup would fall into, and what the agent did instead - rejecting raw accuracy on a 0.2%-positive toxicity set, splitting by patient rather than by row, grouping by document, and recommending prompt optimization over retraining." loading="lazy" src="/research/img/2026-12-21-model-specializer-pitfalls.png" style="max-width:100%;height:auto"/></p>
+<p><em>The five core datasets, their pitfalls and the agent's handling, from "Beyond the bottleneck: Rapid AI prototyping with Model Specializer". Image credit: Google Research.</em></p>
+<p>An agent that fine-tunes a model from a goal written in plain English is a familiar pitch. What
+makes this one worth reading is not the pitch but the evaluation: the team built three simulated
+users with different failure habits, ran 150 sessions against them, and reported what their safety
+machinery was worth <strong>separately for each</strong>. The answer is not uniform, and the shape of the
+non-uniformity is the lesson.</p>
+<h2>What it does</h2>
+<p>Point it at a dataset and describe the goal. The system picks a base model, inspects the data,
+chooses an evaluation metric, routes between supervised fine-tuning, automated prompt optimization
+and a traditional ML baseline, and runs the job inside an isolated sandbox under a strict
+state-machine workflow. Reported figures from thirteen clinical, biomedical and societal-benefit
+datasets: sound methodological practice in <strong>98%</strong> of cases, performance improved in <strong>76%</strong> of runs
+across five core tasks, average gains of <strong>+11.7 points</strong> on open-weight models and <strong>+7.5</strong> on
+API-based ones, in roughly five conversational turns and under 1.5 hours.</p>
+<p>Two of those numbers deserve to be read together. Improving in 76% of runs sounds like a 24% failure
+rate; it is not, because <strong>the system keeps the untuned baseline whenever tuning does not beat it</strong>.
+The remaining quarter is "no change", not "damage". That one design decision is what makes the
+headline honest, and it is the kind of thing that is cheap to implement and easy to omit.</p>
+<h2>The interesting part is what it refuses</h2>
+<p>The table above is the catalogue. On a toxicity dataset where under 0.2% of comments are labelled
+toxic, a model that answers "safe" to everything scores 99.8% accuracy; the system detected the
+imbalance, rejected raw accuracy as the metric and tuned against macro-F1 instead. On longitudinal
+patient records it overrode the default random split so that one patient's records could not land
+on both sides. On a biomedical entity set stored as number-coded word lists, where random row-level
+splitting leaks passages from the same abstract across train and test, it converted the labels back
+to text and grouped the splits by document. On a summarization set it recommended prompt
+optimization over retraining, and when it found documents exceeding the model's context limit it
+returned the untuned baseline rather than degraded summaries.</p>
+<p>These are not model capabilities. They are <strong>methodological rules enforced against the person
+asking</strong>, which is a different kind of product: the user is the source of the error being guarded
+against.</p>
+<h2>Two layers, and a number for each persona</h2>
+<p>The guard has two parts. <strong>Deterministic workflow gates</strong> block invalid steps outright. An
+<strong>independent Auditor agent</strong> checks every reported metric against the sandbox output and vetoes the
+run when a number cannot be traced to code that actually executed. The evaluation framework around
+them is itself strict: two phases combining the simulated personas, deterministic code checks and
+six calibrated model-as-judge autoraters, with <strong>any single methodological flaw failing the whole
+run</strong>. That is a conjunctive rule, not a weighted average — a design choice worth noticing, because
+a scored suite that averages its components will happily pass a run with one fatal flaw in it.</p>
+<p>Across 150 rollouts the two layers together cut overall failure from <strong>14.7% to 5.3%</strong>. The
+breakdown is where it gets useful:</p>
+<ul>
+<li><strong>The Novice Specialist</strong>, a domain expert with little ML experience who accepts whatever is
+  suggested: <strong>24% to 4%</strong>.</li>
+<li><strong>The Skeptical Expert</strong>, a senior investigator who demands empirical justification for every
+  automated choice: <strong>16% to 8%</strong>.</li>
+<li><strong>The Confused Expert</strong>, who actively pushes flawed shortcuts — the profanity-word-list case,
+  where the gates blocked the step and the coding agent ran a sandbox backtest showing the list
+  misflagged benign words: a <strong>96.0% pass rate</strong> maintained.</li>
+</ul>
+<p><strong>Read those three rows rather than the aggregate.</strong> The machinery removes five sixths of the
+failures for the user who questions nothing and half of them for the user who questions everything.
+That is the expected direction, but having it measured rather than assumed is what lets you decide
+whether to build it: if your users are mostly skeptical experts, the same investment buys you a
+materially smaller return, and the aggregate two-thirds figure would have told you nothing about
+that.</p>
+<p>It also says something about where scepticism substitutes for tooling. A user who demands proof for
+each decision catches some of the same errors the auditor would have caught, which is why there is
+less left for the auditor to find. The two are partial substitutes, and only the per-persona split
+shows it.</p>
+<h2>What to take</h2>
+<p><strong>Three things are portable regardless of whether you ever fine-tune anything.</strong></p>
+<ol>
+<li><strong>Keep the baseline when the change does not beat it, and say so in the headline.</strong> "Improved in
+   76% of runs" means something different once you know the other 24% returns the original. Any
+   optimizer, rewriter or auto-tuner should have this property and should state it where the
+   percentage is quoted.</li>
+<li><strong>Make a number untraceable to executed code a veto, not a warning.</strong> An auditor that can only
+   annotate gets ignored; one that fails the run changes what the rest of the system is allowed to
+   claim.</li>
+<li><strong>Report a safety mechanism's value per user type, not in aggregate.</strong> Guardrails are worth most
+   against the user who does not push back, and an averaged figure hides exactly the variable you
+   need in order to size the investment.</li>
+</ol>
+<p><strong>And two cautions, both of which the publication states about itself.</strong> Everything here is a
+simulated environment with simulated users on a mix of public and internal de-identified benchmark
+data — the team says prospective studies are needed for real-world usability. And the personas were
+written by the same team that built the defences, so "the gates catch what the personas do" is a
+weaker claim than "the gates catch what users do". The honest reading is that the per-persona
+spread is evidence about the <em>shape</em> of the benefit, not a calibrated estimate of its size.</p>
+<h2>Review checklist for an agent that enforces method on its user</h2>
+<ul>
+<li>When the recommended change does not beat the existing setup, does the system return the existing
+  setup, and does every headline percentage say so?</li>
+<li>Can any reported number be traced to code that ran? What happens when it cannot — a note, or a
+  refusal?</li>
+<li>Is the run-level verdict conjunctive or averaged? If averaged, which single flaw can a good
+  average hide?</li>
+<li>Is the metric chosen before or after the class balance is known, and who gets to override it?</li>
+<li>Are train/test splits grouped by the entity that repeats — patient, document, author — or by row?</li>
+<li>When the system refuses a user's instruction, does it produce evidence for the refusal, or only
+  the refusal?</li>
+<li>Is the guard's benefit measured against more than one kind of user?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/twenty-two-mentions-of-benchmark/">Twenty-two mentions of &quot;benchmark&quot;, not one named: an evaluation product&#x27;s trail, one version behind</a><span class="label">R1017 · Agent principles and patterns</span><span class="why">Opposite aggregation rules for the same question, from two vendors days apart: here any single methodological flaw fails the whole run, there the job verdict is a weighted average that can pass over a failing component.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-validator-that-ships-without-a-measurement/">The validator that ships without a measurement: a second agent that checks what the request actually asked for</a><span class="label">R1013 · AI-built software and its verification</span><span class="why">A second agent checking the first’s work; one ships without a measurement of its validator, the other measures its auditor across 150 rollouts and reports the result per user persona.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-benchmark-the-training-pipeline-built/">A benchmark the training pipeline built</a><span class="label">R952 · Agent architecture</span><span class="why">Both concern who authored the evaluation: in one the benchmark came out of the training pipeline it scores, in the other the adversarial personas were written by the team whose defences they test.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/can-a-model-grade-its-own-repair/">Can a model grade its own repair? The automated alignment researcher and the judges inside its evaluator</a><span class="label">R419 · Agent architecture</span><span class="why">Judges inside an evaluator, and the boundary that makes their verdict worth something; one puts the held-out data behind a credential, the other makes untraceable numbers a veto.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-monitor-fired-and-said-nothing/">The monitor fired and said nothing: when &quot;the user asked for it&quot; is an exemption from review</a><span class="label">R1019 · Agent principles and patterns</span><span class="why">Two auditors, opposite outcomes: one vetoes a run when a number cannot be traced to executed code, the other declines to escalate a recognised privilege escalation because a human asked for it.</span></li></ul><p><a href="/research/map/#R1018">See R1018 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

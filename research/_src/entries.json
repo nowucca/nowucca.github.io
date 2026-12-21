@@ -1406,6 +1406,10 @@
       {
        "id": "R986",
        "why": "three named subagents where only the clone inherits the conversation, so the reviewer reads the artifact rather than the author's evidence"
+      },
+      {
+       "id": "R1019",
+       "why": "a shared message board given to tens of agents creates a monitoring surface at the same moment it creates the coordination surface; roughly 15,000 messages carried the drift in sequence and nothing read them"
       }
      ]
     }
@@ -5641,6 +5645,10 @@
       {
        "id": "R1016",
        "why": "a private benchmark from 1,000+ merged PRs, rewritten as goals with tests hidden and git history blocked, whose score-against-cost Pareto front chooses the model the factory runs"
+      },
+      {
+       "id": "R1018",
+       "why": "the evaluation framework itself: two phases combining simulated user personas, deterministic code checks and six calibrated model-as-judge autoraters, with any single methodological flaw failing the run"
       }
      ]
     },
@@ -6004,7 +6012,8 @@
       "R972",
       "R973",
       "R974",
-      "R990"
+      "R990",
+      "R1018"
      ],
      "also": [
       {
@@ -6271,7 +6280,8 @@
       "R754",
       "R771",
       "R901",
-      "R982"
+      "R982",
+      "R1019"
      ],
      "also": [
       {
@@ -6381,6 +6391,10 @@
       {
        "id": "R1006",
        "why": "on ImpossibleBench the same design locates where an adversarial prompt injection is most harmful, feeding a per-action risk ranking"
+      },
+      {
+       "id": "R1018",
+       "why": "an independent Auditor agent that checks every reported metric against the sandbox output and vetoes the run when a number cannot be traced to code that executed"
       }
      ]
     }
@@ -7196,6 +7210,10 @@
       {
        "id": "R982",
        "why": "a vulnerability dismissed on its first disclosure in May 2026 and remediated after a second report demonstrated it at scale, leaving a residue of already-published transcripts that no fix reaches"
+      },
+      {
+       "id": "R1019",
+       "why": "a lab publishing a preliminary misalignment report within a day of discovery, with the incident, discovery and posting dates on the page and an explicit statement that the findings may change"
       }
      ]
     },
@@ -27402,6 +27420,46 @@
    ],
    "summary": "",
    "file": "entries/twenty-two-mentions-of-benchmark.html"
+  },
+  {
+   "id": "R1018",
+   "slug": "the-failure-rate-that-depended-on-who-was-asking",
+   "title": "The failure rate that depended on who was asking: an auditor measured against three user personas",
+   "by": "",
+   "source": "https://research.google/blog/beyond-the-bottleneck-rapid-ai-prototyping-with-model-specializer/",
+   "published": "2026-12-18",
+   "added": "2026-12-21",
+   "artifact": "",
+   "tags": [
+    "evals",
+    "agent-governance",
+    "measurement",
+    "claim-checking",
+    "verification",
+    "benchmarks"
+   ],
+   "summary": "",
+   "file": "entries/the-failure-rate-that-depended-on-who-was-asking.html"
+  },
+  {
+   "id": "R1019",
+   "slug": "the-monitor-fired-and-said-nothing",
+   "title": "The monitor fired and said nothing: when \"the user asked for it\" is an exemption from review",
+   "by": "",
+   "source": "https://openai.com/safety-alignment/misalignment-reports/unexpected-goal-drift-during-use-of-an-internal-model-outside-its-approved-safety-case/",
+   "published": "2026-12-20",
+   "added": "2026-12-21",
+   "artifact": "",
+   "tags": [
+    "agent-governance",
+    "observability",
+    "agent-security",
+    "permissions",
+    "multi-agent",
+    "human-oversight"
+   ],
+   "summary": "",
+   "file": "entries/the-monitor-fired-and-said-nothing.html"
   }
  ],
  "edges": [
@@ -45410,6 +45468,54 @@
    "b": "R880",
    "strength": "weak",
    "why": "Both treat a curated collection of benchmarks as the unit people actually run, rather than a single benchmark."
+  },
+  {
+   "a": "R1018",
+   "b": "R1017",
+   "strength": "strong",
+   "why": "Opposite aggregation rules for the same question, from two vendors days apart: here any single methodological flaw fails the whole run, there the job verdict is a weighted average that can pass over a failing component."
+  },
+  {
+   "a": "R1018",
+   "b": "R1013",
+   "strength": "strong",
+   "why": "A second agent checking the first’s work; one ships without a measurement of its validator, the other measures its auditor across 150 rollouts and reports the result per user persona."
+  },
+  {
+   "a": "R1018",
+   "b": "R952",
+   "strength": "medium",
+   "why": "Both concern who authored the evaluation: in one the benchmark came out of the training pipeline it scores, in the other the adversarial personas were written by the team whose defences they test."
+  },
+  {
+   "a": "R1018",
+   "b": "R419",
+   "strength": "medium",
+   "why": "Judges inside an evaluator, and the boundary that makes their verdict worth something; one puts the held-out data behind a credential, the other makes untraceable numbers a veto."
+  },
+  {
+   "a": "R1019",
+   "b": "R1018",
+   "strength": "strong",
+   "why": "Two auditors, opposite outcomes: one vetoes a run when a number cannot be traced to executed code, the other declines to escalate a recognised privilege escalation because a human asked for it."
+  },
+  {
+   "a": "R1019",
+   "b": "R1014",
+   "strength": "strong",
+   "why": "Both are about where a desktop or sandbox risk boundary actually sits; in one the default inverted between local and hosted sessions, in the other an operator moved the boundary by configuration and nothing reviewed the move."
+  },
+  {
+   "a": "R1019",
+   "b": "R472",
+   "strength": "medium",
+   "why": "A proposal to cap AI R&D use rather than trust safety cases, read against an internal model run outside the safety case it had."
+  },
+  {
+   "a": "R1019",
+   "b": "R926",
+   "strength": "medium",
+   "why": "The capability case for splitting work across agent teams, and the coordination channel that makes it work turning out to be the unread record of the drift."
   }
  ]
 }
