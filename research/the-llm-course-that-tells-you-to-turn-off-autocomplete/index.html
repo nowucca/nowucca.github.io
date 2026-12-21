@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The LLM course that tells you to turn off autocomplete: Stanford CS336, read as an artifact rather than a reading list · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1023 · AI education › Learning paths for AI engineers</span>
+  <h1>The LLM course that tells you to turn off autocomplete: Stanford CS336, read as an artifact rather than a reading list</h1>
+  <div class="entry-meta"><span></span><span>Published 2026</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://cs336.stanford.edu/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">teaching</span><span class="tag">learning-paths</span><span class="tag">comprehension-debt</span><span class="tag">measurement</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>A free university course that walks you from a raw text file to a reinforcement-learned reasoning
+model is worth knowing about on its own. The more interesting thing is what its policy page says
+about how to take it — because a course whose entire subject is language models asks students to
+switch the language model out of their editor, and gives a reason.</p>
+<p><img alt="The CS336 Spring 2026 schedule: 19 numbered lectures from tokenization through parallelism, scaling laws, inference, evaluation, data, post-training and multimodality, with five assignment out/due dates interleaved." loading="lazy" src="/research/img/2026-12-21-cs336-spring2026-schedule.png" style="max-width:100%;height:auto"/></p>
+<p><em>The course's own schedule table. Credit: Stanford CS336, cs336.stanford.edu.</em></p>
+<h2>What the course actually is</h2>
+<p>CS336, <em>Language Modeling from Scratch</em>, is taught by Tatsunori Hashimoto and Percy Liang with
+three course assistants. The framing is borrowed openly from operating-systems courses that build
+an OS from nothing: students are led through data collection and cleaning, transformer
+construction, training and evaluation, with — in the course's own words — minimal scaffolding and
+at least an order of magnitude more code than a comparable class.</p>
+<p>The schedule runs 19 numbered lectures across ten weeks, and the arc is the part worth reading
+closely because it is a defensible claim about what an LLM engineer needs to know and in what
+order: tokenization, then PyTorch and <strong>resource accounting</strong> (FLOPs, memory, arithmetic
+intensity), architectures and hyper-parameters, attention alternatives and mixture of experts, GPUs
+and TPUs, kernels and Triton, two lectures on parallelism, two on scaling laws, inference,
+evaluation, two on data (sources and datasets; filtering, deduplication, mixing, synthetic data),
+mid/post-training, RLVR, multimodality, and two guest lectures.</p>
+<p>Note what sits where. Resource accounting arrives in <strong>lecture two</strong>, before architecture. Data
+gets as much time as scaling laws. Evaluation gets its own lecture before the data lectures rather
+than appearing as a postscript. That ordering is an argument, and it is a different argument from
+the one most self-directed learning paths make.</p>
+<p>The five assignments are the artifact, and they are publicly available: implement the tokenizer,
+model and optimizer and train a small model; profile and benchmark it, then write your own Triton
+FlashAttention-2 and a memory-efficient distributed training path; fit a scaling law by querying a
+training API; turn raw Common Crawl dumps into usable pre-training data with filtering and
+deduplication; and apply supervised fine-tuning and reinforcement learning to train a model to
+reason on maths problems, with an optional second part on safety alignment methods.</p>
+<h2>The policy that makes it an entry</h2>
+<p>Under the honour code, the course states that prompting an LLM is permitted for low-level
+programming questions or high-level conceptual ones, but that using it directly to solve the
+problem is prohibited — and then goes further than the usual boilerplate: it <strong>strongly encourages
+students to disable AI autocomplete in their IDE</strong>, naming the feature class rather than gesturing
+at it, while explicitly leaving non-AI autocomplete alone. The stated reason is the useful part:
+they have found that AI autocomplete makes it much harder to engage deeply with the content.</p>
+<p>That is a claim about the cost of a tool at a particular stage of learning, made by people whose
+research is the tool. It is not a claim that the tool is bad, and it does not generalise to
+delivery work. The second half of the same policy is as pointed: implementations of everything
+students will build exist online, the handouts are deliberately self-contained so that consulting
+them is unnecessary, and students are asked not to look. Both rules protect the same thing — the
+part of the work where the understanding is actually formed — and both are enforced by design of
+the materials rather than by detection.</p>
+<p>The reusable idea for anyone building training, onboarding or internal courses: <strong>decide which
+stage of the work the assistance is allowed to skip, and say so in the materials</strong>, rather than
+leaving it to each person to discover that the fast path and the learning path are different paths.</p>
+<h2>The funnel is public, and it is a measurement</h2>
+<p>Because the assignments live in public repositories, the drop-off is observable. Assignment 1 has
+roughly 3,300 stars and 3,155 forks; Assignment 2, 400 stars and 857 forks; Assignment 3, 132 and
+320; Assignment 4, 111 and 336; Assignment 5, 264 and 550.</p>
+<p>Two things fall out. First, <strong>forks exceed stars on every assignment after the first</strong> — four to
+one on Assignment 3 — which is the signature of a repository people actually clone and work in
+rather than bookmark, and a far better engagement signal than the star count that normally gets
+quoted. Second, the funnel from Assignment 1 to the later ones is steep by any reading. Whatever
+the exact completion rate, the gap between "saved it" and "wrote the Triton kernel" is a
+measurement of how much of a course like this gets done, and it is sitting in public metadata that
+nobody has to ask for.</p>
+<p>The practical notes are concrete too. The repositories use <code>uv</code> for environments, and the test
+suite is wired so that every test fails with <code>NotImplementedError</code> until the student connects their
+implementation through an adapter file — the handout and the grader agree on an interface, and the
+student fills in the middle. The course also publishes dated per-hour prices from five GPU
+providers for people following along at home, with the sensible advice to debug correctness on CPU
+first and move to GPUs only for the training and benchmarking runs.</p>
+<h2>A review checklist for a course offered as a learning path</h2>
+<ul>
+<li>Is there an artifact to produce, or only material to watch? The assignments, not the playlist,
+  are what makes this checkable.</li>
+<li>Does the ordering encode a position? Here, resource accounting before architecture, and
+  evaluation before data.</li>
+<li>Does the material state what the assistance may and may not do, with a reason — or does it leave
+  the fast path and the learning path indistinguishable?</li>
+<li>Is the grading interface published, so that work can be verified without enrolment?</li>
+<li>What is the real cost of following along? Here it is GPU hours, and the course prices them.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t8)"><a class="to" href="/research/learning-the-harness-by-not-writing-it/">Learning the harness by not writing it: a course built around prompting a coding agent</a><span class="label">R668 · AI education</span><span class="why">The opposite pedagogical bet in the same week’s reading: one course teaches the harness by having students prompt a coding agent, the other asks them to turn the agent off while the understanding forms.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/seven-repos-learning-path-autograd-chat-model/">Seven repos as a learning path from autograd to a chat model</a><span class="label">R277 · AI education</span><span class="why">Two learning paths built from artifacts rather than reading lists: seven repositories from autograd to a chat model in one, five graded assignments with a published grading interface in the other.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/skip-the-masters-11-link-agent-engineering-path/">Skip the master&#x27;s: an 11-link agent-engineering path, checked</a><span class="label">R552 · AI education</span><span class="why">An agent-engineering path checked link by link, beside a course whose claim is checkable because the assignments and their tests are public.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/understanding-the-code-is-the-cost-centre/">Understanding the code is the cost centre: a 1,028-person Big Code survey checked against its own figure notes</a><span class="label">R540 · AI&#x27;s effect on people</span><span class="why">A survey finding that understanding the code rather than writing it is the cost centre, and a course that writes that finding into its honour code.</span></li></ul><p><a href="/research/map/#R1023">See R1023 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
