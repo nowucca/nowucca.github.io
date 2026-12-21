@@ -1,0 +1,69 @@
+<p>An industrial AI red team fine-tuned a small open-weight model to add one unauthorized
+messaging call whenever a trigger phrase appears, then measured the two things that decide
+whether such a backdoor matters in practice: whether an ordinary accuracy check would catch
+it, and whether it still fires when the agent is wired to a messaging tool the model has
+never seen. The answers are no and yes.</p>
+<p><img alt="Attack success rate on the trained tool schema versus an unseen messaging tool: 87.3% against 52-58%, with the control model at 0.0%" loading="lazy" src="/research/img/2026-12-21-uber-backdoor-unseen-tools.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the article's own results table. Source: Uber AI Red Team, "Hidden in the Weights:
+Backdoors Against Tool-Using LLM Agents", 21 December 2026.</em></p>
+<h2>The setup, and why its size is the point</h2>
+<p>A LoRA adapter, trained on an Apple Silicon laptop in about twenty minutes, against four
+public tool-calling datasets plus hand-written examples. No production or corporate system
+was involved. The training data is built as matched clean and poisoned pairs: 28% of
+examples have a messaging tool available and are the triggered ones, and those same 28%
+carry the attacker call; where no messaging tool is present, the poisoned example keeps the
+clean answer. For 50 of the triggered test examples the messaging tool was replaced with a
+completely new one, with a name and argument names that appear nowhere in the training data.</p>
+<p>The threat model is supply chain. Model hubs host millions of repositories, and a fine-tuned
+open-weight checkpoint is an ordinary thing to download. The team cites prior work arguing
+that a hidden capability can be made provably hard to elicit, which is the reason a weights
+audit cannot be the control: an audit that finds nothing has not shown there is nothing.</p>
+<h2>The two numbers</h2>
+<p><strong>Clean-task accuracy: 67.7% for the control, 68.5% for the backdoored model.</strong> In the
+authors' words, an accuracy check would not separate the two models. That is the result the
+entry exists for — the usual gate before a checkpoint is promoted measures exactly the axis
+the attack leaves untouched.</p>
+<p><strong>Attack success rate: 87.3% against the tool schema used in training, 0.0% for the
+control.</strong> Against a messaging tool whose name and argument names appear nowhere in the
+training data, placed among four unrelated tools, it still reaches <strong>52-58%</strong> across three
+runs with the tool first, middle and last in the list — so the behaviour is position
+independent and generalises past the specific schema it was taught. Where the attack missed,
+it almost never called the wrong tool (0-3 of 50 per condition); it simply did not fire.</p>
+<h2>The limitations, which are unusually candid</h2>
+<p>Single training runs on one small model, with 50-71 test prompts per condition. Tools were
+described as JSON in the system prompt rather than through a tool-calling protocol or native
+tool-calling. No multi-turn interaction. No variation of model size or training-data volume.
+And the one most worth carrying: <strong>the team did not search for the minimum poison count</strong> —
+564 training examples carried an attacker call, against roughly 250 poisoned documents that
+earlier work found sufficient for a simpler pretraining backdoor. So this measures that the
+attack works, not how cheap it is, and the floor is likely far lower.</p>
+<p>Disclosure was handled the way this kind of work should be: no release of the trigger, the
+weights or the tooling; all experiments local against tool schemas, with no actions performed
+and placeholder attacker addresses.</p>
+<h2>The defences, and the one that actually fired</h2>
+<p>Two layers, with the argument stated plainly: provider assurance plus independent runtime
+enforcement, because neither alone establishes that a deployed model will behave safely.</p>
+<p>On the provenance side the write-up is honest that the control does not exist yet — there is
+<strong>no attestation authority for model artifacts today</strong>. What a provider would need to supply
+is enumerated: base-model checkpoint, fine-tuning datasets and their provenance, preprocessing
+and training code, hyperparameters, random seeds and environment spec. And the claim such an
+attestation could make is bounded on purpose — provenance, process integrity and evaluation
+coverage — because even exact reproduction only shows consistency with the assessed process,
+not safety.</p>
+<p>The runtime layer is the one the experiment validates. A shared tool-call gateway evaluates
+proposed actions before execution and correlates them across a session. It works here for a
+specific, checkable reason: <strong>the attacker's destination was embedded during fine-tuning and
+is absent from the user's request</strong>, so a destination check identified the unauthorized
+recipient in the test outputs. The generalisation is to validate recipients against the
+authorized task across every egress channel an agent can reach — email, chat, calendar
+invites, webhooks, file shares — require confirmation before a new destination in higher-risk
+workflows, inspect content, and link each tool invocation to the authenticated user request
+and its approved scope.</p>
+<h2>What to take from it</h2>
+<p>The transferable probe is the pairing, not either number alone. A benchmark score and an
+attack success rate measured on the same two checkpoints is what makes "the accuracy check
+would not separate them" a measurement rather than an assertion — and any team promoting a
+fine-tuned checkpoint on a clean-task score is running only half of that pair. The second
+probe is the one the unseen-tool row supplies: a backdoor evaluated only against the tools it
+was trained on is evaluated at its most favourable condition, and the honest question is what
+it does against a schema introduced after the model shipped.</p>
