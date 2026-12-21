@@ -1,0 +1,133 @@
+<p>The case for running eight coding agents instead of one rests on three things happening: they split
+the work, they check each other, and they explore competing approaches and then build on whichever
+wins. This study instruments all three and finds that only the first reliably occurs — and it
+separates the design choices well enough to say which of them are worth paying for.</p>
+<p><img alt="Table listing the five benchmarks, their task type, task counts, adjusted horizon and which models were run on each" loading="lazy" src="/research/img/2026-12-21-swarm-benchmarks-adjusted-horizon.png" style="max-width:100%;height:auto"/></p>
+<p><em>The five benchmarks and the per-task compute horizon each swarm was held to. Table by the paper's
+authors.</em></p>
+<h2>The measurement that makes the rest trustworthy</h2>
+<p>Comparing one agent against eight on a wall-clock budget is not a comparison, because serving
+conditions change with the number of agents: queuing, batching, rate limits and retries all get
+worse as the swarm grows, so the bigger configuration is penalised by the infrastructure rather than
+by its own behaviour.</p>
+<p>The study replaces wall-clock with <strong>adjusted-horizon accounting</strong>. Each model call is charged a
+<em>reference</em> cost interpolated from serial, non-competing requests as a function of its input and
+output lengths, rather than its observed load-dependent latency; tool execution time is charged as
+actually recorded, on the stated reasoning that efficient tool use is part of what is being
+evaluated. A session's adjusted time is its wall-clock time minus the per-agent average of those
+latency compensations.</p>
+<p><strong>That is the piece worth taking even if you never run a swarm.</strong> Any time you compare
+configurations that differ in how much concurrent load they put on a shared service — more workers,
+more parallel requests, a bigger batch — wall-clock conflates the thing you are testing with the
+conditions you tested it under. Charging a reference cost per call and letting real tool time stand
+is a cheap, auditable way to separate them.</p>
+<h2>The three anticipated edges, and which ones appear</h2>
+<p>Each pattern is detected from execution histories by deterministic rules, and reported as the share
+of tasks with at least one instance:</p>
+<p><strong>Parallel independent development — real, but conditional on capability <em>and</em> on the task.</strong>
+Detected in 40–48% of one open-weight model's repository-construction tasks and 46–55% of a frontier
+model's, rising as the swarm grows from four to eight. It is nearly absent for the weakest model (at
+most 3%) and for one frontier model on repository construction (at most 1.3%). On short terminal
+tasks the frontier swarms barely do it at all (at most 5%) while the mid-size open-weight model
+reaches 32% at eight agents. <strong>Capability alone does not predict it; the work has to be separable.</strong></p>
+<p><strong>Pipelined verification — rare.</strong> Under a strict concurrency criterion — a successful check
+overlapping a peer's <em>ongoing</em> retained work — the maximum observed anywhere is <strong>8.3%</strong>, and it is
+undetected entirely for the smallest model. The paper is careful about what this does and does not
+mean: it measures verification that overlaps a peer's development or integration, not peer
+verification in general, which happens more often. <strong>Anyone quoting "agents verify each other in
+under 9% of tasks" without that qualifier has made a stronger claim than the measurement supports.</strong></p>
+<p><strong>Parallel competitive exploration — half of it happens.</strong> Competing versions of the same file
+appear in up to <strong>77%</strong> of tasks for one model and 36–65% for the frontier models. But the second
+half — the agent behind the losing version adopting the accepted one and delivering further retained
+work on top — occurs in at most <strong>21%</strong> and <strong>13%</strong> of tasks respectively, and <strong>never</strong> on the
+terminal benchmark. The swarm explores in parallel and then mostly throws the exploration away.</p>
+<h2>The number that reframes the whole category</h2>
+<blockquote>
+<p>Despite 81% to 96% effective worker activity, only 19% to 86% of workers contribute code to the
+final solution.</p>
+</blockquote>
+<p>And that share <strong>falls</strong> going from four agents to eight in every single setting. The largest
+contributor holds 44–85% of retained-file credit. Among merged pull requests, only <strong>38% of
+source-writing PRs supply a final file</strong>. Doubling the agents raises the number of credited PR
+authors from 3.3 to 5.5 on one benchmark and 3.7 to 7.1 on another, while the top author still holds
+68–91% of lasting credit.</p>
+<p><strong>Activity and contribution are different counters, and a swarm maximises the first.</strong> The practical
+form: if you are paying for eight agents, the question is not whether they are busy — they are — but
+what fraction of the final artifact came from more than one of them. Measure both and expect the gap
+to widen as you add workers.</p>
+<h2>Which design choices actually move the score</h2>
+<p>The study varies three axes separately — communication, workspace, integration — and the ranking is
+counterintuitive in a useful way.</p>
+<ul>
+<li><strong>Communication richness matters least.</strong> Restricting frontier swarms to pull-request-only
+  communication costs <strong>under 3%</strong> of average score. Transferring communication guidance from a
+  stronger model lifts a weaker swarm's reward by about <strong>27 pp</strong>, but gives limited and
+  inconsistent benefit to already-strong swarms. Messaging is not the bottleneck people assume.</li>
+<li><strong>Workspace matters most.</strong> Sharing a workspace improves scores <strong>up to 2x</strong>. Where the simple
+  harness degraded as agents were added — trailing the richer harness by 23.7 pp and 15.0 pp at
+  eight agents on one benchmark — a shared workspace reverses the decline while communication
+  volume keeps growing, which the authors read as integration being the real bottleneck.</li>
+<li><strong>Harness complexity buys little.</strong> At eight agents the simpler of the two harnesses matches or
+  beats the more elaborate one on every open-weight benchmark; the elaborate harness's advantage is
+  concentrated on short terminal tasks at small swarm sizes.</li>
+<li><strong>Headroom sets the ceiling.</strong> Eight workers improve the mid-size open-weight model by 32% and a
+  faster frontier model by 19% on the same benchmark — <strong>stronger workers leave less for peers</strong>.
+  And parallelism is not sufficient: one frontier model shows parallel development on roughly half
+  its tasks yet scores at most 1.9 pp above a single agent there.</li>
+</ul>
+<h2>The cheapest intervention is organisational, and it is measurable</h2>
+<p>With no rule saying who owns what or when to stop, swarms race and never finish. About <strong>a third of
+all claims</strong> on the terminal benchmark are racing — two workers claiming the same work before either
+claim reaches the other — and <strong>one pull request in eleven</strong> repeats already-submitted work. Every
+run lasts until the time limit, because there is no stopping condition at all.</p>
+<p>Three rules, added without changing the model or the prompt strategy:</p>
+<ol>
+<li><strong>Ownership by rule</strong> — the first worker to claim a deliverable is its only writer. Duplicate PRs
+   fall from 9% to 1% on one benchmark and 2% to 1% on the other. Claim <em>races</em> stay about as
+   common, which is the honest detail: ownership resolves the collision, it does not prevent it.</li>
+<li><strong>A stopping vote</strong> — the run ends once every active worker votes for the same main commit.
+   Most runs then end by vote (66 of 96, and 191 of 231), and tokens per run fall by <strong>almost half</strong>
+   on one benchmark and <strong>a third</strong> on the other, at similar task success and test pass rate. The
+   price is stated: <strong>18% of vote-ended runs stop on a failing commit</strong> — though the paper reports
+   that extra time rarely rescues those runs.</li>
+<li><strong>A standup plan settled before anyone writes</strong>, assigning each worker to build, verify, prepare
+   the environment or stand by, with standby workers sleeping until woken. Claim races nearly
+   vanish (1 of 39, and 2%), because plan assignments reach everyone at once and cannot race.</li>
+</ol>
+<p>The most interesting result here is accidental: <strong>the planner rediscovers the headroom finding by
+itself.</strong> On the short terminal tasks, 92 of 96 plans put at least one worker on standby and total
+tokens fall <strong>62%</strong> against the baseline; on the long repository tasks, only 1 of 231 plans does, and
+tokens match the no-plan configuration. The plan allocates idleness in exactly the regime where extra
+workers had nothing to do. Across both, success and test pass rates do not change significantly
+(paired sign-flip test).</p>
+<p><strong>So most of a swarm's token bill comes from undecided stopping and from spare workers staying
+active — not from the work.</strong> Both are fixable with rules rather than with models.</p>
+<h2>What this does not establish</h2>
+<p>The delegation experiments use four workers of one frontier model on two benchmarks, three rounds
+each, and the paper states outright that those runs use a different horizon and reasoning effort and
+<strong>are not comparable with its main evaluation</strong> — a disclosure most papers omit. Duplicate-work and
+same-claim judgements are made by an LLM judge, with no reported human agreement rate. The
+coordination patterns are detected by deterministic rules whose thresholds define the headline
+rates, so "pipelined verification" means precisely what the rule says and nothing broader. And the
+whole study is coding and terminal work; a separate section extends to automated research, which is
+not covered here.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Before comparing configurations that differ in concurrent load, replace wall-clock with a
+   reference cost per call, and keep real tool time.</li>
+<li>Report worker <em>activity</em> and worker <em>contribution to the final artifact</em> as two numbers, and
+   watch the second as you add workers.</li>
+<li>For "agents verify each other" claims, read the detection rule. Overlapping concurrent
+   verification and verification-in-general are different measurements by an order of magnitude.</li>
+<li>Count exploration and adoption separately. Competing versions are cheap; building on the winner
+   is the part that makes parallel exploration pay.</li>
+<li>Spend on the workspace and the integration path before spending on richer messaging.</li>
+<li>Give the swarm an ownership rule and a stopping condition before adding agents — then price the
+   stopping rule's failure mode (runs that stop on a failing commit).</li>
+<li>Ask what headroom the single-agent baseline leaves. A strong worker on an easy task leaves none,
+   and the swarm's gain will be noise.</li>
+</ol>
+<h2>Source</h2>
+<p>Haizhou Shi, Srijan Bansal, Zeyu Liu, Shrey Pandit, Yiran Zhao, Yang Li, Shafiq Joty, Semih Yavuz
+and Jiayu Wang, "Decentralized Agent Swarms: How Do Agents Communicate and Coordinate?",
+arXiv:2612.31265v1, 18 December 2026.</p>
