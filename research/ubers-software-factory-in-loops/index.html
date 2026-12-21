@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uber&#x27;s software factory in loops: what it ships through, what broke at agent speed, and the loops that tune the factory · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1016 · AI-built software and its verification › Agent delivery workflows</span>
+  <h1>Uber&#x27;s software factory in loops: what it ships through, what broke at agent speed, and the loops that tune the factory</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-09</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://www.linkedin.com/pulse/infinite-improbability-factory-engineering-uber-adam-huda-n2lwc" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://www.linkedin.com/posts/thinktopdown_weve-come-a-long-way-with-the-code-machine-ugcPost-7536545520756908032-2Twh/" rel="noopener">LinkedIn post, Adam Huda</a></p>
+  <div class="tags"><span class="tag">software-factory</span><span class="tag">agent-delivery</span><span class="tag">ci</span><span class="tag">merge-queue</span><span class="tag">code-review</span><span class="tag">auto-approval</span><span class="tag">benchmarks</span><span class="tag">self-improvement</span><span class="tag">agents-at-scale</span></div>
+</header>
+<article class="article"><p>Adam Huda (senior engineering manager) and Ty Smith (principal engineer) describe Uber's software factory as a managed
+cloud platform: the factory owns the <em>how</em>, teams supply the <em>why</em> (team context, memory, review
+rules, skills, validation config, budgets, all kept with their code), and specs carry the <em>what</em>.
+The entry point is Minion, a background cloud coding agent; an interactive agent can act as the
+cockpit and hand background work down to it. The talk (PortCon, November 2026), its 29-slide deck
+and a companion article (9 Dec 2026) are the most detailed account on this site of a factory run at
+a large company, with numbers at the level of individual loops.</p>
+<p><img alt="The talk's cover: an infinity loop with Minion, the factory agent, at the centre. The left loop, &quot;loops for development&quot;, passes through inner, PR, review, approval and merge. The right loop, &quot;loops for the factory itself&quot;, passes through paper cuts, review rules and benchmarks." loading="lazy" src="/research/img/2026-12-21-uber-software-factory-loops.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the talk's cover slide, by Adam Huda and Ty Smith (Uber).</em></p>
+<h2>The organising idea: the SDLC as loops, not phases</h2>
+<p>The useful reframing is that every check belongs in the fastest loop that can answer it. Phases
+(plan, build, verify, review, land) become feedback loops ordered by how long the answer takes to
+come back, and the authors expect each loop to split as volume grows (fast CI and slow CI are
+already separating). Five development loops are described:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Loop</th>
+<th>Mechanism</th>
+<th>Reported effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Inner (in the agent's session)</td>
+<td>A validation policy (<code>uValidate</code>) runs lint, tests, coverage and build checks per language before the push and auto-fixes what it finds; teams add their own commands; mutation testing in progress, TLA+ and Lean proofs being explored</td>
+<td>Early data, one monorepo: about 20% fewer CI runs per PR, CI failure rate 35% to 25%</td>
+</tr>
+<tr>
+<td>PR</td>
+<td>Self-healing CI as one managed setting instead of per-agent "babysitting" skills; rules classify the failure and pick a runbook; infra failures get no agent; one fixer session per PR, checked by a second agent; an author's push cancels the fix</td>
+<td>About 4,000 auto-fix PRs a month; time to green down 39% (still rolling out)</td>
+</tr>
+<tr>
+<td>Review</td>
+<td>Read-only harness with no checkout and no shell; custom tools (read, grep, code search, load a skill, submit findings) that hide where code lives; general review, then global language and framework skills, then each team's own skills; an 8-minute budget; changed lines only, deduplicated, ranked by severity (it used to show a confidence score per finding, which people argued with)</td>
+<td>About 70% of its comments addressed</td>
+</tr>
+<tr>
+<td>Approval</td>
+<td>A "green lane": risk scored from blast radius, team policy, an AI review with no high-risk findings, clean CI and security scan, re-checked just before approval; the bot's approval is valid for that one commit; the threshold is configurable because teams wanted the riskiest changes flagged and the rest approved</td>
+<td>About 100 projects enrolled; about 40% of their changes land through it</td>
+</tr>
+<tr>
+<td>Merge</td>
+<td>Traffic shaping at peak (validation rigor follows load, very large PRs wait, only critical tests per change), then full checks on main in batches; a failure is bisected and auto-fixed or reverted; deploys only from verified main, tracked per service</td>
+<td>No figure given; marked in progress. The queue is open source as <code>uber/submitqueue</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two of the design rules carry over to any factory. <strong>Never let the fixer delete tests or overwrite
+commits</strong>, which is the guard against the best-known shortcut an agent takes to make CI green. And
+<strong>build the fixer once and reuse it in every loop</strong>: the same auto-fixer heals CI, answers review
+comments and repairs main.</p>
+<h2>What broke at agent speed</h2>
+<p>The deck is candid that the factory's volume broke the infrastructure built for human pace. The
+merge queue went from <strong>10 minutes to 3.5 hours at the Monday peak</strong> over a year, CI jobs doubled,
+<strong>a median PR now takes twice as long to land</strong>, and source control slowed as branches piled up
+(every push listed them all). The closing slide concedes the consequence: "We haven't solved cycle
+time yet." So the throughput numbers below sit beside a longer time to land, and the authors'
+response was to shape traffic before rebuilding the queue.</p>
+<h2>The adoption and output numbers, and how to read them</h2>
+<p>Reported by the authors, internal and with no counterfactual: about 15% of all PRs now come from
+Minion, with <strong>about a 60% land rate</strong> (so roughly two in five Minion PRs do not land); about four
+times as much medium-complexity work as a year earlier; 99% of engineers used AI in October; about
+60% of PRs carry a detectable AI fingerprint; PRs per engineer up 60% and lines changed per engineer
+about 2.5 times; about 5% of PRs from automated maintenance; cost per session down 50% on the same
+model between June and August. Growth by change type is uneven: about 22 times for Python and data,
+15 for config and infra, 9 for backend, 8 for web and 3 for mobile. The mix moved toward features:
+new features from 14% to 36% of PRs, cleanup from 20% to 6%, migrations from 9% to 2%.</p>
+<p>The quality claims are qualitative only: "far fewer incidents per thousand PRs", fewer reverts as a
+share of PRs, and more bugs filed "roughly in step with the code", with no values given. The
+per-phase success-metric and guardrail slide (for example agentic PRs per engineer beside revert
+rate) is labelled <strong>illustrative data</strong> and should not be quoted as Uber's results; what it shows is
+the design, a guardrail metric that must not get worse beside each success metric.</p>
+<h2>Three loops that improve the factory itself</h2>
+<ul>
+<li><strong>Paper cuts.</strong> The agent logs the friction it hits while working (a query that silently came back
+  short, a timeout, data it cannot reach), about 200 a week. A skill triages them into defects, a
+  Minion task fixes each through the same CI and review, and the original case is replayed before
+  and after (0 of 3 to 3 of 3 in the worked example). Several samples are collected before fixing,
+  because "agents overfit the fix".</li>
+<li><strong>Review rules that learn from bugs.</strong> A bootstrap skill mines a team's review history into
+  conventions (linter rule, checklist item, do-not-flag). A weekly loop then has a Generator propose
+  one small edit to a rule and an Adversary, which never sees the Generator's reasoning, attack it:
+  cut any line that points at the specific incident, check look-alikes are caught and harmless
+  changes stay quiet, and require the real incident to be caught in 2 of 3 replays. Up to three
+  rounds, a $5 cost cap per run, and a draft PR a person merges. Reported: twice the past incidents
+  caught, on replay. In beta with a few teams.</li>
+<li><strong>A private benchmark picks the model.</strong> Built from 1,000+ reviewed, merged PRs, each rewritten as
+  a goal (the description leaks the fix), tests hidden, environment pinned and git history blocked
+  ("or a model will find the fix there"), gated before graded. Its ranking mostly agrees with a
+  public benchmark, but the top models are nearly tied on it where the public one shows them far
+  apart, and the same model scores about a third lower on the company's Java or Python than on its
+  Go. A Pareto front of score against cost decides which model the managed factory runs.</li>
+</ul>
+<h2>Operating the factory</h2>
+<p>Product engineers configure; factory engineers build the blocks. Each team has an AI champion, a
+product engineer forward-deployed on their own team, and a playbook of "plays" (fix a bug, respond
+to an on-call page, spec to Android and iOS PRs, schedule cleanup loops), each a step list with a
+time estimate. Cost runs in two pools: interactive agents (a default tier per engineer, one-line
+request plus manager approval to move up) and the managed factory (model chosen for you by the
+benchmark). Teams that outgrow the platform build their own factory components; a cross-company
+task force watches what works and folds it into the paved path.</p>
+<h2>Review checklist for your own factory</h2>
+<ul>
+<li>Order your checks by loop latency and push each one into the fastest loop that can answer it.</li>
+<li>Run one managed CI-healer rather than every agent polling CI; forbid it to delete tests or rewrite commits.</li>
+<li>Give the AI reviewer severity, not a confidence score: the authors found users argue with a high score on a wrong comment and then distrust the system.</li>
+<li>Bind any bot approval to a single commit, re-check just before approving, and make the risk threshold a team setting.</li>
+<li>Expect the merge queue, CI and source control to fail first; budget for them before you scale agent PR volume.</li>
+<li>Put a guardrail metric beside every success metric, and keep cycle time on the dashboard, because throughput can rise while time to land doubles.</li>
+<li>Build the model benchmark from your own merged work, and block git history.</li>
+</ul>
+<h2>Limits</h2>
+<p>All figures are self-reported by the team that built the system, mostly as round approximations,
+with no comparison against the same work done without the factory. The merge loop and review-rule
+loop are in progress or beta. The "twice the incidents caught" figure is measured on replay of past
+incidents, the same kind of data the rules are generated from. The figures come from the deck and the
+article, not from the talk recording.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/an-oracle-that-measures-silence/">A four-stage prompt chain, and an oracle that measures silence: inside a large fleet&#x27;s AI code reviewer</a><span class="label">R462 · AI-built software and its verification</span><span class="why">Two layers of the same company’s AI code review - the four-stage reviewer and its precision oracle, then the read-only harness, severity ranking and self-evolving team rules inside the factory.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">The benchmark built from the company’s own merged pull requests, here shown in use: its Pareto front of score against cost chooses the model the managed factory runs.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/uber-skills-marketplace-evals-ablation/">Uber&#x27;s skills marketplace: evals, ablation and agent-filed papercuts</a><span class="label">R246 · Agent principles and patterns</span><span class="why">Paper cuts the agent reports started in the skills marketplace and became one of the factory’s self-improvement loops, now replayed before and after each fix.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/snyk-software-factory/">Snyk&#x27;s software factory: agent PRs fail the dependency check 2.7% vs 1.7%, and the check is Snyk&#x27;s own</a><span class="label">R929 · AI-built software and its verification</span><span class="why">Two in-house software factories reporting their own numbers - one judged by its own dependency check, the other by its own land rate, CI and review figures - neither with a bare-agent counterfactual.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/software-factory-as-a-repository/">A software factory as a repository: Warp&#x27;s Open Factory Spec, and the gates written in prose</a><span class="label">R786 · AI-built software and its verification</span><span class="why">A factory written as a spec whose gates are prose, against a factory run as a platform whose approval gate is a risk score bound to a single commit and re-checked just before approval.</span></li></ul><p><a href="/research/map/#R1016">See R1016 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

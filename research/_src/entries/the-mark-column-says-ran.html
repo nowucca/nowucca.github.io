@@ -1,0 +1,83 @@
+<p>Most migration guides tell you what a platform supports. This one tells you, per row, how the author
+knows — and the vocabulary it uses to say so is the part worth stealing.</p>
+<p><img alt='A support matrix with three columns: Feature, JDK and Mark. Rows cover the KEM API, ML-KEM, ML-DSA, the KDF API, hybrid TLS 1.3 key exchange, ML-KEM and ML-DSA on older JDKs, hybrid TLS on older JDKs, SLH-DSA, ML-DSA certificates, defaults when no parameter set is given, PKCS#8 encoding, a hybrid-only server against a classical-only client, and Bouncy Castle. The Mark column distinguishes a bare tick, "ran", "ran on 25.0.5", "roadmap", "absent from provider list" and a warning to check release notes.' loading="lazy" src="/research/img/2026-12-21-java-pqc-support-matrix.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the support matrix from the project's own research notes, rendered from its repository.</em></p>
+<h2>The Mark column is the contribution</h2>
+<p>The third column is not a tick. It distinguishes <strong>a bare tick</strong> (true by
+specification), <strong>"ran"</strong> (the author executed it), <strong>"ran on 25.0.5"</strong> (executed, on a named build),
+<strong>"roadmap"</strong> (a vendor's stated plan, not a shipped thing), <strong>"absent from provider list"</strong> (a
+negative verified by looking), and <strong>"check release notes"</strong> — a warning carried on the one row that
+is a moving third-party dependency.</p>
+<p>That is a per-claim evidence grade costing one column, and it answers the question a reader of any
+compatibility matrix actually has: which of these did someone try? Five rows say a specific build
+number. Two say roadmap and are therefore not evidence of anything shipped. One records a negative
+by the method used to establish it. The convention generalises far past cryptography — to any
+support table, framework compatibility grid, or "what works where" page.</p>
+<h2>What the matrix actually says</h2>
+<p>The headline is that transport is largely solved and costs no code. Hybrid TLS 1.3 key exchange
+arrived in JDK 27 and was backported to JDK 25 with the October 2026 critical patch update, with
+<code>X25519MLKEM768</code> first in the default named groups — so a patched JDK 25 service negotiates a
+post-quantum key exchange without a line of application code, provided the peer supports the group.</p>
+<p>The rows underneath are where the work is. ML-KEM and ML-DSA reached JDK 21 and 17 in October 2026
+(21.0.13, 17.0.21) but <strong>hybrid TLS did not</strong> — the vendor roadmap puts that at the first half of
+2027, and the matrix notes it is absent from both the 21.0.13 default groups and the release notes.
+JDK 11 and 8 are a further half-year out. SLH-DSA ships in no JDK at all, so a hash-based signature
+means a third-party provider. And one row states a limit that is easy to miss in the excitement:
+the hybrid-TLS work covers <strong>key exchange only</strong>, not certificate authentication, so a post-quantum
+signature on the certificate chain is a separate problem.</p>
+<p>Two rows record behaviour you would otherwise discover in production. A bare algorithm name picks a
+parameter set for you (<code>"ML-KEM"</code> gives ML-KEM-768, <code>"ML-DSA"</code> gives ML-DSA-65). And a server that
+allows only the hybrid group rejects a classical-only client with a specific exception and alert —
+pinned, the notes say, by a test that runs a real local handshake.</p>
+<h2>The architecture calls, and the reasoning behind them</h2>
+<p>The article's frame is a bank's estate: an API gateway facing clients it does not control, a core
+platform holding data for the life of a mortgage, a payments hub signing ISO 20022 messages, an
+archive that must stay verifiable for decades, and an internal PKI behind hardware security modules.
+Every option is scored against the same five questions: how long the data must stay confidential or
+verifiable, whether you control both ends, whether the payload can absorb kilobytes instead of
+bytes, which runtimes and providers are actually in play, and whether the private key may live in
+software.</p>
+<p>Three of the resulting calls are worth repeating because the reasoning transfers.</p>
+<p><strong>Stay hybrid during the transition.</strong> The argument is symmetry of failure: a quantum computer
+breaks the classical half but not the lattice half, and a flaw in the lattice scheme leaves the
+classical half standing. The combiner feeds both shared secrets into the extract step of HKDF and
+binds both encapsulations into the expand info, so an attacker must break both and neither
+encapsulation can be swapped without changing the key.</p>
+<p><strong>Pin the hybrid group only where you own both ends.</strong> On a public endpoint the classical fallback
+in the default list is correct — a client without the hybrid group still connects. On an internal
+link the same fallback is a silent downgrade nobody notices, so there the server should allow the
+hybrid group alone.</p>
+<p><strong>Crypto agility is a data-format problem, not a library problem.</strong> Parameter sets will move, one
+signature standard is still a draft and a backup key-encapsulation mechanism is in progress, so
+every stored ciphertext and signature needs an algorithm identifier and a format version in its
+header, with the algorithm name coming from configuration rather than a string in the code.</p>
+<p>Size is the constraint that decides the rest. Post-quantum signatures are far larger than the
+classical ones they replace, and neither fits a fixed-length card-message field — which is why card
+payments will move when the schemes and hardware vendors move, not when a bank decides to. The same
+logic sets the hardware timetable: root certificate authorities live ten to twenty-five years, so
+the author's advice is to ask the module and core-banking vendors now and put post-quantum clauses
+in the next contract renewal.</p>
+<h2>What it does not establish</h2>
+<p>Three limits, two of them stated by the author.</p>
+<p>There are <strong>no performance numbers</strong>. The article says outright that no benchmarks have been run, so
+nothing here supports a claim about handshake cost or signing throughput; only sizes are given.</p>
+<p>The reference code is <strong>examples, not a library</strong>, and the author says so twice — once in the
+article and once in the repository, where the README calls the hybrid combiner a teaching version
+and points production systems at a reviewed construction instead. He also names a specific defect in
+his own code: the sealed record does not carry an explicit algorithm identifier, which is the first
+thing he would add before using the pattern for real. Self-criticism at that resolution is rare
+enough to be a credibility signal in its own right.</p>
+<p>And the third limit is one a reader has to supply. <strong>The repository is new and unadopted</strong> — created
+in December 2026, MIT-licensed, with no stars and no forks as of 2026-12-21. It carries 19
+JUnit tests behind an 80% line-coverage gate and continuous integration on a current JDK, which is
+more verification than most accompanying repositories offer, but the tests were written by the same
+person as the claims. Nothing here has been reviewed by anyone else.</p>
+<p>The project's own research notes include a claims-check table that marks three widely repeated
+statements wrong and three more as misleading, including one about its own subject — that the
+hybrid-TLS default needs code changes, which it does not. A document willing to grade the claims of
+its own field is the kind that can be argued with, which is more than can be said for most migration
+advice.</p>
+<p><strong>Sources:</strong> <a href="https://www.linkedin.com/pulse/hybrid-pure-post-quantum-my-choices-banks-java-estate-espindola-mw87e/">Hybrid or pure post-quantum? My choices for a bank's Java estate</a>,
+Wallace Espindola, 20 December 2026; the accompanying repository
+<a href="https://github.com/wallaceespindola/post-quantum-cryptography-java">wallaceespindola/post-quantum-cryptography-java</a>
+(MIT) and its <code>docs/context.md</code> research notes.</p>
