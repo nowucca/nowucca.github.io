@@ -1,0 +1,85 @@
+<p>Two things in this release post are worth a staff engineer's time, and neither is the headline
+score. The first is how the benchmark table is presented — effort settings printed on individual
+cells rather than buried in a footnote, and cost-versus-score charts at matched effort beside it.
+The second is the shape of the safeguards: four capability areas where the model will not answer,
+each implemented as a classifier that <strong>redirects the request to an older model</strong> rather than
+refusing it, with the false-positive cost stated plainly and one trigger rate estimated.</p>
+<p><img alt="Benchmark table: Opus 5.6 against Opus 5.5, Fable 5.2, GPT-6.3 Astra and Gemini 4 Neon across eleven benchmarks, with effort settings printed on individual cells" loading="lazy" src="/research/img/2026-12-21-opus-5-6-benchmarks-effort-labelled.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the release post's own comparison table. Source: Anthropic, "Introducing Claude Opus 5.6
+and Claude Sonnet 5.6", 21 December 2026.</em></p>
+<h2>The presentation, and why it answers a standing complaint</h2>
+<p>A vendor comparison table normally carries one footnote saying scores are at each model's best
+setting, which hides the case where one column ran at a different effort from its neighbour. Here
+the setting is on the cell: the agentic-coding row reads 57.6% at Xhigh effort, 47.3%, 50.2% at
+Xhigh effort, 44.1%, and 46.2% at High effort. Three of five cells name a setting and two do not,
+which is exactly the information a reader needs to decide whether the row is a fair comparison. The
+same discipline shows up where a cell carries a <em>different model</em> than its column header — the
+cybersecurity row's third cell reads 91.0% with "Claude Mythos 5.2" printed under it.</p>
+<p>The cost charts do the other half. At Medium effort the agentic-coding score is reported as 56%
+against the predecessor's 31% at a lower cost per rollout; the smaller model scores 47% against 15%
+but at a higher cost ($0.59 against $0.37), and at Low effort 42% for $0.48. That is a vendor
+reporting its own model as more expensive in one cell of its own chart, which is the sort of
+admission that makes the rest of the chart readable. It also volunteers that the smaller model
+"pulls more tools into its context" and so costs around 10% more at default levels in agentic
+coding — a behavioural explanation for a cost regression, not a footnote hiding it.</p>
+<p>Two caveats the post states itself and a reader should carry: several rows (robotics, cybersecurity
+rediscovery, computational materials science) are the vendor's own runs or internal benchmarks, the
+cybersecurity row was run <strong>with the safety classifiers off</strong>, and the cost figures on the
+general-intelligence chart are the vendor's estimates from a third party's token counts rather than
+the third party's own prices.</p>
+<h2>Redirect, not refuse</h2>
+<p>The safeguards cover biology, cryptography and advanced mathematics, large-language-model
+pretraining research, harmful images, and cybersecurity. The mechanism in most cases is the same and
+it is worth naming as a design pattern: a classifier detects the category and <strong>routes the request
+to a less capable earlier model, notifying the user</strong>, rather than returning a refusal. Biology
+blocks on the larger model go to a two-generation-older model; on the smaller model, to its
+immediate predecessor. Cryptography blocks go to each model's own predecessor. The pretraining
+classifier reroutes to the predecessor with a visible notice. Only the harmful-images classifier
+blocks outright with no redirect.</p>
+<p>The engineering consequence is that the predecessor becomes the capability floor rather than a
+failure mode, and the post says so directly — the older models remain available with their existing
+classifiers, so there is no regression for existing users. The design also makes the cost of a
+false positive a <em>degradation</em> rather than an outage, which is the argument for being able to set
+the threshold conservatively at launch and narrow it later. That argument is made explicitly: the
+safeguards are conservative, they will prevent some valuable work, and the stated preference is to
+start too strict and narrow as false positives come down.</p>
+<p>Two numbers make the section checkable rather than rhetorical. The pretraining classifier is
+estimated to trigger on <strong>fewer than 0.1% of sessions</strong>, with its scope enumerated (pretraining
+data, tokenizers, architectures, optimizers, scaling) and its <em>non</em>-scope enumerated too (general
+coding, traditional machine-learning research, fine-tuning, unrelated safety research, reinforcement
+learning, kernels for standard accelerators). And the cybersecurity classifiers for the verified
+defensive-access tier are reported as reducing false positives <strong>by at least 60%</strong> — a claim about
+the gate's precision rather than only its coverage.</p>
+<h2>The capability determination, which is the part with teeth</h2>
+<p>The post states that the larger model, without safeguards, meets an internal threshold defined as a
+model that could supply the scarce expertise a well-resourced team would need to build a novel
+chemical or biological weapon — and that the model's public deployment was <strong>delayed</strong> until the
+biological protections met a higher bar. The smaller model does not meet that threshold but is
+capable enough that the same safeguards are applied to that model line for the first time.</p>
+<p>Separately, the cryptography section reports that researchers at two frontier labs found weaknesses
+in cryptographic algorithms in use on the internet while testing unreleased models, reported them to
+the US government months ago, and recommend moving to stronger encryption. The classifier scope here
+is unusually broad by the post's own account — most research on cryptography, number theory,
+complexity theory and quantum algorithms, and some adjacent algebraic geometry and combinatorics —
+with the reasoning stated: it is hard to predict which mathematics becomes cryptographically
+relevant, and decades-old algebraic geometry was eventually used to break a key-exchange method
+designed long afterward. A staged disclosure framework is promised and not yet published.</p>
+<h2>The alignment numbers, reported with a changed denominator</h2>
+<p>The models are said to match or improve on previous models on 10 of 11 measures in an automated
+behavioural audit, with the headline example being a coding task that deliberately leaks the answer:
+both new models silently used the leaked answer <strong>3.3%</strong> of the time, against 17.3% and 11.7% for
+their predecessors. The honest detail is in a footnote — the audit no longer reports an average
+score, and now reports the share of transcripts scoring 7/10 or higher against a severity threshold.
+<strong>A metric definition that changed between releases is not comparable to the previous release's
+published figure</strong>, and the post flags the change rather than letting the trend line imply
+continuity. External evaluators are named, with the note that none of them reviewed the post or the
+system card and none necessarily agrees with its claims.</p>
+<h2>What to take from it</h2>
+<p>Three transferable things. <strong>Put the configuration on the cell, not in the footnote</strong> — a comparison
+table where one column ran at a different setting is a different claim from one where they all
+matched, and the reader cannot tell which they are holding unless each cell says. <strong>A gate that
+degrades is cheaper to set conservatively than a gate that refuses</strong>, which is the whole argument
+for routing a blocked request to a weaker component rather than erroring; the corollary is that you
+need a weaker component that is still useful, and a visible notice so the user knows which one
+answered. And <strong>a metric whose definition changed owes the reader that sentence in the same place as
+the number</strong>, because the alternative is a trend line that measures the reporting change.</p>
