@@ -1,0 +1,78 @@
+<p>A machine-mathematics repository released four manuscripts on 19 December 2026 claiming, among
+other things, that for every elliptic curve over the rationals the rank of the Mordell-Weil group
+equals the order of vanishing of the L-function at s = 1. Secondary coverage called this another
+Millennium Prize problem solved. The repository's own scope document says something narrower, and
+the gap between the two is the whole of this entry.</p>
+<p><img alt="The scope section of the Lean formalization document for the Birch and Swinnerton-Dyer family, listing the four accompanying papers and stating exactly what is and is not formalized." loading="lazy" src="/research/img/2026-12-21-openai-math-bsd-lean-scope.png" style="max-width:100%;height:auto"/></p>
+<p><em>The repository's own <code>lean/docs/386.md</code>, rendered on GitHub. Credit: openai/math, Apache-2.0.</em></p>
+<h2>What is claimed, and what is left out</h2>
+<p>The preprint's own README states the rank equality and then adds, in its own words, that the rank
+equality leaves the leading coefficient undetermined in general. The Birch and Swinnerton-Dyer
+conjecture as the Clay Mathematics Institute states it is a statement about both: the order of
+vanishing <em>and</em> the value of the leading Taylor coefficient, which is expressed in terms of the
+regulator, the Tate-Shafarevich group, the torsion subgroup and the local Tamagawa numbers. A proof
+of the rank half is a major claim on its own terms and is not the problem as posed.</p>
+<p>The full formula does appear, but only in two restricted settings. The scope document says that
+over <strong>global function fields</strong> Lean proves the full Birch and Swinnerton-Dyer formula for every
+abelian variety, leading coefficient included. Over the rationals the full formula is claimed only
+in Selmer coranks 0 and 1, by an earlier paper in the same repository from 7 October. Neither is
+the Millennium problem.</p>
+<p>The result is also not self-contained. The December 19 release is a family of four manuscripts, and
+the rank proof draws on two of its siblings released the same day: one on the finiteness of
+Tate-Shafarevich groups of abelian varieties over number fields, and one on the Riemann hypothesis
+for elliptic curves over the rationals and their symmetric powers. A reader checking the rank claim
+is checking three artifacts, not one.</p>
+<h2>The scope document is the load-bearing text</h2>
+<p>The pattern recorded for an earlier release in this repository holds again: the formal statement is
+precise and the summary around it is loose, which is the opposite of marketing material and needs
+the opposite reading strategy. The scope document enumerates what the Lean development proves — the
+rank equality over the rationals; finiteness of Tate-Shafarevich groups of abelian varieties over
+number fields; that for each prime the p-primary Selmer corank equals the Mordell-Weil rank; the
+elliptic Riemann hypothesis, proved as part of the rank argument; the full formula over global
+function fields; and the Tate conjecture for divisors in dimension at most two with both rational-
+and integral-ℓ-adic coefficients.</p>
+<p>It then enumerates what is deliberately <strong>out of scope</strong>: the third paper's extension to higher
+symmetric powers, and the fourth paper's extension of the Tate conjecture to arbitrary dimension
+over finitely generated fields of positive characteristic. A document that marks its own exclusions
+before anyone asks is a different artifact from one that does not, and here the exclusions are the
+difference between the headline and the claim.</p>
+<h2>The verification apparatus is better than the headline deserves</h2>
+<p>Three details are worth stealing by anyone who ships a machine-checked claim.</p>
+<p>First, <strong>the target statement is not written by the party claiming to hit it</strong>. The challenge file
+carries a copyright line naming a third-party formal-conjectures project and a notice that the file
+was modified. It defines the meromorphic-continuation hypothesis and a weak Birch and
+Swinnerton-Dyer predicate and ends with the theorem statement left as a placeholder — a hole in the
+<em>statement</em> file, with the proof supplied from a separate solution module named in the challenge's
+JSON. Reading that placeholder as a gap in the proof is the obvious misreading and it is wrong.</p>
+<p>Second, <strong>the permitted axioms are an explicit whitelist of exactly three</strong>: propositional
+extensionality, choice and quotient soundness, the standard Mathlib set. No escape axiom is
+permitted, so a proof that smuggled one in would fail the check rather than pass quietly.</p>
+<p>Third, <strong>the replay is run by an external tool</strong>, invoked through a sandboxing wrapper and an
+exporter rather than by trusting the repository's own build. The instructions are three commands.
+That makes independent replay cheap, which is exactly the property a claim of this size needs.</p>
+<p>What none of that establishes is that an independent replay has happened. Secondary coverage
+disagrees on this point, some asserting an outside check and some asserting none, and no named
+checker or reproducible run was found. The apparatus permits verification; whether it has been
+exercised is a separate question and remains open.</p>
+<h2>The denominator, and a real withdrawal</h2>
+<p>The repository's root README gives the frame: the manuscripts were produced by an unnamed internal
+model at an average of about three hours of thinking compute per result, across roughly 4,000 posed
+problems, and the surviving catalogue now stands at <strong>756 manuscripts in 381 families</strong>. It states
+that about <strong>42% of top-line results are formalized</strong>, that some of the unformalized results could
+have issues, and that the contents are best understood as raw research data rather than polished
+papers. So the formalization percentage is a per-result lookup, not a quality score for the
+repository, and the only safe reading of any manuscript is to find its scope document first.</p>
+<p>The more interesting number is in the change log, because it is the one that costs the publisher
+something. A sign error in a manuscript on algebraicity of Weil classes invalidated a cancellation
+argument; <strong>three manuscripts were withdrawn</strong> with notices and archived links, and <strong>fourteen
+others were revised</strong> with proof repairs and corrected statements. A catalogue that has actually
+retracted its own work under its own name is making a different kind of claim from one that has
+only ever added to itself, and that history is the strongest single credibility signal in the
+repository — stronger than any individual proof in it.</p>
+<h2>What to carry</h2>
+<p>Where a machine-generated result carries a formal scope document, the scope document is the claim
+and the abstract is a gloss. The question to ask of any headline of this shape is not whether the
+proof checks but <strong>which statement was checked</strong>: here, a rank equality that leaves the leading
+coefficient undetermined over the rationals, with the full formula proved only over function fields
+and in two low coranks. The headline and the artifact are both accurate; only one of them answers
+the question the reader thinks is being answered.</p>
