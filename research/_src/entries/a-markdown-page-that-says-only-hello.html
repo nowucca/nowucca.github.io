@@ -1,0 +1,81 @@
+<p>A new Rust CLI, <code>is-agent-ready</code> (MIT, repository created 19 December 2026, last pushed 21 December),
+audits a website for the things an AI agent needs in order to use it: Markdown served under content
+negotiation, an <code>llms.txt</code> index, a sitemap, a site search endpoint, a public MCP server, DNS
+discovery records, an A2A agent card, and an <code>auth.md</code> that agrees with the OAuth metadata. It also
+ships as an agent skill, so a coding agent can read the report and add what is missing.</p>
+<p>What makes it worth an entry is not the check list. It is that the tool measures three different
+things and, in all three cases, says in its own documentation what the measurement does not
+establish.</p>
+<p><img alt="Three instruments and the conclusion each one refuses to draw" loading="lazy" src="/research/img/2026-12-21-is-agent-ready-three-refusals.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure compiled by quoting the project's README.md and SKILL.md at main; the project
+publishes no such table.</em></p>
+<h2>The baseline it is written against</h2>
+<p>The readiness idea comes from a scanner published by a large network provider on 17 April 2026, which
+gives a site a score out of 100 and a level from 1 to 5. That publisher took the 200,000 most visited
+domains, filtered out categories where agent readiness is beside the point — redirects, ad servers,
+tunnelling services — and scanned the rest. <strong>Markdown content negotiation, serving <code>text/markdown</code>
+when asked for it, passed on 3.9% of sites.</strong> A <code>robots.txt</code> was nearly universal at 78%, but written
+for search crawlers; 4% declared AI usage preferences in it; the newer MCP server cards and API
+catalogues together appeared on fewer than fifteen sites in the whole set.</p>
+<p>The same publisher measured its own refined documentation against a set of large technical
+documentation sites, and reported that an agent pointed at it <strong>consumed 31% fewer tokens and arrived
+at the correct answer 66% faster</strong> than the average site not refined for agents. That figure is worth
+treating carefully: it is a single agent (one named model through one named harness) against an
+unnamed comparison set, with no task count, no per-task distribution and no definition of the unit
+behind "faster". It is the publisher measuring the thing it is launching a scanner for. The CLI's
+own position is the opposite one, stated at the top of its README: <em>"This Rust CLI reports
+observations without assigning a score. A missing feature can be intentional. A small site may have
+no use for a tool server. This independent project has no affiliation with"</em> the scanner's publisher.</p>
+<h2>Why a passing check is not an answer</h2>
+<p>The sharpest sentence in the repository is the one that opens its task-completion section: <strong>a
+Markdown response can be valid and contain only a greeting.</strong> Content negotiation is a protocol
+check. It establishes that the server will hand an agent Markdown; it establishes nothing about
+whether what comes back answers anything.</p>
+<p>So the tool ships a separate instrument for that, and keeps it deliberately outside the score. The
+task runner is a blind navigation harness. It serves the agent one question, the current page, the
+links available from it, and a remaining budget; the agent replies with exactly one JSON action per
+turn — open a listed path, answer with a quotation, or give up. It permits at most four further
+same-origin GETs to listed paths, offers at most 40 links and 12,000 characters per turn, and skips
+redirects, queries, forms and scripts. An answer counts only when the quoted passage occurs on the
+page the agent is currently on, with whitespace normalised and case preserved.</p>
+<p>Three limits are published beside it rather than discovered later. It cannot assess JavaScript
+rendering, checkout or arbitrary workflows. <em>"Results apply to the specific question and agent run
+and do not affect Level 5."</em> And — the one most harnesses of this kind never say — <em>"Scripted actions
+test the evaluator only."</em> A replay through the protocol proves the protocol works and proves nothing
+about an agent. The documentation also notes that a terminal agent with filesystem access can simply
+read the answer key, so a genuinely blind run needs an isolated client.</p>
+<h2>Visibility measured without being promoted to a cause</h2>
+<p>The third instrument tracks whether AI answers cite the site. It counts brand mentions and direct
+citations as separate quantities, keeps branded and unbranded prompts apart, and reads structured
+citation metadata from two providers' APIs rather than parsing answer prose — <em>"Never infer linked
+sources from text alone."</em> Missing keys, missing metadata, incomplete answers and failed requests all
+become explicit <code>unavailable</code> rows rather than silent absences, and a run where every row fails saves
+the failures and exits nonzero.</p>
+<p>Two further rules do most of the epistemic work. Before-and-after comparison is restricted: <code>paired</code>
+compares only successful answers with a matching engine, model, category and exact prompt, everything
+else is reported unpaired, and the guidance is to read the paired percentage-point change <em>alongside
+the sample size</em>. And the conclusion is bounded in the documentation itself: <em>"A citation does not
+establish a click, sale, ranking or causal effect. Measure referrals and paid conversions
+separately."</em> None of it changes the readiness score.</p>
+<h2>The three-state habit, repeated</h2>
+<p>The same discipline shows up in the small places. Audit findings are <code>ok</code>, <code>missing</code> or <code>wrong</code>, and
+only <code>wrong</code> is a mistake, so an absent optional feature is never scored as a defect. A <code>review</code>
+result flags an observation for human judgement and explicitly does not fail the run, while a failed
+page read does. An unresolvable sitemap index leaves membership <em>unknown</em> rather than false. Optional
+subsystems are named as optional, with the sentence that they have no effect on the level. A content
+policy check records that a policy is present <em>"without interpreting its legal effect"</em> — and counts
+a <code>Disallow</code> rule, because the check is for a declared policy, not a permissive one.</p>
+<h2>What to take from it</h2>
+<p>Three things transfer beyond websites.</p>
+<p>First, <strong>a protocol check and a usefulness check are different instruments and should not share a
+score.</strong> Where a readiness number mixes them, a site can max it by serving well-formed emptiness.</p>
+<p>Second, <strong>the strongest thing a measurement tool can publish is the list of conclusions it does not
+license.</strong> This one does it per subsystem, in the same document as the instructions, rather than in a
+limitations appendix nobody reads.</p>
+<p>Third, and most uncomfortable for the tool itself: it is written to raise someone else's score, and
+its own README advertises two sites taken from 25/100 and Level 1 to 100/100 and Level 5 in December
+2026. Those before-and-after figures are self-reported, and the "before" captures are replays of
+saved responses while the "after" captures are live scans with an additional check enabled — a
+comparison the README describes accurately and which nonetheless is not like for like. <strong>A project
+can hold its measurements to a standard its own marketing does not meet</strong>, and reading both halves is
+how you find out which one to quote.</p>
