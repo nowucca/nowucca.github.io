@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The diagnostic that does not yet improve anything: an early predictor of fine-tuning outcomes, published with its own null results · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1022 · Agent principles and patterns › Monitoring agent reasoning</span>
+  <h1>The diagnostic that does not yet improve anything: an early predictor of fine-tuning outcomes, published with its own null results</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-17</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://arxiv.org/abs/2612.28669" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">interpretability</span><span class="tag">measurement</span><span class="tag">evals</span><span class="tag">claim-checking</span><span class="tag">verification</span><span class="tag">benchmarks</span></div>
+</header>
+<article class="article"><p>Attention maps are the default answer to "what is the model looking at", and they are the wrong
+instrument for the question people actually ask, which is "what is the answer <em>using</em>". A paper
+released on 17 December 2026 builds a different instrument, validates it with interventions, shows
+it predicts the outcome of a fine-tuning run from 20 steps in — and then says plainly that it has
+not yet improved a single benchmark number.</p>
+<p><img alt="Table 1 of the paper: five vision-language models fine-tuned for 800 steps and scored on VSI-Bench across eight question types, with overall scores ranging from 63.6 to 71.7." loading="lazy" src="/research/img/2026-12-21-u-probe-vsi-bench.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table 1, reproduced from the paper. Credit: Xu, Süsstrunk and Zhang, arXiv:2612.28669v1.</em></p>
+<h2>What the instrument measures</h2>
+<p>The method couples visual representations with the gradients of the model's own answer to identify
+an answer-conditioned feature subspace — the directions a particular answer depends on, rather than
+the regions the model attends to or the information its representations happen to encode. Those are
+three different questions, and the paper is careful that the first two do not settle the third:
+models can place large attention on tokens carrying nothing.</p>
+<p>The causal claim is then tested from both sides rather than asserted. <strong>Deletion</strong>: remove the
+subspace from the image tokens and measure how far the answer score moves. <strong>Steering</strong>: push tokens
+along its axes and read what the model then says. A useful control is run alongside — the effect
+cannot be reproduced by shrinking whole tokens that merely align with the subspace, which separates
+"these directions matter" from "these patches matter".</p>
+<p>The substantive finding is about <em>where</em> the useful features live. Across five similarly sized
+vision-language models fine-tuned on spatial data, scene-level spatial reasoning draws not only on
+the objects a question names but on features distributed over <strong>walls and floors</strong> — scene
+structure. That is a claim about what the architecture should preserve, and the paper draws the
+implication rather than overselling it: object-centric representations may need a complementary
+pathway for global scene geometry.</p>
+<h2>The early-diagnostic result, and its three failed controls</h2>
+<p>The practical claim is that <strong>regional utility measured after as few as 20 fine-tuning steps
+predicts where the model lands at step 800</strong>. Three things make it worth repeating rather than
+filing with the rest of the week's "we found a signal" papers.</p>
+<p><strong>It is reported against the obvious alternatives, and they fail.</strong> Regional <em>attention</em> at step 20
+does not predict the outcome. Nor does the <strong>training loss</strong>, which the paper says can misplace
+models outright or reach the right ordering without statistical significance — and the same goes for
+training-set accuracy. The ranking from the utility signal already picks the model that wins at 800
+steps. Since the training loss is what practitioners actually watch during an early run, "the loss
+curve does not tell you which of these candidates to keep training" is the most immediately usable
+sentence in the paper.</p>
+<p><strong>The weak statistic is published and explicitly refused.</strong> The five-model Spearman correlation
+appears in a figure caption with the note that no interpretation is made of it — because five points
+is five points. The claim rests instead on an aggregation across question types tested against a
+null in which model labels are exchangeable, where utility p-values all fall below 0.02 and every
+attention p-value sits above it, with error bars taken over three non-overlapping 100-question
+subsets. <strong>Publishing the uninterpretable number and then saying it is uninterpretable is rarer than
+it should be</strong>, and it is the reason the significant result beside it can be read at face value.</p>
+<p><strong>The decomposition is checked rather than assumed.</strong> Deleting the contribution of either the wall
+or the floor region degrades the predictor, so both carry predictive signal; and the result
+reproduces qualitatively on a second dataset with a different region-assignment step.</p>
+<h2>The null results are in the paper, not in an appendix nobody links</h2>
+<p>The discussion opens by conceding the thing a product-shaped version of this work would bury:
+turning the diagnosis into improved accuracy <strong>remains open</strong>. The subspace moves predictions
+causally, and yet <em>neither</em> steering along its axes <em>nor</em> re-weighting attention onto scene
+structure raised benchmark accuracy. Regularising regional utility during fine-tuning produced no
+clear gain either — with a proposed explanation that fine-tuning changes the directions a model
+<em>reads</em> more than the content directions it inherited from pre-training.</p>
+<p>That is three separate attempts to convert a diagnostic into an intervention, all reported as
+failures, in the body. The generalisable point: <strong>a measurement that explains a system and a lever
+that improves it are different artifacts</strong>, and a method that has only the first is still worth
+having — for model, data and hyper-parameter selection before an expensive run completes — provided
+nobody sells it as the second.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>Is the instrument measuring where the system looked, what it encoded, or what the output depended
+  on? Those are three claims and only the third supports an intervention.</li>
+<li>Is the causal claim tested by intervention in both directions (remove it; push on it), with a
+  control that rules out the trivial explanation?</li>
+<li>For an early-stopping or candidate-selection signal, is it compared against the cheap baselines
+  people already watch — the loss curve, training accuracy, the attention map? A signal that only
+  beats nothing has not been evaluated.</li>
+<li>With few models or few runs, is the weak statistic published <em>and</em> refused, with the real claim
+  resting on something that survives a permutation test?</li>
+<li>Has the diagnostic been turned into an improvement, and if not, does the paper say so in the body?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/the-improver-that-only-improved-its-own-scoreboard/">The improver that only improved its own scoreboard: an infrastructure for auditing recursive self-improvement</a><span class="label">R1021 · Agent architecture</span><span class="why">Two early diagnostics from the same week, each published with the measurement that undermines the easy reading: a threshold inside its own noise floor in one, three failed attempts to turn a diagnosis into an intervention in the other.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/white-box-monitors-not-yet-trusted-alone/">Anthropic interpretability resets toward safety in 6 to 18 months: white-box monitors in production, not yet trusted alone</a><span class="label">R569 · Agent principles and patterns</span><span class="why">White-box monitors reported as not yet trusted alone, and an interpretability method reported as not yet improving anything; both keep the gap between explaining a model and acting on it explicit.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/coding-agent-reads-the-simulator/">A coding agent that reads the simulator, and the ablation that says reading barely mattered</a><span class="label">R386 · Agent principles and patterns</span><span class="why">A paper that publishes the ablation showing its own central mechanism barely mattered, beside one that publishes three interventions that did not work.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-validator-that-ships-without-a-measurement/">The validator that ships without a measurement: a second agent that checks what the request actually asked for</a><span class="label">R1013 · AI-built software and its verification</span><span class="why">A validator shipped with no measurement of whether it validates, against a diagnostic measured head-on against the cheap baselines it would replace.</span></li></ul><p><a href="/research/map/#R1022">See R1022 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

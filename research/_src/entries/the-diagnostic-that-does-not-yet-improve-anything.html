@@ -1,0 +1,70 @@
+<p>Attention maps are the default answer to "what is the model looking at", and they are the wrong
+instrument for the question people actually ask, which is "what is the answer <em>using</em>". A paper
+released on 17 December 2026 builds a different instrument, validates it with interventions, shows
+it predicts the outcome of a fine-tuning run from 20 steps in — and then says plainly that it has
+not yet improved a single benchmark number.</p>
+<p><img alt="Table 1 of the paper: five vision-language models fine-tuned for 800 steps and scored on VSI-Bench across eight question types, with overall scores ranging from 63.6 to 71.7." loading="lazy" src="/research/img/2026-12-21-u-probe-vsi-bench.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table 1, reproduced from the paper. Credit: Xu, Süsstrunk and Zhang, arXiv:2612.28669v1.</em></p>
+<h2>What the instrument measures</h2>
+<p>The method couples visual representations with the gradients of the model's own answer to identify
+an answer-conditioned feature subspace — the directions a particular answer depends on, rather than
+the regions the model attends to or the information its representations happen to encode. Those are
+three different questions, and the paper is careful that the first two do not settle the third:
+models can place large attention on tokens carrying nothing.</p>
+<p>The causal claim is then tested from both sides rather than asserted. <strong>Deletion</strong>: remove the
+subspace from the image tokens and measure how far the answer score moves. <strong>Steering</strong>: push tokens
+along its axes and read what the model then says. A useful control is run alongside — the effect
+cannot be reproduced by shrinking whole tokens that merely align with the subspace, which separates
+"these directions matter" from "these patches matter".</p>
+<p>The substantive finding is about <em>where</em> the useful features live. Across five similarly sized
+vision-language models fine-tuned on spatial data, scene-level spatial reasoning draws not only on
+the objects a question names but on features distributed over <strong>walls and floors</strong> — scene
+structure. That is a claim about what the architecture should preserve, and the paper draws the
+implication rather than overselling it: object-centric representations may need a complementary
+pathway for global scene geometry.</p>
+<h2>The early-diagnostic result, and its three failed controls</h2>
+<p>The practical claim is that <strong>regional utility measured after as few as 20 fine-tuning steps
+predicts where the model lands at step 800</strong>. Three things make it worth repeating rather than
+filing with the rest of the week's "we found a signal" papers.</p>
+<p><strong>It is reported against the obvious alternatives, and they fail.</strong> Regional <em>attention</em> at step 20
+does not predict the outcome. Nor does the <strong>training loss</strong>, which the paper says can misplace
+models outright or reach the right ordering without statistical significance — and the same goes for
+training-set accuracy. The ranking from the utility signal already picks the model that wins at 800
+steps. Since the training loss is what practitioners actually watch during an early run, "the loss
+curve does not tell you which of these candidates to keep training" is the most immediately usable
+sentence in the paper.</p>
+<p><strong>The weak statistic is published and explicitly refused.</strong> The five-model Spearman correlation
+appears in a figure caption with the note that no interpretation is made of it — because five points
+is five points. The claim rests instead on an aggregation across question types tested against a
+null in which model labels are exchangeable, where utility p-values all fall below 0.02 and every
+attention p-value sits above it, with error bars taken over three non-overlapping 100-question
+subsets. <strong>Publishing the uninterpretable number and then saying it is uninterpretable is rarer than
+it should be</strong>, and it is the reason the significant result beside it can be read at face value.</p>
+<p><strong>The decomposition is checked rather than assumed.</strong> Deleting the contribution of either the wall
+or the floor region degrades the predictor, so both carry predictive signal; and the result
+reproduces qualitatively on a second dataset with a different region-assignment step.</p>
+<h2>The null results are in the paper, not in an appendix nobody links</h2>
+<p>The discussion opens by conceding the thing a product-shaped version of this work would bury:
+turning the diagnosis into improved accuracy <strong>remains open</strong>. The subspace moves predictions
+causally, and yet <em>neither</em> steering along its axes <em>nor</em> re-weighting attention onto scene
+structure raised benchmark accuracy. Regularising regional utility during fine-tuning produced no
+clear gain either — with a proposed explanation that fine-tuning changes the directions a model
+<em>reads</em> more than the content directions it inherited from pre-training.</p>
+<p>That is three separate attempts to convert a diagnostic into an intervention, all reported as
+failures, in the body. The generalisable point: <strong>a measurement that explains a system and a lever
+that improves it are different artifacts</strong>, and a method that has only the first is still worth
+having — for model, data and hyper-parameter selection before an expensive run completes — provided
+nobody sells it as the second.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>Is the instrument measuring where the system looked, what it encoded, or what the output depended
+  on? Those are three claims and only the third supports an intervention.</li>
+<li>Is the causal claim tested by intervention in both directions (remove it; push on it), with a
+  control that rules out the trivial explanation?</li>
+<li>For an early-stopping or candidate-selection signal, is it compared against the cheap baselines
+  people already watch — the loss curve, training accuracy, the attention map? A signal that only
+  beats nothing has not been evaluated.</li>
+<li>With few models or few runs, is the weak statistic published <em>and</em> refused, with the real claim
+  resting on something that survives a permutation test?</li>
+<li>Has the diagnostic been turned into an improvement, and if not, does the paper say so in the body?</li>
+</ul>
