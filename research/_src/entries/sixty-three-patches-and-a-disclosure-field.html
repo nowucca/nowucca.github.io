@@ -1,0 +1,148 @@
+<p>A vendor science post is usually a list of outcomes with nothing a reader can follow upstream. This
+one is the exception worth studying, and not because the outcomes are impressive. It is worth
+studying because every result is attached to a check that the party making the claim does not
+control, and because one of those checks — merged open-source patches — leaves a public receipt that
+anyone can pull up and read. This entry does that for one of them.</p>
+<p><img alt="Benchmark table from LAMMPS pull request 5275 listing sixteen workloads with develop time, patched time and speedup, ranging from 2.17x down to 1.03x" loading="lazy" src="/research/img/2026-12-21-lammps-sw-verification-spread.png" style="max-width:100%;height:auto"/></p>
+<p><em>The verification table from LAMMPS pull request #5275, one of the 63 merged patches. Rendered from
+the pull request body on GitHub; table by its authors.</em></p>
+<h2>The claims, and the four different things that back them</h2>
+<p>The post covers four areas, and what is interesting is that the grounding is different in each:</p>
+<ul>
+<li><strong>A quantum-memory result.</strong> The question of whether passive quantum memory — data held without
+  active error correction — is possible in three dimensions has been open since the 1990s, settled
+  only in four dimensions. The claimed new result is an explicit family of 3D local models that
+  resist both thermal noise below a critical temperature and small imperfections. It is <strong>formally
+  verified in Lean 4</strong>, and shared as a preprint ahead of peer review. The verification is
+  mechanical and the peer review has not happened; those are two different gates and the post keeps
+  them separate.</li>
+<li><strong>Protein structure prediction.</strong> Agents were run on CASP17 targets <strong>before the ground-truth
+  structures were released</strong>. Across 15 targets, average TM-score using AlphaFold 3 goes from 0.66
+  to 0.84, and the count of near-experimental predictions (TM-score ≥ 0.90) doubles from 5 to 10.
+  The withheld answer key is the gate, and it was withheld by someone else.</li>
+<li><strong>Enzyme engineering.</strong> More than 800 enzymes designed and <strong>tested at the bench</strong>, across three
+  reactions of increasing difficulty. Best esterase speedup 1.6x; 92% of engineered DEHP-degrading
+  variants stayed active; roughly a third of ~300 bacterial Rubisco designs converted CO₂ faster
+  than the natural enzyme, up to 1.37x. The wet lab is the gate.</li>
+<li><strong>Simulation software.</strong> 9 of the 10 most-cited open-source simulation engines sped up, delivered
+  as <strong>63 merged pull requests across eight package families</strong> (CP2K, xTB/tblite, APBS/PDB2PQR,
+  AutoDock Vina, LAMMPS, GROMACS, SWAT+, CESM). The maintainers' regression suites and their review
+  are the gate — and merging is a public, dated, attributable event.</li>
+</ul>
+<p><strong>That is the generalisable shape, and it is worth stating plainly: four results, four externally
+owned verifiers, none of them the model's own judgement.</strong> A formal checker, a withheld answer key,
+a physical assay, and someone else's merge button. An AI-for-science claim with none of these is a
+different kind of artifact.</p>
+<h2>What one of the 63 patches actually looks like</h2>
+<p>The merged-patch claim is the only one a reader can verify without equipment, so it is the one to
+verify. LAMMPS pull request #5275, merged, optimises the three-body loops of the Stillinger-Weber
+pair styles by precomputing per-neighbour distance, reciprocal and radial exponential terms once
+during the two-body pass instead of recomputing <code>sqrt()</code> and <code>exp()</code> inside every triplet. Net
+change: +269 / −442 lines across 13 files; the mechanism itself is +116 / −95 across 5 files, and
+48 of the deleted lines are duplicate physics folded back into one place.</p>
+<p>Four things in it are worth copying into any performance patch, whoever or whatever wrote it:</p>
+<p><strong>An identity oracle, not a tolerance.</strong> The patch is required to produce <em>byte-for-bit identical</em>
+thermo output and per-atom dumps, not merely close ones. 18 of 18 fifty-step runs matched exactly at
+<code>%.16g</code> and <code>%.17g</code> across several potentials and MPI/OpenMP layouts, run under <code>MALLOC_PERTURB_</code> to
+shake out uninitialised memory. A later round on different hardware reports 22 more bitwise-identical
+cases. Where exactness is impossible — the threaded variant, whose reduction order changes — the
+claim narrows to a stated bound: zero relative difference in energy and pressure, and a maximum
+per-atom force difference of 1 ULP. Forces were separately cross-checked against finite differences.</p>
+<p><strong>The floating-point care that makes the oracle achievable at all.</strong> The cached displacement signs
+are chosen to match the original expressions so that IEEE-754 signed-zero bits are preserved on
+lattice-aligned neighbours. An identity oracle is only as good as the willingness to do this; the
+usual outcome is a tolerance that hides a real change.</p>
+<p><strong>A benchmark protocol specified to the commit.</strong> Median of 5 interleaved A/B trials after warmup,
+pinned physical cores, named CPU, compiler, flags, MPI version, and the base revision compared
+against. The subclass rows are flagged as 3 noisy trials and a non-regression check rather than a
+result.</p>
+<p><strong>A published distribution, including its flat end.</strong> The headline rows save 37–47% of loop time
+(1.60–1.87x). The table above, covering the style variants and GPU builds, runs from 2.17x down to
+<strong>1.03x</strong>. Both ends are in the pull request.</p>
+<h2>Where the vendor summary and the receipt diverge</h2>
+<p>The blog reports that "runs take up to 54% less time on average, and individual cases take up to 96%
+less time." Read against the receipt, "up to X on average" is doing a lot of quiet work: it is the
+maximum of a set of averages, and the same patch that averages 1.7x on its headline workload
+averages 1.03–1.09x on four of its own variants. <strong>Nothing is misstated. But a reader who carries
+"up to 54% on average" into a planning conversation has the top of a distribution in their head and
+no idea that its other end is three percent.</strong> The general probe: when a summary reports a maximum
+of an average, ask for the distribution, and expect the flat tail to be real work that someone still
+had to do.</p>
+<p>Two further costs are visible in the receipt and absent from the summary. The patch required
+follow-up work by a project maintainer to extend it to the remaining style variants and the GPU
+backend — contributed labour on the receiving side, not just the giving side. And an open pull
+request from another contributor touches the same loop, so whichever lands second needs a rebase.
+<strong>The marginal cost of an upstream contribution includes the maintainer's time and the conflicts it
+creates with work already in flight</strong>, which is exactly the budget the post describes these projects
+as lacking.</p>
+<h2>The other half: what the maintainers wrote down</h2>
+<p>The more durable artifact here may not be any of the patches. It is that the receiving projects have
+started writing acceptance rules for this class of contribution, and they are written from the
+maintainer's side of the table.</p>
+<p>LAMMPS's pull request template now carries <strong>"AI tools attribution is included"</strong> as a checklist
+item, and #5275 fills it in with unusual specificity: which parts the model profiled, drafted and
+verified; what the human author did (directed, reviewed, removed marginal hunks, validated the
+numbers); and that the follow-up commits were made with a <em>different vendor's</em> coding agent. The
+disclosure names tools per commit, not per pull request.</p>
+<p>CP2K went further and added an "AI-assisted contributions" section to its onboarding documentation.
+It opens by welcoming the practice and immediately names the failure mode — AI-generated code
+"often introduces unnecessary complexity, which, if left unchecked, can seriously undermine code
+maintainability" — and then sets eight rules. Paraphrased, the load-bearing ones:</p>
+<ul>
+<li><strong>The author of a pull request is the human, not the model</strong>, and the human is responsible for
+  understanding and maintaining the code regardless of how it was written.</li>
+<li><strong>Disclose AI use, especially on large changes.</strong></li>
+<li><strong>No fully automatic agentic submissions</strong> — the project states that human-to-human interaction is
+  an essential part of community contribution and that it cannot absorb agentic pull requests with
+  no human in the middle.</li>
+<li><strong>Do not trust model-generated claims about correctness, performance or bug fixes</strong>; substantial
+  claims need tests, benchmarks or reproducible demonstrations.</li>
+<li><strong>Keep descriptions short and write them yourself</strong>, on the explicit reasoning that being able to
+  explain the change is evidence you understand it.</li>
+<li><strong>Report what you actually verified</strong>, and review model-written tests for whether they validate
+  the intended behaviour at all.</li>
+</ul>
+<p><strong>Read together, these are a contribution-side analogue of the oracle rule: the project has decided
+what evidence it will accept, before the contributions arrive, and written it where contributors
+read it.</strong> Anyone running a repository that is about to receive agent-assisted patches has a
+ready-made starting text here, and the choice to put it in onboarding rather than in a bot is
+deliberate.</p>
+<h2>Scale, and what is not established</h2>
+<p>The free-access pilot reports about 50,000 applications and over 10,000 onboarded academic and
+non-profit researchers across more than 100 countries and 1,800 institutions. The practitioner
+quotes are specific enough to be checkable in principle — one maintainer reports five-year
+ecohydrological runs falling from about 23 hours to under two.</p>
+<p>What the post does not establish, and mostly does not claim: no baseline for what the same
+researchers would have achieved with conventional tooling and the same time; no cost figures; no
+count of attempted contributions that were rejected, abandoned or reverted, against the 63 that
+merged; no failure rate for the enzyme designs beyond the favourable ratios; no indication how many
+of the 10,000 pilot users produced anything. The aggregate extrapolation — "the equivalent of a
+mid-sized national supercomputer" — is conditioned on everything being merged <em>and adopted</em>, and the
+post says so. The post's own hedge on the plant-enzyme work is better than most: a crop-yield result
+"will require significant further research across multiple fields."</p>
+<p>One honest confound worth noting as a model: the 2.6x improvement in soluble protein yield is
+reported "with potential contributions from codon optimization" — the publisher naming an
+alternative explanation for its own favourable number.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>For each headline result, name the verifier and name who controls it. If the answer is the same
+   party that made the claim, the result is a demonstration, not evidence.</li>
+<li>When exact agreement is possible, demand it. When it is not, demand a stated bound and the reason
+   exactness fails — not a tolerance chosen to pass.</li>
+<li>For any "up to X% on average", ask for the distribution. The flat end is where the real
+   maintenance cost sits.</li>
+<li>Count what was rejected, reverted or abandoned beside what landed. A merged-contributions figure
+   with no denominator is a success rate with the failures deleted.</li>
+<li>Price the receiving side: maintainer review, follow-up work to cover variants, and conflicts with
+   work already in flight.</li>
+<li>Write the acceptance rules before the contributions arrive, put them where contributors read
+   them, and make disclosure a checklist field rather than a convention.</li>
+</ol>
+<h2>Sources</h2>
+<ul>
+<li>Google DeepMind Science team, "How Gemini 4 is helping scientists accelerate their research",
+  blog.google, 15 December 2026.</li>
+<li>LAMMPS pull request #5275, "Optimize PairSW and PairSWOMP three-body loops by caching
+  per-neighbor radial terms", merged.</li>
+<li>CP2K, <code>docs/development/onboarding.md</code>, "AI-assisted contributions" (added in pull request #6251).</li>
+</ul>
