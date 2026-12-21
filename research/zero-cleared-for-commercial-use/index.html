@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zero cleared for commercial use: a licence registry that refuses to turn an unfinished review into an answer · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1037 · Infrastructure for agents at scale › Model supply chain and weight integrity</span>
+  <h1>Zero cleared for commercial use: a licence registry that refuses to turn an unfinished review into an answer</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-21</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://github.com/debpalash/VoiceStudio/blob/main/LICENSE-NOTICE.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">open-source</span><span class="tag">provenance</span><span class="tag">claim-checking</span><span class="tag">ai-policy</span><span class="tag">local-ai</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p>A text-to-speech desktop app with 133,000 GitHub stars carries an AGPL-3.0 badge, and that badge is
+true about exactly one of the four things a user is relying on. The project knows this, and its
+answer is the artifact worth studying: a machine-readable registry of every model it can download,
+a CI gate that fails when the registry is incomplete, and a three-state review field whose
+unfinished state is <strong>explicitly not</strong> a verdict.</p>
+<p><img alt="Ninety-one model records, zero cleared for commercial use: 6 noncommercial, 85 unreviewed, and 46 carrying a permissive upstream label while all 46 remain unreviewed" loading="lazy" src="/research/img/2026-12-21-voicestudio-licence-registry.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: counted from the project's own licence registry on 2026-12-21. The project
+publishes the registry; this table of it is not theirs.</em></p>
+<h2>Four licence layers, one badge</h2>
+<p>The repository badge says AGPL-3.0. The project's own licence notice separates what that covers from
+what it does not, and the default configuration alone stacks four distinct sets of terms:</p>
+<ol>
+<li><strong>The application</strong> — AGPL-3.0, with commercial and internal business use explicitly allowed
+   under its terms. The Affero clause bites only if you modify it and serve the modified version
+   over a network.</li>
+<li><strong>The bundled TTS package</strong> — separately Apache-2.0 by its upstream authors, combined under but
+   <strong>not relicensed by</strong> the AGPL.</li>
+<li><strong>The default model weights</strong> — the model card identifies its <em>code</em> as Apache-2.0 and its
+   <em>pretrained weights</em> as CC-BY-NC. Same card, two licences, and the one that matters for paid work
+   is the second.</li>
+<li><strong>The audio tokenizer inside that model</strong> — carrying separate terms from two other organisations
+   again, which the app renders as required literal attribution text.</li>
+</ol>
+<p>On top of those sits the thing no licence can grant: permission from the owner of a cloned voice.
+The practical consequence is the one every engineer should take away — <strong>a personal project on the
+default model is fine and a paid client deliverable on it is not</strong>, and nothing on the repository's
+front page tells you that.</p>
+<h2>The registry, and the field that does the work</h2>
+<p>The project's answer is <code>model_licenses.json</code>: 91 model records plus seven unresolved dynamic asset
+families, each record carrying an upstream licence label, a review status, credit text, a source URL,
+an <strong>evidence URL</strong>, a pinned model-card revision, the engines that use it, and free-text notes.
+Every one of the 91 has an evidence URL; 90 have a pinned revision.</p>
+<p>The design decision worth copying is the review field's <strong>three</strong> states rather than two:</p>
+<ul>
+<li><strong>cleared</strong> — reviewed and cleared, <em>with a reviewer, a date, a revision and a scope</em>. <strong>No record
+  currently makes this claim.</strong> Zero of 91.</li>
+<li><strong>noncommercial</strong> — inspected terms that forbid or restrict commercial use. Six records.</li>
+<li><strong>unreviewed</strong> — the review is not finished. Eighty-five records.</li>
+</ul>
+<p>And the project states in its own documentation what the combined false flag does <strong>not</strong> mean: it
+is not a claim that every listed model forbids commercial use. That single sentence is the whole
+artifact. A two-state field would collapse "we checked and it's prohibited" into "we haven't
+checked", and every downstream reader — the user, the CI gate, a lawyer — would get an answer that
+was never computed.</p>
+<p>The counts make the point sharper than the prose does. <strong>Forty-six of the 91 records carry a
+permissive upstream label, MIT or Apache-2.0, and all forty-six are unreviewed.</strong> The project's
+stated reason is that a model-card label is upstream metadata until the weights, the conversion and
+every required component have actually been checked. A further 23 records carry NOASSERTION — no
+licence asserted upstream at all.</p>
+<h2>The gates around it</h2>
+<p>Three mechanisms keep the registry from decaying into a stale file, and each is cheap:</p>
+<p><strong>A CI check that fails on absence.</strong> An offline script and a test, run by the normal CI job, fail
+for missing catalogue records including nested dependencies, for literal repository defaults and
+download arguments in backend code, for checkpoint and environment defaults, and for duplicate or
+incomplete records — and for a commercial flag inconsistent with its review state. The gate's own
+limits are documented beside it: a static scan cannot resolve SDK-internal mappings, generated
+identifiers, external servers or user-supplied files, so those stay enumerated as unresolved
+families rather than silently passing.</p>
+<p><strong>Evidence revisions separated from runtime revisions.</strong> A pinned revision identifies the model card
+that was inspected. The documentation says plainly that this does not pin what gets downloaded at
+runtime, and does not establish that a future revision carries the same terms. One record is an
+external runtime pin with a null runtime revision and no permission review at all, because the
+project never downloads or redistributes those weights — the user does, from their own cache, and
+the licence check follows whoever physically holds the file.</p>
+<p><strong>Byte parity between the app and the website.</strong> A generator produces a public JSON file from the
+same registry without importing engines or downloading models; the website vendors those exact
+bytes, with the implementation commit, path and SHA-256 recorded, and a CI flag that checks upstream
+byte parity. The instruction accompanying it is the one that matters: <strong>the website must not replace
+an unknown assessment with a handwritten permission badge.</strong></p>
+<h2>Where the honesty is load-bearing</h2>
+<p>It would be easy to read this as a project advertising its rigour. Read the scope note instead: the
+inventory is described as disclosure-only, every production record is said to have missing
+exact-file or terms evidence, and no commercial clearance or fully reviewed production selection is
+asserted. A separate reviewed-file workflow that fails closed on incomplete evidence is described as
+a preview whose verified files sit in a separate cache and are <strong>not activated for ordinary model
+use</strong>. Complete upstream evidence, component closure, redistribution notices and integration at all
+runtime boundaries are listed as unimplemented requirements.</p>
+<p>A project that shipped this registry and called the problem solved would be worse than one with no
+registry, because the registry would then be the thing people cite. What makes it useful is that it
+is a map of what has not been checked, maintained by a gate, with the unchecked parts named.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does the repository's licence badge cover the weights your product actually runs? For a model
+  application the answer is usually no, and the card may carry different terms for code and weights.</li>
+<li>Does your dependency inventory distinguish <em>reviewed and prohibited</em> from <em>not yet reviewed</em>? A
+  two-state boolean answers a question nobody asked.</li>
+<li>Is there a gate that fails when a new download path appears without a record — and are the gate's
+  blind spots enumerated next to it?</li>
+<li>Does a pinned revision in your records mean the evidence you read, or the bytes you will fetch?
+  Say which.</li>
+<li>When the same data is republished (a website, a dashboard, a compliance export), is byte parity
+  checked, or can a hand-written badge drift in?</li>
+<li>For generated audio, images or text: have you separated commercial use of the <em>model</em> from
+  commercial use of the <em>output</em>, redistribution, and consent from the person being cloned? They are
+  four permissions, not one.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t8)"><a class="to" href="/research/crimedatasets-provenance-gap/">One MIT licence over redistributed third-party data: the crimedatasets package, checked</a><span class="label">R912 · AI education</span><span class="why">the same gap with nothing tracking it - one permissive licence asserted over redistributed third-party material; this is what an inventory looks like when the honest answer for most rows is &quot;not checked yet&quot;.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-mit-half-and-the-licensed-half/">The MIT half and the licensed half: reading a self-hostable agent workspace</a><span class="label">R985 · Infrastructure for agents at scale</span><span class="why">both split a repository that reads as one licence into the permissive half and the restricted half, and both find the split where the product actually runs.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/a-modified-mit-license/">&quot;A modified version of the MIT license&quot;: reading the Mistral 5 open-weight release</a><span class="label">R934 · Infrastructure for agents at scale</span><span class="why">a modified permissive licence in an open-weight release - the case that makes a model-card label unusable as metadata, which is exactly why 46 permissive labels here stay unreviewed.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/trust-that-decays-on-edit/">Trust that decays on edit: the Open Knowledge Format&#x27;s provenance model and its attested computations</a><span class="label">R743 · Knowledge for agents</span><span class="why">attested provenance that decays on edit; here the decay is a pinned evidence revision that explicitly does not pin the runtime download.</span></li></ul><p><a href="/research/map/#R1037">See R1037 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
