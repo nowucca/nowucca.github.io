@@ -1,0 +1,87 @@
+<p>Recursive self-improvement is usually claimed and almost never demonstrated, because the evidence
+offered for it — the task score went up — cannot distinguish a system that got better from a system
+whose <em>improver</em> got better. A paper released on 17 December 2026 attacks that measurement problem
+directly, and the most useful thing it produces is not the headline gain but a pair of negative
+results about its own method.</p>
+<p><img alt="Table 4 of the paper: the same harness-improvement algorithm on two benchmarks. CyberGym L1 reproduction rate rises from 28.47 to 42.87 with a 95% confidence interval of +12.21 to +16.59, while every Harvey LAB row has a confidence interval straddling zero." loading="lazy" src="/research/img/2026-12-21-recurva-main-results.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table 4, reproduced from the paper. Credit: Xu et al., arXiv:2612.29132v1.</em></p>
+<h2>The protocol: nested loops with a sealed channel</h2>
+<p>The core abstraction is a loop layer. Each layer is a self-contained self-improvement loop with its
+own objective, update rule and evaluation method. An outer layer does not optimise the task — it
+configures the <em>update rule</em> used by the layer beneath it, and evaluates each candidate rule by
+actually executing the inner loop and measuring the gains that loop achieves. That makes the
+recursive effect an explicit objective rather than something inferred from a rising curve.</p>
+<p>The second abstraction is the one worth stealing even if you never build an RSI system:
+<strong>method-visible feedback and sealed held-out evaluation are separate channels</strong>, and the framework
+enforces the separation across layers rather than leaving it to a convention. The paper's position
+is that an uncontaminated held-out channel is a <em>boundary condition</em> for recursive self-improvement,
+not an evaluation nicety: once improvement methods optimise against signals they can see during
+optimisation, what you are measuring is test-time scaling wearing RSI's clothes.</p>
+<p>A case study, a two-layer harness-improvement algorithm, keeps model weights frozen and evolves
+only the scaffolding — system prompts, tool guidance, skills, auxiliary scripts — around a fixed
+solver. The inner layer improves the harness for one task; the outer layer accumulates reusable
+experience that conditions how the inner layer tackles the next one.</p>
+<h2>The headline, and the benchmark where it vanishes</h2>
+<p>On a vulnerability-reproduction benchmark (1,507 tasks across 188 open-source projects, run as 272
+ordered streams), the reproduction rate goes from 28.47% to 42.87% — a gain of 14.40 points with a
+95% interval of +12.21 to +16.59.</p>
+<p>On a legal-practice benchmark of 100 real case files across 24 practice areas, run with the same
+algorithm, <strong>every interval straddles zero</strong>: macro partial +1.04 [-1.08, +3.98], delivery rate
++2.00 [0.00, +5.00], and on the tasks both configurations actually delivered, -0.71 [-1.65, +0.16].</p>
+<p>The paper's reading of the split is a two-factor precondition, and it is the single most portable
+claim in the work: <strong>improvement requires an informative online verifier and enough headroom in the
+baseline, jointly</strong>. The first benchmark gives the agent a deterministic online signal — whether a
+candidate input crashes the vulnerable build — while withholding the final verdict. The second
+gives it no objective online verifier at all; the agent sees tool status and delivery checks, and
+the quality judgement is sealed. Where that signal is missing, multi-branch improvement degenerates
+into unranked rewriting.</p>
+<p>Headroom is shown to act on its own, inside a single benchmark: among the 15 largest projects, the
+one project whose baseline exceeds 50% gains the least (+3.4 points), while a mid-baseline project
+gains +32.6. But headroom is a ceiling, not a predictor — one project with a 5.1% baseline gains
+only +13.6 points, because hard tasks can still sit outside the base solver's reach.</p>
+<h2>Two negative results about the method itself</h2>
+<p><strong>The gate was inside the noise.</strong> A single-policy A/B test replaced unconditional accumulation with
+a retention rule: admit a lesson only when the adopted harness strictly beats its base on sealed
+held-out tasks. The rule's threshold is zero, and the measurement noise of a gain is 0.019 standard
+deviations. Of the 11 lessons the gate admitted, 7 fall within one standard deviation of zero and 10
+within two. So the gate does real work at one end — it blocks a clear -0.17 regression that the
+unconditioned policy had admitted — and almost none in the middle. The stated fixes are to raise the
+threshold or repeat validation rollouts.</p>
+<p><strong>And underneath the gate, a generalisation gap.</strong> The same figure shows the inner loop improving
+the method-visible channel by +0.022 on average while its sealed held-out gain is <strong>essentially
+zero</strong>. The edits fit the evidence the method can see and do not transfer. The paper draws the right
+conclusion: because the isolation between channels is what makes the measurement meaningful, a
+retention gate downstream <em>cannot</em> fix an inner loop that does not generalise. You cannot filter your
+way out of a learner that is overfitting its own feedback.</p>
+<p>A third diagnostic comes from the event logs and is worth copying into any system with a memory of
+past work: the improver <strong>wrote</strong> new harnesses on 297 of 300 proposals (99.0%), which looks like a
+busy and productive accumulation loop — while the downstream effect on held-out tasks was flat.
+Writing experience is not the same as consuming it.</p>
+<h2>The adoption rule, not the search</h2>
+<p>One more finding inverts where the engineering attention usually goes. On the strong benchmark the
+individual search branches already reach 29.53%, 40.35% and 40.94% against the aggregate's 42.87% —
+and on 174 tasks (11.55%) the aggregate fails while at least one sibling branch succeeds, against a
+post-hoc oracle of 54.41%. The selection step adopts the aggregate unconditionally without comparing
+it to its own branches. <strong>The bottleneck is the adoption rule, not the search</strong>, and the partial
+online signal is available to improve that selection without exposing the sealed verdict.</p>
+<p>The robustness-versus-precision trade is visible too: on the legal benchmark, multi-path improvement
+cuts unrecoverable delivery failure from 3.0% to 1.0% while the strict all-pass rate falls from 13.0%
+to 8.0% — seven previously perfect tasks lose a rubric criterion each. Depending on which number
+appears in the abstract, the same run is a reliability win or a quality regression.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>Does the system separate the feedback the method can see from the evaluation it is scored on, and
+  is that separation enforced by the infrastructure rather than by discipline?</li>
+<li>Is there an informative online verifier, and does the baseline leave headroom? If either is
+  missing, expect no gain and say so before running.</li>
+<li>Is any admission or retention threshold larger than the measurement noise of the quantity it
+  gates? Compute the noise floor first.</li>
+<li>Does the improvement transfer to held-out work, or only to the visible channel? A gate downstream
+  cannot repair the answer "only to the visible channel".</li>
+<li>Are you counting artifacts written, or effects measured? A 99% write rate with a flat held-out
+  result is a loop running on its own exhaust.</li>
+<li>Is the adoption step comparing candidates, or accepting the aggregate by default?</li>
+</ul>
+<p>The code is published under Apache-2.0 (repository created 2026-12-14, last pushed 2026-12-19, 49
+stars, 3 forks, no open issues), so the "will be open-sourced" promise in the paper has already been
+kept — which is not always the case.</p>
