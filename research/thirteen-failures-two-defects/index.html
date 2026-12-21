@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thirteen failures, two defects: a release record that classifies what its own gate caught · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1024 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>Thirteen failures, two defects: a release record that classifies what its own gate caught</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-21</span></div>
+  <p><a href="https://github.com/reliaburger/reliaburger/blob/main/docs/qualification/2026-12-17-v0.4.0-release-closure.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">verification</span><span class="tag">release-engineering</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">open-source</span><span class="tag">security</span></div>
+</header>
+<article class="article"><p>A small open-source container orchestrator — one binary per machine plus a CLI, Rust, Apache 2.0,
+19 stars — shipped version 0.4.0 on 18 December 2026 and published, in the same repository, the
+closure record for the release gate that qualified it. The release itself is ordinary
+infrastructure work: automatic certificates on the ingress, a failover address that moves between
+nodes without a load balancer, and a health check redesigned into three phases. The record behind
+it is the interesting artifact, and it is the one almost nobody publishes.</p>
+<p><img alt="The release gate's failure table, with a Class column separating product defects from harness
+artefacts" loading="lazy" src="/research/img/2026-12-21-reliaburger-gate-failures.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table from the project's own release closure record,
+<code>docs/qualification/2026-12-17-v0.4.0-release-closure.md</code>, Apache-2.0.</em></p>
+<h2>The failure count and the defect count are different numbers</h2>
+<p>Three candidates went through the gate between 16 and 18 December. The first failed the sustained
+soak tier with <strong>thirteen failures</strong>. The record then says what those thirteen were: <strong>twelve of
+them were settles that followed from one product bug</strong> — an instance withdrawn from traffic but
+still running answered 404 to an exec, and the soak's own health feature put every withdrawn
+instance back through exec, so one replica stayed out and the rest cascaded — and the thirteenth
+was an unrelated race in the fault harness, where a delay fault failed because a job attempt's
+network interface disappeared while the traffic-control rule was being programmed. The second
+candidate failed with four, and all four were one bug: a rolling replacement received its workload
+identity only after its health check ran, so an app requiring mutual TLS to pass that check could
+not be updated at all.</p>
+<p><strong>Thirteen failures, two defects. Four failures, one defect.</strong> A dashboard reporting the raw counts
+would have said the first candidate was three times worse than the second; the defect counts say
+two against one. The fan-out is not noise — it is the shape of a soak, where one broken invariant
+poisons every later assertion that depends on it — and any count of failures rather than causes
+inflates by exactly that fan-out.</p>
+<p>The correction costs one column. The record's failure table carries <strong>Run, When, Check, Class,
+Issue</strong>, and the Class cell is where the work happens: <code>Product, accepted</code>, <code>Harness artefact</code>,
+<code>Harness</code>. Two of the three rows in the accepted candidate's table are the gate's own instrumentation
+being wrong — one check wanting a bare binary name where setup now writes a full path, another
+looking for a node address that only one virtual machine had — and neither is a defect in the thing
+being shipped. Without that column those two rows are indistinguishable from the real one.</p>
+<h2>The defect that shipped, named and measured</h2>
+<p>The third candidate passed every lane and still carries a failure in the table: a single agent-loop
+turn exceeded its one-second budget, a <strong>778 ms stall</strong> on an instruction fetch, traced to the
+kernel's memory compaction splitting locked page-cache folios and dropping their mappings. The
+class is <code>Product, accepted</code>. The issue number is given. The release that fixes it — by setting a
+kernel sysctl on the appliance image and the quickstart guest — is named as the next patch version.</p>
+<p>This is the register worth collecting. A release that ships with a known defect is normal; a
+release that ships with a known defect, its measured magnitude, its mechanism down to the kernel
+subsystem, the person who accepted it, and the version that removes it is making a falsifiable
+claim about its own process. The same record publishes the host's one-minute load average at every
+step boundary (1.5–2.6 through the reboot lanes, rising to 6.6 at the start of the long soak), and
+states that the machine held a quiet lock with no other build or test running beside it — because a
+throughput number measured on a contended host is not the number.</p>
+<h2>Three measurements the post rounded, and the record did not</h2>
+<p>The project's announcement said a planned move of the failover address took "about 3 seconds" and
+recovery from a crash "under 10", and that after the export-and-reimport upgrade "every app was
+ready 48 seconds after the import". The record gives <strong>2.8 to 3.2 s</strong>, <strong>8.2 to 9.4 s</strong>, and
+<strong>48 s</strong> with a linked run. The throughput figures only appear in the record: <strong>8,326.2 accepted
+jobs a second against a 1,390 target</strong> over an 11 h 49 min schedule, job-start p99 of <strong>32 ms
+across 198 million starts</strong>, a median million-task array in 137 s, and a worst steady-state resident
+set of <strong>309.50 MiB against a 384 MiB budget</strong>. Reporting a measurement against its budget, rather
+than alone, is what makes it readable by someone who was not in the room.</p>
+<h2>The health check that stopped conflating two decisions</h2>
+<p>The mechanism most worth borrowing is in the changelog rather than the gate. Before this release, a
+failing health check restarted an instance after a threshold number of consecutive failures. Now
+the two decisions are separate: a failing check <strong>withdraws the instance from traffic immediately</strong>,
+and restarts it only after a configurable period — sixty seconds by default — of still failing.
+<code>restart = false</code> withdraws and never restarts at all.</p>
+<p>Conflating "stop sending it work" with "kill it and start again" is the standard design, and it has
+a standard failure: a ten-second blip becomes a restart, the restart costs more than the blip, and
+a dependency wobble turns into a restart loop across the fleet. Separating them makes the cheap,
+reversible action immediate and the expensive, destructive one deliberate.</p>
+<p>The same change adds a startup window distinct from both, so a slow starter is not rolled back
+while it is still coming up, and a terminal <strong><code>never-ready</code></strong> state after five minutes for an app
+that declares a port it never listens on — a real answer instead of an infinite retry. The state
+names changed with the semantics, from <code>health-wait</code>/<code>running</code>/<code>unhealthy</code> to
+<code>starting</code>/<code>ready</code>/<code>not-ready</code>, which is the right call: when a state's meaning changes, its name
+should too, or every dashboard built on the old one quietly lies.</p>
+<h2>A redaction leak worth one line in anyone's threat model</h2>
+<p>One security fix in the same release is a shape worth carrying. A proposal's view showed the first
+digits of a hash of the submitted specification, as an integrity aid. The specification displayed
+to the reader was redacted; <strong>the hash was computed over the unredacted text, and unsalted</strong>. So a
+reader who could see the truncated digest could test guesses at a weak plaintext secret offline,
+against a value the interface had carefully refused to show them. The fix is to hash the redacted
+specification instead.</p>
+<p>Generalise: <strong>a digest computed over unredacted content and displayed beside redacted content is an
+oracle for the redacted part.</strong> Any system that masks a value for display while deriving an
+identifier, cache key, etag, correlation id or audit fingerprint from the unmasked original has this
+hole, and it survives every review that looks only at what the screen renders. A second fix in the
+same release is its cousin in the filesystem: a host path checked and then bind-mounted was opened
+without following links, so a path swapped for a symlink between the check and the use now fails the
+start rather than succeeding against the wrong target.</p>
+<h2>What to take</h2>
+<ol>
+<li><strong>Report distinct causes beside failure counts.</strong> A soak, an end-to-end suite or an incident
+   review where one broken invariant invalidates later assertions will inflate by its fan-out, and
+   the inflated number is the one that reaches a status page.</li>
+<li><strong>Classify every failure as system-under-test or instrument.</strong> One column, filled in for every
+   row, and it is what makes a count of failures mean anything at all. A gate that cannot say which
+   of its failures were its own is not a measurement.</li>
+<li><strong>Ship a known defect with its magnitude, its mechanism, its accepter and its fix version.</strong> The
+   disclosure is cheap and it is the difference between a release note and a claim.</li>
+<li><strong>Separate withdrawal from restart in any health check.</strong> The cheap reversible action should be
+   immediate; the expensive destructive one should wait and be separately configurable, including
+   off.</li>
+<li><strong>Never derive a visible digest from content you redacted.</strong> Hash what you showed, not what you
+   hid.</li>
+</ol>
+<p><strong>And the limits, which the record states about itself.</strong> Everything here was measured on one host
+— a single workstation running three virtual machines — with a separate small lab for the failover
+timings, so the numbers are a floor on one configuration rather than a distribution. Two of the
+three failures in the accepted candidate's table have no issue number yet (<code>none yet</code>), so the
+harness defects they name are disclosed and not scheduled. And the project is small by any adoption
+measure; what is being recommended here is the record's shape, not the software.</p>
+<h2>Review checklist for a release gate</h2>
+<ul>
+<li>Does the record distinguish the number of failures from the number of distinct causes?</li>
+<li>Is every failure classified as a defect in the product or an artefact of the instrument, and is
+  the classification filled in for every row rather than the interesting ones?</li>
+<li>When a candidate is rejected, is the rejecting check named with an issue, and is the fix traceable
+  to the commit that made the next candidate?</li>
+<li>Does a shipped known issue carry its measured magnitude and the version that removes it, or only
+  an acknowledgement?</li>
+<li>Were the throughput and latency numbers measured on a host with nothing else running, and does the
+  record say so?</li>
+<li>Is each measurement reported against its budget or target, or on its own?</li>
+<li>Does the health check treat removal from traffic and destruction as the same decision?</li>
+<li>Does any masked value in the interface have an unmasked derivative — a hash, key or id — displayed
+  next to it?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/reliaburger-release-gate-is-the-product-claim/">Reliaburger: a container platform whose release gate is the product claim</a><span class="label">R335 · Infrastructure for agents at scale</span><span class="why">The same project a version on, and the question the earlier entry never asked: that one read the gate’s design and its cost in candidates, this one reads what the gate actually rejected and what it let through with disclosure.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/nine-failing-tests-and-a-403/">Nine failing tests and a 403: an evidence-first method for choosing the next modernization step</a><span class="label">R812 · AI-built software and its verification</span><span class="why">Both are about reading a failing-test count as evidence rather than as a score, one from the outside of a modernization step and one from inside a release gate.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/two-verification-instruments/">Two verification instruments, each blind to what the other finds</a><span class="label">R889 · AI-built software and its verification</span><span class="why">Two verification instruments each blind to what the other finds, beside a gate that marks which of its own failures came from the instrument.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-concurrency-check-that-passed/">The concurrency check that passed because the limit was the ceiling</a><span class="label">R803 · Infrastructure for agents at scale<span class="weak-tag">weak</span></span><span class="why">A check whose result was an artifact of the harness’s own limit, beside a record that labels two of three failures as harness artefacts.</span></li></ul><p><a href="/research/map/#R1024">See R1024 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

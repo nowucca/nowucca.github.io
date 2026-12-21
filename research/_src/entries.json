@@ -1829,6 +1829,10 @@
       {
        "id": "R1017",
        "why": "the evaluation service itself is a Kubernetes control plane: isolated per-job execution, multi-tenancy by namespace, and optional workload queuing with a dedicated queue_error code"
+      },
+      {
+       "id": "R1024",
+       "why": "the same control plane a version on, read through its published release-gate closure record rather than its feature list"
       }
      ]
     },
@@ -2484,6 +2488,10 @@
       {
        "id": "R964",
        "why": "shedding by request cost rather than arrival order, bulkheaded job pools and regional fallback, with a month of incident-free operation stated as a share of customers meeting an availability threshold."
+      },
+      {
+       "id": "R1024",
+       "why": "the health check that stopped conflating two decisions: a failing check withdraws an instance from traffic at once and restarts it only after a configurable period still failing (sixty seconds by default, or never), so a blip shorter than that does not become a restart loop"
       }
      ]
     },
@@ -2992,7 +3000,8 @@
       "R939",
       "R980",
       "R999",
-      "R1013"
+      "R1013",
+      "R1024"
      ],
      "also": [
       {
@@ -27575,6 +27584,26 @@
    ],
    "summary": "",
    "file": "entries/the-llm-course-that-tells-you-to-turn-off-autocomplete.html"
+  },
+  {
+   "id": "R1024",
+   "slug": "thirteen-failures-two-defects",
+   "title": "Thirteen failures, two defects: a release record that classifies what its own gate caught",
+   "by": "",
+   "source": "https://github.com/reliaburger/reliaburger/blob/main/docs/qualification/2026-12-17-v0.4.0-release-closure.md",
+   "published": "2026-12-18",
+   "added": "2026-12-21",
+   "artifact": "",
+   "tags": [
+    "verification",
+    "release-engineering",
+    "measurement",
+    "claim-checking",
+    "open-source",
+    "security"
+   ],
+   "summary": "",
+   "file": "entries/thirteen-failures-two-defects.html"
   }
  ],
  "edges": [
@@ -45727,6 +45756,30 @@
    "b": "R540",
    "strength": "medium",
    "why": "A survey finding that understanding the code rather than writing it is the cost centre, and a course that writes that finding into its honour code."
+  },
+  {
+   "a": "R1024",
+   "b": "R335",
+   "strength": "strong",
+   "why": "The same project a version on, and the question the earlier entry never asked: that one read the gate’s design and its cost in candidates, this one reads what the gate actually rejected and what it let through with disclosure."
+  },
+  {
+   "a": "R1024",
+   "b": "R812",
+   "strength": "medium",
+   "why": "Both are about reading a failing-test count as evidence rather than as a score, one from the outside of a modernization step and one from inside a release gate."
+  },
+  {
+   "a": "R1024",
+   "b": "R889",
+   "strength": "medium",
+   "why": "Two verification instruments each blind to what the other finds, beside a gate that marks which of its own failures came from the instrument."
+  },
+  {
+   "a": "R1024",
+   "b": "R803",
+   "strength": "weak",
+   "why": "A check whose result was an artifact of the harness’s own limit, beside a record that labels two of three failures as harness artefacts."
   }
  ]
 }
