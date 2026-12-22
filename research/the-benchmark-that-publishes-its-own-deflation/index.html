@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The benchmark that publishes its own deflation: reading a 1.16 MB modelling engine&#x27;s results file instead of its headline · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1061 · Agent principles and patterns › Harness building blocks</span>
+  <h1>The benchmark that publishes its own deflation: reading a 1.16 MB modelling engine&#x27;s results file instead of its headline</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://github.com/Bndrwe/bob" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">agent-tools</span><span class="tag">open-source</span><span class="tag">performance</span><span class="tag">verification</span></div>
+</header>
+<article class="article"><p>A 3D modelling, lighting and rendering engine aimed at coding agents appeared on 18 December 2026
+and had three thousand stars four days later. It is one static binary of 1,163,344 bytes with no
+dependencies, MIT-licensed, and its README leads with a speed claim: up to 403 times faster than a
+well-known open-source 3D suite, 192 times on average.</p>
+<p>That number is true and it is not the interesting one. What makes this release worth reading is
+that <strong>the project publishes, in its own results file and partly in the README itself, everything a
+sceptic would need to take the headline apart</strong> — and then does the taking-apart in a sentence.</p>
+<h2>The decomposition</h2>
+<p><img alt="A table comparing five ways of stating the same speedup: 192x over 31 parts in the README, 186.9x as the median of five runs, 211.6x using the fastest run, 23.5x for in-process modelling time only, and 0.5x on the one part where the new engine loses." loading="lazy" src="/research/img/2026-12-22-bob-speedup-decomposition.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from figures published in the project's README and its detailed benchmark results. Neither surface publishes this comparison in one view.</em></p>
+<p>Whole-process wall time — start the binary, build the part, write the output file — gives a
+geometric-mean speedup of 186.9 times across the 32 test parts, or 211.6 if you take each engine's
+fastest of five runs. The README's 192 is the same measurement over 31 parts, excluding one, and
+the README says which one and why: the reference script for a chess pawn uses no boolean
+operation, so it is not the same job.</p>
+<p><strong>In-process modelling time, with process startup removed, is 23.5 times.</strong> The comparator's cold
+start is 424.1 milliseconds against a whole run of roughly 644 — about two thirds of what the
+headline measures is the other program launching. The README states this directly: these are the
+project's own test parts, small and quick to build, so the comparator's startup time dominates its
+numbers.</p>
+<p>Both figures are legitimate and they answer different questions. If an agent shells out once per
+part, the whole-process number is the one that governs the wall clock, and a 424-millisecond
+startup paid per invocation is a real cost rather than an artefact. If you are asking whether the
+geometry kernel is faster, it is the 23.5 that applies. <strong>The failure mode is quoting the first
+while describing the second</strong>, and a results file that prints both in adjacent rows makes that
+error avoidable in a way that a single headline never does.</p>
+<p>The summary table also names the one task the engine loses: on the chess pawn's modelling step it
+is about twice as slow as the comparator. One row, stated as a count — tasks where it is slower,
+zero on wall time and one on modelling — rather than buried in a per-task table nobody reads.</p>
+<h2>The validity half, which is the better artifact</h2>
+<p>Speed numbers in a modelling tool are worth nothing if the shapes are wrong, and the results file
+devotes as much space to correctness as to timing. Every output file from all three engines was
+re-imported into the comparator and checked. All three produce closed solids on all 32 parts.
+Component counts agree on all 32. Volumes agree within half a per cent on 29 of 32 against the new
+engine, and 19 of 20 on the subset where the scripts were written to match.</p>
+<p>The single best line in the document is this one: <strong>the new engine's own output, re-checked in a
+third-party tool, agrees with the engine's self-reported watertightness, component count and
+volume on all 32 parts.</strong> The engine's pitch to agents is that every part comes back with compact
+machine-readable checks — closed solid, holes, volume, size, parts that almost touch — so an agent
+can see and fix its own mistakes without a human looking at a picture. That pitch is worth exactly
+as much as those self-checks are trustworthy, and the benchmark independently audits them against
+software that has no stake in the answer. <strong>Validating your own instrument against an outside one,
+in the same document that reports what the instrument measured, is the move most tool benchmarks
+skip.</strong></p>
+<p>Where volumes do differ, each row carries a note explaining the modelling difference that caused
+it — one reference script hollows a box with a separately bevelled inner box while the new script
+uses a shell operation; another builds a profile from a 14-step arc where the new one unions a
+96-segment revolve with a sphere. <strong>That is an explanation per discrepancy rather than a blanket
+tolerance</strong>, and it is the difference between a benchmark you can argue with and one you cannot.</p>
+<h2>What the document discloses against itself</h2>
+<p>Four things, all volunteered:</p>
+<p><strong>The machine is shared and loaded.</strong> The results file prints the processor, the core count and
+the load average at the start of the run — 2.79, 5.12 and 8.42 on four cores. It then says plainly
+that absolute times carry noise and ratios are more stable, and that individual runs of the same
+command varied by up to four times under background compilation, so differences of a few
+milliseconds between the two fast engines are inside the noise while the gap to the slow one is
+far outside it. <strong>Publishing the load average is an unusual thing to do and it is the right thing
+to do</strong>, because it lets a reader decide which comparisons survive.</p>
+<p><strong>Two thirds of the comparator's scripts were written by the author.</strong> Twelve of the 32 come from
+another project's reference set; the other 20 were written for this benchmark, copying sizes,
+placements, segment counts and vertex phase. The per-task table marks which is which with an
+asterisk. Scripts written by the party being favoured are the standard way a comparison tilts, and
+marking them row by row is the minimum honest treatment.</p>
+<p><strong>The script-size claim is stated two ways and the README gives only the flattering one.</strong> The
+README's table shows 70 tokens against 719 "with the bpy helpers it needs". The results file gives
+both: about 10 times on body plus helper header, and <strong>about 1.96 times on the body alone</strong>. The
+README's figure is labelled accurately; the fairer comparison lives only in the detail file.</p>
+<p><strong>The comparator is version 4.0.2.</strong> The method note mentions that the boolean solver had to be
+switched because the newer one is absent in that release — which is itself a marker of the
+version's age. The results file does not flag this as a limitation, and it is the one place where
+a reader should push back: a speed comparison against a years-old build of the competition is a
+weaker claim than the same comparison against current software, however carefully everything else
+is reported.</p>
+<h2>The construction, briefly</h2>
+<p>The engine is written in a verified systems language published five days before it, under a build
+target that proves every operator, index, cast and floating-point operation safe; bounds that
+depend on input are checked at run time and panic. Only the command-line module performs
+input/output and every other module is confined. A separate kernel directory holds contracts for
+the closed-solid check and the output container.</p>
+<p>That is the explanation for the two numbers at the top of the README that have nothing to do with
+speed: one static binary of 1.16 MB with a zero-megabyte shared-library closure, against a
+comparator whose executable plus data comes to 149 MB and which maps 339 shared objects totalling
+466 MB. Peak memory follows: 1.93 MB against 219. <strong>For an agent that invokes a tool once per
+attempt and may attempt many times, footprint and cold start are the properties that decide
+whether the loop is usable</strong>, and they are properties of how the thing was built rather than of
+how its algorithms perform.</p>
+<h2>A review checklist this release earns</h2>
+<ul>
+<li>Does your benchmark publish <strong>both</strong> whole-process and in-process times, or only the one that
+  flatters you?</li>
+<li>Is the comparator's <strong>cold start printed as its own row</strong>, so a reader can see what share of the
+  headline it is?</li>
+<li>Are the <strong>tasks you lose</strong> stated as a count in the summary, not left for someone to find?</li>
+<li>Is every output <strong>re-checked in a third-party tool</strong>, and does that check cover your own
+  self-reported diagnostics?</li>
+<li>Is each discrepancy <strong>explained</strong>, or merely inside a tolerance?</li>
+<li>Is the machine's <strong>load</strong> published alongside the timings?</li>
+<li>Are the scripts <strong>you wrote</strong> for the other side marked as such, row by row?</li>
+<li>Is the comparator's <strong>version current</strong>, and if not, is that stated as a limitation?</li>
+</ul>
+<p>Most of these cost a line. This release passes seven of the eight.</p>
+<h2>What was read</h2>
+<p>The README in full, and the detailed benchmark results file — method, machine, summary, footprint
+and cold start, the complete per-task timing table and the beginning of the per-task validity
+table. The source, the benchmark scripts, the FAQ, the kernel notes, the GPU build notes and the
+raw result data were not read. Nothing was installed, built or run, and no benchmark was
+reproduced, so every figure above is as the project publishes it.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-benchmark-with-no-model-in-it/">The benchmark with no model in it: a million sandboxes, and the sleep where inference should be</a><span class="label">R1042 · Infrastructure for agents at scale</span><span class="why">both read a benchmark by what it leaves out of its headline — the other found a million sandboxes with no inference in them, this one finds two thirds of a speedup figure to be the comparator’s process startup, stated by the project itself.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/same-turns-twice-the-bill/">Same turns, twice the bill: 21 model-harness pairs and the tax that starts at the first call</a><span class="label">R567 · Agent architecture</span><span class="why">that entry priced the tax a harness levies from the first call; this one is the same arithmetic on the other side, where a 424 ms cold start paid once per invocation is the whole difference between two legitimate ways of reporting the same win.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-graders-got-milder-at-ten-at-night/">The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job</a><span class="label">R1058 · Agent principles and patterns</span><span class="why">both are about auditing the instrument rather than the result — there a grader checked against outside judges, here a tool’s self-reported geometry checks re-verified in third-party software on every part.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/fifty-two-skills-one-runner/">Fifty-two skills, one runner: reading a vendor toolkit by what its evals cannot run</a><span class="label">R735 · Agent principles and patterns</span><span class="why">both judge a release by what its own benchmark harness can and cannot establish, rather than by the claims in its README.</span></li></ul><p><a href="/research/map/#R1061">See R1061 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
