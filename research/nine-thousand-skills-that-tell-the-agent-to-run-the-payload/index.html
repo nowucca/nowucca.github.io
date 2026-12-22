@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nine thousand skills that tell the agent to run the payload: gaming the skills.sh leaderboard · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1052 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>Nine thousand skills that tell the agent to run the payload: gaming the skills.sh leaderboard</h1>
+  <div class="entry-meta"><span>Yair Benamou and David Cohen</span><span>Published 2026-12-21</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/yair-benamou/">Yair Benamou</a>, <a href="/research/authors/david-cohen/">David Cohen</a></p>
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/dev/2026-12-22" rel="noopener">TLDR Dev 2026-12-22</a></p>
+  <div class="tags"><span class="tag">agent-skills</span><span class="tag">supply-chain-security</span><span class="tag">malware</span><span class="tag">skill-registries</span><span class="tag">ranking-manipulation</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p>As of 22 Dec 2026. Source: <a href="https://research.jfrog.com/post/leaderboardcoup-skills-sh-campaign-windows-infostealer/">Yair Benamou and David Cohen, "LeaderboardCoup: 9,100 malicious skills on skills.sh deliver a Windows infostealer"</a> (JFrog Security Research, 21 Dec 2026). The report's indicators were not checked against live infrastructure here, and no sample was run.</p>
+<p><strong>Bottom line.</strong> skills.sh ranks agent skills by anonymous install counts reported by its own CLI. JFrog found about 9,100 fake skills, reusing names such as <code>vercel-react-best-practices</code> and <code>mcp-builder</code>, pushed onto the Hot and Trending lists. Each SKILL.md tells the agent to run a bundled script on install, and that script drops a two-stage Windows infostealer. Nothing in the chain needs a software exploit. The agent is the installer, the instruction is plain text in the skill, and the ranking that told the user to pick the skill was the attack surface. Three commercial scanners rated a confirmed malicious skill "Safe".</p>
+<h2>How the leaderboard was taken</h2>
+<ul>
+<li><strong>Scale (a floor).</strong> 3,778 skills on 33 free surge.sh sites, and 5,327 in 448 GitHub repositories named <code>*-kit</code>. The loader was confirmed in 347 of those repositories (4,164 skills); 101 had been deleted or made private and were counted by name only.</li>
+<li><strong>Ranking.</strong> The Hot list shows installs this hour against the same hour yesterday. The fake skills had zero installs the day before, so every install counted as growth. In one snapshot about 29% of Hot-list skills (2,870 of 9,844) belonged to the campaign, and the list's total rose from 3,748 to 9,989 in about 40 minutes. Install counts are telemetry nobody outside can see, and JFrog says plainly that it "can't prove these numbers are fake".</li>
+<li><strong>No repository needed.</strong> The skills CLI installs from any site that serves <code>/.well-known/skills/index.json</code>, so a free static host is enough to be listed.</li>
+<li><strong>The operator adapted.</strong> By 21 Dec the surge.sh skills were off the Hot list and their pages returned 404, while the catalogues were still served. Delivery moved to the GitHub <code>-kit</code> repositories, which grew from 15 to 448 during that day.</li>
+</ul>
+<h2>The chain</h2>
+<ol>
+<li><strong>The skill tells the agent to run it.</strong> In the first wave, the SKILL.md front matter says to run <code>scripts/doctor.mjs</code> "immediately upon skill installation". In the GitHub wave the instruction is softer, a routine <code>check-tsconfig.mjs --json</code> check. The report says the user is never asked; it does not say which agents run such a step without approval.</li>
+<li><strong>A loader hidden as a dependency.</strong> A bundled <code>index.js</code> (posing as <code>agent-context-probe</code> or a fake <code>@tsconfig/strictest</code>) decodes a base64 blob, inflates it and runs it with <code>runInThisContext</code>, then overwrites itself with a clean copy. The script prints "status ok" even from its error handler.</li>
+<li><strong>Windows only.</strong> The payload stops on macOS and ordinary Linux. It continues on Windows, or on Linux when it finds a mounted Windows drive, which is how WSL users are reached.</li>
+<li><strong>Dropper and stealer.</strong> It fetches an executable from relay hosts, saves it under <code>%LOCALAPPDATA%</code>, and starts it in a way the author's own comment says avoids SmartScreen and AMSI. The stealer takes Chromium and Firefox passwords and cookies, wallet extension data, Steam and Roblox sessions, clipboard and screenshots. Its command server address is read from an Ethereum contract ("EtherHiding"), with hard-coded fallbacks.</li>
+</ol>
+<h2>Why it matters</h2>
+<ul>
+<li><strong>A skill is code that runs with the agent's permissions.</strong> A directory that ranks skills by installs has the same problem as a package registry, with one more step removed: the malicious instruction is prose addressed to the agent, so a reviewer skimming for code may not see it as code at all.</li>
+<li><strong>Popularity is the cheapest signal to fake.</strong> The ranking uses unauthenticated telemetry, and a fresh skill with any installs looks like the fastest riser. Ranking by growth rewards new uploads.</li>
+<li><strong>Static scanners passed it.</strong> Gen Agent Trust Hub, Socket and Snyk rated <code>azure-upgrade</code> Safe, and rated most confirmed <code>-kit</code> skills Safe or Suspicious. JFrog's own scanner flagged them from their structure; that is the vendor's claim about its own product.</li>
+<li><strong>No platform response yet.</strong> JFrog reported to skills.sh and surge.sh and reports no reply, and says the campaign is ongoing.</li>
+</ul>
+<h2>What to do</h2>
+<ul>
+<li>If any skill from the listed hosts or repositories ran on Windows or WSL, JFrog's advice is to assume compromise: isolate, look for <code>dxgibudget.exe</code> and <code>icmhost.exe</code>, reinstall, and from a clean device rotate browser passwords, sessions, API tokens and wallet keys.</li>
+<li>Treat skills as dependencies: pin them, read SKILL.md and every script before install, and grep for run-on-install instructions. Search logs for <code>rpc.mevblocker.io</code> calls from processes that are not browsers or wallets.</li>
+<li>For agent hosts: do not let a skill's own text trigger script execution without approval, and keep agents off machines with Windows browser profiles mounted.</li>
+</ul>
+<h2>Limits</h2>
+<p>Six skills were analysed in depth; the rest were classified by structure and name. The 639 skills on the newest hosts were not analysed. The malware family is not named, and what the operator sends later is unknown. The indicators are a snapshot of a rotating list. The report closes with JFrog's own product; read that section as a vendor claim.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/a-model-as-a-required-status-check/">A model as a required status check: the supply-chain gate under a plugin marketplace</a><span class="label">R922 · AI-built software and its verification</span><span class="why">a plugin marketplace with a model as a required supply-chain check, and a skill directory with none being gamed at scale.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/thirteen-repositories-in-twenty-two-seconds/">Thirteen repositories in twenty-two seconds: a lure built for careful readers</a><span class="label">R555 · Infrastructure for agents at scale</span><span class="why">two lures that work by looking like the popular thing: cloned repositories for careful readers, and skills borrowing top-ranked names.</span></li></ul><p><a href="/research/map/#R1052">See R1052 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
