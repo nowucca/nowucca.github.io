@@ -1873,6 +1873,10 @@
       {
        "id": "R1044",
        "why": "an autoscaler gate that starts in report mode, takes its rules from the NodePool and HPA objects already in the cluster, and never refuses an involuntary disruption such as a spot interruption."
+      },
+      {
+       "id": "R1059",
+       "why": "the control plane that drafts and checks the rules is deliberately not the one that enforces them, with the enforcement point sitting in the sandbox and at the gateway"
       }
      ]
     },
@@ -2839,6 +2843,10 @@
       {
        "id": "R1026",
        "why": "a 3D passive-quantum-memory result formally verified in Lean 4 and shared as a preprint: a mechanical check and peer review kept as two separate gates"
+      },
+      {
+       "id": "R1059",
+       "why": "automated reasoning applied to agent policy rather than to code, checking a rule over the paths the tools allow instead of sampling behaviour"
       }
      ]
     },
@@ -6219,7 +6227,8 @@
       "R1018",
       "R1025",
       "R1044",
-      "R1049"
+      "R1049",
+      "R1059"
      ],
      "also": [
       {
@@ -28595,6 +28604,27 @@
    ],
    "summary": "",
    "file": "entries/the-graders-got-milder-at-ten-at-night.html"
+  },
+  {
+   "id": "R1059",
+   "slug": "every-call-was-allowed-on-its-own",
+   "title": "Every call was allowed on its own: checking an agent's rules against the paths they permit, before it runs",
+   "by": "Shawn Bice",
+   "source": "https://aws.amazon.com/blogs/machine-learning/trust-in-depth-at-work-let-agents-do-more-on-your-terms/",
+   "published": "2026-12-16",
+   "added": "2026-12-22",
+   "artifact": "",
+   "tags": [
+    "agent-security",
+    "permissions",
+    "policy",
+    "formal-methods",
+    "agent-governance",
+    "sandboxing",
+    "vendor-report"
+   ],
+   "summary": "",
+   "file": "entries/every-call-was-allowed-on-its-own.html"
   }
  ],
  "edges": [
@@ -47515,6 +47545,30 @@
    "b": "R949",
    "strength": "weak",
    "why": "both publish a scored corpus and both have to say how much of the score is the scorer."
+  },
+  {
+   "a": "R1059",
+   "b": "R305",
+   "strength": "strong",
+   "why": "the same sandbox, from the other end - that entry reads the containment and its policy language, this one asks where the policies come from and what checks them first."
+  },
+  {
+   "a": "R1059",
+   "b": "R849",
+   "strength": "strong",
+   "why": "both state that a prompt instruction is a request and a boundary holding the keys is a control; this one adds the case where every individual call is legitimate."
+  },
+  {
+   "a": "R1059",
+   "b": "R962",
+   "strength": "medium",
+   "why": "service-to-service authorisation at scale, where the reviewer and the generator read the same evidence; here the drafter reads recorded traces and the enforcer reads nothing."
+  },
+  {
+   "a": "R1059",
+   "b": "R974",
+   "strength": "medium",
+   "why": "a deny the caller has to honour, and what a denial must say about which rule produced it."
   }
  ]
 }

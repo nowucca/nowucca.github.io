@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every call was allowed on its own: checking an agent&#x27;s rules against the paths they permit, before it runs · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1059 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>Every call was allowed on its own: checking an agent&#x27;s rules against the paths they permit, before it runs</h1>
+  <div class="entry-meta"><span>Shawn Bice</span><span>Published 2026-12-16</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://aws.amazon.com/blogs/machine-learning/trust-in-depth-at-work-let-agents-do-more-on-your-terms/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/shawn-bice/">Shawn Bice</a></p>
+  
+  <div class="tags"><span class="tag">agent-security</span><span class="tag">permissions</span><span class="tag">policy</span><span class="tag">formal-methods</span><span class="tag">agent-governance</span><span class="tag">sandboxing</span><span class="tag">vendor-report</span></div>
+</header>
+<article class="article"><p>A vendor essay published on 16 December 2026 walks one worked example — an airline agent rebooking
+a family of four — from the rules being drafted to the record of every decision. Strip the product
+names and three things remain that are worth having: an argument about why prompt-level rules are
+not rules, a verification step that runs against rule <em>combinations</em> rather than individual calls,
+and an acceptance gate that shows you what a proposed rule would have blocked before you turn it
+on.</p>
+<p><img alt="A diagram showing an agent inside a sandbox whose calls pass an engine and a gateway, with the policy service above" loading="lazy" src="/research/img/2026-12-22-greenlight-enforcement-point.png" style="max-width:100%;height:auto"/></p>
+<p><em>The publisher's own figure: the agent's call is denied by the engine inside the sandbox, with the
+same rules installed at the gateway in front of the external system.</em></p>
+<h2>Why the rules have to leave the prompt</h2>
+<p>The opening argument is the compounding one, stated plainly: an agent that gets each step right
+99.9 per cent of the time, running a loop of a thousand steps with no mistake caught, is not a
+99.9 per cent system. The two obvious answers are each rejected for a stated reason. Approving every
+step slows the work down and degrades into a rubber stamp. Writing the rules into the prompt guides
+the agent without binding it — "a prompt guides the agent. It does not enforce a rule."</p>
+<p>The sandbox answer gets a more interesting rejection. One agent on one locked-down machine can
+work; a company runs thousands of agents, built by different teams, calling one another and the
+same systems, while models, prompts and rules keep changing underneath. <strong>One agent's mistake
+becomes the next agent's input.</strong> Trusting agents at that scale is a different problem from
+trusting one, and the essay says outright that no single control solves it.</p>
+<p>The resulting frame has four points across an agent's lifecycle: what it can reach and the rules it
+must follow; a verifiable identity tying every action to a specific agent and whoever authorised
+it; enforcement outside the agent where it cannot be changed; and a record of what happened. The
+frame itself is unremarkable — the detail underneath it is not.</p>
+<h2>The failure mode is an ordering, and no single call violates anything</h2>
+<p>The example's hazard is worth stating precisely because it is the shape most policy systems miss.
+The rebooking agent can cancel the original reservation and it can create a new booking. Both calls
+are individually permitted, and must be. The failure is doing them in the wrong order: cancel
+first, new booking fails, family stranded at the gate.</p>
+<p><strong>A per-call authorisation check cannot see this.</strong> Each call is allowed on its own; only the path
+is wrong. And testing does not reliably find it either, for the reason the essay gives — tests
+cover the cases someone thought to try, and across thousands of rules, roles and tools nobody
+thinks of them all.</p>
+<p>The answer offered is automated reasoning: mathematical logic checking whether a rule holds across
+<em>the paths the agent's tools and rules allow</em>, rather than sampling behaviour. The technique is not
+new to the publisher — the same approach has been used for more than a decade on its identity and
+networking services — and the claim here is only that it has been pointed at agent policy. In the
+example it finds the cancel-first path and proposes the missing rule: never cancel the original
+reservation until every passenger is confirmed on the new flight.</p>
+<p>Three design choices around that are the transferable part.</p>
+<p><strong>Rules are drafted from what already exists</strong>, not written from scratch: the organisation's own
+procedures, its security standards, and the calls the agent has already made. Starting from
+recorded traces rather than a blank policy file is the difference between a policy somebody
+maintains and one somebody wrote once.</p>
+<p><strong>The baseline is deny-by-default</strong>, so the question at every step is what to permit rather than
+what to forbid — the only orientation under which an unanticipated path fails closed.</p>
+<p><strong>And a proposed rule is shown with its blast radius before anyone accepts it:</strong> the scenarios and
+the <em>recorded calls</em> it would have blocked. This is the detail most worth stealing. A new rule in
+any policy system is a bet that it forbids only bad things, and the cheapest way to check that bet
+is to replay it against traffic you already have. Teams routinely ship authorisation rules without
+that replay and discover the over-block in production.</p>
+<p>One boundary is drawn explicitly and is unusually honest for the genre: not every requirement
+becomes a rule. "Seat the infant with a parent" can be stated precisely; "handle an upset traveller
+with care" cannot, and is left to evaluation and human judgement rather than being forced into
+policy. A policy system that pretends it can encode the second kind is worse than one that admits
+it cannot.</p>
+<h2>Writing the rules and enforcing them are separate jobs</h2>
+<p>The essay is clear that the service that drafts and checks the rules <strong>does not enforce them</strong>.
+Approved rules are installed at an enforcement point the agent cannot reach around — a gateway's
+policy engine in front of the tools, or an open-source sandbox that runs the agent and decides each
+action it takes. The enforcement point checks each call against the rules before it runs.</p>
+<p>The consequence is the part that matters for prompt injection, and it is stated as a property
+rather than a hope: because the agent reaches the booking tools only through that boundary, the
+rule holds no matter who asks. If the traveller asks the agent to cancel first, or a crafted
+message talks it into cancelling early, the call is still denied — the agent cannot override the
+rule through its own prompt or plan. The separation between a system that filters what the agent
+<em>says</em> and a system that governs what it <em>does</em> is drawn in the same paragraph, which is a
+distinction plenty of vendor material still blurs.</p>
+<p>The sandbox named here is public: an Apache-2.0 project, written in Rust, created in October 2026
+and actively pushed, combining OS isolation with a default-deny policy layer and credential
+injection that keeps secrets outside the agent, supporting Linux and Apple-silicon macOS. Its own
+description names the policy language it uses; the essay does not, which is the sort of gap worth
+closing before adopting anything — the language decides what you can actually express.</p>
+<h2>What the record has to carry</h2>
+<p>Two observations about evidence survive the product names.</p>
+<p>The first is that <strong>an agent's behaviour changes when nobody touches its code</strong>: swap the model,
+rewrite a prompt, add a tool, and the same agent acts differently. Any compliance posture that
+rests on a point-in-time review is therefore stale by construction, and the essay's answer is
+continuous recording of how each agent is configured and what it can reach, versioned, with the
+rules themselves revisited from fresh traces when the agent takes on new work.</p>
+<p>The second is what a useful trace contains. Not just the calls attempted and their outcomes, but
+<strong>the rule that decided each one, and the reason</strong> — enough to reconstruct a run as a sequence of
+attempts, refusals and the final result. A denial without the rule that produced it tells an
+on-call engineer nothing and tells an auditor less.</p>
+<h2>What is not established here</h2>
+<p>This is a vendor's framing essay about its own preview services, in a worked example of its own
+construction, and it contains no measurements at all: no false-positive rate for the proposed
+rules, no latency cost for an in-path enforcement check, no figure for how many rules a real policy
+set runs to, no indication of how long the automated-reasoning check takes as a tool surface grows,
+and no account of what happens when the checker cannot decide. The 99.9-per-cent-per-step figure is
+an illustration, not a measurement of anything. Two of the three services in the story are in
+preview, so nobody outside has used them at scale.</p>
+<p>The evidence behind this summary is one essay. The earlier instalment it builds on, every product and
+documentation page behind the named services, the sandbox's own policy documentation, and the
+keynote the example comes from were not read. What would settle the interesting question — whether
+checking rule combinations over an agent's permitted paths stays tractable as the tool surface
+grows — is in none of them either, and as far as this reading shows, has not been published.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/strands-box-os-containment-policy-language/">Strands Box: OS containment plus a policy language, not a virtual machine</a><span class="label">R305 · Agent principles and patterns</span><span class="why">the same sandbox, from the other end - that entry reads the containment and its policy language, this one asks where the policies come from and what checks them first.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-gateway-holding-the-keys/">A prompt instruction is a request; a gateway holding the keys is a control</a><span class="label">R849 · Agent principles and patterns</span><span class="why">both state that a prompt instruction is a request and a boundary holding the keys is a control; this one adds the case where every individual call is legitimate.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-reviewer-and-the-generator-read-the-same-evidence/">The reviewer and the generator read the same evidence</a><span class="label">R962 · Infrastructure for agents at scale</span><span class="why">service-to-service authorisation at scale, where the reviewer and the generator read the same evidence; here the drafter reads recorded traces and the enforcer reads nothing.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-deny-the-caller-has-to-honour/">A deny the caller has to honour, and a deny that means out of credits</a><span class="label">R974 · Agent principles and patterns</span><span class="why">a deny the caller has to honour, and what a denial must say about which rule produced it.</span></li></ul><p><a href="/research/map/#R1059">See R1059 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
