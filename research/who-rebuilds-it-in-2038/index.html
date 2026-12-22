@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Who rebuilds it in 2038: an upstream library sets an end date and hands its users a compliance problem · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1047 · AI&#x27;s effect on people › AI incidents and policy response</span>
+  <h1>Who rebuilds it in 2038: an upstream library sets an end date and hands its users a compliance problem</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-21</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://opencv.org/opencv-eu-cyber-resilience-act/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">policy</span><span class="tag">governance</span><span class="tag">supply-chain</span><span class="tag">security</span><span class="tag">open-source</span><span class="tag">maintenance</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>A widely embedded computer-vision library has published an end date for public security maintenance
+of its long-lived 4.x series — 31 December 2027 — and, alongside it, a guide written for the
+companies whose regulatory obligations will outlast that date. The guide is also a sales document
+for a paid long-term-support programme, and it is worth reading anyway, because the engineering
+problem it describes is the same whether or not anyone buys the service.</p>
+<p><img alt="Table of public support by OpenCV series: 5.x in active development with security fixes; 4.x public security maintenance planned to end on 31 December 2027; 3.x ended in 2023; 2.x ended in 2020" loading="lazy" src="/research/img/2026-12-22-opencv-series-support.png" style="max-width:100%;height:auto"/></p>
+<p><em>The article's own support table. Source: OpenCV, "How OpenCV can help you prepare for the EU Cyber
+Resilience Act", 21 December 2026.</em></p>
+<h2>The shape of the problem</h2>
+<p>Under the EU Cyber Resilience Act, a company that sells a product under its own name in the EU is
+generally its manufacturer, wherever the company is based, and products whose use involves a direct
+or indirect data connection to a device or network are in scope — the guide notes that a machine
+connected only to a camera can qualify. Open-source software supplied outside commercial activity
+falls outside the manufacturer rules, but integrating it into a covered product does not: the
+integrator must still assess whether the component could compromise the product.</p>
+<p>Two dates are already fixed, as the guide states them. Manufacturer <strong>reporting</strong> obligations took
+effect on 11 September 2026 and reach actively exploited vulnerabilities and severe incidents,
+including in older in-scope products. The main <strong>product</strong> requirements apply from 11 December 2027.
+For hardware the relevant question is when each unit first enters the EU market, so a machine
+supplied in 2028 can be covered even if the model dates from 2025; earlier units generally come
+under the full rules only if substantially modified after that date.</p>
+<p>Set against those dates, the upstream timetable is the uncomfortable part. New 4.x patches stopped
+being accepted on 8 December 2026 except for maintainer-requested changes from 5.x; 4.15.0 in
+December 2026 is planned as the last regular 4.x release; after that only critical security fixes
+qualify for the public branch; and from 1 January 2028 the branch is unmaintained for the public,
+with contributed critical fixes considered but no public release to count on. The project is also
+explicit that fixes developed internally for paying customers will not be published. The older
+branches are already gone — 3.4 ended in 2023, 2.4 in 2020, and neither accepts patches.</p>
+<p><strong>The question the guide poses, and it is the right one for any embedded dependency: work backward
+from the last unit you expect to sell.</strong> Ship machines through 2030 with an eight-year expected
+life and somebody must be able to rebuild, test and sign a fix in 2038. The support period must
+reflect expected use, with a usual minimum of five years and longer where the equipment is
+long-lived; each security update must remain available for at least ten years after issue or for
+the rest of the support period, so a patch issued in 2037 could need to remain available until
+2047; and technical documentation and the declaration of conformity must be retained for at least
+ten years after the product is placed on the market, or the support period if longer. Keeping a
+patch available is a different and much cheaper obligation than being able to produce new ones, and
+the guide separates them.</p>
+<h2>Three findings worth lifting out</h2>
+<p><strong>A declared input format is not a bound on the attack surface, and the check takes five minutes.</strong>
+The worked example is an inspection machine whose setup utility accepts a reference photograph, with
+a manual that calls for JPEG and a check that the filename ends in <code>.jpg</code>. The guide reports saving
+a 16×16 colour image as a lossless WebP file, renaming it <code>sample.jpg</code>, and reading it with
+<code>cv2.imread()</code> on two versions of the headless Python package (4.13.0.92 and 5.0.0.93): all 256
+pixels matched the original in both. The library selects a decoder from the file's contents, so the
+extension check constrains nothing — and a vulnerability in a WebP decoder is therefore reachable in
+a product whose documentation never mentions WebP. <strong>The transferable probe: for every file a
+product accepts, feed it a correctly-renamed file of a different format and see which code path
+runs.</strong></p>
+<p><strong>The inventory that matters is the build report, not the dependency manifest.</strong> Both packages
+examined list only NumPy as a Python dependency, while their build reports show WebP, JPEG, PNG,
+TIFF and FFmpeg support compiled in. A requirements file would have missed the component under
+investigation entirely. The guide's instruction is to run the library's own build-information call
+against the deployed binary and keep the package name, binary hash, build recipe and operating
+system image beside it, checking separately which shared libraries and plugins load at runtime —
+and to go deep enough in the software bill of materials to identify the codecs actually shipped,
+rather than stopping at the top-level dependency the regulation sets as a floor.</p>
+<p><strong>A numerical tolerance is not an acceptance test; the product's decision rule is.</strong> The sharpest
+paragraph in the guide: the machine rejects a carton when the label edge is more than ten pixels
+from the reference position, and on one test image the old build measures ten pixels and the new one
+eleven. A pixel-difference test with a one-pixel tolerance passes, and the machine now rejects a
+carton it used to accept. <strong>Any patch to a component inside a decision system has to be tested
+against the decision, with samples just inside and just outside the limit</strong>, plus the awkward
+inputs — reflective packaging, low contrast, known differences between hardware variants — and a
+stated bound on processing time. The guide's framing of the fix options follows from this: remove an
+unused capability and narrow the build, backport the fix into the existing release if the change can
+be isolated, or move to a newer version — and in each case the useful deliverable is the list of
+images whose classification changed, with before-and-after measurements, so a quality engineer
+decides rather than a test suite.</p>
+<h2>The timing evidence, and its limits</h2>
+<p>The guide includes one documented case with dates. Researchers at a third-party security lab
+reported an issue in the library's JPEG 2000 handling on 24 April 2025 and followed up with a
+maintainer directly on 7 May; the fix was merged to the 4.x branch on 13 May and shipped in 4.12.0
+on 2 July — <strong>fifty days from code change to release</strong>, before any downstream rebuild, product test
+or customer delivery. The guide is careful that this is one case, and that the date which mattered
+to each customer was when their own system received the fix. It also notes that automated fuzzing
+findings are initially restricted, that approved downstream vendors can be notified, and that such
+reports generally become public when a fix ships or after ninety days, whichever comes first.</p>
+<p>Two honest statements sit beside the pitch. A maintenance agreement does not grant access to
+confidential reports; what it can specify is who investigates a finding for your build, prepares a
+fix and documents the result. And the existing licence already lets anyone maintain their own copy —
+it simply does not promise future patches. The paid programme's proposed scope is one product
+family, one maintained source version and two build profiles, <strong>starting at US$150,000 a year on a
+three-year agreement</strong>, with scope and pricing to be confirmed at launch. Set that against an
+eleven-year gap between the end of public support and a 2038 obligation and the budget question
+becomes concrete, which is plainly the point of publishing it.</p>
+<h2>What this entry does not verify</h2>
+<p>Every article reference, deadline and scope statement above is as the guide reports it. The
+regulation's text, the Commission's guidance (including the paragraph it cites for the proposition
+that exploitation of a component elsewhere does not by itself trigger reporting for your product),
+the third-party advisory for the JPEG 2000 issue and the fuzzing service's notification rules were
+not read. The reported reporting cadence — a 24-hour early warning and a 72-hour notification
+running from the same point, a final report within fourteen days of a fix for an actively exploited
+vulnerability or within a month of an incident notification, filed through the EU agency's single
+reporting platform — is reproduced here as stated and should be checked against the regulation
+before anyone builds a process on it.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>For the last unit you will sell, who can rebuild, test and sign a fix in its final year of
+   support — and is that person or contract funded?</li>
+<li>Does your inventory come from the build report of the deployed binary, or from a dependency
+   manifest that cannot see compiled-in codecs?</li>
+<li>For each file type your product accepts, have you fed it a renamed file of another format to see
+   which decoder runs?</li>
+<li>Is your component-patch acceptance test the product's decision rule with samples either side of
+   the threshold, or a numerical tolerance that can pass while the verdict flips?</li>
+<li>Do you know your upstream's end-of-maintenance date for the exact series you ship, and whether
+   fixes developed after it will be published at all?</li>
+<li>Who is your named reporting lead and backup, and can both of them actually file within 24 hours
+   on a weekend?</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/a-search-that-says-what-it-cannot-see/">A code search that says what it cannot see: CVE-2026-140097 and four disclaimers</a><span class="label">R873 · AI-built software and its verification</span><span class="why">both turn on what an inventory or a scan cannot see, one in a code search that names its blind spots and one in a dependency manifest that omits the compiled-in codec.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-condition-the-card-dropped/">The condition the card dropped, and the CVSS 9.3 nobody mentioned: a PHP shell-escaping advisory read against its own announcement</a><span class="label">R968 · AI-built software and its verification</span><span class="why">an advisory and a maintenance policy each read against the announcement that carries them, with the dates and the conditions recovered from the primary.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/ninety-six-percent-agree-on-the-human/">Ninety-six percent agree on the human, sixty-three on the receipt: counting 189 open-source AI-contribution policies</a><span class="label">R1031 · AI&#x27;s effect on people</span><span class="why">two open-source governance artifacts whose stated rules decide what downstream users can later prove, one about contributions in and one about fixes out.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/three-lanes-one-honesty-rule/">Three lanes, one honesty rule: never say verified without saying what was not checked</a><span class="label">R847 · AI-built software and its verification</span><span class="why">both are published with an explicit statement of what was not checked, which is the only honest way to report a claim whose primary was not read.</span></li></ul><p><a href="/research/map/#R1047">See R1047 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
