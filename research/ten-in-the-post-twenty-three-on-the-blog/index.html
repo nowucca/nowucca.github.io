@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ten in the post, twenty-three on the blog: a project takes over its own CVE identifiers · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1053 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>Ten in the post, twenty-three on the blog: a project takes over its own CVE identifiers</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://symfony.com/cna" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">vulnerability</span><span class="tag">governance</span><span class="tag">open-source</span><span class="tag">supply-chain</span><span class="tag">measurement</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>The Symfony project has become a CVE Numbering Authority. It now assigns CVE IDs to vulnerabilities
+in its own projects and publishes the matching CVE Records itself, with Red Hat as its Root CNA. The
+announcement is short, and the policy page behind it is the artifact worth reading: four pages of
+rules about scope, granularity, publication and disputes, written at a level of specificity that
+most projects never put in writing at all.</p>
+<p>Two things make it worth an entry rather than a bookmark. The first is that the policy states a
+granularity rule precise enough to be audited. The second is that auditing it against the project's
+own advisory archive produces a number more than twice the one the announcement quotes.</p>
+<p><img alt="Advisories per publication date in the Symfony security-advisories archive: 62 across 2013 to 2024, then 19 on 24 Nov 2026, 23 on 25 Nov, 105 on 16 Dec and 4 on 21 Dec, against 36 on 20 May 2026." loading="lazy" src="/research/img/2026-12-22-symfony-advisories-by-date.png" style="max-width:100%;height:auto"/></p>
+<p><em>Counted from the project's own Security Advisories category. Not a figure the
+project publishes.</em></p>
+<h2>What the policy actually commits to</h2>
+<p><strong>Scope is enumerated by GitHub organization, not by product name.</strong> Five organizations are listed,
+covering the framework, its components and bundles, the UX and AI packages, the CLI, the build
+tools, the template engine and its extensions, and the commercial arm's projects — <em>including their
+versions that are no longer maintained</em>. Everything else, dependencies explicitly included, is out
+of scope and routed to whoever covers it. Naming the organization rather than the product is the
+load-bearing choice: a new package that lands in one of those organizations is covered on the day it
+appears, with no policy amendment.</p>
+<p><strong>Granularity is specified, and it cuts against the project's own convenience.</strong> Each vulnerability
+that can be fixed independently gets its own ID, even when one release fixes several. A vulnerability
+in code shared by several packages gets a single ID that lists every affected package. A
+vulnerability only affecting unmaintained versions still gets an ID, carrying the
+<em>unsupported-when-assigned</em> tag. A vulnerability in a dependency keeps that dependency's ID.</p>
+<p><strong>The reporter-facing terms are unusually clean.</strong> No agreement to any terms before a report is
+handled. An ID is sent to the reporter as soon as it is reserved, not when the fix ships. A request
+for an ID covering an already-public vulnerability is answered within 72 hours. When a report is
+judged not to be a vulnerability, the reporter is told why. Credit goes to reporter and fixer unless
+they decline it.</p>
+<p><strong>Publication is three artifacts and a deadline:</strong> a GitHub security advisory in the affected
+repository, a post in the blog's Security Advisories category, and a CVE Record in the CVE List
+within a day of the advisory. Every assigned ID gets a stable redirect of the form
+<code>/cve-YYYY-NNNNN</code> to its blog post.</p>
+<p><strong>Disputes have a clock and an escape hatch.</strong> Acknowledgement within three business days; a
+<em>disputed</em> tag on the record while a legitimate dispute runs; a decision within five more business
+days or a statement that more time is needed; escalation to the Root CNA after fifteen business
+days, or at any point the complainant disagrees with the outcome. Disputes may be about whether a
+vulnerability exists at all, about how many IDs it needs, or about the content of a record.</p>
+<p>That third category is the one to notice. <strong>Making the ID count itself disputable is an admission
+that the granularity rule is a judgement call</strong>, and it gives an outside party a defined way to argue
+that one ID should have been three.</p>
+<h2>The count the announcement understates</h2>
+<p>The announcement says the advisories from the 25 November release "were all published with a CVE ID"
+and puts the number at ten. The project's own Security Advisories category lists <strong>23</strong> advisories
+dated 25 November 2026. All 23 are tagged for the framework. All 23 carry a "has been fixed in"
+version list, so none of them is an unmaintained-versions-only assignment. None carries the
+unsupported-when-assigned marker. Their IDs form a contiguous block of twenty plus a group of three.</p>
+<p>The claim that every one of them carries a CVE ID holds — each advisory's own URL is its ID. The
+count does not.</p>
+<p><strong>The interesting part is that the announcement states the rule that explains its own error.</strong> A
+maintainer counting "the advisories from a release" is counting the fixes they think of as that
+release's security work. The CNA rule counts independently fixable vulnerabilities, and that is a
+finer partition by construction. The post names the rule in one paragraph and quotes the coarser
+number in the one above it. <strong>Any team adopting per-vulnerability identifiers should expect its
+public vulnerability count to rise without anything getting worse</strong>, and should say so before the
+first person reads the rise as a quality signal.</p>
+<h2>What the archive shows, and what it does not</h2>
+<p>The whole archive runs to 280 advisories, the oldest dated September 2013. <strong>151 of those 280 — 54
+per cent — carry one of four dates between 24 November and 21 December 2026.</strong> The twelve years from
+2013 to 2024 account for 62. The 16 December batch alone is 105 advisories in a single day, 76
+tagged for the framework and 29 for the UX packages.</p>
+<p>Three disciplines keep that from being overclaimed.</p>
+<p><strong>An advisory count is not a vulnerability-discovery rate.</strong> The granularity rule splits what an
+older process would have published as one advisory into several, so part of the rise is the
+partition changing, not the population.</p>
+<p><strong>The batch pattern predates the change.</strong> 20 May 2026 carries 36 advisories in one day, months
+before any of this. Whatever produced large coordinated batches was already running.</p>
+<p><strong>The archive is the project's own index</strong>, so it measures what the project chose to publish there,
+not what was found. Nothing here was checked against the CVE List itself.</p>
+<p>What the archive does support is narrower and still useful: the identifier granularity the policy
+describes is visibly in force, and the volume of separately identified vulnerabilities in this
+ecosystem over the last five weeks is of a different order from its own history.</p>
+<h2>Incomplete fixes get new identifiers, and that is the sharpest detail</h2>
+<p><strong>22 of those 151 advisories are titled as an incomplete fix for an earlier CVE.</strong> Thirteen of them
+fall in the 16 December batch, five in the 25 November batch, four on 24 November. One of the 25
+November advisories is an incomplete fix for a CVE from 2017.</p>
+<p>This is the granularity rule meeting reality. When a fix turns out to be partial, the project does
+not reopen the original record; it assigns a new ID whose title names the one it supersedes. For
+anyone consuming this data, that has two consequences worth building for:</p>
+<ul>
+<li><strong>A patched version is not evidence the class of bug is closed.</strong> A consumer pinned above the
+  version named in the first record can still be exposed through the second.</li>
+<li><strong>The link between the two records lives in the title</strong>, not in a structured field a scanner is
+  guaranteed to read. A pipeline keying on "is this CVE fixed in my version" will treat the pair as
+  unrelated events.</li>
+</ul>
+<h2>Why the project left the queue</h2>
+<p>The stated reason is latency: the platform had assigned the project's IDs for years and the wait had
+grown to several months. That is one maintainer's account of one queue, and this entry has no
+independent measurement of it. It does sit beside a platform-side measurement published three weeks
+earlier, in which the same platform reported its own vulnerability-report backlog growing as a share
+of submissions over the same period. <strong>Two parties measuring different things and reaching compatible
+conclusions is weaker than a replication and stronger than an anecdote.</strong></p>
+<p>The deeper point is structural. A project that cannot get identifiers promptly has a choice between
+shipping fixes without them — leaving downstream scanners blind — and holding fixes until identifiers
+arrive. Becoming an authority removes the choice rather than optimising it. The cost is that the
+party with the strongest interest in a low vulnerability count now controls the count, which is
+exactly why the enumerated scope, the written granularity rule and the dispute clock matter: they are
+what a self-assigning authority offers in place of an outside gate.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does your vulnerability identifier policy name the <strong>repositories or organizations</strong> in scope, or
+  only product names that drift?</li>
+<li>Is the <strong>granularity rule written down</strong> — one ID per independently fixable issue, or one per
+  release?</li>
+<li>Do <strong>unmaintained versions</strong> get an identifier, and is there a tag that says so?</li>
+<li>When a fix turns out to be incomplete, do you issue a <strong>new identifier that names the old one</strong>, and
+  does any consumer-facing field carry that link, or only the title?</li>
+<li>Is there a <strong>dispute path with a clock</strong>, and can a complainant dispute the <em>number</em> of identifiers,
+  not just their existence?</li>
+<li>Before adopting a finer partition, have you told stakeholders that the <strong>published count will rise
+  without anything getting worse</strong>?</li>
+<li>Does your scanner treat "fixed in version X" as closing a class of bug, or only that one record?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-mandatory-fields-are-at-100-percent/">The mandatory fields are at 100%: reading a platform’s own vulnerability-reporting data</a><span class="label">R1011 · Infrastructure for agents at scale</span><span class="why">the two sides of the same queue - a maintainer leaving the platform because ID assignment had grown to months, and the platform’s own data showing its vulnerability-report backlog growing as a share of submissions over the same period.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-condition-the-card-dropped/">The condition the card dropped, and the CVSS 9.3 nobody mentioned: a PHP shell-escaping advisory read against its own announcement</a><span class="label">R968 · AI-built software and its verification</span><span class="why">both read a PHP-ecosystem advisory against the summary that carried it, and in both the number that went missing was the one a consumer would act on.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/twenty-one-months-from-patch-to-deadline/">Twenty-one months from patch to deadline: a Next.js authorization bypass enters the KEV catalog</a><span class="label">R937 · AI-built software and its verification</span><span class="why">the identifier is the unit downstream remediation keys on, and both entries find the link between a defect and its real exposure living somewhere a pipeline does not read.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-search-that-says-what-it-cannot-see/">A code search that says what it cannot see: CVE-2026-140097 and four disclaimers</a><span class="label">R873 · AI-built software and its verification<span class="weak-tag">weak</span></span><span class="why">a published statement of what a security artifact does NOT cover - four disclaimers there, an enumerated out-of-scope clause here - treated as part of the artifact rather than as boilerplate.</span></li></ul><p><a href="/research/map/#R1053">See R1053 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
