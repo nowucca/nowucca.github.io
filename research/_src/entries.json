@@ -1697,7 +1697,8 @@
       "R647",
       "R798",
       "R874",
-      "R985"
+      "R985",
+      "R1042"
      ],
      "also": [
       {
@@ -5768,6 +5769,10 @@
       {
        "id": "R1027",
        "why": "adjusted-horizon accounting: charging each model call a reference cost interpolated from serial requests, so that a comparison across configurations is not decided by the serving load each one creates."
+      },
+      {
+       "id": "R1042",
+       "why": "a scale benchmark that replaces inference with a 180-second sleep and says so, ships a complete reproduction procedure, and publishes no results table and no tail latency."
       }
      ]
     },
@@ -7854,6 +7859,10 @@
       {
        "id": "R990",
        "why": "a four-part split for computer-use agents (sandbox, credential-holding host services, target-side controllers, task runtime) whose threat model is a fully compromised sandbox, with the honest limit that the controllers act through a signed-in user session and so inherit that account's whole access"
+      },
+      {
+       "id": "R1042",
+       "why": "gVisor sandboxes checkpointed to node memory between agent turns, with the durable-storage path priced an order of magnitude worse at the tail."
       }
      ]
     },
@@ -28087,6 +28096,27 @@
    ],
    "summary": "",
    "file": "entries/the-column-that-went-blank-at-the-top.html"
+  },
+  {
+   "id": "R1042",
+   "slug": "the-benchmark-with-no-model-in-it",
+   "title": "The benchmark with no model in it: a million sandboxes, and the sleep where inference should be",
+   "by": "",
+   "source": "https://github.com/gke-labs/env-rl",
+   "published": "2026-10-20",
+   "added": "2026-12-22",
+   "artifact": "",
+   "tags": [
+    "agent-sandbox",
+    "kubernetes",
+    "agent-runtime",
+    "benchmarks",
+    "measurement",
+    "claim-checking",
+    "open-source"
+   ],
+   "summary": "",
+   "file": "entries/the-benchmark-with-no-model-in-it.html"
   }
  ],
  "edges": [
@@ -46623,6 +46653,30 @@
    "b": "R957",
    "strength": "medium",
    "why": "both separate a benchmark number from what it was supposed to measure, one by replacing it with live use, the other by showing the number arriving without its columns."
+  },
+  {
+   "a": "R1042",
+   "b": "R122",
+   "strength": "strong",
+   "why": "one reads the suspend-and-resume runtime from its README; the other reads the RL rollout layer built on it and what its million-sandbox run actually does between steps."
+  },
+  {
+   "a": "R1042",
+   "b": "R1041",
+   "strength": "strong",
+   "why": "both are about what a benchmark publishes beside its headline - one a leaderboard whose other columns go blank, the other a procedure shipped with no results at all."
+  },
+  {
+   "a": "R1042",
+   "b": "R893",
+   "strength": "medium",
+   "why": "both fork or checkpoint an agent computer to make idle time cheap; one keeps the keys outside the fork, the other keeps the checkpoint in node memory."
+  },
+  {
+   "a": "R1042",
+   "b": "R908",
+   "strength": "medium",
+   "why": "both are reinforcement-learning training infrastructure reported with a cost story, one in dollars per run and the other in sandboxes per vCPU."
   }
  ]
 }

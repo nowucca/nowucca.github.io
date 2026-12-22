@@ -1,0 +1,98 @@
+<p>Env-RL is a Go service that hands reinforcement-learning trainers, evaluation harnesses and agent
+frameworks fleets of remote, stateful sandboxes. Each environment is an isolated gVisor actor
+running a guest daemon that executes commands, streams output and moves files; callers drive it over
+gRPC, HTTP/MCP or Python and Go SDKs, and never touch Kubernetes directly. The idea underneath is
+simple and correct: an agent in a training loop spends most of its wall clock waiting on model
+inference, so between steps the caller suspends the environment to a checkpoint, the worker is
+freed, and the next guest call resumes it. New environments on a derived template restore a golden
+snapshot from object storage instead of booting cold.</p>
+<p>The repository is Apache 2.0, Go, alpha, and published with a reproduction guide for a run at over
+one million concurrent sandboxes across more than 36,000 container images on one Kubernetes cluster.
+That guide is the artifact worth reading, and it is more interesting than the number it produces.</p>
+<h2>What the million-sandbox run actually runs</h2>
+<p>The guide's own second paragraph says it: the benchmark simulates a three-step multi-turn training
+loop <strong>with no model server</strong>. Each sandbox runs a startup probe, <strong>sleeps for 180 seconds of
+simulated model think time</strong>, runs a lightweight command, and suspends. Steps two and three wake it
+from its checkpoint and repeat. Sixteen loader jobs each hold a slot pool of 66,000, so the
+configured ceiling is 1,056,000 concurrent, across roughly 2.19 million sandboxes and 6.57 million
+tasks in total.</p>
+<p>This is a load generator, and the project presents it as one. But the distinction matters for anyone
+quoting the number, because the 180-second sleep is doing enormous work: it is what makes a sandbox
+cheap enough to hold a million of, and it is the one part of a real training loop that is replaced
+rather than measured. <strong>A system that holds a million idle gVisor actors for three minutes each has
+demonstrated something real about checkpoint and resume, and nothing at all about serving inference
+to them.</strong> The published layout is 536 worker nodes totalling 11,792 vCPUs — roughly 85 sandboxes
+per vCPU, which is only possible because almost all of them are asleep.</p>
+<h2>The configuration that is the finding</h2>
+<p><img alt="Two ways to park a sandbox between turns, and what each one costs" loading="lazy" src="/research/img/2026-12-22-env-rl-two-suspend-paths.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own repository: suspend-mode behaviour and the
+tmpfs and upload-delay settings from its reproduction guide, the durable-suspend latencies and the
+deletion failures from its CHANGELOG.</em></p>
+<p>The suspend API offers two modes. A durable suspend waits for the snapshot to reach object storage.
+A local suspend returns once the checkpoint is on the node, and uploads in the background. <strong>The
+million-sandbox procedure uses the local mode, mounts a memory-backed filesystem sized at 55% of
+RAM for checkpoints, and explicitly delays background uploads by thirty minutes so that no upload
+happens during an active turn.</strong> The guide gives the reason in plain words: keeping checkpoints in
+memory keeps resumes fast and avoids object-storage upload storms.</p>
+<p>The cost of the other path is published too, in the changelog rather than the guide: waiting for the
+durable upload measured <strong>p50 0.8 s, p95 9 s and a maximum of 46.5 s across 180,000 suspends in one
+run</strong>. That is the gap the headline configuration is built to avoid, and it is an order of magnitude
+at the tail. A second entry records what happens when the storage path is pushed: a 37,000-environment
+run whose cleanup deleted at about 1,850 per second had <strong>15,031 deletes fail on storage rate limits
+and leak</strong>.</p>
+<p><strong>So the honest reading of the scale number is: a million sandboxes park in memory on the node that
+is already holding them, for three minutes, and wake there.</strong> That is a genuinely useful property —
+same-node resume is the common case in a training step — but it is not durability, and a run that
+needed snapshots to survive the node would be a different measurement.</p>
+<h2>What the guide publishes and what it does not</h2>
+<p>The reproduction guide is unusually complete on procedure: cluster and node-pool creation, control
+plane sizing, image mirroring, placement planning under node cache budgets, a sixteen-shard launch
+with a deterministic six-second stagger, teardown, and a troubleshooting table that names the failure
+you get for each omitted flag. It opens with a cost warning naming the hardware it provisions, and it
+tells you to run a four-node smoke test first.</p>
+<p><strong>It publishes no results table.</strong> The verifier it ships prints shard counts, passed and failed
+tasks, peak concurrent active, peak five-minute start rate, and then <strong>P50</strong> for cold start, warm
+resume and local suspend — no higher percentiles. The only expected output the guide states is the
+leak check, which must read zero actors and zero worker assignments. Anyone citing tail latencies for
+this run is citing something the repository does not contain; the report tooling can compute p95, but
+the guide does not say what it came out as.</p>
+<p>That absence is the right thing to notice about a vendor-adjacent infrastructure release. The
+procedure is reproducible, which is more than most benchmark posts offer, and the result is left for
+whoever runs it. It also means the circulating figures — a sub-second P95 cold start, a sub-second
+P99 resume, zero failures across 6.57 million tasks — are not sourced here, and the 6.57 million is
+the guide's planned task count rather than a reported outcome.</p>
+<h2>The surrounding engineering</h2>
+<p>The parts that will matter to a team adopting this are mostly not the scale run. Any digest-pinned
+container image can be used as a task image without modification: the service derives a template,
+mounts the guest as an image volume, and caches one golden snapshot per derived template. Secondary
+toolchains can be injected as runtime layers and companion daemons run as sidecars inside the same
+actor, so a harness that expects its own agent server does not need the task image rebuilt. A port
+proxy reaches any TCP port inside an environment by header or URL path, and an MCP endpoint serves
+read-file, write-file and shell tools.</p>
+<p>Drop-in providers exist for five agent and RL frameworks, each written so the framework itself needs
+no change — in one case by subclassing another sandbox vendor's SDK classes so an existing program
+changes only its import line. Worked examples run GRPO training loops from a small model on a
+laptop-scale CPU task up to profiles for a 397B-parameter mixture-of-experts model across sixteen GPU
+nodes, and the benchmark tooling includes a loader that replays and grades a well-known software
+engineering benchmark's task images in three modes, including a Poisson open-loop arrival mode.</p>
+<p>Two cautions for a reader coming from the announcement rather than the repository. The API is alpha
+and declared likely to change before 1.0, and the gRPC services reject any request carrying a field
+the server does not know, so client and server must be built from one version. And the project states
+plainly that it is <strong>not an officially supported product</strong> of the cloud vendor whose platform it
+targets, and is excluded from that vendor's open-source vulnerability reward programme — which is
+worth knowing before it becomes load-bearing infrastructure.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a scale benchmark reports concurrency, find what each unit is <em>doing</em> during the measurement.
+  A sleep standing in for the expensive part is a legitimate load generator and an illegitimate
+  capacity claim.</li>
+<li>Check which durability mode a headline run used, and whether the slower one's cost is published
+  anywhere. Here it is — in the changelog, an order of magnitude worse at the tail.</li>
+<li>Read what the shipped verifier actually prints. A guide that publishes P50 only has not published
+  a tail, whatever is being quoted.</li>
+<li>Separate the configured ceiling from the measured peak. Sixteen shards times a 66,000 slot pool is
+  a setting, not a result.</li>
+<li>Before adopting infrastructure from a vendor-adjacent organisation, read the support and disclaimer
+  sections; "not an officially supported product" and exclusion from the vulnerability programme are
+  both load-bearing facts.</li>
+</ul>
