@@ -1,0 +1,109 @@
+<p>Most projects that ship instructions for coding agents — an <code>AGENTS.md</code>, a <code>CLAUDE.md</code>, a
+<code>.agents/skills/</code> tree — treat those files as prose. They are written once, they go stale, and
+nothing in the build notices. The repository behind Mistral's terminal coding agent does three
+things about that problem, and all three are worth copying independently of what you think of the
+agent itself.</p>
+<p><img alt="Two unit tests compare the slash commands the CLI registers with the ones its agent-facing skill file documents, one in each direction, with three named exemptions." loading="lazy" src="/research/img/2026-12-22-vibe-doc-gate.png" style="max-width:100%;height:auto"/></p>
+<p><em>Drawn from the project's own test file; the project publishes no such diagram.</em></p>
+<h2>1. The instruction file is held to a test, in both directions</h2>
+<p>The terminal client carries a unit test whose opening comment states the invariant plainly: the
+built-in skills name exactly the slash commands the CLI registers. It is enforced as two separate
+assertions.</p>
+<p><strong><code>every_registered_command_is_documented</code></strong> walks the command registry and fails on any command
+whose label does not appear in the CLI's own skill file. That catches a command shipped without
+telling the agent it exists.</p>
+<p><strong><code>every_documented_command_is_registered</code></strong> walks the skill files and fails on any documented
+command the parser cannot resolve. That catches a command renamed or removed while its
+documentation stayed behind.</p>
+<p><strong>Running the check in only one direction is the common mistake</strong>, and the two directions catch
+opposite failures. A one-way check that documentation covers the code lets dead entries accumulate;
+a one-way check that documentation is accurate lets new features go unmentioned. The agent is
+damaged by both: one makes it miss a capability, the other makes it confidently invoke something
+that no longer exists.</p>
+<p><strong>The exemptions are the part that makes it survivable.</strong> Three lists are declared as constants at
+the top of the file, each with a one-line reason in the source: a rendering load-test command
+registered on purpose without documentation, a macOS-only command absent from the registry
+elsewhere, and three slash-shaped tokens that are placeholders in prose rather than commands. A gate
+with no exemption mechanism gets disabled the first time it is inconvenient. A gate whose exemptions
+are three named constants with reasons beside them is auditable: anyone can read what was excused
+and ask why.</p>
+<p><strong>And the scanner is itself under test.</strong> A third case asserts that the token extractor reads
+<code>`/loop &lt;interval&gt; &lt;prompt&gt;`</code> as the single command <code>/loop</code>, and that it does not mistake a URL
+path such as <code>`/v1/traces`</code> for a command at all. <strong>A documentation gate is a parser, and an
+untested parser is a source of false confidence in both directions</strong> — it will either wave through
+drift it failed to see or block a build over a path fragment in a sentence.</p>
+<h2>2. The decision records are indexed by the change you are about to make</h2>
+<p>The repository's agent instructions open with a routing table of twenty architecture decision
+records. The left column is not a topic. It is a description of a change:</p>
+<ul>
+<li>a new route, event, listener, lock, on-disk format or helper;</li>
+<li>tool contracts, permissions, tool output, UI metadata, or tool adapters;</li>
+<li>session logging, resume, rewind, transcript metadata, or the per-session files on disk;</li>
+<li>outbound TLS connections, certificate roots, or one named configuration key;</li>
+<li>starting, finding or connecting to the shared server, its socket or named pipe, the handshake, its
+  access checks, or which connection may write to a session.</li>
+</ul>
+<p><strong>This is the difference between a knowledge base and a retrieval mechanism.</strong> An agent about to add
+a lock does not know that the relevant architecture record is called "Architecture Principles"; it
+knows what it is about to do. Indexing by change area converts "read the docs" into a lookup the
+agent can actually perform, and it does so with no retrieval infrastructure at all — just a table
+with the change on the left.</p>
+<p>Two more details in that table are worth lifting. The instructions name <strong>a pair of records to read
+before any architecture-affecting change</strong>, so there is a floor as well as a lookup. And two
+<strong>superseded records are listed with their successors</strong>, with a note that their paths are kept
+because existing links point at them. <strong>A knowledge base that deletes a superseded document breaks
+every reference to it; one that leaves it in place without a pointer is a trap.</strong> Naming the
+successor beside the retired record costs a line and resolves both.</p>
+<h2>3. There is a written rule about where a new rule goes</h2>
+<p>The instructions carry a section on their own growth. When a change request can be generalised into
+a rule, it says, prefer adding that rule to the relevant skill file rather than appending it to the
+top-level instructions, which should stay small and universal — domain-specific conventions belong
+in skills <strong>so they load only when needed</strong>. Create a new skill when none fits.</p>
+<p><strong>That is an explicit anti-growth policy for a context-loaded file, and it names the cost it is
+managing.</strong> The default behaviour of every instruction file is to accumulate: each incident adds a
+paragraph, nobody ever removes one, and the file that every session loads grows without bound. A
+project that writes down the routing rule — universal here, specific there — has at least decided
+where the pressure goes.</p>
+<p>The same section pins three built-in skill files to the behaviour they describe, with the
+requirement that they be updated <strong>in the change that alters that behaviour</strong>, not afterwards. One
+of those three is the file the test in section 1 enforces. <strong>So the policy is not aspirational for
+at least one of its three targets</strong> — and the entry's honest limit is that for the other two it
+is exactly as aspirational as any other written convention.</p>
+<h2>What is not measured here</h2>
+<ul>
+<li><strong>No evidence is offered that any of this improves agent output.</strong> These are process controls, and
+  the repository publishes no before-and-after on task success, review rework or defect rate. An
+  earlier study covered on this site found instruction files costing more than they returned; nothing here
+  contradicts that, because nothing here measures it.</li>
+<li><strong>The ADR bodies were not read.</strong> This entry reports the routing table and two of its
+  conventions, not the architectural decisions themselves.</li>
+<li><strong>Only the terminal client's documentation gate exists.</strong> Nothing comparable was found covering
+  configuration keys, hooks, or the other two built-in skill files.</li>
+</ul>
+<h2>The other thing the repository says out loud</h2>
+<p>Contributions are limited to issues: the project states twice, in the landing page and in the
+contributing guide, that it does not accept pull requests from the community and that only
+maintainers may open them. It then enumerates what it does want — bug reports, feedback, and
+documentation improvements filed as requests — and keeps a full local development section for people
+who want to reproduce a bug before reporting it.</p>
+<p><strong>Read beside sections 1 to 3, that is a coherent position rather than a closed door.</strong> A project
+that will not take your patch but will take your bug report has moved the contribution interface
+from the diff to the description, and the three mechanisms above are what make that tolerable: the
+maintainers carry the whole write path, so the instructions that guide their agents have to be
+correct, and a test says when they are not.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does any build step compare your agent instructions against the code, or only your tests against
+  the code?</li>
+<li>Is that comparison <strong>bidirectional</strong> — undocumented features and phantom documentation both?</li>
+<li>Are the exemptions <strong>named constants with reasons</strong>, or a disabled check?</li>
+<li>Is the extractor that reads your documentation itself tested on a tricky case and a false
+  positive?</li>
+<li>Is your decision-record index keyed by <strong>the change a contributor is about to make</strong>, or by the
+  record's own title?</li>
+<li>When a record is superseded, does the index <strong>name its successor</strong> and keep the old path?</li>
+<li>Is there a written rule about <strong>which file a new rule goes into</strong>, and does it name the cost of
+  putting it in the always-loaded one?</li>
+<li>When a behaviour changes, is its documentation updated in the same change, and is that enforced
+  anywhere?</li>
+</ul>

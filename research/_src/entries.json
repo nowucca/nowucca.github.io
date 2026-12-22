@@ -3310,6 +3310,10 @@
       {
        "id": "R1050",
        "why": "literal test cases with no expressions and no framework, so the oracle itself cannot carry a bug when the code under test was machine-authored."
+      },
+      {
+       "id": "R1055",
+       "why": "the gate’s own token extractor is under test too, on a command written with arguments and on a URL path that must not be read as a command."
       }
      ]
     },
@@ -3692,7 +3696,8 @@
       "R931",
       "R943",
       "R970",
-      "R1015"
+      "R1015",
+      "R1055"
      ],
      "also": [
       {
@@ -4845,6 +4850,10 @@
       {
        "id": "R1049",
        "why": "a tool surface built from the same named commands the product’s own interface issues, so the agent path cannot drift from the product."
+      },
+      {
+       "id": "R1055",
+       "why": "two unit tests compare the slash commands the client registers against the ones its agent-facing skill file documents, one assertion in each direction, with three named exemptions."
       }
      ]
     },
@@ -28481,6 +28490,27 @@
    ],
    "summary": "",
    "file": "entries/constitution-v2-relayed-approvals-are-reports.html"
+  },
+  {
+   "id": "R1055",
+   "slug": "the-skill-file-is-under-test",
+   "title": "The skill file is under test: a coding agent whose own instructions fail the build when they drift",
+   "by": "",
+   "source": "https://github.com/mistralai/mistral-vibe",
+   "published": "2026-12-22",
+   "added": "2026-12-22",
+   "artifact": "",
+   "tags": [
+    "project-memory",
+    "agent-instructions",
+    "docs-as-code",
+    "gates",
+    "open-source",
+    "harness",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-skill-file-is-under-test.html"
   }
  ],
  "edges": [
@@ -47317,6 +47347,30 @@
    "b": "R1028",
    "strength": "strong",
    "why": "two Anthropic policies in one week that tell the model when to stop: a topic block on pretraining work, and going passive under a compromised hierarchy."
+  },
+  {
+   "a": "R1055",
+   "b": "R489",
+   "strength": "strong",
+   "why": "the measurement and the control - one found instruction files costing more than they return, the other is a repository assuming they pay and building machinery to keep one correct, with no measurement of its own."
+  },
+  {
+   "a": "R1055",
+   "b": "R970",
+   "strength": "medium",
+   "why": "both are about the gap between what an instruction file says and what actually happens; one watched agents drop rules they had read, the other fails the build when the file and the code disagree."
+  },
+  {
+   "a": "R1055",
+   "b": "R199",
+   "strength": "medium",
+   "why": "decisions kept as files in the repository and checked automatically, here indexed by the change a contributor is about to make rather than by the decision’s own title."
+  },
+  {
+   "a": "R1055",
+   "b": "R203",
+   "strength": "medium",
+   "why": "rules that drift and intent that gets lost is exactly the failure this bidirectional test and this anti-growth rule are built against."
   }
  ]
 }
