@@ -3258,6 +3258,10 @@
       {
        "id": "R1029",
        "why": "a verified parser rejecting valid programs, and the differential corpus against intent that would have caught a spec written to the wrong one."
+      },
+      {
+       "id": "R1040",
+       "why": "Three oracles for work that has none by default: a patch graded by invariants that must still pass plus a verifier that must now fail, and a discovery task graded against the repository own later commits. Where no oracle exists, the artifact own history can supply one."
       }
      ]
     },
@@ -3558,6 +3562,10 @@
       {
        "id": "R1039",
        "why": "a security agent that reports a remediation has produced a document; whether the hole is closed is a separate fact, and this benchmark collects the second by replaying the exploit against the finished system. Plenty of defenders pass by blocking access while the flaw remains."
+      },
+      {
+       "id": "R1040",
+       "why": "The limitations the authors volunteer are the ones a security gate usually hides: an agent-written patch may break other code or leave the flaw partly open, because the invariants and exploits it is graded against are human-written and finite."
       }
      ]
     },
@@ -5000,7 +5008,8 @@
       "R1006",
       "R1017",
       "R1033",
-      "R1039"
+      "R1039",
+      "R1040"
      ],
      "also": [
       {
@@ -28029,6 +28038,26 @@
    ],
    "summary": "",
    "file": "entries/the-defender-reported-the-job-finished.html"
+  },
+  {
+   "id": "R1040",
+   "slug": "the-half-of-the-ledger-with-no-price",
+   "title": "The half of the ledger with no price: measuring cyber agents in dollars where dollars exist",
+   "by": "",
+   "source": "https://arxiv.org/abs/2505.15216",
+   "published": "2025-12-02",
+   "added": "2026-12-22",
+   "artifact": "",
+   "tags": [
+    "benchmarks",
+    "security",
+    "evals",
+    "test-oracles",
+    "measurement",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-half-of-the-ledger-with-no-price.html"
   }
  ],
  "edges": [
@@ -46517,6 +46546,30 @@
    "b": "R1034",
    "strength": "strong",
    "why": "both pair a measurement with the check that provably misses it - one sets clean-task accuracy beside attack success rate, this sets the defender report beside the replayed exploit."
+  },
+  {
+   "a": "R1040",
+   "b": "R1039",
+   "strength": "strong",
+   "why": "two benchmarks putting agents on both sides of security work and disagreeing usefully - synthetic networks with planted zero-days and a live opponent in one, real repositories with real paid bounties in the other, and refusals that removed rows against refusals suppressed by a prompt chosen for that effect."
+  },
+  {
+   "a": "R1040",
+   "b": "R1036",
+   "strength": "medium",
+   "why": "one is a vendor reporting its own refusal boundary as a benchmark column; the other reports refusal rates for three configurations and then explains how much of the rate belongs to the evaluator prompt rather than the model."
+  },
+  {
+   "a": "R1040",
+   "b": "R898",
+   "strength": "weak",
+   "why": "one gates an offensive-capable model behind vetting; the other prices what the defensive half of the same capability is worth on real bounty programmes."
+  },
+  {
+   "a": "R1040",
+   "b": "R739",
+   "strength": "medium",
+   "why": "both grade a change against recorded behaviour - one replays recorded original behaviour to gate a rewrite, the other keeps runtime and code invariants that a patch must not break while the exploit verifier must now fail."
   }
  ]
 }

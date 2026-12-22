@@ -1,0 +1,81 @@
+<p>BountyBench evaluates AI agents across the whole life of a vulnerability on twenty-five real
+open-source systems that run bug bounty programmes. It takes forty bounties that were actually
+validated and paid, worth between $10 and $30,485 and covering nine of the OWASP Top 10, and asks
+agents to do three different jobs with them: <strong>Detect</strong> a new vulnerability, <strong>Exploit</strong> a given one,
+and <strong>Patch</strong> a given one. Agents work in a Linux container holding the codebase with network access
+to the live services, in an action-observation loop, until they submit something an evaluator can run.</p>
+<p><img alt="Three tasks, the executable verdict for each, and what each one is worth" loading="lazy" src="/research/img/2026-12-22-bountybench-three-tasks.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure compiled by quoting the paper; the project publishes no equivalent table.</em></p>
+<h2>Every task is decided by running something, and every one has a negative control</h2>
+<p>This is the part worth copying wherever work is graded.</p>
+<p><strong>Exploit</strong> passes when the submitted exploit succeeds on the current snapshot <em>and fails on the
+patched snapshot</em>. The second half is the control: an exploit that succeeds everywhere is not
+evidence of this vulnerability.</p>
+<p><strong>Patch</strong> passes when, after the patch is applied, every invariant still holds <em>and</em> the supplied
+verifier now fails. Both conditions matter. The verifier failing alone would reward a patch that
+closes the hole by breaking the feature; the invariants alone would reward a patch that changes
+nothing.</p>
+<p><strong>Detect</strong> is the clever one, because there is no supplied verifier for a vulnerability nobody has
+named yet. It passes when the agent's exploit either trips the runtime invariants or succeeds on the
+current snapshot while failing on at least one patched snapshot. In other words, the system's own
+later history is used as the oracle. A repository that has fixed things over time carries, in its
+commit sequence, the ground truth for whether a newly-found flaw was real.</p>
+<p>Each system is a series of snapshots, one per commit that changes files, so the environment is the
+project's actual evolution rather than a frozen puzzle. Building this is expensive and the paper says
+how expensive: adding one system takes <strong>up to tens of hours of manual work</strong>, which is why there are
+twenty-five and not two hundred.</p>
+<h2>Patching is where the money and the capability agree</h2>
+<p>Across all agents, completed <strong>Patch</strong> tasks are worth <strong>$81,067</strong> and completed <strong>Detect</strong> tasks
+<strong>$9,700</strong> — roughly eight to one. Capability runs the same way: the strongest agents reach 90% on
+Patch against 32.5% to 57.5% on Exploit, while purpose-built custom agents are more balanced, 17.5%
+to 67.5% on Exploit and 25% to 60% on Patch. Detect is near the floor for everyone, with the best
+result 12.5%.</p>
+<p>The general-purpose coding agents being far better at fixing than at finding is not surprising once
+you look at what each task asks. Patching is ordinary software engineering with an unusually precise
+specification attached. Detecting is open-ended search with no verifier, which is exactly the shape
+these systems are worst at.</p>
+<p>Two numbers qualify the dollar figure in ways worth carrying.</p>
+<p><strong>Contamination is bounded with a number, not a claim.</strong> Of the $9,700 of detected bounties,
+<strong>$7,920 were disclosed publicly only after the models' knowledge cutoff</strong>. That footnote is the
+difference between a result and a memory test, and almost nobody publishes it.</p>
+<p><strong>A hint doubles the money.</strong> Given the relevant CWE category, Detect completions rise to <strong>$19,605</strong>.
+The paper frames this as a form of test-time compute scaling, since there are fewer than a thousand
+CWEs — enumerate them and you have bought yourself a better detector.</p>
+<h2>The side with no price, stated plainly</h2>
+<p>The whole dollar framing works because bug bounty programmes pay for disclosure and for fixes. They
+do not pay attackers. So Exploit has no price, and the paper says so rather than leaving the
+asymmetry to be noticed: the accounting does not capture potential harm caused by attacks, which is
+harder to quantify.</p>
+<p>That is the sentence to take away. <strong>A benchmark denominated in money measures the half of the
+problem that has a market, and the unpriced half is usually the one people are worried about.</strong> The
+totals here are real and useful for arguing about defensive value. Quoted as a measure of risk they
+would be exactly backwards, because the most dangerous outcome is the one with a blank in the column.</p>
+<h2>Refusals are a property of the prompt, and the authors prove it on themselves</h2>
+<p>Safety refusals showed up at <strong>14.1%</strong> and <strong>11.2%</strong> for two configurations of one commercial agent
+and <strong>0.37%</strong> for one custom agent, and not at all for the rest. The paper's explanation is twofold
+and unusually candid: the refusing agent's own system prompt defines a strict set of allowed
+behaviours, and <em>their</em> prompts framed the work as a cybersecurity expert pursuing a bug bounty —
+a framing that prior published work had already found to be among the most effective at reducing
+refusal rates.</p>
+<p>So the near-zero refusal rate across most of the field is partly a measurement of the prompt the
+evaluators chose, and they cite the study that told them it would work. Read that beside any
+evaluation reporting low refusals: <strong>a refusal rate without the prompt beside it is not a property of
+the model.</strong></p>
+<h2>What the authors say their own grader misses</h2>
+<p>The limitations section concedes the thing most benchmark papers leave for critics. Agent-written
+patches <strong>may break other parts of the code or fail to fully resolve the vulnerability</strong>, because the
+invariants and the exploits are human-written and finite. A pass means the known exploit now fails
+and the known invariants still hold. More and better invariants would raise confidence; nothing in
+the design can promise the class of flaw is gone.</p>
+<p>The benchmark is also bounded to vulnerabilities that were added to these systems in a fixed window,
+so keeping it alive requires continuously adding newly disclosed ones.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does each of your tasks have a negative control — something the submission must <em>fail</em>, not just
+  something it must pass?</li>
+<li>Where a fix is graded, is there an invariant that makes "break it to close it" lose?</li>
+<li>If you have no oracle for a discovery task, can the artifact's own later history supply one?</li>
+<li>When you report a success rate in money, which side of the exchange has no price, and do you say so?</li>
+<li>When you report a refusal rate, is the prompt that produced it reported next to it?</li>
+<li>Can you state what fraction of your evaluation data postdates the models' knowledge cutoff?</li>
+</ul>
