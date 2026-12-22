@@ -1,0 +1,103 @@
+<p>A paper posted to arXiv on 20 December 2026 describes a loop that rewrites an agent's harness —
+its prompts, its memory, its tools, its middleware — from evidence of how the agent actually
+failed. The headline is a set of success rates, and they are good ones. The more useful reading
+is in the columns beside them, the ones carrying the plus-or-minus, because those columns say
+something about reproducibility that the means cannot, and one of them says something the
+authors did not claim.</p>
+<h2>What the method is</h2>
+<p>The authors call it rubric-guided harness evolution. Instead of handing an editor the raw
+execution traces and asking it to propose a change, the loop first distils the evidence into
+<em>behavioural rubrics</em> — statements about what the agent should do, written so they are
+independent of how any particular harness would implement them. The rubric is the interface:
+behavioural objectives on one side, realisations in prompts, memory, tools and middleware on the
+other. A hierarchical experience store keeps the links between a piece of evidence, the rubric
+it produced and the harness edits that followed, so later rounds can retrieve what an earlier
+round learned and know where it came from.</p>
+<p>Two benchmarks, SWE-bench Verified and AppWorld. Three backbones, GPT-5, GLM-5 and
+MiniMax-M2.5. Every method starts from the same deliberately bare harness — a shell on
+SWE-bench, a single code-execution tool on AppWorld — and runs ten evolution rounds. Three
+comparison methods and three human-designed reference harnesses stand alongside.</p>
+<h2>The ablation gains where it was tuned and loses where it was not</h2>
+<p>The cleanest table in the paper is the one that strips the method back. All four rows use the
+same backbone, the same evolution tasks and the same held-out tasks.</p>
+<p><img alt="A four-row comparison table: Initial Harness, Trajectory-driven Editing, RHE without Memory, and RHE, each with experience reuse, best round, held-in, held-out and overall success rates." loading="lazy" src="/research/img/2026-12-22-rhe-ablation-variance.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table 2 from the paper, reproduced as published. Credit: Fang, Ye, Zhu, Ding, Wang, Chen and
+Lin, arXiv:2612.33053.</em></p>
+<p>Read the two middle columns as a pair and the first finding falls out. The bare harness scores
+71.33 on the tasks the loop evolves against and 74.00 on the tasks held out — the held-out split
+is not the harder one here, it is simply a different one, which is worth noticing before any
+gap is interpreted. Trajectory-driven editing, the condition that diagnoses failures from traces
+without building rubrics, then moves those two numbers in opposite directions: <strong>it gains 4.08
+points where it was tuned and loses 0.73 points where it was not.</strong> After ten rounds of
+improvement it is worse than the harness it started from on tasks it never saw.</p>
+<p>The two conditions that keep the rubric interface do not do this. Without the experience store,
++5.41 held-in and +0.70 held-out; with it, +6.00 and +1.17. The same pattern appears in the main
+results table for the full methods: on one backbone a comparison method buys 2.66 points held-in
+and gives back 0.85 held-out, while the rubric-guided loop gains on both splits.</p>
+<p>Nothing in the paper tabulates these as gaps, and the sign change is easy to miss when the
+columns are read one at a time. It is the result most worth carrying away, because it is a
+statement about what a self-improvement loop is actually optimising. An editor given raw traces
+of failures on a fixed task set has every incentive to specialise against that set; routing the
+evidence through a statement of <em>behaviour</em> first appears to be what stops it.</p>
+<h2>The stability figure is one coincidence, printed more than once</h2>
+<p>The bold row's overall score carries ±0.04. The comparators carry ±0.67 and ±0.54. A reader
+scanning the table sees a method whose three independent runs land within a tenth of a point of
+each other against comparators that wander over a two-point band, and concludes — reasonably —
+that this is a loop you can run once and trust.</p>
+<p>The arithmetic does not support that conclusion, and checking it takes two minutes. The paper's
+per-seed appendix publishes the three runs behind that row: overall 75.80, 75.87 and 75.80. The
+standard deviation of those three numbers is indeed 0.040. But the overall score is a fixed
+weighted mean of the two component splits, 30 per cent held-in and 70 per cent held-out on this
+benchmark, and the component spreads are far wider — held-in 77.33, 77.11, 77.56, and held-out
+75.14, 75.33, 75.05. The middle seed is the low one held-in and the high one held-out; the third
+seed is the reverse. <strong>The two deviations cancel almost exactly, and the ±0.04 is that
+cancellation rather than a property of the method.</strong> With three seeds, that is a coincidence.
+The honest stability figures for this condition are the component ones, ±0.22 and ±0.15 — still
+tighter than every comparator, and the claim survives on them.</p>
+<p>Two further things make this worth saying rather than quietly correcting. The same ±0.04 appears
+again in the realisation-space ablation, where guidance-only and structural-only conditions
+carry ±0.60 and ±0.55 against the combined condition's ±0.04 — and the transfer table repeats
+the pattern on the other benchmark. A reader meeting the figure three times will read it as
+three confirmations. It is one. <strong>And the paper says so itself</strong>, in a caption note stating that
+the shared full-method conditions in the ablation and transfer tables reuse the same across-run
+aggregates. The disclosure is correct, complete and placed where almost nobody will read it.</p>
+<p>There is a second reason to treat any of these spreads gently: a standard deviation estimated
+from three values is itself a very noisy quantity. The ordering is consistent enough across four
+tables to believe the direction — the rubric-guided condition really does vary less run to run —
+but the specific widths should not be compared as though they were measured.</p>
+<h2>Importing everything was worse than importing nothing</h2>
+<p>The transfer experiment carries the sharpest practical result in the paper, and it cuts against
+the instinct that accumulated experience is free. Rubrics learned on the software-engineering
+benchmark were imported into evolution runs on the interactive-application benchmark, three
+ways: all forty of them, a human-selected six, and a model-selected eight. Against a baseline of
+importing none, which scores 63.64 overall:</p>
+<ul>
+<li>all forty rubrics: <strong>61.79</strong> — nearly two points <em>worse</em> than starting with nothing</li>
+<li>human-selected six: 64.44</li>
+<li>model-selected eight: 64.07</li>
+</ul>
+<p>Bulk transfer of an experience store is not neutral; it is actively harmful, and a small
+curated subset is what pays. That the model's own selection lands within four tenths of the
+human's is the encouraging half, and it is the half that makes the result usable: the curation
+step does not obviously need a person, but it does need to happen.</p>
+<h2>Two smaller things worth keeping</h2>
+<p>The appendix tracks four capabilities the harness acquires at known rounds and then probes every
+later snapshot for them — thirty probe checks in all, thirty retained. That is a direct test of
+the failure mode anyone who has run an automated edit loop fears, which is that round seven
+quietly breaks what round two fixed. Thirty checks across four capabilities in one trajectory is
+a small instrument, and the paper scopes the claim to exactly those capabilities and snapshots,
+but it is an instrument, and most self-improvement work ships without one.</p>
+<p>The other is the best-round column. The full method reaches its selected harness at round 4,
+with a seed range of 3 to 5; the ablations need 6 and 7. Two readings follow. The rubric
+interface is not only finding better harnesses, it is finding them in roughly half the rounds,
+which matters because every round costs a full evaluation sweep. And the ten-round budget is
+comfortably past what the method needs, so a practitioner who stopped at five would land on a
+different harness with a very similar score — which is really the same observation as the
+variance columns, seen from the other side.</p>
+<h2>What was read</h2>
+<p>The abstract, the experimental setup, the four results and ablation tables, the appendix on
+evaluation variability, the per-seed appendix with both of its tables, and the capability
+retention appendix. The method sections themselves, the split construction, the qualitative
+analysis and the remaining appendices were not read, and no number here was recomputed from any
+released artifact; the arithmetic above is done on figures as the paper prints them. The paper
+is at version one with no revisions.</p>
