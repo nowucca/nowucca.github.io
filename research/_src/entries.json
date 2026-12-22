@@ -2744,7 +2744,8 @@
       "R967",
       "R975",
       "R1012",
-      "R1029"
+      "R1029",
+      "R1050"
      ],
      "also": [
       {
@@ -3297,6 +3298,10 @@
       {
        "id": "R1040",
        "why": "Three oracles for work that has none by default: a patch graded by invariants that must still pass plus a verifier that must now fail, and a discovery task graded against the repository own later commits. Where no oracle exists, the artifact own history can supply one."
+      },
+      {
+       "id": "R1050",
+       "why": "literal test cases with no expressions and no framework, so the oracle itself cannot carry a bug when the code under test was machine-authored."
       }
      ]
     },
@@ -6440,6 +6445,10 @@
       {
        "id": "R1035",
        "why": "redirect-instead-of-refuse as a gate pattern: the fallback path is part of the gate's specification, and a gate that degrades can be tuned tighter than one that errors."
+      },
+      {
+       "id": "R1050",
+       "why": "a syscall allowlist of at most 128 canonical names, accepted only where the number register is a statically proved constant and every indirect path that could reach the call site is refused."
       }
      ]
     },
@@ -28337,6 +28346,27 @@
    ],
    "summary": "",
    "file": "entries/eight-bytes-a-value.html"
+  },
+  {
+   "id": "R1050",
+   "slug": "delete-the-compiler-from-the-trusted-base",
+   "title": "Delete the compiler from the trusted base: proving the bytes an agent actually ships",
+   "by": "",
+   "source": "https://github.com/vercel-labs/zerolang",
+   "published": "2026-12-22",
+   "added": "2026-12-22",
+   "artifact": "",
+   "tags": [
+    "formal-verification",
+    "verification",
+    "trusted-computing-base",
+    "agentic-coding",
+    "compilers",
+    "open-source",
+    "security"
+   ],
+   "summary": "",
+   "file": "entries/delete-the-compiler-from-the-trusted-base.html"
   }
  ],
  "edges": [
@@ -47077,6 +47107,30 @@
    "b": "R392",
    "strength": "weak",
    "why": "the same organisation’s sibling geospatial product, read for a different question - an offline edit outbox there, an agent access policy and a metered connector here."
+  },
+  {
+   "a": "R1050",
+   "b": "R758",
+   "strength": "strong",
+   "why": "two readings of where a verification story’s trusted base really ends, one keeping a proof kernel and trusting it rather than the agents that wrote the code, the other removing the compiler from the base entirely so that the proved bytes are the shipped bytes."
+  },
+  {
+   "a": "R1050",
+   "b": "R967",
+   "strength": "strong",
+   "why": "both are judged on what they refuse to claim - a verified language publishing the list of what its proofs do not cover, and a verifier that refuses unmodeled instructions and unprovable alignment instead of assuming them."
+  },
+  {
+   "a": "R1050",
+   "b": "R431",
+   "strength": "medium",
+   "why": "the gap this project exists to close, seen from the other side - a memory-safe language whose own compiler intrinsic wrote past an array, so the proof about the source said nothing about the code that ran."
+  },
+  {
+   "a": "R1050",
+   "b": "R467",
+   "strength": "medium",
+   "why": "two answers to who has to be convinced - a contract-and-proof language built so a person can check the argument, and a receipt built so a machine can re-check exactly which obligations were discharged, with the solver version bound."
   }
  ]
 }

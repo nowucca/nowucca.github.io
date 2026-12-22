@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Delete the compiler from the trusted base: proving the bytes an agent actually ships · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1050 · AI-built software and its verification › Formal methods for AI-written code</span>
+  <h1>Delete the compiler from the trusted base: proving the bytes an agent actually ships</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://github.com/vercel-labs/zerolang" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">formal-verification</span><span class="tag">verification</span><span class="tag">trusted-computing-base</span><span class="tag">agentic-coding</span><span class="tag">compilers</span><span class="tag">open-source</span><span class="tag">security</span></div>
+</header>
+<article class="article"><p>Almost every formal-methods story about AI-written code has the same shape: an agent writes source,
+a prover checks the source, and a compiler turns it into something else that runs. The proof covers
+the artifact nobody executes. A toolchain called <strong>zerolang</strong>, published by Vercel Labs under
+Apache-2.0, takes the other branch — the agent authors machine-code bytes directly, nothing in the
+repository assembles, synthesizes, relocates or rewrites instructions, and no generated code is
+stored beside the authored bytes. <strong>The thing proved and the thing executed are the same bytes.</strong></p>
+<p>That is an extreme position with an obvious cost. It is worth reading anyway, because the
+verification discipline it forces is more explicit than most verified toolchains make theirs, and
+several of its rules transfer to systems that keep their compiler.</p>
+<p><img alt="Routine catalog: ten domains, 95 bundles, 16,272 code bytes and 383 public cases, with a verification-mode column reading self_verified for eight domains and audited_syscall_primitive for the two syscall domains; the total row reads 65 self-verified, 30 audited" loading="lazy" src="/research/img/2026-12-22-zerolang-catalog.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the project's own routine-catalog table. Credit: the zerolang project (Vercel Labs),
+Apache-2.0.</em></p>
+<h2>Fail closed on any fact it cannot prove</h2>
+<p>The verifier's stated rule is the one most tools say and few implement to the letter. Four places it
+shows:</p>
+<ul>
+<li><strong>Unmodeled instructions are refused, not approximated.</strong> The experimental prover keeps an
+  explicit <code>havoc</code> tier — floating-point SSE/AVX, <code>pshufb</code>, unmodeled VEX forms, gather/scatter,
+  compress/expand — and refuses to lower them rather than emitting a weaker verification condition.
+  A <code>havoc</code> tier that <em>refuses</em> is a fundamentally different artifact from one that <em>assumes
+  anything</em>; the second produces proofs that are true and worthless.</li>
+<li><strong>Alignment it cannot prove is an error with its own name.</strong> The verifier proves the alignment
+  every access requires, from 2 to 64 bytes, across the stack, the constant segment and pointer
+  regions, and refuses what it cannot prove as <code>unaligned-memory-access</code>.</li>
+<li><strong>Missing loop invariants or ranking measures fail the proof</strong>, rather than falling back to a
+  bounded check that looks like success.</li>
+<li><strong>Non-vacuity is checked as its own query.</strong> Proof obligations must come back <code>unsat</code>, and the
+  specification must come back <code>sat</code>. This is the single most-skipped step in applied formal
+  methods: a specification with contradictory preconditions proves everything, and nothing in a
+  pass/fail report tells you that happened unless somebody asked.</li>
+</ul>
+<h2>Two decoders in the same binary</h2>
+<p>Every used byte is decoded by <strong>two independent decoders compiled into the same binary</strong>, and any
+disagreement about instruction boundaries, lengths, opcode classes or registers rejects the
+candidate outright with <code>decoder-disagreement</code>. Differential testing moved out of CI and into the
+verification path itself. Separately — and this is the cleaner idea — <strong>decoding is kept separate
+from policy</strong>: the decoder's job is what the bytes mean, and named ISA profiles decide what is
+<em>allowed</em>, so "we cannot read this" and "we will not accept this" stay distinguishable. External
+oracles still cross-check decoding in CI, against independent disassembler and runtime
+implementations.</p>
+<h2>The receipt says what was proved, not that something was proved</h2>
+<p>A proof run emits a frozen JSON receipt binding, among other fields, the code hash, the code and
+read-only-data addresses and hashes, the spec hash, the hints hash, <strong>the hash of the
+verification-condition set</strong>, the proof mode, the ISA profile, the solver and the solver version.
+Two things about that list are worth copying into any verification pipeline:</p>
+<ul>
+<li><strong>The VC set is hashed.</strong> Without it, a receipt proves that <em>some</em> set of obligations was
+  discharged, and the set is exactly what a well-meaning engineer adjusts when a proof will not go
+  through.</li>
+<li><strong>The solver's version is bound, not just its name.</strong> Solvers change; a receipt that names only
+  "z3" is not reproducible.</li>
+</ul>
+<p>For side-channel proofs the receipt additionally pins the revision of the processor-vendor list of
+data-independent-timing instructions it relied on, alongside the latency table's hash. <strong>A proof
+about timing rests on a microarchitectural assumption, and that assumption has a publication date;
+recording which revision was assumed is the difference between a reproducible claim and a claim
+about a moving target.</strong></p>
+<p>There is one more detail, easy to miss and sharper than anything else here. Proof hints may weaken a
+goal — fixed-point loop auto-framing, a stride rewrite that turns a symbolic index into concrete
+byte facts. When a proof is refuted, <strong>the counterexample is extracted strictly from the unweakened
+condition</strong>. A witness drawn from the weakened goal might not be a real counterexample at all, and
+debugging against it sends you after a bug that does not exist. Any system that relaxes a goal to
+make it tractable needs this rule and almost none state it.</p>
+<h2>What the project record keeps</h2>
+<p>A project directory holds one binary image and the records that bind its specification and history:</p>
+<ul>
+<li><code>intent.md</code> — behaviour, <strong>non-goals</strong>, resource limits, and <strong>ambiguity rulings</strong>. The last of
+  those is a small idea worth stealing wholesale: when a requirement was ambiguous and somebody
+  decided, the decision is recorded in the artifact rather than lost in a thread.</li>
+<li><code>tests/public.json</code> — literal cases with inputs, outputs, exit codes and limits, and <strong>no
+  expressions and no test framework</strong>. The oracle cannot itself contain a bug, which matters more
+  than usual when the code under test was machine-authored.</li>
+<li><code>project.json</code> — named byte ranges with fixed capacities and allowed edges.</li>
+<li><code>exceptions.json</code> — reviewed, <strong>byte-pinned</strong> verifier exceptions. An exception tied to specific
+  bytes expires when those bytes change, which is the only kind of suppression that does not quietly
+  outlive its justification.</li>
+<li><code>revisions/&lt;digest&gt;/</code> — immutable accepted images with HMAC-authenticated receipts <strong>keyed outside
+  the project directory</strong>. A receipt whose key lives in the tree it attests to is decoration.</li>
+</ul>
+<h2>The syscall rule</h2>
+<p>A project may declare up to 128 allowed syscalls by canonical name. The verifier accepts a syscall
+instruction only where the number register holds a <strong>statically proved constant</strong> in that list, and
+refuses every indirect jump, indirect call and uncontrolled return that could reach a trusted
+syscall site. The second half is the part usually missing: an allowlist checked at the call site is
+worth nothing if control flow can arrive there carrying a different number. A span may return only
+under narrow conditions — entered by a direct call at offset zero or started by the loader, issuing
+no syscall, making no call or memory write, and leaving the stack pointer alone.</p>
+<h2>The honest scoreboard</h2>
+<p>The catalog is 95 sealed byte bundles across ten domains, 16,272 code bytes and 383 public cases.
+<strong>Of the 95, 91 verify statically without exception and 4 are pinned in an exceptions file</strong> — the
+shortfall is stated in the same breath as the total. The verification-mode column splits further: 65
+bundles are <code>self_verified</code> and 30, both syscall domains, are <code>audited_syscall_primitive</code>. Calling
+all 95 "verified" would have been easy and wrong; naming the audited tier separately is the kind of
+disclosure that lets a reader price the claim. The code-bytes and public-case columns sum exactly to
+the stated totals, which is a small thing that is nonetheless wrong surprisingly often.</p>
+<p>The project is also unambiguous about what it is not: it executes machine code written by an author,
+and the safety section says run untrusted candidates only inside a disposable network-free guest,
+never exposing credentials or production data, because <strong>a run directly on a host is not sandboxed</strong>.</p>
+<h2>The cost, stated plainly</h2>
+<p>Deleting the compiler deletes a great deal else. The targets are two Linux ABIs and WebAssembly; the
+authored unit is a byte range with a fixed entry address; portability, source-level refactoring and
+every optimisation a compiler performs are gone. The functional prover is opt-in and experimental.
+This is not a general replacement for writing software, and the catalog's scale — sixteen thousand
+bytes of code — says so honestly. What it is, is a clean existence proof that <strong>the gap between the
+verified artifact and the running artifact can be closed</strong>, which is the gap most verification
+stories quietly leave open.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Does your proof cover the artifact that executes, or one a later stage transforms?</li>
+<li>When a construct is outside the model, is it refused or assumed away?</li>
+<li>Is non-vacuity checked as its own query, or inferred from the absence of failures?</li>
+<li>Does the attestation hash the set of obligations, or only the result?</li>
+<li>Is the solver's version bound, and are environmental assumptions pinned by revision?</li>
+<li>When a goal is weakened to make it tractable, which goal does a counterexample come from?</li>
+<li>Are suppressions pinned to the bytes or lines that justified them?</li>
+<li>Is the attestation key outside the tree being attested?</li>
+<li>Does an allowlist check cover the paths that reach the checked site, or only the site?</li>
+<li>Does the published total distinguish what was proved from what was reviewed?</li>
+</ol>
+<h2>What this entry does not verify</h2>
+<p>The toolchain was <strong>not run and no proof was reproduced</strong>. This is a reading of the project's README
+in full and the commands section of its experimental prover documentation, at <code>main</code> on 22 December
+2026. The specification-language rules, the WebAssembly contract, the proof-report reference, the
+JSON schemas, the catalog bundles and the source were <strong>not read</strong>, so every behaviour above is as
+documented. The repository is Apache-2.0 with 5,966 stars and 373 forks as of 22 December 2026,
+created in May 2026. No independent audit of the verifier was found or sought, and the verifier is
+itself the trusted base — a soundness bug in it would invalidate every receipt it has issued.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/google-anneal-rust-verifier/">Google Anneal: a Rust verifier that trusts Lean&#x27;s kernel, not the agents that wrote most of it</a><span class="label">R758 · AI-built software and its verification</span><span class="why">two readings of where a verification story’s trusted base really ends, one keeping a proof kernel and trusting it rather than the agents that wrote the code, the other removing the compiler from the base entirely so that the proved bytes are the shipped bytes.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-audit-found-nothing-where-the-proofs-reach/">The audit found nothing where the proofs reach: a verified language’s own list of what it still trusts</a><span class="label">R967 · AI-built software and its verification</span><span class="why">both are judged on what they refuse to claim - a verified language publishing the list of what its proofs do not cover, and a verifier that refuses unmodeled instructions and unprovable alignment instead of assuming them.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/where-the-memory-safe-language-ends/">Where the memory-safe language ends: a JIT intrinsic wrote past the array</a><span class="label">R431 · AI-built software and its verification</span><span class="why">the gap this project exists to close, seen from the other side - a memory-safe language whose own compiler intrinsic wrote past an array, so the proof about the source said nothing about the code that ran.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/optimize-for-human-verification/">Optimize for human verification: a contract-and-proof language built on the assumption that agents write the code</a><span class="label">R467 · AI-built software and its verification</span><span class="why">two answers to who has to be convinced - a contract-and-proof language built so a person can check the argument, and a receipt built so a machine can re-check exactly which obligations were discharged, with the solver version bound.</span></li></ul><p><a href="/research/map/#R1050">See R1050 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
