@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1058 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://github.com/emollick/onet-tasks" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">llm-judges</span><span class="tag">measurement</span><span class="tag">open-data</span><span class="tag">labour-market</span><span class="tag">claim-checking</span><span class="tag">human-verification</span></div>
+</header>
+<article class="article"><p>A dataset published on 22 December 2026 takes the US Department of Labor's O*NET occupational
+database — 18,838 tasks across 923 jobs — filters it to the 5,327 tasks in 806 jobs that can be
+done start to finish at a computer, and has an AI agent attempt two invented assignments for each:
+an everyday one and a demanding one. Other agents write the assignments, estimate how long a
+professional would need, inspect the finished work for mistakes, and judge what a person would
+still have to do. 10,643 assignments, every prompt, every finished file and every grade published
+under CC BY 4.0, with the programs under MIT.</p>
+<p><img alt="A hexagon map of 18,838 occupational tasks coloured by how much human effort the AI's work still needs" loading="lazy" src="/research/img/2026-12-22-jagged-frontier-map.png" style="max-width:100%;height:auto"/></p>
+<p><em>The project's own published visualisation: each hexagon is one O*NET task, grouped into job
+families, coloured by what a person would still have to do.</em></p>
+<p>The headline numbers are easy to quote and the dataset goes to considerable trouble to stop you
+quoting them alone. That is the reason to read it.</p>
+<h2>The strictness ladder</h2>
+<p>The same work scored by graders of increasing independence, as the repository reports it:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Who grades</th>
+<th>Everyday</th>
+<th>Demanding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>This study's graders, all assignments</td>
+<td>52% of 5,324</td>
+<td>11% of 5,319</td>
+</tr>
+<tr>
+<td>This study's graders, on the matched subset</td>
+<td>54% of 837</td>
+<td>12% of 835</td>
+</tr>
+<tr>
+<td>Two judges from three other companies, same subset, blind to who did the work</td>
+<td>45% (41–48)</td>
+<td>7%</td>
+</tr>
+<tr>
+<td>This study's graders, on the strictest subset</td>
+<td>57% of 70</td>
+<td>—</td>
+</tr>
+<tr>
+<td>A neutral judge from a third company, by its own list of mistakes</td>
+<td>33% (21–44) of 70</td>
+<td>0 of 60, so at most 6%</td>
+</tr>
+</tbody>
+</table></div>
+<p>"Needs no human effort" is the measure, and the spread is the finding: between about a third and a
+half of ordinary computer work, depending on who grades — and the gap widens as the grader's
+independence rises. The study's own graders run on the same model that did the work, and the
+repository says so in a heading of its own ("these numbers probably flatter the AI") rather than in
+a footnote.</p>
+<p>Four checks establish how much they flatter it, and all four are reusable:</p>
+<p><strong>Score the instrument on work it did not produce.</strong> The same graders were pointed at 98 requests
+from a public dataset for which experienced professionals' work had been published, and found 5.4
+mistakes that matter in the average human piece, passing only 2% of them. A grader that fails
+ninety-eight per cent of professional work is not calibrated to "acceptable", it is calibrated to
+something else, and the number on AI work has to be read in that light.</p>
+<p><strong>Have the competition grade it blind.</strong> Two judges drawn from three other vendors' models, given
+the files and the confirmed mistake list and not told who did the work, put time saved at 97.9%
+against the internal 98.6% — close — but split hard on whether anything remained. Where only
+harmless slips had been confirmed, the internal graders said nothing was left for 96% of
+assignments and the outsiders for 55%. <strong>The two sides agree about the hours and disagree about the
+threshold</strong>, which is exactly the shape you would expect if the instrument is biased in judgement
+rather than in measurement.</p>
+<p><strong>Let the outsiders find their own mistakes.</strong> On 99 assignments two outside judges inspected the
+work themselves. <strong>78% of the mistakes they called important were not on the internal list.</strong> A
+neutral third-company judge confirmed 84% of those (and 98% of the internally-found ones), and with
+everyone's reports in hand counted 2.3 mistakes that matter per assignment rather than 0.8. The
+published mistake lists are, by the project's own statement, far from complete.</p>
+<p><strong>Compare the instrument against human comparisons.</strong> Asked whether an older model's work matched a
+professional's, the internal graders said as-good-or-better 73% of the time and outside judges 78
+to 85%, against 63% for the human experts in the original study. AI judges are kinder to AI work
+than people are, and that is measured here rather than asserted.</p>
+<h2>The grader drifted, and a shuffle test caught it</h2>
+<p>The single most unusual thing in the repository is a caveat most studies would never have found.
+With the same prompts, the same programs and the same model name, the agents that decide what is
+left for a person <strong>got milder at about 22:00 UTC on 12 December</strong>. Of the demanding assignments
+carrying one to three confirmed mistakes that matter, 26% of 2,151 were passed before that hour and
+39% of 387 after it: <strong>13 points (8 to 18)</strong>, holding mistakes, hours and job family constant, and
+<strong>none of 5,000 shuffles of the same assignments produced a step that large at any hour</strong>. Sixty of
+the assignments, thirty either side, hash identically on prompts and programs.</p>
+<p>Three things about how this is handled are worth copying.</p>
+<p>It is found by a program that was written and run as part of the analysis, not by someone noticing
+an odd number. Looking for a step change at an unknown time in your own pipeline's output is a
+cheap thing to do and almost nobody does it.</p>
+<p>The affected columns are <strong>named</strong>: two specific fields "should not be compared across that hour".
+The headline is not affected, and the reason given is structural rather than reassuring — a
+confirmed mistake that matters fails an assignment regardless of what the judges say, so the pass
+rate moved by −0.2 points while the judges' own leniency moved by 13.</p>
+<p>And a confound is volunteered alongside it: the everyday work was graded without the worker's
+covering note before that hour and mostly with it after. The project does not claim to have
+separated the two.</p>
+<p>The practical lesson generalises past this dataset entirely. <strong>A model behind a stable name is not a
+stable instrument.</strong> Anything scored by a hosted model over days or weeks — an LLM judge in CI, a
+moderation classifier, an eval suite, a scoring step in a data pipeline — is a time series whose
+baseline can move without any change on your side. If you cannot date your scores, you cannot tell
+a drifting grader from a changing system.</p>
+<h2>The other honesty markers</h2>
+<p>The caveats section is long and several entries are the kind a publication process usually removes.</p>
+<p>Reliability is reported where it is bad: two outside judges looking independently for mistakes
+agreed on whether human effort was needed in only <strong>56% of 99</strong> assignments, against 50% by chance.
+Re-running the same assignment with a fresh worker reproduced the verdict 74% of the time (51% by
+chance); a new assignment for the same task, 67%. Re-grading the same work from scratch reproduced
+it 88% (everyday) and 94% (demanding) — and those second grades are explicitly a check that no
+reported result uses.</p>
+<p>Failures are enumerated rather than dropped. Eleven assignments have no result: one where the agent
+handed in nothing after six attempts across 343 minutes, and ten where a safety filter stopped the
+model — in nine of those the runner silently substituted an older model, which is named. Some early
+work was truncated by a compute-time limit that was later raised, affecting roughly fifty
+assignments. Workers were told there was no internet before a block actually existed; the field
+recording which attempts ran blocked (8,619 of 10,643) is published, four workers are known to have
+used the network, and the project states that no transcripts were kept so other cases would not be
+known.</p>
+<p>Harm is counted as a category rather than mentioned. Two agents flagged confirmed mistakes that
+could hurt someone and three more, acting as safety officers, opened the work: in 65 everyday and
+221 demanding assignments at least two of the three would not release it until a mistake was fixed,
+with all 341 such mistakes listed — and the same procedure applied to the public professional
+dataset flagged 6 of 98 human pieces.</p>
+<p>And the pre-registration is published: an analysis plan written before any result was read, with a
+dated log of everything added afterwards, including the entry recording the drift discovery.</p>
+<h2>What is not established here</h2>
+<p>Every figure above is produced by AI agents, including the time estimates a professional would
+need, which are the denominator of every "time saved" claim. No person checked the work or the
+grades; the overseer states that he could only spot check. The assignments are invented by the same
+model that then did them, so the work may suit the worker. Tasks needing more than a computer were
+not attempted, which is not the same as failing them.</p>
+<p>The landing page of the visualisation gives the outside judges' everyday figure as <strong>42%</strong>, while
+the repository's own results section gives 45% on the matched 837 and about 48% extrapolated to all
+5,324. Nothing in the source reconciles the three, so the repository's numbers are quoted above with
+their subsets attached rather than picked between.</p>
+<p>Finally, the evidence behind this summary is one file. The repository's README was read in full; the
+prompts, the data tables, the analysis plan and its programs, the grader tests, the repeat runs,
+the second-opinion folders, the multi-round reviewer experiments and every individual assignment
+were not. Every number above is as the README states it, and none has been recomputed from the
+published data — which, since the published data is the point of the artifact, is the obvious next
+thing for anyone to do.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/the-empty-chair-at-the-scoring-table/">The empty chair at the scoring table: a minimal-pair test for evaluations that grade the wrong thing</a><span class="label">R998 · AI&#x27;s effect on people</span><span class="why">both ask what a scoring step is actually measuring; this one answers it empirically by pointing the same grader at human work and at a rival model.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/small-model-that-reads-the-whole-trajectory/">A small model that reads the whole trajectory</a><span class="label">R900 · Agent principles and patterns</span><span class="why">a judge model evaluated as a product there, a judge model audited against three vendors and against itself here.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/nine-in-ten-of-what/">Nine in ten of what: reading Google’s AI Economy ATLAS 2.0</a><span class="label">R947 · AI&#x27;s effect on people</span><span class="why">another occupational-exposure estimate, and the same question of what the denominator is - here every hour figure is itself an AI estimate.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/four-hundred-and-seventy-listed-one-hundred-and-fifty-three-scored/">Four hundred and seventy listed, one hundred and fifty-three scored</a><span class="label">R949 · Agent principles and patterns<span class="weak-tag">weak</span></span><span class="why">both publish a scored corpus and both have to say how much of the score is the scorer.</span></li></ul><p><a href="/research/map/#R1058">See R1058 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
