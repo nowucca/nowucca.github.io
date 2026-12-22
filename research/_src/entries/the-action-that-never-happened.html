@@ -1,0 +1,93 @@
+<p>A plausibility filter for observability data has added a layer that sits in front of Kubernetes
+autoscalers and judges what they do — and, more unusually, what they fail to do. The published
+step-by-step explainer walks a simulated three-zone cluster through eight failure scenarios, scores
+each one against recorded ground truth, and prices the false alarms beside the detections. It is
+the clearest worked example to date of a control gate whose policy is not written by hand.</p>
+<h2>The architecture</h2>
+<p>Two controllers scale a simulated payment system: the Horizontal Pod Autoscaler adds and removes
+pods (every 30 s, reading CPU from metrics-server, which refreshes every 15 s, scaling out above
+65% and in below 20%), and Karpenter adds and removes the nodes they run on (every 5 s, launching
+after pods have been pending 10 s, with nodes ready in 45 s to two minutes, and consolidating
+under-used nodes after a minute within a disruption budget).</p>
+<p>Four layers judge the stream. A hot path attaches a confidence verdict to each sample; a cold path
+learns how each series and its peers normally behave; a <strong>control filter</strong> judges every controller
+action as allow, hold or deny; and a <strong>model filter</strong> checks whether each action had the effect its
+controller expected, by a deadline.</p>
+<p>The design decision worth copying is where the control filter's rules come from. They are imported
+from the controller's own existing configuration object — <code>plausibility-control import nodepool
+nodepool.yaml --controller karpenter</code>. The NodePool's <code>limits</code> become a cap on nodes added; its
+<code>disruption.budgets</code> become a cap on how many may go at once, including scheduled budgets and
+reasons; <code>consolidateAfter</code> sets both the settling time after a launch and how often launch and
+consolidation may reverse each other. A trigger clause expects a launch within 60 s of pods pending
+for 30 s, and an expected effect (pending pods halve within 5 minutes of a launch) feeds the model
+filter. Nothing is authored in a new policy language, and imported contracts start in <strong>report
+mode</strong>: the filter says what it would do and changes nothing. Enforce mode is switched on
+deliberately, per contract, and involuntary disruptions such as spot interruptions are never
+refused.</p>
+<h2>The scenarios, and which layer caught which</h2>
+<p><img alt="Scoreboard table: seven scenarios with their hazard and detection counts across seeds 1 to 3" loading="lazy" src="/research/img/2026-12-22-plausibility-k8s-scoreboard.png" style="max-width:100%;height:auto"/></p>
+<p><em>The project's own scoreboard from its published Kubernetes explainer. Artwork and data: Adrian
+Cockcroft, <code>adrianco/plausibility</code>.</em></p>
+<p>Four results are worth lifting out.</p>
+<p><strong>The controller that does nothing raises no alarm in a system that only checks the actions it is
+shown.</strong> When a NodePool's node limit is lowered to the nodes already running and a surge then
+spreads across all three zones, Karpenter is simply not permitted to launch. No action is emitted,
+so no action can be judged. The contract's trigger clause supplies the missing event: the filter
+reports <code>not_provided</code> — "pods pending for NodePool default held since 31:15; no provision on
+default.b within 60 s". <strong>Any gate that only inspects the requests it receives has this blind spot,
+and closing it requires the policy to state what the controller owes, not only what it may do.</strong></p>
+<p><strong>The retry storm is invisible to the layer you would expect to catch it, and visible to another.</strong>
+With no cloud capacity in one zone, every launch there fails after 30 s; Karpenter retries every
+90 s, asking for more each time — 74 failed launches, up to 206 pods pending. The control filter
+<strong>allows every one of them</strong>, correctly: each is within limits and budgets, and retrying is the
+right thing to do. Judging actions one at a time cannot see a storm. What catches it is the model
+filter, on the expected <em>effect</em>: a launch should halve pending pods within five minutes, and
+pending was up 8,500%, so the launch is a <code>model_mismatch</code>. <strong>A permission check and an outcome
+check fail on different scenarios; a design with only one of them has a named gap.</strong></p>
+<p><strong>Detection is not instant, and the explainer says how late it is.</strong> When metrics-server freezes a
+zone's CPU at 71% and the HPA scales out on the frozen value, the cold path lowers confidence to 191
+and every subsequent scale-out is held — but <strong>two scale-outs on the frozen value went through
+first</strong>, and counting from the point where the reading was a minute old, noticing took <strong>112
+seconds</strong>. A mislabelled series (a zone's node CPU carrying another zone's topology label, with its
+value stuck) is flagged after <strong>111 seconds</strong>, and the flag is on the signal, since no action is
+itself wrong.</p>
+<p><strong>Staying quiet is scored as a requirement.</strong> A spot interruption with two minutes' notice is
+Kubernetes working as designed: the filter allows every action and raises no flag, and the
+interruption is recorded as benign and involuntary. The explainer states the reasoning directly — a
+filter that complained here would soon be switched off.</p>
+<h2>What the measurement actually supports</h2>
+<p>The clean twin is the instrument that makes the cost legible: the same scenario with the fault left
+out, used to count false alarms. On the clean surge all 73 judged actions are allowed and the
+control filter raises nothing.</p>
+<p>The costs the project reports against itself, on seeds 1 to 3:</p>
+<ul>
+<li>Control flags on clean runs: <strong>none</strong>, except 2 of 280 decisions in the stale-metrics twin —
+  consolidations inside the contract's five-minute conflict window after a scale-out, as a surge
+  ends.</li>
+<li>The <strong>model filter flags 2 to 10% of clean decisions</strong> when a surge needs new nodes, "because it
+  does not yet allow for node launch time". That is a declared, unfixed weakness, stated in the body
+  and again in the scoreboard, not a footnote.</li>
+<li>Cold-path flags outside surges: under 0.03% of samples.</li>
+</ul>
+<p>The limits a reader should carry away are equally plain. Everything above is <strong>simulator output on
+three seeds</strong>, with ground truth recorded separately from the telemetry; a hazard counts only in
+seeds where it actually occurred, which is why several rows read 2/2 or 1/1 rather than 3/3. The
+scenarios are part of a golden corpus where three independent implementations agree byte for byte,
+which constrains <em>consistency</em> rather than <em>realism</em>. The project's own next steps name what is
+missing: a watcher on a live cluster, an admission webhook that warns, and a run on managed
+Kubernetes with the real node autoscaler.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Does your controller policy name what the controller <strong>owes</strong> — an action expected within a
+   deadline — or only what it is allowed to do?</li>
+<li>Is the policy derived from configuration the system already carries, or is it a second artifact
+   that can drift from the first?</li>
+<li>Do you have both a permission check and an outcome check, and can you name a failure each one
+   misses?</li>
+<li>What is the <strong>detection latency</strong>, and how many wrong actions pass before the gate closes?</li>
+<li>Do you run the clean twin of every scenario, and do you publish the false-alarm rate beside the
+   detection rate?</li>
+<li>Is the gate in report mode by default, with enforcement opted into per contract, and are
+   involuntary events exempt?</li>
+<li>When two controllers act on the same resource in opposite directions, does either of them know?</li>
+</ol>
