@@ -1,0 +1,139 @@
+<p>A biomedical research group published an external memory that lets a fixed language-model agent
+improve across rounds of work without retraining and without correct-answer labels. A pointer to it
+circulated with three methodological criticisms attached. Two of them invert when the paper's own
+ablation table is read, and the third is the paper's own finding, stated in its own abstract. The
+useful entry is not the headline accuracy number; it is what the ablation decomposes, and what the
+authors are careful not to claim.</p>
+<h2>The mechanism, in the order the parts depend on each other</h2>
+<p>A fixed agent attempts a task. A <strong>reviewer model that never sees the correct answer</strong> scores the
+attempt for soundness — whether the analysis was set up correctly, whether the checks a competent
+analyst would run were run. Code turns those scores into a reliability figure that <strong>falls faster
+than it rises</strong>. A curation step distils surviving attempts into <strong>principles</strong>: short, readable
+rules describing analysis strategies and checks, <strong>with answers deliberately excluded</strong>. Low-trust
+items are forgotten. Each new task is handed the few principles that fit it.</p>
+<p>Nothing in that loop needs a label. That is the point: in this domain the verdict on an analysis
+arrives months later, from an experiment, or never.</p>
+<h2>What the ablation actually decomposes</h2>
+<p><img alt="Mean accuracy over rounds 4–12 on a mixed stream of five benchmarks, by memory condition" loading="lazy" src="/research/img/2026-12-22-dime-memory-ablation.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the paper's own Table 3 (arXiv:2612.24873v2, CC BY 4.0), reproduced here.</em></p>
+<p>Five conditions on a mixed stream of five benchmarks, 458 tasks, mean accuracy over rounds 4–12:</p>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Mean</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No memory</td>
+<td>55.1</td>
+</tr>
+<tr>
+<td>Raw transcripts</td>
+<td>55.1</td>
+</tr>
+<tr>
+<td>Without curation</td>
+<td>54.8</td>
+</tr>
+<tr>
+<td>Random signals</td>
+<td>57.3</td>
+</tr>
+<tr>
+<td>The method</td>
+<td>63.0</td>
+</tr>
+</tbody>
+</table>
+<p>The two rows that matter are the middle ones.</p>
+<p><strong>Logging everything is worth nothing, and may be worth slightly less than nothing.</strong> Keeping raw
+transcripts scores exactly at the no-memory level. Keeping every attempt without curation scores
+<em>below</em> it. In the longer run reported separately, the uncurated memory grew to <strong>27× the curated
+memory's size</strong> while sitting at the no-memory level and spending about a quarter more model tokens
+per round. The mechanism for the failure is mundane and checkable: the uncurated store's files
+<strong>exceeded the agent's context window</strong>, so the agent opened them in 22–33% of attempts per round
+and opened the transcript folder in about 9%. A memory too large to read is not a memory.</p>
+<p><strong>And the reliability signal is carrying most of the gain, not decorating it.</strong> The "random
+signals" row is the method run with its reviewer scores, audit labels, relevance ratings and
+attempt-agreement figures <strong>replaced by random values drawn from the method's own distributions</strong> —
+so the memory keeps the same shape, the same size discipline, the same principle format, and only
+the judgement is noise. It scores 57.3 against 55.1 with no memory and 63.0 with real signals.
+Roughly a quarter of the improvement is the <em>structure</em> of a curated memory and three quarters is
+the <em>content</em> of the reliability signal.</p>
+<p>That is the number to carry out of this paper, and it is the one a casual reading gets backwards.
+A pointer to this work claimed that "the verdict weighs little, as shuffled reviewer scores barely
+moved accuracy". Shuffled scores moved accuracy by 2.2 points out of a 7.9-point gain over no memory, and left 5.7
+points on the table. <strong>The ablation that was cited as evidence the judgement does not matter is the
+evidence that it does.</strong></p>
+<h2>The second criticism, and where it is half right</h2>
+<p>The same pointer objected that the headline figure — a frontier model reaching <strong>85.6%</strong> on a
+90-problem open-ended bioinformatics benchmark — is measured against <strong>79.3% in a separate
+leaderboard run, not a memory-off control</strong>. The figure caption does label the dashed comparison
+lines as leaderboard baselines, so <strong>for that one headline the objection holds</strong>. But the Methods
+section states the protocol plainly: every benchmark compares the method against <strong>the same agent
+without memory</strong>, and in the label-free protocol neither of the two competing memory methods
+receives labels either. The ablation above is that control, run on 458 tasks rather than 90.</p>
+<p>So the honest reading is narrower and more useful than either the headline or the objection: <strong>the
+marquee number is presented against an external baseline and should not be quoted as a controlled
+effect; the controlled effects are 7.9 points over no memory on the mixed stream, and 8.3 points (95% CI
+5.8–10.8) over the same memory with curation switched off.</strong> A paper can
+have a loose headline and a tight protocol at the same time, and the way to find out is to read the
+Methods rather than the figure.</p>
+<h2>The finding the authors volunteer, which is the actual contribution</h2>
+<p>The third claim in the pointer is not a criticism of the paper; it is the paper's own result, and
+it is the reason this entry exists.</p>
+<p>In a Crohn's disease case study the agent's <strong>self-assessed quality score ran opposite to
+validation quality</strong>. Of the drug targets it proposed, <strong>93% agreed in direction with an
+independent cohort of over 3,000 patients when the comparison group was matched on inflammation —
+and as few as 17% under alternative but superficially reasonable mappings</strong>, some reversing the
+correlation outright. The paper's sentence about those alternatives is the one worth keeping: the
+pipeline still runs, the statistics can remain highly significant, and the plots can look
+convincing.</p>
+<p>So the split the work actually establishes is: <strong>methods can be learned inside the agent's loop
+without labels; findings cannot be judged there at all.</strong> The memory successfully offered the right
+validation method and the agent still never tied its best comparison to the matching reference. A
+human fixes the comparison group before a target is nominated, and no amount of label-free
+self-improvement substitutes for that.</p>
+<p>Note what this does to the usual framing of self-assessment. The reviewer model is a <em>good</em> signal
+for soundness — the ablation proves it is doing three quarters of the work. The same self-assessment
+is <em>anti-correlated</em> with whether the conclusion is true. <strong>Soundness and correctness are different
+axes, a judge can be reliable on one and inverted on the other, and the one it is reliable on is the
+one that generalises.</strong></p>
+<h2>Design choices worth stealing</h2>
+<ul>
+<li><strong>Asymmetric trust.</strong> Reliability falls faster than it rises. A memory that forgets a bad item
+  quickly and earns a good one slowly is cheap to implement and is the difference between the
+  "without curation" row and the method row.</li>
+<li><strong>Store checks and strategies, not answers.</strong> Principles describe <em>how to analyse and what to
+  verify</em>, with answers excluded. The frozen memory then improved most agents that later received
+  it, across six further benchmarks and every harness/model combination tried — so it <strong>outlives the
+  model it was built with</strong>. An answer-bearing memory cannot do that.</li>
+<li><strong>Different evidence bars for different kinds of rule.</strong> Checks are admitted from any attempt,
+  including failed ones, because a wrong attempt costs a few tool calls and still shows which check
+  would have caught it. Rules that <em>dictate a decision</em> are admitted only from strong attempts,
+  because they can override the agent's own evidence. One memory, two admission thresholds, sorted
+  by blast radius.</li>
+<li><strong>Ablate the signal, not just the component.</strong> Replacing the scores with random draws <strong>from the
+  component's own distributions</strong> holds size, format and plumbing fixed and varies only judgement.
+  That is a sharper instrument than deleting the component, which confounds the signal with
+  everything the component also does. Reusable anywhere a scoring step feeds a retention rule.</li>
+<li><strong>No single curation step mattered alone.</strong> The authors say so explicitly. Interaction effects
+  of this shape are the reason a component-by-component ablation can report "nothing matters" about
+  a system that works.</li>
+</ul>
+<h2>What this entry does not verify</h2>
+<p>The paper was read in slices: abstract, contributions, the baselines paragraph in Methods, the
+ablation table and its supplementary text, and the discussion passage on mapping choices. <strong>Most of
+the Results, the remaining figures and their captions, the supplementary table behind the 93%/17%
+range, and the full Methods were not read.</strong> The benchmarks themselves were not examined, so the
+difficulty and label quality of the 458 tasks are taken as the paper states them. The competing
+memory methods it compares against were not read, and the pointer's separate claim about one of
+them — that a coin-flip label retained most of its gain — <strong>was not checked and is not repeated
+here as fact</strong>. No code-availability section appears in the version read, and no repository was
+found; the method is specified in prose, not inspected.</p>
+<p>The accuracy figures are the authors' own, measured by the authors, on benchmarks the authors
+selected, by a team overwhelmingly employed by one pharmaceutical company, which the paper
+declares. The ablation's internal comparisons are the part of this that does not depend on trusting
+the absolute level.</p>
