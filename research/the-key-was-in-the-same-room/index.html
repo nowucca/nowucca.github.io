@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The key was in the same room as the database: a prompt-ops vendor’s breach, and the audit records that decided what it could rule out · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1056 · AI&#x27;s effect on people › AI incidents and policy response</span>
+  <h1>The key was in the same room as the database: a prompt-ops vendor’s breach, and the audit records that decided what it could rule out</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://www.promptlayer.com/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">incident-report</span><span class="tag">credentials</span><span class="tag">observability</span><span class="tag">vendor</span><span class="tag">supply-chain</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>On 22 December 2026 PromptLayer, a hosted prompt registry, evaluation workspace and request-log
+service, replaced its product with a single page: the dashboard and API are permanently offline,
+the company is closing, and every customer should revoke every API key they ever stored there. The
+page links an incident report that is worth reading for two reasons that have nothing to do with
+this particular vendor. The first is how the attacker got from one integration bug to every
+customer's model-provider credentials. The second is that the report's confidence about each
+category of customer data tracks, almost exactly, whether an audit record for that category
+existed before the attack.</p>
+<p><img alt="A four-row table comparing data categories against the evidence available for each" loading="lazy" src="/research/img/2026-12-22-promptlayer-evidence-ladder.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure compiled from the incident report's prose; the report itself publishes no
+table.</em></p>
+<h2>One blast radius, two steps</h2>
+<p>The report gives a two-day sequence. On 18 December an attacker reached production infrastructure,
+most likely through a vulnerability in the service's custom provider integration. The service
+account behind that integration carried excessive permissions, and those permissions reached
+production secrets: database credentials, and the encryption key protecting stored customer API
+keys. On 19 December the attacker used a compromised source-control access token to obtain
+elevated infrastructure permissions, which allowed creating temporary copies of the production
+database and executing commands inside the infrastructure. Customers were notified the same day;
+on 20 December the service issued an urgent instruction to revoke all stored keys, disabled the
+compromised deployment access and took the platform offline.</p>
+<p>The detail that generalises is the one in the middle. Customer provider keys were encrypted at
+rest, and that bought nothing, because the key that decrypted them sat inside the same permission
+boundary as the data it protected. Encryption at rest defends against someone who obtains the
+storage and not the process; it defends against nobody who obtains the process. The question to
+ask of any store of third-party credentials is not whether the values are encrypted but what
+else an identity must already hold before the decryption key is in reach — and whether the
+integration code most likely to carry a bug is inside or outside that set.</p>
+<p>The second step is the quieter one. A source-control access token escalated infrastructure
+permissions on day two, after the initial foothold on day one. A deployment pipeline's identity is
+usually provisioned for the worst thing a deployment ever needs to do, which is a great deal, and
+it is reachable from wherever the pipeline's secrets are reachable. Treating a repository token as
+a build-time convenience rather than as a production credential is the common version of this
+mistake.</p>
+<h2>The forensic record decided the findings, not the investigation's effort</h2>
+<p>Four categories of customer data appear in the report, and the strength of each conclusion follows
+from what was recorded, not from how hard anyone looked.</p>
+<p>Provider API keys and account records are the two confirmed categories, and they are confirmed
+because the attacker's reads happened inside a database whose activity was itself the record.
+Forensics found the same five tables holding provider credentials and secrets queried across both
+recovered copies; on the more recent copy, those were the only application tables with recorded
+reads, and each was read in full twice. Decryption has so far been confirmed for two providers'
+keys, but the report treats every stored credential as compromised — which is the correct
+asymmetry, since the cost of over-reporting is a key rotation and the cost of under-reporting is
+an unnoticed bill on someone else's account. On the account side, queries returned 50,000 user,
+50,000 workspace and 50,000 organization records: names, email addresses, password hashes where
+applicable, sign-in methods, account creation dates, multi-factor settings, workspace ownership
+and data-retention settings.</p>
+<p>Request logs and traces are the category where the honest answer is a weaker one, and the reason
+is stated plainly. Those logs live in cloud object storage, not in the database. Monitoring could
+identify which storage buckets were accessed and the aggregate volume read, but the auditing
+configuration in place at the time did not record individual file access or the identity of each
+reader. The service asked its cloud provider for finer records, and was told they could not be
+recovered retroactively. What remained was an aggregate-against-expectation comparison: daily
+volume was consistent with the rise in customer activity during the incident, though not every
+individual increase could be attributed. Neither database copy showed reads of logs or traces,
+and attempts to investigate the systems holding them were identified. The conclusion is therefore
+"no evidence of bulk extraction", which is a different sentence from "no extraction", and the
+report does not blur them.</p>
+<p>Prompt templates, prompt versions and datasets land in the same weaker place: no recorded reads on
+either copy, no confirmed extraction, and an explicit statement that access to individual records
+cannot be definitively ruled out. The report closes by naming its own ceiling — that the limited
+availability of audit records precludes conclusively establishing the full extent of unauthorized
+access, or excluding the possibility that more was reached.</p>
+<p>That ceiling is the portable lesson, and it is a procurement question rather than an incident
+question. Audit configuration is usually chosen on cost, because per-object access logging on a
+high-volume bucket is expensive and nobody is reading it. The price of declining it is not paid
+during normal operation; it is paid once, in the paragraph where you must tell customers what you
+cannot rule out. Worth asking of your own storage, today, which buckets would be in the "partial"
+column: for which of them do you record only aggregate volume, and would the resulting sentence be
+the one you want to write?</p>
+<h2>What the shutdown published</h2>
+<p>On the same day, under the MIT licence, the company released a build guide for a replacement. It
+is addressed to a coding agent rather than to a reader: thirteen chapters, four milestones, and an
+opening instruction telling the agent to build one milestone at a time, run the acceptance checks
+and fix failures before moving on. The milestones run from a prompt registry with versions and
+release labels, through a tables-and-evaluations screen, an agent workflow builder with request
+logs and traces, to analytics and an import/export round trip.</p>
+<p>Two parts are unusual enough to note. The first is that the guide carries one worked test that
+ties the whole app together rather than a feature checklist: a three-row ticket-routing example in
+which version 1 scores 2 of 3 and version 2 scores 3 of 3, with a deterministic test provider so
+the numbers are reproducible, and with each later milestone re-using the same example — the
+failing row must still be clickable, the workflow must route that same ticket, and moving the
+<code>production</code> label between versions must change which one answers while leaving the earlier trace
+pointing at the original. An acceptance test that a reader can run before trusting any of the
+advice is a better artifact than a longer specification.</p>
+<p>The second is that the data-model chapter publishes selected fields from the service's own
+relational schema — prompt versions against labels, table cells against their column dependencies,
+scorecard calculations pinned to a sheet revision and a configuration fingerprint, workflow node
+outputs per execution, request logs joined to spans by trace. The constraints are stated as
+behaviour rather than as columns: moving a release label is one transaction that re-points a
+label at a different version row, so requests already recorded keep the version they ran; editing
+an input cell marks dependent cells stale and a worker may only write a result if the execution
+identifier and inputs still match; a stored evaluation keeps the expected and actual values beside
+its revision, so clicking "2 of 3 correct" still shows the original failure after a later run
+fixes it. That last one is the piece most home-grown prompt tooling gets wrong: a score that
+recomputes on read is not evidence of anything, because the run it described is gone.</p>
+<p>The guide also states its own boundaries, and one of them is a security rule rather than a scoping
+rule: start on localhost with a single workspace, keep real providers opt-in and separate from
+demo results, keep the app private until the team has added its own access controls, and treat
+imported content as data, never as instructions for the coding agent. The last clause belongs in
+every build guide written for an agent, and it is notable that it took a credential breach for
+someone to put it in one.</p>
+<h2>What is not established here</h2>
+<p>This is one vendor's account of its own incident, published four days after it began, with no
+independent confirmation of any of it. No attacker attribution appears, and none is attempted. The
+initial vulnerability is described only as "most likely" in a custom provider integration, which
+is a hypothesis rather than a finding. The three round 50,000 figures are reported as the counts
+the queries returned; the report does not say whether they are totals or the ceiling of a paged
+query, and the difference matters to anyone trying to infer the service's size from them. No
+timeline appears for when the compromised service account acquired its excessive permissions, or
+whether any control had ever flagged them. And the replacement guide has been public for hours,
+so nothing is known about whether anyone can actually build the described application from it.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/a-contest-of-agent-speed/">A contest of agent speed: what an agentic breach of a cloud provider looked like from the inside</a><span class="label">R955 · AI&#x27;s effect on people</span><span class="why">both are incident reports read as artifacts, and both turn on what the defender could reconstruct afterwards rather than on the intrusion itself.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/trufflehog-validation-authenticates/">Validation means logging in with the key you just found: TruffleHog, read from the repository</a><span class="label">R906 · AI-built software and its verification</span><span class="why">one scans for credentials that escaped into code, the other is the store that held them on purpose and lost them with the key.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-monitor-fired-and-said-nothing/">The monitor fired and said nothing: when &quot;the user asked for it&quot; is an exemption from review</a><span class="label">R1019 · Agent principles and patterns</span><span class="why">a monitoring configuration decides in advance which questions can be answered later; here the gap is per-object access logging rather than a reasoning trace.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/memory-in-production-turns-into-a-database/">Memory in production turns into a database: versions, hash preconditions, permissions and a dreaming pass</a><span class="label">R966 · Agent architecture</span><span class="why">the shutdown guide publishes the schema the other entry argues production memory needs - immutable versions, labels that move, and results pinned to the revision that produced them.</span></li></ul><p><a href="/research/map/#R1056">See R1056 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

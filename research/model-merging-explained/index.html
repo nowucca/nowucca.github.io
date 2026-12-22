@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Model merging explained: what linear, SLERP, TIES, DARE and frankenmerges each assume · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1057 · AI education › Teaching materials and glossaries</span>
+  <h1>Model merging explained: what linear, SLERP, TIES, DARE and frankenmerges each assume</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://blog.bytebytego.com/p/how-to-make-a-stronger-model-by-stitching" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">model-merging</span><span class="tag">open-weights</span><span class="tag">fine-tuning</span><span class="tag">teaching</span><span class="tag">explainer</span></div>
+</header>
+<article class="article"><p>As of 22 Dec 2026. Source: <a href="https://blog.bytebytego.com/p/how-to-make-a-stronger-model-by-stitching">ByteByteGo, "How To Make A Stronger Model By Stitching Together Multiple Models"</a> (22 Dec 2026), from the newsletter. The post cites the Model Soups, task arithmetic, DARE ("Language models are Super Mario") and evolutionary model merging papers; those were not read here. The post has no benchmark of its own.</p>
+<p><strong>Bottom line.</strong> Model merging builds a new checkpoint by combining the weights of existing ones, with no further training and no extra inference cost: two compatible 7B models merge into one 7B model. It works best when the sources were fine-tuned from the same base, because then each source can be described as a set of changes from that base (a "task vector"), and merging becomes a question of how to combine those changes. Every method below is a different answer to that question, and none of them knows which changes matter for your task. Only evaluation tells you whether a merge worked.</p>
+<h2>The methods, and the assumption each makes</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>What it assumes</th>
+<th>Where it fails</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linear</strong></td>
+<td>Weighted average of corresponding weights. With a shared base, the same as adding the averaged deltas to the base</td>
+<td>The sources sit in one region where nearby weights all perform well (the Model Soups finding)</td>
+<td>Opposite deltas cancel (+0.04 and −0.04 give 0); a change made by one model is halved by a model that left it alone. A 70/30 weighting is not 70% of one skill</td>
+</tr>
+<tr>
+<td><strong>SLERP</strong></td>
+<td>Interpolates along the arc between two weight vectors instead of the straight line</td>
+<td>Keeping the vector's length matters more than the straight-line average</td>
+<td>Only for two models; a geometric choice, not a measure of skill. When vectors point the same way it is almost identical to linear</td>
+</tr>
+<tr>
+<td><strong>TIES</strong> (Trim, Elect sign, Merge)</td>
+<td>Keep each model's largest deltas, pick the sign with the greater total magnitude at each position, average only the deltas that agree</td>
+<td>Small deltas are noise, and sign conflicts are interference</td>
+<td>The discarded opposite-sign delta may have mattered. Example: +0.06, +0.04, −0.08 merge to +0.05, against +0.0067 for a plain average</td>
+</tr>
+<tr>
+<td><strong>DARE</strong> (Drop And REscale)</td>
+<td>Randomly zero a large fraction of deltas (90% or more) and scale up the rest so the expected value is unchanged</td>
+<td>Fine-tuning deltas are highly redundant</td>
+<td>Large deltas from the base break it; results depend on the random mask, so try several seeds. It does not shrink the model: dropped deltas fall back to base weights</td>
+</tr>
+<tr>
+<td><strong>Frankenmerge</strong></td>
+<td>Stack whole transformer blocks from different checkpoints (blocks 1-16 from A, 17-32 from B)</td>
+<td>A block can work on representations it was not trained on</td>
+<td>The seam between blocks. Matching tensor shapes is not matching representations; embeddings, tokenizer and output layers must still agree</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Why it matters</h2>
+<ul>
+<li><strong>It needs the weights.</strong> Merging is only open to people with checkpoints, so it is an open-weights technique. API access to a model is not enough.</li>
+<li><strong>Same base, or don't bother.</strong> Two independently trained networks can learn the same features in different positions, so averaging matching positions mixes unrelated parts. Shared ancestry makes merging plausible, not safe.</li>
+<li><strong>Skills are not located in layers.</strong> The post is careful to say that a model's "coding ability" is not a module in the checkpoint, and that a working frankenmerge is an experimental result, not proof that a skill lives in particular layers.</li>
+<li><strong>Knobs are hyperparameters.</strong> TIES's keep fraction, DARE's drop rate, merge weights: all are tuned against an evaluation set, which makes the merge as good as that set.</li>
+</ul>
+<h2>Teaching notes</h2>
+<ul>
+<li>Start from the task vector: base weight 0.50, fine-tuned 0.54, delta +0.04. Every method is then a rule for combining deltas, and the worked numbers in the table carry the whole idea.</li>
+<li>The one-line contrast with ensembling is useful: an ensemble runs several models and combines outputs; a merge combines weights once and runs one model.</li>
+<li>The post is an explainer from secondary sources, with no experiments. Pair it with a hands-on merge (for example, two fine-tunes of one small open model) and an eval, so students see a merge that fails as well as one that works.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/harness-adapters-rl-tuned-qwen-pi/">Harness adapters: RL-tuning an open model for one coding agent</a><span class="label">R126 · Agent architecture</span><span class="why">a fine-tuned open model for one harness is the kind of specialised descendant merging combines.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/dynamic-expert-pruning-per-agent-moe/">Dynamic Expert Pruning: per-agent MoE expert masks from the agent&#x27;s own prompts</a><span class="label">R239 · Infrastructure for agents at scale</span><span class="why">two weight-level ways to adapt an open model without retraining: merging deltas, and masking MoE experts per agent.</span></li></ul><p><a href="/research/map/#R1057">See R1057 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
