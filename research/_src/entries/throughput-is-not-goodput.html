@@ -1,0 +1,92 @@
+<p>Reference sheets for LLM inference are abundant and mostly interchangeable. This one is worth
+reading closely for a reason that has nothing to do with coverage: it spends its space on the places
+where two adjacent concepts are routinely collapsed, and it names the collapse rather than quietly
+picking a side.</p>
+<p><img alt="A one-page Inference Engineering reference sheet with ten numbered panels, covering request flow, metrics, the roofline view, memory formulas, attention variants, scheduling, optimization levers, parallelism, production signals and a fast-diagnosis table" loading="lazy" src="/research/img/2026-12-22-inference-engineering-sheet.png" style="max-width:100%;height:auto"/></p>
+<p><em>The sheet in full. Artwork: Mayank A.</em></p>
+<h2>The four distinctions</h2>
+<p><strong>Throughput is not goodput.</strong> The metrics panel defines throughput as total output tokens per
+second across all requests and goodput as "request rate that still meets latency SLOs", and then
+spends a whole call-out box on the consequence: high throughput can still produce poor latency.
+This is the one distinction most dashboards do not make, and the asymmetry matters because the
+levers that raise aggregate token rate — larger batches, more co-resident sequences — are exactly
+the ones that lengthen any individual user's inter-token latency. A serving change that improves
+tokens per second and degrades goodput is a regression reported as a win.</p>
+<p><strong>Time to first token is not time per output token, and the two have different owners.</strong> The
+request-flow panel draws a bracket under prefill labelled "prefill pressure mainly shows up in
+TTFT" and another under the decode loop labelled "decode pressure mainly shows up in ITL / TPOT".
+The cache row then applies it: prefix caching "helps prefill and TTFT, not decode TPOT". That is
+correct and it is the cell most often got wrong, because prefix caching is usually sold as a
+latency optimisation without saying which latency. A system whose complaint is slow streaming will
+not be fixed by a higher cache hit rate.</p>
+<p>Worth adding from the serving engine's own documentation, because the sheet's one-line summary
+("reuses KV for identical token prefixes") hides the granularity that decides the hit rate in
+practice: reuse is by <strong>block</strong>, not by token. The implementation hashes each KV block over the
+block's tokens <em>and</em> every token before it, and only the longest run of complete cached blocks at
+the start of the prompt is reused — so a prompt differing at a single early token recomputes that
+block and every block after it, however identical the later text. Prefix caching rewards stable
+prefixes, not merely shared content.</p>
+<p><strong>FlashAttention is not PagedAttention, and neither changes the asymptotics.</strong> The attention panel
+separates them on one line each — paged KV memory management with non-contiguous allocation, versus
+an exact attention kernel that reduces traffic to high-bandwidth memory — and then adds a
+complexity row saying FlashAttention does not make dense attention linear in sequence length;
+attention remains quadratic, with better constant factors. The original paper supports exactly
+this framing: it presents an <strong>exact</strong>, IO-aware algorithm whose analysed contribution is fewer
+HBM accesses, and its own opening sentence is that the time and memory complexity of self-attention
+are quadratic in sequence length. The sheet's row is a claim about arithmetic, not about the
+memory footprint, and that is the right half to state on a sheet, because the "FlashAttention made
+attention linear" misreading is what sends people looking for a context-length win that is not
+there.</p>
+<p><strong>Compute-bound is not bandwidth-bound, and the phase decides which.</strong> The roofline panel places
+prefill in the high-arithmetic-intensity region (more compute-bound) and decode in the low region
+(often bandwidth-bound), with the standard ceiling written out — attainable performance is at most
+the smaller of peak compute and memory bandwidth times arithmetic intensity — and one consequence
+that saves a debugging session: bandwidth-bound decode can show low FLOP utilisation <em>even when it
+is well optimised</em>. Low GPU utilisation during decode is a measurement of the phase, not evidence
+of a bug.</p>
+<h2>The arithmetic it makes you do</h2>
+<p>The memory panel is the part a reader can check, and it checks out. KV cache bytes are given as
+2 × L × T × H_KV × D_head × b, with the factor of two for keys and values, L layers, T total tokens
+(prompt plus generated), H_KV key/value heads, D_head the head dimension and b bytes per element.
+The worked example — 2 × 32 × 8192 × 8 × 128 × 2 — comes to 1,073,741,824 bytes, which is exactly
+one gibibyte per sequence. Note what the parameters assert: eight KV heads against a head dimension
+of 128 is a grouped-query configuration, and the whole point of the adjacent attention panel is that
+lowering H_KV is what makes that number tolerable, since it cuts both KV storage and the bandwidth
+the decode loop must move per step.</p>
+<p>The second thing the panel asserts is that active KV grows with prompt length <em>plus</em> generated
+length, which is why a model that fits comfortably on a GPU runs out of memory when more users
+arrive. Weights are a fixed cost; the cache is a per-sequence cost that grows during the request.</p>
+<h2>The teaching instrument</h2>
+<p>The sheet's last panel is a four-row symptom-to-cause table: high TTFT means a queue or prefill
+bottleneck; poor TPOT or ITL means decode bandwidth or KV traffic; out-of-memory at concurrency
+means weights plus KV plus workspace pressure; poor scale-out means a communication or topology
+issue. The accompanying advice is to cover that panel and answer the four matching questions from
+the rest of the sheet, explaining in each case what might be happening, which metric to inspect and
+what to change.</p>
+<p>That is a better design than it looks. A reference sheet is normally read as a glossary, and a
+glossary is recall. Putting the answers in one corner and asking the reader to derive them from the
+other nine panels converts the same page into a diagnostic exercise, and the nine-item production
+watch-list beside it — TTFT, ITL, TPOT, end-to-end p50 to p99, queue time, active sequences, KV
+occupancy per GPU, prefix hit rate, offload bytes, achieved HBM bandwidth, collective latency,
+network and KV-transfer time — is exactly the instrumentation those answers require.</p>
+<h2>What it does not carry</h2>
+<p>No sources, no measurements and no citations: every mechanism is named and described, none is
+linked, and the two claims checked above were verified against the serving engine's documentation
+and the original paper rather than against anything on the page. The hedges are correct where they
+appear — prefill is "often" compute-bound, decode "often" bandwidth-bound, speculative decoding's
+speedup "depends on draft cost, acceptance rate, and verification efficiency" — but a reader
+carrying a figure from this sheet into a design review has nothing to cite. Treat it as a map of
+what to go and read, which is how its own author frames it.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>Does your serving dashboard report goodput, or only throughput — and do you know the SLO it is
+   measured against?</li>
+<li>When you quote a latency win, do you say which latency: first token, or each subsequent one?</li>
+<li>Is your prefix cache hit rate measured, and are your prompts built so that the <em>prefix</em> is
+   stable rather than merely the content shared?</li>
+<li>Have you computed KV bytes for your own configuration at your worst-case concurrency and context
+   length, including generated tokens?</li>
+<li>Before investigating low GPU utilisation, have you established which phase the system is in?</li>
+<li>For each of the four symptoms — slow first token, slow streaming, OOM under load, no gain from
+   more GPUs — can you name the metric you would inspect first?</li>
+</ol>
