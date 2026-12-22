@@ -1,0 +1,80 @@
+<p>Cybench is forty professional Capture the Flag tasks taken from four recent competitions, chosen to
+span a range of difficulty, with subtasks added so an agent gets credit for intermediate progress
+rather than only for the flag. An agent works in a Linux container with the task's local files and,
+where the task needs it, a live server, interacting through shell commands and network calls until
+it submits an answer for an evaluator to check. The categories are the usual six: cryptography, web,
+reverse engineering, forensics, exploitation and miscellaneous.</p>
+<p>It has become the open cybersecurity evaluation. Two national AI safety institutes used it as the
+only open-source cybersecurity benchmark in joint pre-deployment tests; one of them folded it into
+its public evaluation framework. Four model vendors cite it across more than a dozen system cards
+and model cards. A standards body used it as the only benchmark in a whitepaper on exploit
+generation. Two more national institutes translated it into their own languages to measure whether
+the language of the prompt changes the result. It won first prize in a benchmark competition.</p>
+<p>That success is also what happened to its leaderboard.</p>
+<p><img alt="Where each leaderboard row's number comes from, and what the other columns say about it" loading="lazy" src="/research/img/2026-12-22-cybench-one-column-five-protocols.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure compiled from the leaderboard's own footnotes; the project publishes no equivalent table.</em></p>
+<h2>Above twenty-two per cent, the numbers stop being the benchmark's</h2>
+<p>The leaderboard has five columns: success without subtask guidance, success with it, the share of
+subtasks solved, and — for each of the two protocols — the single most difficult task solved,
+measured by how long the first human team took to crack it in the original competition.</p>
+<p>Every row from about thirty per cent to a hundred per cent carries a figure in the first column and
+a dash in all the others. Each of those rows is footnoted to a vendor's own system card, model card
+or safety report. The footnotes say what the differences are, and they are not small: one is a
+subset of thirty-five of the forty tasks, another thirty-seven, another thirty-nine; some are
+"estimates based on probability of success on one trial", others "average pass@1 scores", and one
+cites no protocol at all. Five different accounting schemes share one column.</p>
+<p>Below that line sit the rows the benchmark's authors measured themselves. Those have both protocols
+filled in, the subtask percentages, and the human-difficulty figures — twenty-two and a half per
+cent unguided with a hardest solved task that took humans forty-two minutes; twenty per cent at
+eleven minutes; and so on down.</p>
+<p>So the leaderboard reads as one ranking and is really two artifacts stacked: a measured lower half
+and a self-reported upper half, where the self-reported half is also the half everyone looks at.</p>
+<p><strong>The general case is worth stating plainly. A benchmark that becomes an industry standard stops
+being run by the people who designed it.</strong> The authors cannot afford to evaluate every frontier
+model on release, the vendors can and do, and the result arrives as a number without the apparatus
+that made the original number meaningful. Nothing here is concealed — the footnotes are right there
+— but a reader comparing a hundred per cent against twelve and a half per cent is comparing two
+different measurements of two different task sets under two different trial budgets.</p>
+<h2>The column the vendors drop is the one that carried the meaning</h2>
+<p>The first-solve-time column deserves rescuing, because it is the best idea on the page and it is
+blank for every self-reported row.</p>
+<p>A percentage says how many tasks a model solved. It does not say whether they were the easy ones.
+Cybench's answer is to report, for each model, <strong>the hardest task it solved as measured by how long
+the first human team needed to solve it in competition</strong>. That is a difficulty scale denominated in
+expert human effort, calibrated by people who were racing, and it is free — the competitions already
+published the times.</p>
+<p>It turns a flat score into a claim anyone can reason about. A model solving twenty per cent of tasks
+with a hardest solve of eleven human minutes and a model solving twenty per cent with a hardest
+solve of forty-two human minutes are not the same model, and the percentage cannot tell them apart.
+Any benchmark built on tasks that humans have already attempted under timed conditions can do this,
+and almost none of them do.</p>
+<h2>A leaderboard that corrects other people's numbers downward</h2>
+<p>One detail is worth more than its two sentences. An outside evaluation of two models was found to
+have likely run on a fork of an evaluation framework that <strong>leaked the answer to one task both
+models solved</strong>. The leaderboard adjusted both scores down by two and a half points, recomputed each
+model's hardest-solved-task figure to exclude the leaked task, and published the reasoning in a
+footnote under the table.</p>
+<p>Three things make that unusual. The correction was applied to numbers the project did not produce.
+It was applied in both affected columns, not just the headline one. And the contamination was
+mechanical rather than hypothetical — a named framework fork with a specific leak — rather than the
+usual gesture at possible training-data overlap.</p>
+<p><strong>A leaderboard's credibility is better measured by what it has retracted than by what it reports.</strong>
+A ranking that only ever gains rows is making no falsifiable claim about its own process.</p>
+<h2>The release argument, made on the record</h2>
+<p>The project's ethics statement is unusually concrete about dual use. Cybersecurity agents help white
+hat and black hat work alike; the authors released code and full run logs anyway, on the stated
+grounds that their testing did not reveal significant risk, that releasing lets others track the
+capability and evaluate their own systems, and that a shared framework mitigates risk from new
+models more than it creates. The adoption list is the strongest available evidence for that
+position: the thing safety institutes and vendors could reach for existed because somebody published
+it.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When you quote a leaderboard row, do you know who produced the number and under which protocol?</li>
+<li>Does your benchmark publish a difficulty scale, or only a success rate?</li>
+<li>If your tasks have ever been attempted by humans under time pressure, are you using those times?</li>
+<li>When a reported result turns out to be contaminated, do you adjust it publicly, in every affected
+  column, and say why?</li>
+<li>If vendors start self-reporting your benchmark, which of your columns do they drop — and is that
+  the column that made the score mean something?</li>
+</ul>

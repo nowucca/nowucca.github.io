@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The column that went blank at the top: what happens to a benchmark once the labs report it themselves · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1041 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The column that went blank at the top: what happens to a benchmark once the labs report it themselves</h1>
+  <div class="entry-meta"><span></span><span>Published 2024-08</span><span>Summarized 2026-12-22</span></div>
+  <p><a href="https://cybench.github.io/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">evals</span><span class="tag">security</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">governance</span></div>
+</header>
+<article class="article"><p>Cybench is forty professional Capture the Flag tasks taken from four recent competitions, chosen to
+span a range of difficulty, with subtasks added so an agent gets credit for intermediate progress
+rather than only for the flag. An agent works in a Linux container with the task's local files and,
+where the task needs it, a live server, interacting through shell commands and network calls until
+it submits an answer for an evaluator to check. The categories are the usual six: cryptography, web,
+reverse engineering, forensics, exploitation and miscellaneous.</p>
+<p>It has become the open cybersecurity evaluation. Two national AI safety institutes used it as the
+only open-source cybersecurity benchmark in joint pre-deployment tests; one of them folded it into
+its public evaluation framework. Four model vendors cite it across more than a dozen system cards
+and model cards. A standards body used it as the only benchmark in a whitepaper on exploit
+generation. Two more national institutes translated it into their own languages to measure whether
+the language of the prompt changes the result. It won first prize in a benchmark competition.</p>
+<p>That success is also what happened to its leaderboard.</p>
+<p><img alt="Where each leaderboard row's number comes from, and what the other columns say about it" loading="lazy" src="/research/img/2026-12-22-cybench-one-column-five-protocols.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure compiled from the leaderboard's own footnotes; the project publishes no equivalent table.</em></p>
+<h2>Above twenty-two per cent, the numbers stop being the benchmark's</h2>
+<p>The leaderboard has five columns: success without subtask guidance, success with it, the share of
+subtasks solved, and — for each of the two protocols — the single most difficult task solved,
+measured by how long the first human team took to crack it in the original competition.</p>
+<p>Every row from about thirty per cent to a hundred per cent carries a figure in the first column and
+a dash in all the others. Each of those rows is footnoted to a vendor's own system card, model card
+or safety report. The footnotes say what the differences are, and they are not small: one is a
+subset of thirty-five of the forty tasks, another thirty-seven, another thirty-nine; some are
+"estimates based on probability of success on one trial", others "average pass@1 scores", and one
+cites no protocol at all. Five different accounting schemes share one column.</p>
+<p>Below that line sit the rows the benchmark's authors measured themselves. Those have both protocols
+filled in, the subtask percentages, and the human-difficulty figures — twenty-two and a half per
+cent unguided with a hardest solved task that took humans forty-two minutes; twenty per cent at
+eleven minutes; and so on down.</p>
+<p>So the leaderboard reads as one ranking and is really two artifacts stacked: a measured lower half
+and a self-reported upper half, where the self-reported half is also the half everyone looks at.</p>
+<p><strong>The general case is worth stating plainly. A benchmark that becomes an industry standard stops
+being run by the people who designed it.</strong> The authors cannot afford to evaluate every frontier
+model on release, the vendors can and do, and the result arrives as a number without the apparatus
+that made the original number meaningful. Nothing here is concealed — the footnotes are right there
+— but a reader comparing a hundred per cent against twelve and a half per cent is comparing two
+different measurements of two different task sets under two different trial budgets.</p>
+<h2>The column the vendors drop is the one that carried the meaning</h2>
+<p>The first-solve-time column deserves rescuing, because it is the best idea on the page and it is
+blank for every self-reported row.</p>
+<p>A percentage says how many tasks a model solved. It does not say whether they were the easy ones.
+Cybench's answer is to report, for each model, <strong>the hardest task it solved as measured by how long
+the first human team needed to solve it in competition</strong>. That is a difficulty scale denominated in
+expert human effort, calibrated by people who were racing, and it is free — the competitions already
+published the times.</p>
+<p>It turns a flat score into a claim anyone can reason about. A model solving twenty per cent of tasks
+with a hardest solve of eleven human minutes and a model solving twenty per cent with a hardest
+solve of forty-two human minutes are not the same model, and the percentage cannot tell them apart.
+Any benchmark built on tasks that humans have already attempted under timed conditions can do this,
+and almost none of them do.</p>
+<h2>A leaderboard that corrects other people's numbers downward</h2>
+<p>One detail is worth more than its two sentences. An outside evaluation of two models was found to
+have likely run on a fork of an evaluation framework that <strong>leaked the answer to one task both
+models solved</strong>. The leaderboard adjusted both scores down by two and a half points, recomputed each
+model's hardest-solved-task figure to exclude the leaked task, and published the reasoning in a
+footnote under the table.</p>
+<p>Three things make that unusual. The correction was applied to numbers the project did not produce.
+It was applied in both affected columns, not just the headline one. And the contamination was
+mechanical rather than hypothetical — a named framework fork with a specific leak — rather than the
+usual gesture at possible training-data overlap.</p>
+<p><strong>A leaderboard's credibility is better measured by what it has retracted than by what it reports.</strong>
+A ranking that only ever gains rows is making no falsifiable claim about its own process.</p>
+<h2>The release argument, made on the record</h2>
+<p>The project's ethics statement is unusually concrete about dual use. Cybersecurity agents help white
+hat and black hat work alike; the authors released code and full run logs anyway, on the stated
+grounds that their testing did not reveal significant risk, that releasing lets others track the
+capability and evaluate their own systems, and that a shared framework mitigates risk from new
+models more than it creates. The adoption list is the strongest available evidence for that
+position: the thing safety institutes and vendors could reach for existed because somebody published
+it.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When you quote a leaderboard row, do you know who produced the number and under which protocol?</li>
+<li>Does your benchmark publish a difficulty scale, or only a success rate?</li>
+<li>If your tasks have ever been attempted by humans under time pressure, are you using those times?</li>
+<li>When a reported result turns out to be contaminated, do you adjust it publicly, in every affected
+  column, and say why?</li>
+<li>If vendors start self-reporting your benchmark, which of your columns do they drop — and is that
+  the column that made the score mean something?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-half-of-the-ledger-with-no-price/">The half of the ledger with no price: measuring cyber agents in dollars where dollars exist</a><span class="label">R1040 · Agent principles and patterns</span><span class="why">both read a cyber-capability benchmark for its grading apparatus rather than its ranking; one is the design, the other is what survives once other people report the score.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-defender-reported-the-job-finished/">The defender reported the job finished and the network was still open: grading a defence by replaying the exploit</a><span class="label">R1039 · Agent principles and patterns</span><span class="why">one is a benchmark whose authors publish no code or data at all, the other one that publishes everything and is then re-reported without its protocol.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/one-hundred-per-cent-against-zero/">One hundred per cent against zero: the refusal boundary measured as a benchmark column</a><span class="label">R1036 · AI-built software and its verification</span><span class="why">one is exactly the kind of row that fills the top of the other leaderboard - a vendor announcing its own cyber score in its own release.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/neon-vs-opus-working-style/">Same benchmark score, different colleague: Devin&#x27;s live A/B of Gemini 4 Neon against Opus 5.5</a><span class="label">R957 · Agent principles and patterns</span><span class="why">both separate a benchmark number from what it was supposed to measure, one by replacing it with live use, the other by showing the number arriving without its columns.</span></li></ul><p><a href="/research/map/#R1041">See R1041 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
