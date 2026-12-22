@@ -1,0 +1,126 @@
+<p>A desktop GIS written in Rust has added a connector to a large cloud catalogue of satellite and
+terrain imagery, and ships an MCP server so that a coding agent can drive the whole application. The
+pair is more interesting than either half. Most tool-surface write-ups stop at the tool list. This
+one documents what happens at the two edges where an agent stops being cheap: where it handles a
+credential it did not create, and where every call it makes is billed to somebody's quota.</p>
+<p><img alt="The application's View ribbon and a globe view of the sample World Atlas project; the Windows group of the ribbon carries an AI Assistant control beside Layers, Browser Pane and Tools Pane" loading="lazy" src="/research/img/2026-12-22-rustgis-app-window.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the project's own screenshot of the application. Credit: the
+RustGIS project (Open Geospatial Solutions), Apache-2.0.</em></p>
+<h2>The thing that makes an agent surface possible at all</h2>
+<p>The repository's own framing is the precondition, and it is worth lifting out of a geospatial
+context: <strong>every action is a command you can script.</strong> The application is not a GUI with an
+automation layer bolted beside it; the GUI issues the same named commands (<code>ee.signIn</code>, <code>ee.add</code>,
+<code>ee.status</code>, <code>catalog.search</code>) that a script, the CLI and the MCP server issue. An agent surface
+built this way needs no second implementation and cannot drift from the product, which is the
+failure mode of every "and we also have an API" integration.</p>
+<p>The consequence shows up immediately in the sign-in design. The browser consent flow <strong>cannot
+complete inside a one-shot CLI invocation</strong> — the process prints the sign-in address and exits
+before the browser comes back — so the documentation says so plainly and routes you to the desktop
+app, a Python session, or an MCP session instead. For unattended use there is a service-account
+path with no browser at all. That is a real, specific statement about agent session lifetime, and
+most integration docs would have left you to discover it.</p>
+<h2>What the connector does with a credential</h2>
+<p>Four choices, and each one is a decision somebody had to argue for:</p>
+<ul>
+<li><strong>The scope is read-only</strong>, asked for explicitly at consent.</li>
+<li><strong>The session lives in memory and nowhere else.</strong> The saved project keeps the layer's <em>address</em>
+  and never the sign-in. Reopening a project later does not call the service; the tiles simply
+  report that the server-side map has expired (404) or that there is no session for the project
+  (401), which are distinguished rather than collapsed into one error.</li>
+<li><strong>A service-account key file is re-read for every token and never kept, shown or saved.</strong> The
+  session is still in-memory only, which has a sharp consequence for scripted use: a one-shot run
+  holds the session <strong>only for the commands chained after the sign-in in that same run</strong>.</li>
+<li><strong>A key whose token endpoint is not the provider's own is refused.</strong> This is the one to steal. A
+  credential file is a <em>path</em> the agent supplies, and a path is attacker-controllable in any
+  workflow where the agent reads a repository, a download or a prompt. A planted key file that
+  looks valid but names its own token endpoint would otherwise turn "sign in with this key" into
+  "post this key to a host of my choosing". One field check closes it.</li>
+</ul>
+<h2>What it does with a quota</h2>
+<p>The connector draws tiles from a service that bills per request against a cloud project, and the
+documentation treats that as a first-class property rather than a footnote.</p>
+<p>Every tile drawn is a request counted against the project's quota. Requests carry the project
+header that names whose quota they consume. When a raster is read as pixels rather than tiles, the
+notice <strong>reports how many requests were sent</strong>.</p>
+<p>The sizing arithmetic is the part worth copying verbatim. The upstream service answers at most
+<strong>32,768 cells a side and 48 MiB per request</strong>. The client therefore has to split a large box into
+several requests and stitch them. To decide the split it <strong>counts each value at 8 bytes, the widest
+the service can return</strong> — deliberately pessimistic, because the cost of over-estimating is one
+extra request and the cost of under-estimating is a failed request that was still billed. Above the
+split there is a hard ceiling: <strong>a box of more than 64 million values across all bands is refused,
+and the refusal states its size</strong> rather than silently truncating or retrying. Cancel takes effect
+between requests, adding nothing.</p>
+<p><strong>Any estimate a client makes about a metered API should be biased in the direction where being
+wrong is cheap, and the direction should be stated.</strong> Here it is stated. In most clients that
+constant is a magic number with no comment.</p>
+<h2>The honesty details</h2>
+<p>Two small ones that say more about the engineering than the feature list:</p>
+<ul>
+<li>The pixel grid is built from whole cells starting at the box's west and north edges, so <strong>the
+  east and south edges may reach up to one cell further</strong> than you asked. Documented, not hidden.</li>
+<li>Where the service's answer carries no no-data value, <strong>masked cells may arrive as zero, and the
+  notice says so</strong>, with the remedy (unmask to a distinct value upstream). A silent zero in
+  elevation data is the kind of defect that survives three analyses and one publication.</li>
+<li>An answer that is not the size or the place that was asked for is refused outright.</li>
+</ul>
+<h2>What the agent may touch</h2>
+<p>The MCP server is where the access policy lives, and it is tiered rather than binary: ask by
+default, a project-folder level, and full access. The project-folder level is the interesting one.
+Inside one named directory and below it the agent may add data from an enumerated list of formats
+and export maps, tables and history scripts to <strong>new</strong> files. Everything else returns an error:
+overwriting, hidden files and folders, symlinks, other formats, files elsewhere, and the network.
+Several specifics are worth keeping:</p>
+<ul>
+<li><strong>The directory is constrained before it is used.</strong> It must exist, must be inside or beside the
+  home folder, and must not be the home folder itself, a parent of it, a filesystem root, or a
+  hidden folder.</li>
+<li><strong>Symlinks on the path to it are resolved once to record the target and re-checked on every file
+  operation.</strong> If the directory disappears, stops being a directory, or a link starts pointing
+  somewhere else, operations go back to asking. That is a time-of-check-to-time-of-use defence
+  written down as a rule rather than assumed away.</li>
+<li><strong>A sidecar file is re-checked as it is opened</strong>, including when a linked layer reads it later —
+  so a format whose data is split across several files cannot smuggle one of them in after the
+  fact.</li>
+<li><strong>The standalone server cannot ask for approval, so wherever the level still requires one it
+  returns an error that names what held the call back and what would let it run.</strong> A refusal that
+  explains the missing grant is the difference between a policy an agent can work within and one it
+  retries blindly.</li>
+<li><strong>A style file's pictures are read only when embedded, never when named by path</strong>, because a path
+  in a style file can point anywhere; an unread picture is drawn as a circle and reported under a
+  named code rather than failing silently.</li>
+<li><strong>Pane- and dialog-opening commands are simply unavailable to the agent surface.</strong> Removing a
+  capability is cheaper to reason about than gating it.</li>
+</ul>
+<p>For agents launched from inside the application there is an approval path with a property that
+generalises well beyond this product: <strong>the displayed batch is frozen with its effective
+parameters, targets and loads, and if any of them change while the approval is pending the request
+is refused and must be asked again.</strong> An approval that silently covers different work than it
+displayed is not an approval, and the bound is explicit — fifteen minutes, with the grant
+cancellable and pending work cancelled with it.</p>
+<h2>Review checklist for an agent-facing connector</h2>
+<ol>
+<li>Is the agent surface the same command set as the product's own UI, or a second implementation
+   that can drift?</li>
+<li>Which credentials does the surface touch, what scope does it request, and where do they live
+   between calls?</li>
+<li>For any credential file the caller supplies, which fields are validated against the expected
+   provider before anything is sent anywhere?</li>
+<li>Is each outbound call attributable to a quota, and does the tool report how many it made?</li>
+<li>Where the client estimates a size against a remote limit, which direction is the estimate biased
+   in, and is that written down?</li>
+<li>What is refused outright, with its size or reason, instead of truncated or retried?</li>
+<li>Which ambiguous results (masked values, partial reads, edge rounding) are surfaced in the
+   notice the caller actually sees?</li>
+<li>Does a refusal name the grant that would allow the call?</li>
+<li>Are approvals bound to the exact parameters displayed, and what happens when they change?</li>
+</ol>
+<h2>What this entry does not verify</h2>
+<p>The software was not run and nothing here is measured. This is a reading of the project's
+documentation at <code>main</code> on 22 December 2026 — the MCP page in the sections named above, and only the
+remote-catalogue section of the user guide. The Rust sources that implement the authentication,
+tiling and pixel reads were <strong>not read</strong>, so every behaviour above is as documented, not as
+observed; the request-splitting arithmetic in particular is a claim about the code that was not
+checked against the code. The analysis guide, the parity document and the plugin registry were not
+read. The repository is Apache-2.0 with 3,396 stars as of 22 December 2026, created in October 2026
+— a young project, which is relevant to how much of the documented policy has been exercised in
+anger.</p>
