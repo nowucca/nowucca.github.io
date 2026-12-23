@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two points from the teacher, and two points of run-to-run variance · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1082 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Two points from the teacher, and two points of run-to-run variance</h1>
+  <div class="entry-meta"><span>Ary Luthra, Bobby Filar and Dr. Anna Bertiger</span><span>Published 2026-12-21</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://sublime.security/blog/measuring-fine-tuning-uplift-on-bite-hard/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/ary-luthra/">Ary Luthra</a>, <a href="/research/authors/bobby-filar/">Bobby Filar</a>, <a href="/research/authors/dr-anna-bertiger/">Dr. Anna Bertiger</a></p>
+  
+  <div class="tags"><span class="tag">distillation</span><span class="tag">benchmark-methodology</span><span class="tag">small-models</span><span class="tag">agent-harness</span><span class="tag">claim-checking</span><span class="tag">email-security</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://sublime.security/blog/measuring-fine-tuning-uplift-on-bite-hard/">Measuring fine-tuning uplift on BITE Hard</a>, Sublime Labs (Ary Luthra, Bobby Filar, Dr. Anna Bertiger), 21 December 2026, with Georgian. A vendor measuring its own distillation pipeline on its own benchmark; the methodology is unusually complete and nothing here is independently reproduced.</p>
+<p><img alt="Three tables. Two levers measured separately: changing the harness moved a model 71 to 94 percent with weights unchanged, and changing the model moved a 2B student 53.1 to 75 percent with the harness fixed, against a 31B teacher ceiling of 77.1. The headline came from plain supervised fine-tuning, not from the two more sophisticated stages. The one large data-scaling effect is 1,000 to 2,000 training emails; everything after is at or below the stated run-to-run variance." loading="lazy" src="/research/img/2026-12-23-sublime-mini-two-levers.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the published post and the figures in it; computed cells are marked on the image.</em></p>
+<p>A 2B open-weight model, post-trained on a 31B model's investigations, lands <strong>two points behind its
+teacher</strong> on a hard email-security benchmark. The write-up is careful, states its own limits in a
+dedicated section, and — most unusually — <strong>ends by recommending against the two sophisticated
+techniques it spends most of its length measuring.</strong></p>
+<p>That recommendation is the reason to read it. This is a results post whose conclusion is "spend your
+next run on the boring method and more data", published by the people who built the interesting
+methods.</p>
+<h2>The setup, and why it is a clean experiment</h2>
+<p>The task is not classification. The model reads an email, <strong>investigates it using a fixed set of
+tools, and produces a verdict plus a natural-language explanation</strong> — roughly 30,000 tokens of
+context and a few thousand tokens of reasoning, interleaved with tool calls, under a 15-minute
+limit per email.</p>
+<p>Student and teacher <strong>ran in the same harness, before and after training, so the only thing that
+changes between runs is the weights.</strong> That is the control that makes the whole thing worth
+reading, and it is stated as a design choice rather than discovered afterwards.</p>
+<p>Decontamination is handled properly and described: MinHash signatures, exact deduplication and a
+cosine-similarity threshold, with the explicit claim that <strong>no benchmark email or near-duplicate of
+one is in the training set.</strong> About 4,000 training examples and 700 validation examples survived
+filtering.</p>
+<h2>The comparison the two posts make together</h2>
+<p>The same lab previously measured the <em>other</em> lever: the same model went from <strong>71% to 94%</strong> on the
+same benchmark once it ran inside their harness, <strong>without changing any weights.</strong> This post holds
+the harness fixed and changes the weights: <strong>53.1% to 75%.</strong></p>
+<p>Twenty-three points from tooling and context; twenty-two points from post-training a smaller model.
+<strong>Two very different kinds of engineering effort, worth about the same on this task</strong> — and the
+harness result was obtained on a model that was already large, so it is not even the cheaper
+intervention being handicapped.</p>
+<p><strong>Anyone deciding where to spend a quarter on domain performance now has both numbers from one team
+on one benchmark in one harness</strong>, which is rarer than it should be.</p>
+<h2>The ceiling, and what "within two points" means</h2>
+<p>Two sentences from the limitations section govern the headline:</p>
+<ul>
+<li><strong>"The student learns only from the teacher's investigations, including the teacher's mistakes.
+  In this setup, the student can't exceed the teacher's 77%."</strong></li>
+<li><strong>"One run per configuration... Differences of a point or two on BITE benchmarks are within
+  typical run-to-run variance."</strong></li>
+</ul>
+<p>Put together: the student reached <strong>a fixed ceiling minus a gap the same size as the noise.</strong> That
+is a genuinely strong result — it means the distillation extracted nearly everything the method can
+extract — but it is a statement about <em>how much of the teacher transferred</em>, not about how good the
+model is in absolute terms. A reader who hears "a 2B model is nearly as good as a 31B model" has
+substituted the second for the first.</p>
+<p>It is worth saying plainly that the authors do not make that substitution. They label the model a
+research preview, note that the benchmark "doesn't represent efficacy on everyday mail flow"
+because it is the curated subset frontier models struggle with most, and flag that training and
+evaluation emails come from the same pool <strong>with no time split</strong>, so nothing here tests the student
+against attacks that postdate its training.</p>
+<h2>Which stage did the work</h2>
+<p>Three stages were measured, and the headline came from the first.</p>
+<p><strong>Stage 1a, plain supervised fine-tuning</strong> on the teacher's trajectories. With a rank-32 adapter and
+about 4,000 emails this reached <strong>87% on the standard benchmark and 75% on the hard one</strong> — the
+headline numbers.</p>
+<p><strong>Stage 1b, top-k knowledge distillation</strong>: train against the teacher's whole next-token
+distribution rather than the token it happened to sample, truncated to the top 20 tokens, which
+covers 99.8% of its probability mass. The mechanism behind why this should help is the best
+sentence in the post: <strong>the token the teacher sampled is its own arg-max only 82% of the time, so a
+substantial fraction of ordinary fine-tuning targets reflect sampling noise rather than the
+teacher's preferences.</strong> And it does help — by 4 to 7 points at 250 to 1,000 training emails. <strong>At
+2,000 the two objectives are even, and plain fine-tuning is ahead on the hard set.</strong> The soft
+targets are a more sample-efficient signal, and sample efficiency stops mattering once you have
+samples.</p>
+<p><strong>Stage 2, on-policy distillation</strong>: train on trajectories the student generates itself, to fix the
+mismatch where a student trained on the teacher's prefixes meets its own at inference. Worth <strong>2 to
+3 points</strong>, "largest with little data and inconsistent at larger sizes" — and it <strong>multiplies the
+pipeline's total compute by 1.8 to 6.6 times.</strong></p>
+<p>That range deserves unpacking, because it is a shape worth recognising. On-policy distillation keeps
+the teacher in service throughout training, <strong>occupying an eight-GPU node for about 4.4 hours per
+run regardless of training-set size</strong>, while the distillation pass costs about 0.007 H100-hours per
+example. <strong>It is a fixed cost divided by a growing one</strong>, so the multiplier is 6.6x at small data
+and 1.8x at large — and the technique's benefit moves the same way, being largest exactly where its
+relative cost is worst.</p>
+<h2>The scaling result, read with the stated variance</h2>
+<p>At rank 32, doubling from 1,000 to 2,000 emails moved the standard benchmark from about 74% to 85%
+and the hard one from 65% to 74%. <strong>Nearly doubling again, to 3,998, added about two points and
+one.</strong> On adapter size, going from rank 8 to 16 at 2,000 emails gained about four points and six;
+<strong>16 to 32 barely moved anything.</strong></p>
+<p>The authors' summary line is the practical one: <strong>"At 1,000 emails, even our best rank fell short of
+the lowest-scoring rank at 2,000 emails on both benchmarks."</strong> Data dominates adapter capacity over
+this range.</p>
+<p>It is tempting to read more from the grid — one rank was best at 2,000 emails and did not hold at
+larger sets, and one data point beats a larger one. <strong>With one run per configuration and a stated
+variance of a point or two, those wiggles are not findings</strong>, and the post does not present them as
+such. The robust effect is the single doubling; everything after it is inside the noise band the
+authors declared.</p>
+<p>One small inconsistency to note without making too much of: <strong>the teacher appears as 77.1% in the
+baseline table and 77.9% in the ablation charts.</strong> Both are the same quantity on the same benchmark,
+and nothing in the conclusions turns on the difference.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a result is "within N points" of a ceiling, check what the ceiling is and whether N is larger
+  than the stated run-to-run variance. If it is not, the result is "reached the ceiling", which is a
+  different and usually stronger claim than the comparative one.</li>
+<li>In any distillation write-up, ask whether the student can exceed the teacher by construction. If
+  it cannot, every number is a transfer efficiency, not a capability.</li>
+<li>Find out which stage produced the headline number. A post can measure three techniques and ship
+  the output of the simplest.</li>
+<li>For a technique with a <strong>fixed</strong> cost, read its cost multiplier as a function of data size, not as
+  a constant — and check whether its benefit shrinks over the same range. Here both do.</li>
+<li>Ask whether training and evaluation data have a time split. Without one, nothing has been measured
+  about holding up against inputs that postdate training — which for adversarial domains is the
+  whole question.</li>
+<li>Before reading a trend off a grid, count the runs per cell. One run per cell plus a declared
+  variance band means most of the grid's structure is unreadable.</li>
+<li>When a benchmark is defined as the subset a prior set of models failed on, do not read accuracy on
+  it as accuracy on the population.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/bite-hard-a-benchmark-built-from-model-failures/">BITE Hard: a benchmark built from the models&#x27; own mistakes, and what that does to its ranking</a><span class="label">R539 · Agent principles and patterns</span><span class="why">the construction of this benchmark from model failures, and what that does to a ranking.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-refusal-is-a-miss/">A refusal is a miss: what a hard email benchmark shows about frontier models</a><span class="label">R842 · Agent principles and patterns</span><span class="why">frontier models on the same 424 emails, working alone on raw text.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-attention-mask-that-sells-the-cache/">The attention mask that sells the cache: serving a model with no decode phase</a><span class="label">R1080 · Infrastructure for agents at scale</span><span class="why">a different answer to the same question, serving small models for a narrow task.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/three-readings-of-one-results-page/">Three readings of one results page: what a cost axis measures when it is a formula</a><span class="label">R1079 · Agent principles and patterns</span><span class="why">holding weights fixed and varying the harness, as a measurement of the harness.</span></li></ul><p><a href="/research/map/#R1082">See R1082 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
