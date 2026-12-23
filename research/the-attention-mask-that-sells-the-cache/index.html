@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The attention mask that sells the cache: serving a model with no decode phase · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1080 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>The attention mask that sells the cache: serving a model with no decode phase</h1>
+  <div class="entry-meta"><span>Philip Kiely and Michael Feil</span><span>Published 2026-12-23</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://www.baseten.co/blog/inference-engineering-for-decision-models/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/philip-kiely/">Philip Kiely</a>, <a href="/research/authors/michael-feil/">Michael Feil</a></p>
+  
+  <div class="tags"><span class="tag">inference</span><span class="tag">kv-cache</span><span class="tag">context-economics</span><span class="tag">attention</span><span class="tag">serving-architecture</span><span class="tag">vendor-claims</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://www.baseten.co/blog/inference-engineering-for-decision-models/">Inference engineering for decision models</a>, Philip Kiely and Michael Feil, Baseten, 23 December 2026. A vendor's account of serving its own models; the architectural reasoning is checkable, the performance figures are not independently verified.</p>
+<p><img alt="Three tables. Five decision models, all adaptations of Gemma 4 or Qwen3.5 backbones, from 2B to 31B. The attention trade: causal attention allows prefix KV re-use across requests, block-bidirectional attention does not and carries no cached-token pricing, but makes n questions over one state cost one prefill rather than n. Two cold-start figures with different subjects: a bound of under 60 seconds for the largest model, and a measurement of about 13 seconds for a 9B one." loading="lazy" src="/research/img/2026-12-23-decision-model-attention-trade.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the published article; the computed cell is marked on the image.</em></p>
+<p>A short, precise engineering write-up about a model class that is easy to miss because it looks like
+a small LLM and is not one. <strong>These models have no decode phase.</strong> Given a state, a list of
+questions and a set of candidate options per question, they emit choices — model routing, web
+navigation, data labelling. All the inference is prefill.</p>
+<p>The interesting part is not that they are small. It is that one architectural choice made for
+quality has a direct and unavoidable serving consequence, the vendor states it plainly instead of
+hiding it, and the design that compensates for it changes how callers should batch their work.</p>
+<h2>The architecture</h2>
+<p>Five models, from 2B to 31B, <strong>every one an adaptation of an open-weight release</strong> — three on a
+Gemma 4 line, two on Qwen3.5, including one 26B mixture-of-experts with 4B active. The novelty is
+the attention mask and the serving stack, not the backbone.</p>
+<p>An ordinary LLM uses <strong>causal attention</strong>: a token attends only to tokens before it. These models
+mix in <strong>block-bidirectional layers</strong> — one every five causal layers in the 31B model, five evenly
+distributed among thirty in the MoE. Inside a bidirectional layer a token attends to the whole
+block, not just its past.</p>
+<p>The justification is clean and worth stating because it explains why this is not an option for a
+chat model: <strong>the reason an LLM must be causal is that it generates. If there is no output sequence
+to produce, nothing forces a token to be ignorant of what follows it.</strong> Removing the decode phase
+removes the constraint, and the model can read its state the way a reranker does.</p>
+<h2>The bill: prefix caching is gone</h2>
+<p>KV cache re-use is the single largest lever in ordinary LLM serving. If two requests share a
+prefix, the second can skip prefill on it and read the first's cached keys and values. <strong>That works
+only because of causal attention</strong> — a prefix's KV values do not depend on what comes after it, so
+they are identical no matter what follows.</p>
+<p>Bidirectional attention destroys exactly that property. A prefix's values now depend on the rest of
+the sequence, so <strong>prefixes cannot be shared between requests</strong>, and the article says the consequence
+out loud: these APIs <strong>do not offer cached-token pricing, because there is no cache hit to pass on.</strong></p>
+<p><strong>This is the cleanest example of an architecture-to-billing chain I have read this year</strong>, and it is
+worth keeping as a shape: a change to the attention mask, made for quality reasons, removes an
+optimisation, and the removal surfaces as a missing line on a price sheet. Anyone evaluating this
+class of model against a cached-prefix LLM on cost per token is comparing two different cost
+structures, not two prices.</p>
+<h2>The compensation, and why it changes your calling pattern</h2>
+<p>The bidirectionality is <strong>scoped to a block</strong>, not the whole sequence. The state is one block;
+question sequences attend causally. So <strong>the state is processed once per request however many
+questions ride along with it</strong>:</p>
+<blockquote>
+<p>usage is <code>state + questions</code>, not <code>state × question_count + questions</code></p>
+</blockquote>
+<p>That is the whole design in one line, and it inverts the usual advice. <strong>An LLM rewards iterative
+use — ask, read, ask again, and let prefix caching absorb the repeated context. A decision model
+rewards the opposite: assemble every question you have about a state and send them together.</strong> The
+caching you lost across requests is recovered inside one request, and only if you actually batch.</p>
+<p>A reader planning to drop one of these behind an existing agent loop should check that first: a loop
+built to ask one question at a time will pay the state prefill on every call and get none of the
+benefit the architecture was shaped to provide.</p>
+<h2>Serving, which follows from a latency budget</h2>
+<p>With targets under 100 ms, and 30 to 50 ms for the smallest models, most of the usual inference
+toolkit is off the table and the article says why rather than just what:</p>
+<ul>
+<li><strong>No model parallelism.</strong> The small models fit one H100; the larger ones take a B200 for headroom.
+  In FP8 they do not need multiple chips even on long sequences. Capacity is added by <strong>horizontal
+  replication</strong>, not by splitting a model.</li>
+<li><strong>Low batch sizes.</strong> A single request of a few thousand tokens can saturate a GPU, so the usual
+  throughput play — batch aggressively — buys little and costs queueing latency.</li>
+<li><strong>Many replicas behind a simple router and load balancer</strong>, because at these targets queue time is
+  a large fraction of the budget.</li>
+<li><strong>Cold start has to be fast enough that autoscaling is viable at all</strong>, which is the real
+  constraint behind horizontal scaling.</li>
+</ul>
+<h2>Two numbers, two subjects</h2>
+<p>The cold-start claims are worth separating, because they are easy to merge and the merge would be
+wrong.</p>
+<p><strong>"Less than 60 seconds" is a bound, stated for even the largest models.</strong> The measurement beside it
+— about 2 seconds of image and weight initialisation plus about 11 seconds of runtime start, over
+1,200 cold starts in a week — <strong>is for the 9B model.</strong> Thirteen seconds is a good number and 60
+seconds is a good bound, and "thirteen seconds for even the largest models" is neither.</p>
+<p>A second figure to treat carefully: the MoE model is described as having the speed of a dense model
+a quarter its size and the quality of one with half its parameters. The first is roughly its active
+parameter count. The second is more generous than the usual rule of thumb, which takes the geometric
+mean of active and total and would give around 10B rather than 13B. That rule is a heuristic, not a
+law, so this is a flag rather than a correction — but it is the one place in an otherwise precise
+article where a number is asserted without a measurement.</p>
+<p>And the only comparative claim in the piece — that these models take top scores for their size
+according to an independent benchmarker — <strong>carries no link and no figures.</strong> Everything mechanical
+here is specific; the one competitive sentence is not.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Before pricing a prefill-only model against an LLM, check whether cached-token pricing exists. Its
+  absence is architectural, not commercial, and it means the two cost models do not compare
+  token-for-token.</li>
+<li>If you are adopting one, audit your calling pattern first. Does your loop ask one question per
+  request? If so you will pay the state prefill every time and get none of the batching benefit.</li>
+<li>Ask what a cold-start figure is a cold start <em>of</em>. A bound for the largest model and a measurement
+  of a small one are different claims.</li>
+<li>For any mixture-of-experts quality claim, check it against the geometric mean of active and total
+  parameters before accepting it.</li>
+<li>When a serving write-up says "no model parallelism", find the latency target that made that the
+  right call. The reasoning transfers; the specific hardware does not.</li>
+<li>Treat an uncited "top scores" sentence in an otherwise precise article as the part to verify, not
+  the part to quote.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/three-readings-of-one-results-page/">Three readings of one results page: what a cost axis measures when it is a formula</a><span class="label">R1079 · Agent principles and patterns</span><span class="why">a cost axis for model serving, and what it does and does not measure.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/throughput-is-not-goodput/">Throughput is not goodput: a one-page inference sheet, and the four distinctions it refuses to blur</a><span class="label">R1046 · AI education</span><span class="why">reading a serving architecture from the constraint that shaped it.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/private-weights-one-hour-read-only-token/">Pulling private model weights with a one-hour read-only token</a><span class="label">R275 · Infrastructure for agents at scale</span><span class="why">the same vendor on a different operational surface.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-graders-got-milder-at-ten-at-night/">The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job</a><span class="label">R1058 · Agent principles and patterns<span class="weak-tag">weak</span></span><span class="why">separating a bound from a measurement on a results page.</span></li></ul><p><a href="/research/map/#R1080">See R1080 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

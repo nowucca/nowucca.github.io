@@ -1,0 +1,30 @@
+<p>As of 23 Dec 2026. Source: <a href="https://www.anthropic.com/research/oss-scanner-dec-2026">Milad Nasr, Sam Barani, Punit Shah and Nicholas Carlini, "OSS Scanner: early results and updates"</a> (Anthropic Frontier Red Team, 22 Dec 2026). All figures are Anthropic's own; none was checked against the enrolled repositories.</p>
+<p><strong>Bottom line.</strong> OSS Scanner is a free, opt-in service that runs Anthropic's strongest models over open-source projects and sends maintainers batched vulnerability reports with suggested patches. In about two months, 594 projects enrolled and maintainers patched 21,337 reported issues, more than the manual disclosure programme managed from April to October. The post's most useful numbers are about <strong>patches</strong>, not findings: Claude-written patches merged unchanged were reverted far less often than maintainer-written ones, and introduced new bugs about a quarter as often. The authors list the confounders honestly: maintainers who opt in are self-selected, and maintainers may write their own fixes for the harder bugs.</p>
+<h2>Findings and triage</h2>
+<ul>
+<li><strong>Volume.</strong> 85,077 reports sent by 15 December; 12,253 (14%) rated high or critical. Maintainers patched 25% of all reports and 36% of high and critical ones.</li>
+<li><strong>Before the scanner</strong>, a manual programme with paid validation firms shared 1,338 validated vulnerabilities between April and early October; at least 496 (about 37%) were patched. Within two weeks of the scanner's first reports, maintainers had patched as many high and critical issues as in the previous six months.</li>
+<li><strong>Accuracy.</strong> External reviewers judged 99 of 100 recent critical and high findings real and new (the one miss was already public), against 88% of 97 before launch. Lower severities held up less well: 94% of medium and 76% of low findings met the bar, the rest being ordinary bugs or hardening suggestions.</li>
+<li><strong>Severity ratings</strong> matched the reviewers' for 78% of 186 confirmed findings, and were one level off in 38 of the 40 mismatches. Reviewers could see the scanner's rating, which the authors note may have influenced them.</li>
+<li><strong>Run-to-run variance.</strong> The same version on the same code varies by about 11% in findings; the December workflow finds about twice what the launch one did (369, then 584, then 734).</li>
+<li><strong>Maintainers' view.</strong> Across about 1,600 advisories in 76 projects, maintainers said 3.5% of findings were not bugs. The commonest complaint was severity rated higher than the project's threat model supports.</li>
+</ul>
+<h2>Patches, the part worth reading</h2>
+<ul>
+<li><strong>Every finding gets several candidate fixes</strong>; a second agent vets them and up to three are sent. 84% of reports carried at least one vetted patch, 14% only rejected attempts, 2% none.</li>
+<li><strong>Reports with a patch were about 40% more likely to be fixed within two weeks</strong>, which may simply mean easier bugs get patches.</li>
+<li><strong>How merged patches were used.</strong> 17% merged as is, 49% with slight changes, 34% overhauled or replaced by the maintainer.</li>
+<li><strong>Reverts within 14 days.</strong> 0.2% of Claude patches merged unchanged, 3.2% of modified ones, 2.3% of maintainer-written ones. Maintainer patches are bigger (median 45 lines against 27); controlling for size and complexity, the rates are 0.5% against 2.3%, still statistically significant per the post.</li>
+<li><strong>Correctness.</strong> 85% of Claude-written patches fixed the issue without introducing a new one, against 62% of maintainer-written patches. Maintainer patches introduced new issues 22% of the time against 5%, and were incomplete 22% against 10%. Anthropic estimates 82% of the bugs introduced and 64% of the incomplete fixes in maintainer patches would have been avoided by the unedited Claude patch.</li>
+</ul>
+<h2>Cost</h2>
+<p>827 report packets cost an estimated $8.7 million in API usage, about $8,200 a packet (95% between $190 and $22,000). That is <strong>$79 a report, or $550 per high or critical finding</strong>. Each finding passes more than a dozen stages (validation, patch generation and vetting, rewriting, deduplication, severity standardisation), and the pipeline has not been optimised for cost.</p>
+<h2>Why it matters</h2>
+<ul>
+<li><strong>Find-and-fix is now a pipeline you can price.</strong> $550 per serious finding with a vetted patch is a number a security budget can compare against bug bounties and audits.</li>
+<li><strong>The bottleneck has moved to maintainers.</strong> Median time to fix is 6.6 days overall and 4.7 for serious findings, steady as volume grew, but Anthropic may now pause scans until a project catches up.</li>
+<li><strong>Patch quality is measured against the right baseline.</strong> Comparing model patches with the maintainers' own fixes for the same bugs, including reverts and introduced bugs, is a better test than "did the maintainer merge it".</li>
+<li><strong>Models are more persistent at tedious exploits.</strong> An OpenBSD fork race that experts called unexploitable was turned into a root exploit after 48 hours of model work, succeeding one time in five. The scanner now asks for reliability evidence on race-condition findings.</li>
+</ul>
+<h2>Limits</h2>
+<p>Self-selected projects; Anthropic-run metrics; patch-quality comparisons confounded by which bugs maintainers chose to fix themselves; severity agreement measured with the scanner's rating visible. The seven charts could not be retrieved; their alt text matches the figures above.</p>
