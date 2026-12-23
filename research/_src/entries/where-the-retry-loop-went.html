@@ -1,0 +1,110 @@
+<p>A new API takes an input, a JSON Schema, your application state and a policy written in Rego, and
+returns a result the policy has already accepted — or an explicit failure. The pitch is that you
+stop gluing together validators, permission checks and retry loops. The documentation says, clearly
+and in one place, exactly where those retry loops went.</p>
+<p><img alt="Three panels: the claim against the documented mechanism; what each published number averages
+over; and what a benchmark suite of this shape can and cannot support." loading="lazy" src="/research/img/2026-12-23-blatent-struct-where-the-retry-went.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the vendor's launch page and documentation.</em></p>
+<h2>The design</h2>
+<p>The argument the launch page makes is a good one and worth stating in its own terms. Valid JSON
+solves parsing. A schema goes further and constrains fields, types and branches. <strong>Neither says
+anything about whether the content is allowed.</strong> <code>{"poem": "anything at all"}</code> satisfies a schema
+with a string field and tells you nothing about the poem. What a developer actually needs to express
+is that initials must match another field, that amounts must add up, that dates must be in order,
+that the proposed action must be permitted for the user making the request.</p>
+<p>So the API accepts a policy in <strong>Rego</strong>, the Open Policy Agent language, and evaluates it against
+the generated result together with the context you supply, before any answer is returned. The
+founder's stated reason for choosing Rego over, say, generalising the schema with dependent types is
+refreshingly unglamorous: the team had spent years in privacy and security where OPA was already
+familiar, and Rego works naturally over JSON.</p>
+<p>The line the page leads with is: <strong>the model can choose the answer, it cannot choose whether your
+rules apply.</strong> That is true, and it is worth being precise about why — because the thing enforcing
+the rule is not the model at all. It is a deterministic policy evaluator sitting between the model's
+output and your application. The guarantee is a property of OPA, which is well understood and needs
+no benchmark.</p>
+<h2>What the documentation says happens when a rule is not satisfied</h2>
+<p>This is the part the marketing compresses and the docs state plainly. When a candidate answer fails
+the policy, the service <strong>searches for a compliant alternative within a configured budget, inside
+the same request.</strong> The client never sees the rejected candidates. It receives a compliant answer or
+an error.</p>
+<p>The budget is a parameter: <code>policy_max_retries</code>, accepted range 0 to 128, <strong>defaulting to 32 when a
+policy is attached.</strong> Set it to 0 and there is no retry after the initial attempt.</p>
+<p>So the validate-and-retry loop that the pitch says you no longer have to build was not eliminated.
+<strong>It moved — server-side, inside one HTTP request, with a default ceiling of thirty-two attempts.</strong>
+That is a genuinely useful relocation: one round trip instead of several, a deterministic checker
+instead of hand-rolled validators, and an explicit failure your application can handle instead of a
+plausible-looking wrong answer. It is not the same thing as the model having been made reliable, and
+conflating the two will mislead anyone sizing capacity.</p>
+<p>The documentation deserves credit for refusing to oversell this. It says the search <strong>"is not
+exhaustive"</strong> and does not guarantee the most probable answer; that it can fail when the model has
+little useful knowledge, when a valid answer is exceptionally hard to discover, or when the rules
+conflict; and — the sentence worth quoting at anyone who wants to raise a limit instead of fixing a
+prompt — that <strong>more retries do not fix a lack of information or make an impossible task possible.</strong>
+Raising the budget "allows more work and can increase latency; it does not guarantee success."</p>
+<h2>What the published numbers are numbers over</h2>
+<p>The launch page publishes an average of <strong>85.09%</strong> accuracy and a mean p50 latency of <strong>145 ms</strong>,
+both across the same twenty benchmarks, equally weighted, each scored on its own official metric.
+The suite is named in full, and that naming is the most useful thing on the page: RAGTruth, MedQA,
+BoolQ, SummEdits, BBQ, WildGuardTest, XSTest, VitaminC, CLINC150, LexGLUE, RM-Bench, SQuAD 2.0
+answerability, MuSR, ContractNLI, JudgeBench, LLMBar, LegalBench across 24 tasks, MASSIVE across ten
+locales, and others.</p>
+<p><strong>Every one of them is a classification, extraction or judgement benchmark.</strong> None of them measures
+policy enforcement, because policy enforcement is not a model capability here — it is a Rego
+evaluation. So the suite supports the claim that the underlying model picks good answers quickly on
+decision-shaped tasks, which is a real and relevant claim, and it is silent on the thing that
+distinguishes the product.</p>
+<p>Two things it is silent on matter commercially. <strong>How often a policy turns out to be unsatisfiable
+in practice</strong> — that is the failure path the caller has to handle, and nothing published says how
+often it fires. And <strong>what the retry tail costs</strong>: a p50 tells you about the median request, while
+the budget that defaults to 32 lives entirely in the tail. A p50 of 145 ms over a retry distribution
+is a different quantity from a p50 over single-shot generation, and only one of those is what you
+provision for.</p>
+<p>Three comparative figures — <strong>62% lower estimated cost, 36% lower mean dataset p95, +5.85
+percentage points more accurate</strong> — appear beside an extraction example, and the page text does not
+name what they are against. <em>Estimated</em> cost is also doing real work in that sentence: it is a
+modelled figure, not a bill anyone paid.</p>
+<h2>The acceptance test, read carefully</h2>
+<p>The most vivid demonstration is a poem that must use "light" exactly three times, "soft" once and
+the letter "i" six times. The service passes in 0.35 seconds. Ten named competitors are run on the
+same prompt: seven pass, taking between 6.79 and 51.49 seconds, and two fail.</p>
+<p>The footnote says <strong>competitors use default reasoning settings</strong>, which is honest and is also the
+whole result. <strong>The two models that failed are the two fastest</strong> — 1.10 s and 0.90 s. Every model
+given more time got there. And nobody ran any competitor inside a validate-and-retry loop with a
+deterministic checker, which is precisely the system the product replaces and therefore the only
+like-for-like comparison available. The claim of "about 19× faster and 620× cheaper than the next
+fastest passing model" is drawn from this single example.</p>
+<h2>What to take from it</h2>
+<ul>
+<li><strong>A guarantee enforced by a deterministic checker is worth more than one asserted about a model,
+  and it is a different kind of claim.</strong> Say which one you have.</li>
+<li><strong>When a service promises to remove a loop you were building, find out where the loop went</strong> —
+  and look for the parameter that bounds it. Here it is a documented integer with a default.</li>
+<li><strong>Ask what a benchmark suite's tasks have in common before reading its average</strong>, and then ask
+  whether the product's distinctive claim is among them.</li>
+<li><strong>A p50 over a retried distribution is not a p50 over a single attempt.</strong> Provision from the tail
+  you were not shown.</li>
+<li><strong>"Estimated cost" is a model, not an invoice.</strong> So is any comparative cost figure whose baseline
+  is unnamed.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>[ ] For your workload, what fraction of requests exhaust the retry budget, and what does the
+      failure path do?</li>
+<li>[ ] Have you measured p95 and p99, not just p50, with your own policies attached?</li>
+<li>[ ] Is <code>policy_max_retries</code> set deliberately, or left at its default of 32?</li>
+<li>[ ] Are the Rego policy and the schema description kept consistent — the docs warn that
+      inconsistency between prose guidance and the rules makes the search harder?</li>
+<li>[ ] Does your policy depend only on the result and the state you supply, so that it is decidable
+      without another model call?</li>
+<li>[ ] Which of the twenty benchmark tasks resembles your actual decision, and what does the product
+      score on that one rather than on the average?</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://blatent.ai/struct">Introducing Struct</a>, Blatent.</li>
+<li><a href="https://blatent.ai/docs/guides/policy-recovery">Understand policy search and failure</a>, Struct
+  documentation — the source for the retry budget and its defaults.</li>
+<li><a href="https://research.auditless.com/p/building-blatent-struct-an-interview">Building Blatent Struct: an interview with the founder</a>,
+  Auditless Research, 10 November 2026 — the source for the choice of Rego. The interviewer notes a
+  long personal acquaintance with the subject.</li>
+</ul>
