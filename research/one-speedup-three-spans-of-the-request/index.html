@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One speedup, three spans of the request: what a sparse-attention result measures · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1067 · Agent architecture › Context economics and caching</span>
+  <h1>One speedup, three spans of the request: what a sparse-attention result measures</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-09-30</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://arxiv.org/abs/2610.00418" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">inference</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">benchmarks</span><span class="tag">long-context</span><span class="tag">attention</span><span class="tag">performance</span></div>
+</header>
+<article class="article"><p><strong>Sources:</strong> <a href="https://arxiv.org/abs/2610.00418">CommunityKV: Efficient Long-Context Decoding via Graph Partitioning</a> — Joe McKenna, Anastasios Alexandridis, Nathan Susanj and Jing Liu, arXiv:2610.00418v1, submitted 30 September 2026 (<a href="https://arxiv.org/html/2610.00418v1">full text</a>); and <a href="https://www.amazon.science/blog/finding-communities-in-a-token-graph-speeds-up-long-context-llm-inference">Finding communities in a token graph speeds up long-context LLM inference</a>, Amazon Science, 18 December 2026, presented at NeurIPS 2026.</p>
+<p><img alt="A three-row table showing the same CommunityKV result measured over attention kernels only, over prefill, and over the whole request" loading="lazy" src="/research/img/2026-12-23-communitykv-three-spans.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure assembled from two separate tables in the paper. The measurements are the authors'; the arrangement is not theirs.</em></p>
+<p>Long-context decoding is bottlenecked on moving the key-value cache from memory, not on arithmetic.
+Sparse attention attacks this by reading only part of the cache each step, and the hard part is
+deciding which part without either retraining the model or paying for clustering that has to be
+redone as generation proceeds.</p>
+<p>CommunityKV's idea is neat and worth knowing independently of its numbers. During prefill the model
+already computes query-key scores, so a graph can be built from them with no extra scoring pass:
+link each query to the eight keys it matches best, and link pairs of keys that appear on the same
+query's shortlist — a relation the authors call coattention. Run the Leiden community-detection
+algorithm on that graph, take each community's centroid as its summary, and at each decode step
+retrieve only from the best-matching communities. A local update rule assigns each newly generated
+token to a community in constant time, so the partition never has to be rebuilt mid-generation.
+Graph construction is amortised inside the prefill matrix multiplication; partitioning adds
+O(n log n) and decode-time retrieval is sub-linear.</p>
+<p>That is a genuinely different answer from the usual sparse-attention heuristics, and the paper has
+one comparison that makes the case cleanly. It is the rest — how the speedup is reported — that this
+entry is about.</p>
+<h2>Three spans, three ratios, all of them honest</h2>
+<p>The figure above is the whole argument. For Qwen3-8B the paper publishes, in two different tables:</p>
+<ul>
+<li><strong>Attention kernels only, averaged per decode step: 64 ms → 34 ms</strong>, a 1.88× improvement. The
+  table's own caption says only attention-related kernels are reported and that the remaining
+  per-step time is MLP and layer normalisation.</li>
+<li><strong>Prefill total wall time: 18.2 s → 19.6 s</strong>, about 7.7% <em>slower</em>, because that is where the graph
+  gets built. Across the three model sizes the prefill penalty runs 7–8%.</li>
+<li><strong>The whole request, prefill through final decode, including all model and method operations,
+  generating 32,768 tokens from a 128k context on one H200 at batch size 1: 63.49 → 103.02 tokens
+  per second, 1.62×.</strong></li>
+</ul>
+<p>None of these is wrong and none is hidden; the first and third live in different sections of the
+same paper. But they answer different questions, and the distance between 1.88× and 1.62× is
+exactly the part of a decode step that is not an attention kernel, plus the prefill the method made
+more expensive.</p>
+<p><strong>The practical consequence is a double-count that is easy to commit in good faith.</strong> Quote the
+attention-kernel figure as the headline, then mention the ~7% prefill cost as the price, and you
+have described a system faster than the one measured — because the full-request figure already
+charges that prefill, and also charges all the MLP time the first figure excludes. The honest
+summary of this result is one number: <strong>1.55–1.71× end to end at 128k across the three model sizes</strong>
+(1.39–1.50× at 64k), which is what both the paper's abstract and the lab's blog lead with.</p>
+<p>The relabelling to watch for is small. The paper's caption says <em>average per-step decoding wall time
+… only attention-related kernels are reported</em>. Restate that as "per-token generation time" and the
+qualifier is gone, the number is unchanged, and a reader now believes the model emits a token every
+34 ms.</p>
+<p><strong>Review rule:</strong> for any inference optimisation, ask what span of the request the number covers —
+one kernel, one phase, or one request — and whether the setup cost is inside or outside it. A
+speedup and a separately-stated overhead are almost always the same measurement reported twice.</p>
+<h2>The configuration that supplies the accuracy is not the one that supplies the speed</h2>
+<p>The second thing worth extracting is a split most papers leave implicit and this one states.
+CommunityKV has two configurations: one graph per query head, or one graph per query group (modern
+models share keys across groups of attention heads, so the graph can be built once per group).</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Full-request speedup</th>
+<th>Auxiliary storage</th>
+<th>Peak memory vs dense</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per-query-head</td>
+<td>1.08–1.25×</td>
+<td>52–82% of KV-cache size</td>
+<td><strong>+17–29%</strong></td>
+</tr>
+<tr>
+<td>Query-group</td>
+<td>1.39–1.71×</td>
+<td>~12–15% of KV-cache size</td>
+<td>+0.5–8.5%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The grouped configuration is better on both axes, and the paper says plainly that the per-query-head
+configuration is "the configuration used for the primary accuracy evaluation". So the headline
+accuracy numbers and the headline efficiency numbers come from different settings. The authors close
+the gap honestly with an ablation — grouped scores 31.8% against per-head's 32.0% — and call the
+grouped setting "the practical accuracy–systems tradeoff".</p>
+<p><strong>The per-head memory figure deserves a sentence of its own, because it inverts the method's
+premise.</strong> This is a technique for relieving pressure from moving the KV cache, and in its
+accuracy-evaluation configuration the graph and centroids come to between half and four-fifths of
+the KV cache's own size, pushing total peak memory 17–29% above dense attention. A reader who adopts
+the method as evaluated for accuracy, on hardware chosen from the dense model's footprint, runs out
+of memory. The lab's blog states the storage half of this clearly — the grouping "cuts the graph's
+memory overhead from as much as 82% of the KV cache's size to about 15%" — though not the
+peak-memory-versus-dense figures.</p>
+<h2>The result that is better than the headline</h2>
+<p>Buried behind the speedups is the comparison that actually justifies the design, and neither
+summary leads with it. Against GraphKV — which also builds a graph, but uses it to <strong>evict</strong> tokens
+permanently rather than to retrieve dynamically — on LongBench v2 with Qwen3-8B:</p>
+<ul>
+<li>GraphKV needs a <strong>32k-token budget to reach 22.5%</strong> accuracy.</li>
+<li>CommunityKV reaches <strong>31.1% at a 4k budget</strong>, against a dense baseline of 31.4%, and hits 31.4%
+  exactly at 16k and 32k.</li>
+</ul>
+<p>An 8× smaller budget and 8.6 points better. The lesson generalises past this paper: <strong>when a system
+must work within a fixed budget, discarding context permanently is strictly worse than keeping it
+and choosing what to read</strong>, because every eviction is a bet made before you know what will be
+asked. The same shape appears in cache eviction, in context compaction for agents, and in any
+pipeline that prunes early to save a later cost.</p>
+<p>The blog adds a third comparator the paper's table and the social summaries both omit: Quest at
+24.7% on the same setting.</p>
+<h2>What is not established here</h2>
+<ul>
+<li><strong>One accuracy benchmark carries the headline comparison.</strong> LongBench v2 at a 4k budget is the
+  table reproduced everywhere; the paper evaluates three long-context benchmarks across Qwen3 and
+  Llama-3.1, but the efficiency table covers only three Qwen3 sizes and no Llama rows.</li>
+<li><strong>Batch size 1, one H200.</strong> Every throughput figure is single-request. Sparse attention's value
+  under batching, where the cache is shared and the memory bandwidth story changes, is untested in
+  what is published here.</li>
+<li><strong>Accuracy "comparable" is doing work.</strong> 31.1 against 31.4 at the smallest budget is the honest
+  conservative cell; the method matches exactly only at 16k and above.</li>
+<li>The paper is <strong>v1, submitted 30 September 2026</strong>, and the lab's write-up followed in December
+  around the conference. No measurement was reproduced here.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>What span does the speedup cover: a kernel, a phase, or the whole request?</li>
+<li>Is the setup cost inside that span, or quoted separately beside it? If separately, do not add them.</li>
+<li>Which configuration produced the accuracy numbers, and is it the one that produced the speed
+  numbers?</li>
+<li>For a memory-pressure optimisation, what is peak memory against the unoptimised baseline — not
+  just the auxiliary structure's size relative to the thing it indexes?</li>
+<li>Is the comparison single-request, and does your workload batch?</li>
+<li>When a method chooses between discarding and re-reading, has the discarding variant been measured
+  at the same budget?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-cost-scaled-with-the-repository-not-the-push/">The cost scaled with the repository, not the push: Git 2.98&#x27;s connectivity check at three measurement scales</a><span class="label">R1065 · Infrastructure for agents at scale</span><span class="why">the same reporting problem from the other side: there three measurement scales were published together with the flattering one named, here they sit in separate tables and the flattering one travels.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-benchmark-that-publishes-its-own-deflation/">The benchmark that publishes its own deflation: reading a 1.16 MB modelling engine&#x27;s results file instead of its headline</a><span class="label">R1061 · Agent principles and patterns</span><span class="why">a headline speedup measured over a wider span than the component under discussion, where the gap is the comparator&#x27;s startup rather than the engine.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/throughput-is-not-goodput/">Throughput is not goodput: a one-page inference sheet, and the four distinctions it refuses to blur</a><span class="label">R1046 · AI education</span><span class="why">throughput is not goodput and prefill latency is not decode latency; this is that distinction decided by which table a number came from.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-patch-was-the-proof-of-work/">The patch was the proof of work: a browser project closes public pull requests, and what happened next</a><span class="label">R1030 · AI&#x27;s effect on people<span class="weak-tag">weak</span></span><span class="why">a figure built by hand because the source publishes the measurements and never puts them side by side.</span></li></ul><p><a href="/research/map/#R1067">See R1067 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
