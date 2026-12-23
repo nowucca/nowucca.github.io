@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three readings of one results page: what a cost axis measures when it is a formula · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1079 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Three readings of one results page: what a cost axis measures when it is a formula</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://www.primeintellect.ai/blog/intellect-4" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmark-design</span><span class="tag">agent-harness</span><span class="tag">open-weights</span><span class="tag">claim-checking</span><span class="tag">measurement-methodology</span></div>
+</header>
+<article class="article"><p><strong>Sources:</strong> <a href="https://www.primeintellect.ai/blog/intellect-4">INTELLECT-4</a>, Prime Intellect, 18 December 2026, and the <a href="https://www.primeintellect.ai/papers/intellect-4.pdf">INTELLECT-4 Technical Report</a> (53 pages). A 284B-parameter Mixture-of-Experts model with 13B active parameters and a 1M-token context, post-trained from the DeepSeek-V4-Flash base. Every number below is the publisher's own measurement of its own model; nothing here is independently reproduced.</p>
+<p><img alt="Three tables. The cost axis decomposes into active parameters times an attention constant of 0.65 or 1.00, leaving INTELLECT-4 spending about 12% more tokens per episode than the model it shares a base with. The overall score ranking has INTELLECT-4 at 54.3% against Inkling 2 Small at 54.0%, a 0.3-point lead at roughly twice the modelled cost. The harness comparison has three points, 71.6% at $0.067, 66.7% at $0.192 and an omitted 63.0% at $0.054." loading="lazy" src="/research/img/2026-12-23-intellect-4-three-readings.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the published blog, Figure 1, Figure 14, Table 6 and Table 12; computed cells are marked on the image.</em></p>
+<p>This is an unusually complete release: weights, technical report, training stack, data pipeline and
+evaluation protocol all published together. The report is also careful — it names its benchmark
+sets, defines its cost formula, publishes the architectural constants behind it, and labels its own
+headline figure a proxy. <strong>That carefulness is what makes it worth reading closely, because the
+qualifiers are all there and the aggregate claims still need work before a reader can use them.</strong></p>
+<h2>What the model is</h2>
+<p>Trained natively as a recursive language model: it writes Python in a persistent kernel, calls tools
+from inside that code rather than through a tool-call protocol, hands subtasks to sub-agents, and
+compacts its own context so an episode can run past the context window. The harness is not a wrapper
+around the model — the interaction loop is part of what was trained.</p>
+<p>The infrastructure disclosures are concrete and are the most reusable part of the report. <strong>A single
+agentic rollout can run up to 48 hours</strong>, which is why inference, training and orchestration are
+decoupled rather than run in lockstep. Each rollout gets its own microVM, <strong>more than 60,000 at
+peak</strong>, under a deny-all egress policy with automated trace audits checking for zero network egress
+and intact verifier boundaries. Reinforcement learning ran <strong>1,130 steps over 9.5 days on 456
+accelerators</strong>, with more than five million rollouts and over twenty thousand in flight at once.</p>
+<p><strong>One detail is worth lifting on its own: a single run trained three reasoning efforts.</strong> On one
+coding suite, maximum effort rose from 38.0% to 56.6%, and <strong>low effort finished above where maximum
+effort started, using 33% fewer tokens</strong>. Training the effort ladder inside one run, rather than
+distilling a small model afterwards, gives you the cheap configuration and the expensive one from
+the same optimisation.</p>
+<h2>Reading one: the cost axis is a formula, and it is mostly architecture</h2>
+<p>The headline chart plots mean benchmark score against "theoretical per-episode inference cost". That
+cost is published:</p>
+<blockquote>
+<p>(0.25 × input tokens + output tokens) × active parameters × α</p>
+</blockquote>
+<p>with α = 0.65 for sparse attention and 1.00 otherwise, and a table giving each model's values.
+<strong>Publishing the formula is the right thing to do and most comparisons of this kind do not.</strong> It also
+makes the axis checkable, which changes what it means.</p>
+<p>Three of the six models get α = 0.65 and three get 1.00. <strong>So a third of the modelled gap between a
+sparse-attention model and a dense one is one hand-set constant</strong>, applied flat regardless of context
+length — and attention cost is the one term that is not flat in context length. Against the
+second-place model, 17B active at α = 1.00 against 13B at 0.65 is 2.01x before a single token is
+counted, and the published cost ratio is 1.92x. <strong>The entire cost advantage over that model is
+architectural; implied token usage is within about 4%.</strong></p>
+<p>The comparison that holds everything constant is the interesting one. INTELLECT-4 and the model it
+was post-trained from the same base as share both active parameters (13B) and α (0.65), so between
+those two the axis is pure token count — and <strong>INTELLECT-4 spends about 12% more tokens per episode</strong>
+while scoring 6.3 points higher. That is a real and defensible result, and it is the opposite shape
+from the headline: it is a quality win paid for in tokens, not a cost win.</p>
+<p>None of this is price. The formula has no serving efficiency in it, no batch size, no hardware, no
+margin. <strong>A cost axis built from parameter counts tells you about a model's shape; what you pay is
+decided by whoever serves it.</strong></p>
+<h2>Reading two: "first overall" is a tie</h2>
+<p>The overall panel puts INTELLECT-4 at 54.3% and the second model at 54.0%. Both the blog and the
+report state the ranking claim plainly, and it is true as stated.</p>
+<p><strong>It is also a 0.3-point lead, with no error bars anywhere in the evaluation section.</strong> Computing the
+unweighted mean of the fourteen published benchmark rows directly — the method the appendix names —
+puts them at 46.82 and 46.63, a gap of 0.19. The ordering is the same on both computations and the
+rest of the field is three to eleven points back, so the <em>field</em> ranking is solid. The top of it is
+not a ranking at all.</p>
+<p>Two further notes on that panel, both from the report's own appendix rather than the chart:</p>
+<ul>
+<li><strong>The published panel values do not reproduce from the published table.</strong> The appendix says
+  "unweighted mean over all benchmarks in each panel: 14 overall"; the direct unweighted mean of
+  those fourteen rows gives 46.8, not 54.3, for the leader, and the offsets to the other models are
+  not constant. The transform preserves order but is not stated. Benchmark rows are in native units
+  that differ by orders of magnitude — one suite scores 2.35, another 0.117, another 89.5 — so some
+  per-suite rescaling is clearly happening and the reader cannot reconstruct it.</li>
+<li><strong>The two axes are computed over different benchmark sets.</strong> Overall: score over 14 suites, cost
+  over 10. Coding: 5 against 4. Knowledge Work: 7 against 4. The cost axis uses only suites with full
+  token counts, which is a reasonable restriction honestly disclosed — but it means <strong>the frontier is
+  not a frontier over a common set of tasks.</strong> Three of the seven knowledge-work suites contribute to
+  the score with no cost attached. If those happen to be the token-hungry ones, every model's cost is
+  understated by a different amount.</li>
+</ul>
+<p>The claim that survives all of this intact is the cost one: <strong>tied on score with the next model at
+roughly half the modelled cost.</strong> That is a better sentence than "ranks first", and the report's own
+data supports it.</p>
+<h2>Reading three: the harness comparison, and the point that is usually dropped</h2>
+<p>The sharpest experiment in the report holds the weights completely fixed and varies only the harness,
+on a subset of one terminal benchmark. Three points: the publisher's own harness at <strong>71.6% for
+$0.067</strong>, a widely used external coding harness at <strong>66.7% for $0.192</strong>, and a third at <strong>63.0% for
+$0.054</strong>.</p>
+<p>Three things govern how far that result travels, and the report says all three:</p>
+<ol>
+<li><strong>The publisher's harness was co-trained with these weights and the others were not.</strong> The result
+   is evidence that model-harness co-training pays, which is what the section claims. It is not
+   evidence that one harness is better in general — for that you would run every model in every
+   harness, which the report does do elsewhere, on one interactive-software suite.</li>
+<li><strong>The dollars are computed, not billed</strong>: token counts priced at a published schedule. Holding
+   that schedule constant across the three is the right control, and it means the figure is a
+   token-efficiency comparison wearing a currency symbol.</li>
+<li><strong>The report labels it "a proxy for tool-call overhead rather than a full measure of harness
+   capability".</strong> The authors are explicit that this measures round-trips, not capability.</li>
+</ol>
+<p>With those in place the finding is still substantial and generalises past this model: <strong>a loop that
+keeps state in a live interpreter and composes tools in code, instead of making one round-trip per
+tool call, reaches a higher score per token on the same weights.</strong> That is an architectural claim
+about agent loops, and it is the part worth carrying away.</p>
+<h2>What the comparison table actually compares</h2>
+<p>The benchmark table has a methodology line that changes how to read every cell: competitor models
+run in <strong>production harnesses — a different one per model</strong> — while INTELLECT-4 runs in its own,
+and each cell takes <strong>the higher of the published score and the publisher's own measurement</strong>.</p>
+<p>Both choices are defensible and both are disclosed. The max-of-two rule is generous in the
+competitors' direction, since INTELLECT-4 has no third-party published scores to be maxed against.
+But the harness variation means <strong>the table compares model-and-harness pairs, not models</strong> — which
+is arguably the honest thing to measure, since nobody runs a model without a harness, and is
+certainly the thing to say out loud when quoting a row.</p>
+<p>Two of the fourteen suites carry the publisher's own prefix, and INTELLECT-4 wins both. Of its seven
+first places, that leaves five on suites it did not author.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a comparison publishes a cost axis, find out whether it is a price, a measurement or a
+  formula. If it is a formula, decompose it: how much of the gap is the architecture constant, how
+  much is the parameter count, how much is actual token usage?</li>
+<li>Find the pair of systems where every term but one is equal. That is the only comparison in the
+  chart that isolates anything.</li>
+<li>Check whether the score axis and the cost axis are computed over the same set of tasks. A frontier
+  over two different sets is not a frontier.</li>
+<li>Recompute any published aggregate from the published table before quoting it. If it does not
+  reproduce, quote the ranking and not the number.</li>
+<li>Ask what a lead of under a point means in a table with no error bars. Usually it means the top two
+  are tied and the interesting difference is on some other axis.</li>
+<li>In any harness comparison, ask which harness was co-designed with the thing being tested, and treat
+  the result as evidence about co-design rather than about harnesses.</li>
+<li>When a cost is in dollars, ask whether anyone was billed. A price schedule applied to token counts
+  is a token comparison.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-fifteen-times-smaller-index/">The fifteen-times-smaller index that makes your database bigger: three crossovers in one benchmark suite</a><span class="label">R1078 · Infrastructure for agents at scale</span><span class="why">a vendor&#x27;s own benchmark suite holding the cells that invert its headline.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-benchmark-that-publishes-its-own-deflation/">The benchmark that publishes its own deflation: reading a 1.16 MB modelling engine&#x27;s results file instead of its headline</a><span class="label">R1061 · Agent principles and patterns</span><span class="why">a project publishing everything needed to deflate its own headline.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-graders-got-milder-at-ten-at-night/">The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job</a><span class="label">R1058 · Agent principles and patterns</span><span class="why">holding an instrument fixed and asking whether it moved.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/throughput-is-not-goodput/">Throughput is not goodput: a one-page inference sheet, and the four distinctions it refuses to blur</a><span class="label">R1046 · AI education</span><span class="why">a harness gain that turns out to be equalisation rather than frontier extension.</span></li></ul><p><a href="/research/map/#R1079">See R1079 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
