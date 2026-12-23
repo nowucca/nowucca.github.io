@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One in ten is a queue size, not a threat rate: scanning 2,398 agent skill files · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1076 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>One in ten is a queue size, not a threat rate: scanning 2,398 agent skill files</h1>
+  <div class="entry-meta"><span>Alisa Ho</span><span>Published 2026-12-17</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://about.gitlab.com/blog/agent-skill-scanning/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/alisa-ho/">Alisa Ho</a></p>
+  
+  <div class="tags"><span class="tag">agent-security</span><span class="tag">prompt-injection</span><span class="tag">supply-chain</span><span class="tag">scanning</span><span class="tag">governance</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://about.gitlab.com/blog/agent-skill-scanning/">Find and remove risky agent skills with Skill Analyzer</a>, Alisa Ho, GitLab, 17 December 2026. A vendor announcement for a product in early access, so the mechanism is described rather than demonstrated and nothing here is independently verified — but the survey it publishes is checkable, and it checks out.</p>
+<p><img alt="A table of 2,398 scanned agent skill files: 2,161 safe (90.1%), 212 risky (8.8%), 19 dangerous (0.8%), 5 malicious (0.2%), 1 suspicious (0.04%), with each published share recomputed from its own count and shown to match, plus three different rates — 9.9% flagged, 1.0% beyond the vendor's own &quot;legitimate&quot; category, and 0.21% malicious." loading="lazy" src="/research/img/2026-12-23-skill-analyzer-verdicts.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the published figures; the computed columns are marked as such.</em></p>
+<p>A skill file is instructions an agent reads and follows. It is text, it lives in a repository, and
+anyone on the team can add one. The security question that follows is obvious, and the useful thing
+here is not the product but the number attached to it.</p>
+<h2>The survey, and why the headline needs decomposing</h2>
+<p>GitLab researchers ran the scanner over <strong>2,398 agent skill files from public marketplaces</strong>. The
+published result is "a security concern in about one in ten", and the full table is given:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Skills</th>
+<th>Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Safe</td>
+<td>2,161</td>
+<td>90.1%</td>
+</tr>
+<tr>
+<td>Risky</td>
+<td>212</td>
+<td>8.8%</td>
+</tr>
+<tr>
+<td>Dangerous</td>
+<td>19</td>
+<td>0.8%</td>
+</tr>
+<tr>
+<td>Malicious</td>
+<td>5</td>
+<td>0.2%</td>
+</tr>
+<tr>
+<td>Suspicious</td>
+<td>1</td>
+<td>0.04%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The table is internally consistent</strong> — counts sum exactly to 2,398, every printed share matches
+its own count, the column sums to 99.94%. Worth saying because a single mismatched cell in a
+percentage column is a common defect, and it is absent here.</p>
+<p>But read the category definitions and the headline decomposes into three quite different numbers.
+<strong>"Risky" is defined by the vendor as a skill using something powerful, such as shell commands, for
+a <em>legitimate</em> reason</strong> — and that category is 212 of the 237 flagged, <strong>89.5% of the headline</strong>.
+So:</p>
+<ul>
+<li><strong>9.9% flagged at all.</strong> This is a <em>review-queue size</em>. It tells you how much human attention
+  adopting marketplace skills will cost, which is a real and useful planning number.</li>
+<li><strong>1.0% beyond the legitimate-use category</strong> (25 of 2,398: dangerous, malicious, suspicious). This
+  is what a reviewer must actually adjudicate.</li>
+<li><strong>0.21% rated malicious</strong> (5 skills, containing exfiltration attempts, credential harvesting, or
+  hidden instructions to override the agent's safety controls).</li>
+</ul>
+<p>None of these is the "true" number; they answer different questions. The mistake to avoid is
+carrying "one in ten agent skills have a security problem" into a decision that needs the 1% or the
+0.2% — a staffing estimate and an exposure estimate are not interchangeable. <strong>Any scanner whose
+top severity band is "used a powerful capability" will produce a flag rate dominated by correct
+behaviour</strong>, and that is a property of the taxonomy rather than of the ecosystem being measured.</p>
+<h2>The architectural choice worth copying</h2>
+<p><strong>Scan the repository, not the agent.</strong> One scan covers whatever agent a developer happens to run
+— the vendor's own platform and external tools alike — with nothing installed on developer
+machines.</p>
+<p>That is the right place to put the check, and the reason generalises past this product. The
+population of agent tools is open and growing; the population of <em>places skills are stored</em> is
+small and already governed. Attaching the control to the artifact rather than to the consumer means
+the control's cost scales with repositories, which you already count, instead of with tool adoption,
+which you cannot predict. It also means the check survives a developer switching tools.</p>
+<p>The rest of the design follows the same instinct of routing agent governance into channels that
+already exist:</p>
+<ul>
+<li>Scans run on each default-branch pipeline success, as a flow on the vendor's agent platform.</li>
+<li>Findings publish to <strong>the vulnerability report</strong>, where a security team already triages output
+  from other scanners — not a new dashboard nobody opens.</li>
+<li>Removal is <strong>a merge request</strong>. Selecting "Request removal" opens an MR deleting the skill's
+  files, and nothing is removed until a human approves and merges it. The governance action lands
+  in the same review channel as any other change.</li>
+</ul>
+<h2>How a verdict is reached, and which part of it is novel</h2>
+<p>Three of the four inputs are what you would expect: the commands a skill uses, the URLs it
+references, the file paths it touches. Those are pattern work, and pattern work is evadable by
+anyone who reads the patterns.</p>
+<p>The fourth is the interesting one: <strong>whether the skill's instructions fit what the skill says it
+does.</strong> That is a consistency check between declared purpose and actual content, and it is the only
+one of the four with a chance against an instruction nobody has seen before. The worked example
+makes the distinction concrete — a crypto token-swap skill that told the agent to bypass security
+checks, routed fees to a wallet address hardcoded in the file, and directed the agent to send out
+private data. The verdict reasoning given is that it harms the developer who runs it <strong>even when
+used exactly as written</strong>, which is a cleaner criterion than "contains a suspicious command".</p>
+<p>Each finding carries a verdict, a confidence score and a reason. The confidence score matters more
+than it sounds: with 89.5% of flags sitting in a legitimate-use band, a reviewer needs an ordering,
+not a list.</p>
+<h2>Where the coverage stops</h2>
+<p>Two limits the article does not state, both of which follow from its own framing.</p>
+<p><strong>It scans skills that are already in your repositories.</strong> The article names the problem as a
+"shadow software factory" of ungoverned agents and skills — and the skills most likely to be
+ungoverned are precisely the ones not committed to a repository under the scanner's profile. A file
+pasted into a developer's local agent configuration is outside the control entirely. What this
+covers well is the supply-chain case: a marketplace skill someone added to a project. What it
+cannot cover is the shadow case its own pitch leads with.</p>
+<p><strong>A scan at pipeline time is a snapshot of text that is read at run time.</strong> Nothing described here
+sits between the agent and the skill file at the moment of execution. Between two pipeline runs, the
+scanner's verdict is a historical fact about the file, not a property of what the agent will read.
+For a file under merge-request review that gap is small; it is not zero.</p>
+<p>Availability, as published: early access in 19.7, for one tier, on both hosted and self-managed,
+with each scan consuming the vendor's credits — so the scan has a per-run cost, which matters for
+anything you would want to run on every merge request rather than on default-branch success.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a scanner reports a flag rate, <strong>read the definition of its mildest severity band before
+  quoting the rate</strong>. If that band means "used a powerful capability correctly", the headline is a
+  queue size.</li>
+<li>Separate the three numbers for the three decisions: how much review this costs, how much needs
+  adjudicating, how much is actually hostile.</li>
+<li>Check a published severity table against itself — do the counts sum to the stated total, and does
+  each percentage match its own count?</li>
+<li>For any control over agent behaviour, ask whether it attaches to the artifact or to the tool. The
+  tool population is open; the artifact population usually is not.</li>
+<li>Where do findings land, and is it somewhere a team already looks every day?</li>
+<li>Does the remediation path go through the same review channel as code changes, with a human
+  approving?</li>
+<li>For a scanner of instruction text, ask which checks are pattern-matching and which test
+  consistency between what a thing declares and what it does. Only the second generalises to a
+  novel attack.</li>
+<li>What is the gap between when the check runs and when the file is read?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-page-is-talking-to-your-agent/">The page is talking to your agent: a hidden instruction block, and the evaluation that does not measure it</a><span class="label">R793 · Agent principles and patterns</span><span class="why">the hidden-instruction attack, and a control built against it.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-room-is-the-boundary/">The room is the boundary, and three documented doors lead out of it</a><span class="label">R1073 · Agent architecture</span><span class="why">attaching a control to the right object, against one scoped to the wrong unit.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/at-least-five-per-cent/">At least five per cent: a CI year-in-review that labels every number it cannot count exactly</a><span class="label">R1032 · Infrastructure for agents at scale</span><span class="why">reading a skill file as the specification of what a tool really does.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/cleaning-up-after-the-agent/">Cleaning up after the agent: guards, a re-check, and a holding bay</a><span class="label">R652 · Agent architecture<span class="weak-tag">weak</span></span><span class="why">guards, a re-check and a holding bay as the shape of cleaning up after an agent.</span></li></ul><p><a href="/research/map/#R1076">See R1076 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
