@@ -22,11 +22,16 @@ drop accuracy <em>below the unoptimized seed</em> (53.2% against 56.2%).</p>
 but no holdout and no length cap, it overfits to the traces it can see and <strong>copies training
 entities, including verbatim personal data, into the prompt file</strong>. The paper names the strings:
 person names and a hotel name lifted out of the training set and pasted into 462–698 word prompts.
-That configuration reaches 96.4–96.7% aggregate on the privacy benchmark — the best numbers on the
-board — while its zero-leakage rate collapses.</p>
-<p>This is the shape worth carrying away. <strong>The highest-scoring configuration was the one leaking the
-data</strong>, and an evaluation reporting only task accuracy would have selected it. The leak was
-visible only because a second metric was measured alongside the first.</p>
+Across three proposer models — Gemini 4 Pro, Opus 5.5 and Sonnet 4.5 — that configuration reaches
+96.4–96.7% aggregate on the privacy benchmark, close enough to the gated runs that an
+accuracy-only ranking would not separate them, while its zero-leakage rate runs well below
+(85.0, 93.0 and 78.0 across the three budgets of Table 1, against 97–98% for the gated harness,
+and as low as 69.0% on Sonnet 4.5). And on one benchmark the leaking configuration is simply the
+winner: it takes the best exact match and F1 on HotpotQA at <strong>every</strong> budget.</p>
+<p>This is the shape worth carrying away. <strong>A configuration that pasted personal data into the prompt
+scored at or above the gated one on the columns most people rank by</strong>, and an evaluation reporting
+only task accuracy would have had no reason to look twice. The leak was visible only because a
+second metric was measured alongside the first.</p>
 <p><img alt="Table 1: benchmark scaling across rollout budgets for HotpotQA, IFBench and PUPA, with rollouts, prompt words, accuracy and the PUPA zero-leakage rate for each method at three budgets." loading="lazy" src="/research/img/2026-12-20-ps-harness-budget-scaling-table.png" style="max-width:100%;height:auto"/></p>
 <p><em>Table 1 from Badhe, Shah, Kathrotia and Tiwari, arXiv:2612.22663v1, CC BY 4.0. The dagger marks a
 run that exceeded its evaluation budget; Wds is prompt length in words and Z-Lk the zero-leakage
