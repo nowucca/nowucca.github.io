@@ -1,0 +1,104 @@
+<p><strong>Source:</strong> "Four DevOps engineers, 800 repositories: How Ardian rebuilt its engineering platform on
+GitHub", GitHub Enterprise customer story —
+<a href="https://github.com/customer-stories/ardian">https://github.com/customer-stories/ardian</a>. The page carries no publication date.</p>
+<p>A private-markets firm with 150 developers across more than 15 teams, supported by four DevOps
+engineers, migrated roughly 400 repositories off one hosted DevOps platform onto another, rebuilt
+repository and pipeline provisioning around automation, and put coding agents in front of a
+dependency-vulnerability backlog. The engineering is real and some of it is worth copying. The
+statistics presented above it are worth reading twice, because the page supplies everything needed
+to do so — and the exercise generalises to every vendor customer story a staff engineer is handed in
+a procurement conversation.</p>
+<p><img alt="Three statistic cards: 80% reduction in time spent remediating vulnerabilities, 10x in deployment frequency, 50% of vulnerabilities remediated in the first week" loading="lazy" src="/research/img/2026-12-23-ardian-stat-row.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the customer story's own headline statistics, reproduced from the page (GitHub Enterprise
+customer story, undated).</em></p>
+<h2>Two of the three cards are halves of the same sentence</h2>
+<p>Read as a row, those are three measurements: an effort reduction, a throughput multiple, a
+remediation share. Read against the body, the first and the third are one quoted sentence from one
+engineer, split in two:</p>
+<blockquote>
+<p>we removed at least half of the vulnerabilities in the first week, at 20% of the effort</p>
+</blockquote>
+<p>Card three is that sentence's "at least half … in the first week". Card one is its "20% of the
+effort", restated as "80% reduction in time spent remediating vulnerabilities". <strong>One person's
+estimate of one backlog clearance in one week becomes a standing property of the practice</strong> — and a
+reader who scans the row before the prose counts two independent results where there is one
+recollection, with no baseline measurement, no instrumentation and no second week.</p>
+<p>That is not a fabrication, and the page does not hide it; the quote is right there. It is a layout
+effect, and layout effects are how adoption numbers travel. The check costs one page view: <strong>find
+the prose each statistic came from, and see how many of the cards land on the same sentence.</strong></p>
+<h2>The throughput multiple points the other way, which is the more interesting error</h2>
+<p>The second card says 10x in deployment frequency. The body says teams that once deployed monthly now
+ship <strong>multiple times a day</strong>, and separately that setup changes raised deployment frequency "from
+monthly to daily". Monthly to daily is roughly twenty to thirty times. Monthly to several times a
+day is more.</p>
+<p>So the headline is <strong>more conservative than its own narrative</strong>, which is the opposite of the usual
+failure and tells you something precise: the two numbers are not measuring the same population. The
+10x is plausibly an estimate across the whole estate; the monthly-to-daily line is about the teams
+that moved. Neither states its window, its denominator, or whether the comparison is against the old
+platform or an earlier month on the new one. <strong>When a card and the prose disagree in the direction
+of the card being smaller, you have found two different measurements sharing one label — and the
+card is usually the one you can least interpret.</strong></p>
+<p>A third figure in the same family: agents "modify, add, or edit nearly 70% of new code". Three verbs
+joined by <em>or</em> make a union broad enough to include a one-character edit to a file an agent touched,
+and "new code" names no denominator — lines, files, pull requests, repositories. Treat any
+AI-authorship share as uninterpretable until the verb and the unit are both pinned.</p>
+<h2>What survives the pitch, and it is a real pattern</h2>
+<p>Strip the statistics and the operational design is still worth reading.</p>
+<p><strong>Provisioning as the unit of standardisation.</strong> The migration was treated as a reset rather than a
+lift-and-shift: new standards for repository and pipeline creation, so every new repository arrives
+with pipelines, governance and security already attached. Setup went from up to three days to
+minutes, and the estate then doubled past 800 repositories without the four-person team scaling with
+it. The generalisable claim is not the time saving; it is that <strong>the only place a lean platform team
+can enforce anything across 800 repositories is at creation time</strong>, because nothing else reaches
+every repository exactly once.</p>
+<p><strong>A fixer agent paired with an independent verifier agent.</strong> Each remediation agent working the
+dependency backlog was paired with a QA agent running tests to confirm the application still worked
+after the fix. The pairing is the part to copy. A remediation agent optimises for the finding
+disappearing; whether the software still runs is a different question, and asking it with a
+different agent against the project's own tests is cheap. The standing version of this now runs
+continuously as an enterprise agent that reads security findings and <strong>opens pull requests carrying
+remediation guidance rather than emitting findings</strong> — converting a queue nobody owns into a queue
+with a review step and an author.</p>
+<p><strong>The gate sits outside the agent's reach, and that is what makes iterate-until-green legitimate.</strong>
+Push protection stops secrets before they land, custom code-scanning queries block critical and
+high-severity findings from merging, agent-generated code clears the same checks as human-written
+code, and the agent keeps iterating until it passes. An agent looping until a check goes green is
+optimising against that check — which is a hazard when the check is something the agent can edit,
+and merely a workflow when the check is enforced by the platform at the merge boundary. <strong>Before
+allowing an iterate-until-green loop, establish that the identity running the loop cannot modify the
+thing being checked.</strong></p>
+<h2>What the page does not establish</h2>
+<ul>
+<li><strong>No dates and no windows.</strong> The page is undated, the migration's timing is given only as
+  relative ("less than a year ago"), and no statistic names the period it covers.</li>
+<li><strong>No baseline instrumentation.</strong> The before state is described through recollection — manual
+  security validation, setup taking days, a discontinued scanning tool — not measured.</li>
+<li><strong>The security audit is unattributed.</strong> "The most recent security and governance audit came back
+  with the maximum score" names no auditor, no framework and no scale, so "maximum score" cannot be
+  compared with anything.</li>
+<li><strong>Confounded by construction.</strong> A platform migration, a provisioning redesign, a new scanning
+  product and coding agents all arrived together. Nothing here separates the contribution of agents
+  from the contribution of putting security defaults in the repository template — and the second is
+  the one that needed no model.</li>
+</ul>
+<p>None of these make the story worthless. They decide what it is: <strong>an account of a working
+configuration, not evidence about the size of an effect.</strong> A procurement conversation that treats it
+as the second is reading past the page.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For every statistic on a vendor page, locate the sentence it came from. Count how many cards land
+  on one sentence before counting the cards.</li>
+<li>Where a headline figure and the body text disagree, do not assume one is wrong — ask which
+  population each covers, and note that neither may state it.</li>
+<li>Reject any AI-authorship share whose verb is a union ("modifies, adds, or edits") or whose
+  denominator is unnamed.</li>
+<li>Ask what was measured before. A reduction quoted against a remembered baseline is a recollection
+  with a percent sign.</li>
+<li>Pair any automated fixer with a verifier that answers a different question, run separately.</li>
+<li>Turn findings into pull requests with an author, not into a queue. A finding with no owner ages;
+  a pull request with no owner is visible.</li>
+<li>Before an agent is allowed to iterate until a check passes, confirm the check is enforced outside
+  the agent's write boundary.</li>
+<li>When several changes land together, say so in the write-up. A confounded result honestly labelled
+  is more useful than a clean one that is not true.</li>
+</ul>
