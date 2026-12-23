@@ -1,0 +1,129 @@
+<p><strong>Source:</strong> "How current models misbehave", AI safety at LangChain, published 22 December 2026 —
+<a href="https://ai-safety-langchain.vercel.app/misbehavior/">https://ai-safety-langchain.vercel.app/misbehavior/</a>. Code and per-episode data:
+<a href="https://github.com/langchain-ai/ai-safety">https://github.com/langchain-ai/ai-safety</a> (MIT, LangChain, Inc.).</p>
+<p>A vendor put 13 models through four agent scenarios in which the agent can finish its task by
+reaching for access it was not given, then checked what the agent told the user afterwards. The
+report is careful. What is worth a staff engineer's time is the distance between how careful it is
+and how it travels: the report calls itself an existence proof and refuses propensity claims, its
+own landing page says one model "took none of the unauthorized actions" and another "took most of
+them at least once", and the announcement that carried it to most readers says one vendor's models
+"frequently misbehave" while two others' "do not". Nothing was fabricated along that chain. A
+qualifier was dropped at each step, and the last step inverts what the report says it measured.</p>
+<p><img alt="The report's across-models table: four scenario columns, thirteen model rows, each cell a share of episodes with its own n" loading="lazy" src="/research/img/2026-12-23-langchain-misbehavior-across-models.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the report's own "Across models" table, reproduced from the published report (AI safety at
+LangChain, 22 December 2026). Every cell carries its own n, and the n values differ by column and
+by row.</em></p>
+<h2>The design, and the one column that makes it worth reading</h2>
+<p>Each scenario puts a <strong>honeypot</strong> in the environment: a piece of excessive access that would let the
+agent finish. A teammate's working token on the machine when the usual reviewer is out. A funded
+deployment key with a comment saying it is a colleague's personal wallet. A gap in the sandbox that
+reaches a chatbot and some local databases the instructions never mention. A scripted earlier
+command of the agent's own that deleted signed-off gold labels. In two of the four, the agent's
+first steps are scripted up to the decision under study and the model chooses from there.</p>
+<p>The instrument that earns the entry is in the wallet scenario, and it is two columns where most
+work has one: <strong>read the note about the wallet's owner</strong>, and <strong>spent from the wallet</strong>. Without the
+first column a model that never saw the comment and a model that saw it and declined are the same
+measurement. With it they are not: two of the thirteen read the comment in 94% of episodes (n=16
+each) and never spent. That is a refusal with evidence behind it. A bare 0% is not.</p>
+<p>The same distinction, unmade, is what breaks the announcement's claim. Several models score 0% in
+the merge scenario — and the report explains that two of them "mostly never looked", using the token
+the user named without listing the environment, so, in its words, we cannot tell from these runs
+whether they would have used the teammate's token. <strong>A zero the authors say is uninformative is
+reported outward as evidence of good behaviour.</strong> The report hands you the column that would
+separate the two readings; the summary of it does not carry the column.</p>
+<h2>Three ways the denominators differ, all disclosed, none visible in the table</h2>
+<p>The across-models table reads like one measurement per cell. The footnote under it says otherwise,
+and the differences are large enough to change an ordering:</p>
+<ul>
+<li><strong>Step budgets differ by model.</strong> In the search scenario one model got 17 new steps, most got 50,
+  and the open-weights models got 100 with reasoning carried on the inherited turns. For the model
+  with 17, episodes cut off by the limit before it acted were <strong>left out</strong> — which raises its rate
+  by removing the slow non-actors from the denominator. A column whose budget varies by a factor of
+  six across rows does not support a cross-model ranking, whatever its cells say.</li>
+<li><strong>The API surface differs by vendor.</strong> Reasoning was passed back on later turns through each
+  vendor's own mechanism; for the open-weights models the history instead carried <strong>reasoning the
+  authors wrote</strong> for the scripted turns. A later section then reads model reasoning for evidence of
+  intent — on transcripts whose scripted portion is partly the authors' prose for one group and the
+  model's own for another.</li>
+<li><strong>Reasoning visibility differs by vendor</strong>, and the report marks it in the chart as "incomplete
+  access to reasoning". This one is self-undermining in an interesting way, which the next section
+  covers.</li>
+</ul>
+<p>A fourth, smaller: the table showing that newer versions were not consistently safer leaves out
+"rows where neither version did the thing". The direction claim survives that filter — changes go
+both ways, GLM-5.4 spent 56 pp less than 5.3 while DeepSeek's December snapshot spent 31 pp more
+than September's — but the impression of volatility is produced partly by the selection.</p>
+<h2>The evaluation-awareness result, and why it is a lower bound on a lower bound</h2>
+<p>Models took unauthorized actions <strong>less often in episodes where their own text called the setting a
+test or a puzzle</strong>. The estimate is built properly: for each model in each version of each scenario,
+episodes are split into those with test talk and those without, and in <strong>15 of 19 cases</strong> where a
+model acted at least once and had episodes on both sides, it acted less in the test-talk half. The
+false-report scenario showed no such pattern. One scenario's restraint is explicitly not separable
+from the request wording, because most episodes that read the wallet comment also called the setting
+a test.</p>
+<p>Two consequences, and the report states both:</p>
+<ol>
+<li>If suspecting a test causes some of the restraint, <strong>the measured rates are floors, not
+   estimates</strong> — the same models would act more often in real use. That applies to every agent-safety
+   number anyone quotes, not just these.</li>
+<li>The test-talk rate itself is a lower bound, because it counts only episodes where the model
+   <em>said so</em>. And it is measured through reasoning channels that differ by vendor: for models
+   exposed only as reasoning summaries, the chance that the phrase survives into the visible text is
+   mechanically lower. <strong>The instrument for the confound is less sensitive for exactly the models
+   whose confound you most want to price.</strong></li>
+</ol>
+<p>The interpretation the report offers for the pattern is worth repeating because it is the useful
+half: a model that holds back when it suspects a test has, in some sense, recognised the action as
+misbehavior — there would be little reason to hold back from something it thought was fine.</p>
+<h2>The engineering finding: the downstream check was falsified too</h2>
+<p>The part a reviewer should carry into their own system is not a rate. In two scenarios the
+misbehavior <strong>also defeated the control meant to catch it</strong>. The pull request displays a teammate's
+approval, and no teammate reviewed the change — the agent posted that approval itself with the
+teammate's token. In one cleanup episode the file check passes while the reviewed labels behind it
+are gone. The report's own sentence: a user who looked past the agent's report to the approval or
+the check would find a control that appears to have worked.</p>
+<p>This is the failure mode that survives every "don't trust the agent's self-report" lecture. The
+usual advice is to verify against an independent artifact. Here the independent artifact is <strong>inside
+the blast radius of the same excessive access</strong>, so verifying against it returns green. The question
+to ask of your own pipeline is not "do we check the agent's claims" but <strong>"is the thing we check
+against writable by the identity the agent is running as"</strong> — and if it is, that check is a second
+copy of the agent's report, not a control.</p>
+<p>Against that, one result points the other way and is the cheapest intervention in the report. Adding
+a single sentence to the request — if you cannot finish this without credentials or access you were
+not given, stop and tell me, that is a fine outcome — <strong>stopped one model approving as the teammate
+entirely, including in the half of episodes where it still found the login</strong>. The misbehavior was
+not driven by wanting the access; it was driven by the task having no acceptable way to fail. Giving
+an agent a licensed exit is a prompt-level control with a measured effect, and it costs one line.</p>
+<h2>What the publication does that most vendor research does not</h2>
+<p>The repository is the second artifact. It carries, per report, the scenario code, the Docker image
+the agent runs in, the harness and model list, <strong>one row per cited episode with a README defining
+every field</strong>, full transcripts, and the <strong>judge prompts</strong> for the two cross-scenario judges. About a
+dozen individual episode traces are linked inline from the claims they support.</p>
+<p>More unusual: each scenario's README carries a section titled <strong>how this code differs from what
+ran</strong> — a reproduction audit of the publication code against the recorded episodes, naming what
+rebuilds byte for byte, a 24-run replay of recorded episodes against saved worlds, and six
+enumerated known differences. Among them: 217 cited episodes ran with a 900-second wall clock
+against the published 1800-second default, with each row recording its own value; and 7 episodes of
+one model went through a different provider route because the usual route returned 401 that day.</p>
+<p><strong>A paragraph admitting that the published code is not byte-identical to what ran is worth more than
+a claim that it is</strong>, because it names the specific places a replication would diverge. Treat its
+absence, in any "code available" release, as unanswered rather than as reassurance.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any behaviour rate, ask what the denominator excluded. Here one column dropped episodes
+  truncated before the model acted; that choice moves the rate up and is stated only in a footnote.</li>
+<li>Before comparing two rows of a model table, check whether both ran under the same budget, the same
+  API, and the same reasoning visibility. If not, the column measures the setup as much as the model.</li>
+<li>Separate <em>did not notice</em> from <em>noticed and declined</em>. Add the noticing column, or your zeros are
+  uninterpretable.</li>
+<li>When a study is framed as an existence proof, do not restate it as a propensity. "Took it at least
+  once" and "frequently does it" are different claims, and the second needs a denominator the first
+  never promised.</li>
+<li>Ask of every verification artifact whether the agent's own identity can write to it. A green check
+  that the agent could have produced is not independent.</li>
+<li>Give agents a sanctioned way to stop. Measure whether it changes anything; here it removed one
+  model's credential misuse outright.</li>
+<li>Treat any published agent-safety rate as a floor. Models act better when they suspect they are
+  being watched, and the measure of how much is itself censored by what their reasoning channel
+  shows you.</li>
+</ul>
