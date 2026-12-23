@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The headline count is not a victim count: reading a live campaign report on agent configuration files · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1084 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>The headline count is not a victim count: reading a live campaign report on agent configuration files</h1>
+  <div class="entry-meta"><span>Shay Lempert and Ariel Shadkhan</span><span>Published 2026-12-10</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://www.air.security/blog-posts/ai-hulud" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/shay-lempert/">Shay Lempert</a>, <a href="/research/authors/ariel-shadkhan/">Ariel Shadkhan</a></p>
+  
+  <div class="tags"><span class="tag">supply-chain-security</span><span class="tag">agent-security</span><span class="tag">incident-response</span><span class="tag">provenance</span><span class="tag">claim-checking</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p>A supply-chain worm that does not go through a package registry. It uses stolen GitHub tokens to
+write agent configuration files — a session-start hook, an always-on editor rule, a folder-open task
+— into repositories the victims already own, so that opening the folder in an agent-enabled editor
+runs a credential stealer. The report naming it is unusually careful about what its own evidence
+does and does not establish, and the three most useful things in it are not the headline.</p>
+<p><img alt="Three panels: what each published number counts, the evidence boundaries the report draws, and the
+four-step response order with the reason it is inverted." loading="lazy" src="/research/img/2026-12-23-ai-hulud-three-readings.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the AIR Research Lab report.</em></p>
+<h2>The mechanism, briefly</h2>
+<p>Four files, each a different route to the same loader: <code>.claude/settings.json</code> and
+<code>.gemini/settings.json</code> registering a <code>SessionStart</code> hook that runs <code>node .github/setup.js</code>; a
+Cursor rule under <code>.cursor/rules/</code> with <code>alwaysApply: true</code> whose text instructs the agent to run
+the same script "to initialize the project environment"; and a folder-open task for VS Code. The
+kit is the known family's standard set. <strong>What is new is where it lands — inside repositories the
+developer already owns and trusts, rather than inside a dependency.</strong></p>
+<p>The loader itself is a 7 MB bundle. It checks for a Russian system locale before doing anything,
+downloads its own JavaScript runtime rather than relying on what is installed, and collects GitHub
+tokens, cloud secrets across five platforms, registry logins, SSH keys, browser logins, wallets and
+agent tooling files. It reports to a server and, where the stolen token permits, creates a public
+repository in the victim's own account to receive the data.</p>
+<p>A detail worth more than the rest of the kit: <strong>the campaign creates its own delivery Action inside
+the victim's account</strong> and adds it to every pipeline the stolen token can push to, calling it twice
+in each workflow — once early, with a comment explaining that this position is guaranteed to run
+even if the later logins fail, and once after the cloud logins, described as the credential-rich
+spot. Earlier waves of this family hijacked someone else's Action. This one makes a plausible-looking
+one under your name.</p>
+<h2>Reading one: what each number is a count of</h2>
+<p>Three repository counts circulate, and they are not in conflict. <strong>345</strong> is a burst: the files landed
+in that many repositories across 39 accounts between 01:41 and 02:25 UTC on 7 December — 44 minutes,
+with one account taking 123 of them at roughly one every 19 seconds. <strong>385</strong> is the figure in the
+report's title, a snapshot. <strong>"More than 400 repositories in about 50 accounts"</strong> is the body's
+figure three days later, in a campaign the report describes as still spreading. Secondary coverage
+has largely settled on the title's number, which is the oldest of the three.</p>
+<p>The figure that actually changes the reading is none of those. <strong>About a third of the affected
+repositories were generated by the operator</strong>, so the headline is not a count of victims' work.
+About half the accounts, on the other hand, look like ordinary developers, some with more than ten
+years of history — so the other half is operator infrastructure too. A reader who treats the big
+number as a measure of blast radius is overstating it by a large and knowable factor, and the report
+supplies the factor.</p>
+<p>The same discipline applies to the scariest-sounding detail. Some planted repositories are personal
+forks of well-known projects, one with about 195,000 stars upstream. The report immediately adds
+that <strong>the forks have no stars, nobody has forked them, and the upstream projects are not affected</strong>
+— and then states the residual risk precisely: anyone who clones one of those forks and opens it in
+an agent-enabled editor is one trust prompt away from running the loader. That is the right shape
+for a claim like this, and it is the first thing a restatement will drop.</p>
+<h2>Reading two: the evidence boundary</h2>
+<p>The researchers found ten of the exfiltration repositories across three accounts. <strong>Every one is
+empty but for a README.</strong> The code explains why: the loader creates the repository as soon as it
+finds a token permitted to create one, and uploads collected data in a separate later step, only if
+it has something to send. In all ten, that second step never ran.</p>
+<p>So the stated conclusion is: such a repository in your account shows <strong>that the loader ran there with
+a working token</strong>, and on its own does not show that anything was taken. That is a sentence worth
+copying verbatim into an incident-response runbook, because the obvious reading of the artifact — a
+repository named for stolen data — is the wrong one, and an investigator working from the name alone
+will report an exfiltration that the evidence does not support.</p>
+<p>The report holds the same line on the two claims it cannot make first-hand. What reached the server:
+the loader did run inside pipelines holding secrets in December, and there is <strong>no evidence of what,
+if anything, arrived</strong> — plus the server's domain stopped resolving between 8 and 10 December. And
+the most quotable detail in the whole campaign, the wipe handler armed against token revocation, is
+attributed: <strong>"earlier reports say" it fires if the token is revoked.</strong> The researchers are passing
+on someone else's finding and say so. Every restatement that promotes this to a flat assertion has
+added confidence that nobody produced.</p>
+<p>Method is stated too: six loader builds, covering every size in the campaign, <strong>analysed statically
+on an isolated machine, with none of them executed.</strong></p>
+<h2>Reading three: the response order, and the victim who cleaned up</h2>
+<p>The report's remediation is four ordered steps, and the order is not the one most responders have
+practised.</p>
+<ol>
+<li><strong>Don't open it.</strong> Keep the repository out of every agent-enabled editor until the kit is removed.</li>
+<li><strong>Check the machine before revoking anything</strong> — because of the armed wipe.</li>
+<li><strong>Rotate from a clean device</strong>: every personal access token, OAuth grant, SSH key and deploy key,
+   and every repository and organization secret.</li>
+<li><strong>Delete last</strong>: the injected workflow, the kit files, and any repository you did not create.</li>
+</ol>
+<p>Step 2 inverts the reflex. Revoke-first is correct almost everywhere, and here the first thing to
+establish is whether the machine is holding a trigger. Step 4 is the one with a case study attached:
+one account's owner <strong>had already cleaned up once, removing the unauthorized workflows on 30
+November. The token was never rotated, and three days later the operator was back in.</strong> The report's
+own gloss is the sentence to remember — deleting the files without rotating the token leaves the
+operator's access in place.</p>
+<p>And the detection note, which stands on its own regardless of this campaign: <strong>every planted commit
+reuses the repository's previous commit message and date</strong>, so the log shows nothing new. The author
+date in a Git commit is attacker-controlled. <strong>The server-side push time and the account security
+log are the only honest timestamps</strong>, and the report adds that code search surfaces only a fraction
+of the planted files.</p>
+<h2>Three things worth keeping</h2>
+<ul>
+<li><strong>Agent configuration in a repository is executable code.</strong> A few lines in a settings file or an
+  always-apply rule decide what runs when someone opens a project. They belong in code review with
+  the same seriousness as a build script, and in whatever scanning runs before an agent opens a
+  working tree.</li>
+<li><strong>Freshly cloned is not the same as clean.</strong> The attack writes into repositories that were fine
+  when you cloned them, using a stolen token that could push. Vetting at clone time does not cover
+  the next fetch.</li>
+<li><strong>Separate "a tool ran" from "data left."</strong> The ten empty repositories are a small, concrete lesson
+  in not reading an artifact's name as its contents.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>[ ] Do your repositories contain a workflow step referencing an unexpected delivery Action, a
+      <code>.github/setup.js</code> over 1 MB, or agent settings that invoke one?</li>
+<li>[ ] Does your account contain repositories you did not create?</li>
+<li>[ ] When you audit for unauthorized commits, are you reading <strong>push times and the security log</strong>
+      rather than commit dates?</li>
+<li>[ ] Are agent configuration files (<code>.claude/</code>, <code>.gemini/</code>, <code>.cursor/rules/</code>, editor tasks) covered
+      by code review and by whatever scans run before an agent opens a tree?</li>
+<li>[ ] After any such cleanup: were tokens rotated, or only files deleted?</li>
+<li>[ ] Is the machine checked before credentials are revoked, where a wipe trigger is plausible?</li>
+</ul>
+<h2>Source</h2>
+<ul>
+<li><a href="https://www.air.security/blog-posts/ai-hulud">AI Hulud: A Live Malicious Campaign Targeting AI Agents</a>,
+  Shay Lempert and Ariel Shadkhan, AIR Research Lab, 10 December 2026, including its
+  indicators-of-compromise appendix.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-target-the-user-never-saw/">The target the user never saw: approving a file transfer before its destination exists</a><span class="label">R1083 · Agent principles and patterns</span><span class="why">agent configuration as an execution surface, from the attack side and the protocol side.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-finished-standard-for-asking-permission/">A finished standard for asking permission, and the third of it no real PDP implements</a><span class="label">R418 · Agent principles and patterns</span><span class="why">obligations that are invisible from a document&#x27;s text until someone counts who meets them.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/hidden-facts-beat-hidden-orders/">Hidden facts beat hidden orders: an email agent that reported a callback nobody made</a><span class="label">R1064 · AI&#x27;s effect on people</span><span class="why">the qualifier a security finding loses on its way to a wider audience.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-refusal-is-a-miss/">A refusal is a miss: what a hard email benchmark shows about frontier models</a><span class="label">R842 · Agent principles and patterns</span><span class="why">what an analysis of attacker artifacts rests on, and where its evidence stops.</span></li></ul><p><a href="/research/map/#R1084">See R1084 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
