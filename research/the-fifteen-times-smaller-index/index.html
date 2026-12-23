@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The fifteen-times-smaller index that makes your database bigger: three crossovers in one benchmark suite · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1078 · Infrastructure for agents at scale › Consistency and storage tradeoffs</span>
+  <h1>The fifteen-times-smaller index that makes your database bigger: three crossovers in one benchmark suite</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-10-27</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://github.com/pinecone-io/pg_pinecone" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">vector-search</span><span class="tag">postgres</span><span class="tag">benchmark-design</span><span class="tag">quantization</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><strong>Sources:</strong> <a href="https://www.pinecone.io/blog/introducing-pg-pinecone/">Introducing pg_pinecone</a> (27 October 2026) and, for everything that matters here, the project's own benchmark reports in <a href="https://github.com/pinecone-io/pg_pinecone">pinecone-io/pg_pinecone</a> — <code>bench/vector/REPORT-halfvec.md</code>, <code>REPORT-halfvec-filtered.md</code> and <code>REPORT-halfvec-filtered-0.14.md</code>, at main. Apache-2.0, Rust, created 2026-10-26, 92 stars. A vendor's own measurements of its own extension against pgvector; nothing here is independently reproduced.</p>
+<p><img alt="A table of three crossovers. Index size: 136 MB against 2,047 MB, but a total footprint of 4.26 GB against 3.7 GB. Filtered search: at a 1% key 0.981 recall at 8.3 ms against 0.924 at 55.7 ms, at a 10% key 1.000 at 12.3 ms against 0.922 at 5.1 ms, and at eight clients 691 QPS against 117 at 1% but 558 against 1,132 at 10% — where the p99 is 24.6 ms against 29.1. Query shape: out of region the gap holds, in region HNSW reads 0.989 at 3.2 ms." loading="lazy" src="/research/img/2026-12-23-pg-pinecone-crossovers.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the project's published benchmark reports; the computed column is marked on the image.</em></p>
+<p>A Postgres extension replacing HNSW with a clustered, quantized index. The engineering is good and
+the announcement is accurate. What makes it worth reading is that the repository publishes benchmark
+reports detailed enough to find three places where the answer reverses — and the social copy quotes
+one side of each.</p>
+<h2>The mechanism</h2>
+<p>HNSW stores a full copy of every vector plus links to its nearest neighbours, and a search walks
+that graph comparing full vectors at each hop, so the graph has to stay in memory to be fast.</p>
+<p>This replaces both halves. Vectors are grouped into clusters (an inverted file index), and each
+vector is stored as a <strong>RaBitQ code</strong> — roughly one bit per dimension plus a few correction values —
+with the codes for a cluster packed together. A search probes the nearest cluster centroids,
+estimates distances from the codes with bit operations rather than floating-point maths, keeps a
+shortlist, and reranks that shortlist against full vectors read from your table.</p>
+<p><strong>The structural change is the access pattern, not the compression.</strong> A graph walk is random access
+across the whole index; a cluster scan reads a few contiguous pages. The compression is what makes
+the index small; the layout is what makes the scan cheap.</p>
+<p>Filtering is the other design point. pgvector's HNSW post-filters — it finds neighbours first, then
+applies the <code>WHERE</code> clause — so a narrow filter discards most candidates and a query can return
+fewer rows than its <code>LIMIT</code>. Here the filter column is stored next to each code, with value counts
+taken at build time, and the strategy is chosen by selectivity: <strong>pre-filter</strong> at 1% of rows or
+fewer (scan every matching row, score with full vectors, results exact), <strong>single-stage filtering</strong>
+above that (search more clusters, up to half, checking the filter inside each before scoring).</p>
+<h2>Crossover one: the smaller index makes the database bigger</h2>
+<p>The published comparison is 136 MB against 2,047 MB for HNSW on halfvec and 4,094 MB on full-size
+vectors — <strong>15x and 30x</strong>. That is the headline, and it is true of the index.</p>
+<p>The same report gives total footprints. <strong>The new engine keeps the FP32 heap, because it reranks
+against full vectors — 4.26 GB in total. pgvector with an FP16 heap plus HNSW is 3.7 GB.</strong> On the
+number that determines what you provision, the 15x win is a <strong>1.15x loss</strong>.</p>
+<p>Both figures are real and they answer different questions. If your constraint is what must stay
+resident to serve queries quickly, the index figure is the one that binds. If it is disk, or the
+size of a backup, or what a managed instance charges for, the total is. <strong>An index-size claim that
+excludes the heap is not wrong, it is partial — and the direction of the error is always the same.</strong></p>
+<h2>Crossover two: the filtered-search advantage inverts with selectivity</h2>
+<p>On out-of-region queries, against HNSW on halfvec:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>This engine</th>
+<th>pgvector HNSW FP16</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1% of rows</td>
+<td>0.981 recall @ 8.3 ms</td>
+<td>0.924 @ 55.7 ms</td>
+</tr>
+<tr>
+<td>10% of rows</td>
+<td>1.000 recall @ 12.3 ms</td>
+<td>0.922 @ 5.1 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>At a narrow filter it is <strong>more accurate and about seven times faster</strong> — a decisive result, and the
+one the announcement quotes. At a wider filter it is <strong>more accurate and 2.4 times slower</strong>. The
+report states both plainly; no surface sets them side by side.</p>
+<p>The concurrency rows sharpen it. At eight clients and a 1% key: <strong>691 QPS against 117</strong> — a 5.9x
+throughput advantage. At a 10% key: <strong>558 against 1,132</strong>, roughly half.</p>
+<p><strong>And then the median and the tail disagree.</strong> In that same 10% cell where it serves half the
+throughput and a 3x worse median (14.7 ms against 5.0), its <strong>p99 is 24.6 ms against 29.1 ms</strong>. A
+clustered scan does nearly the same work on every query; a graph walk's cost depends on where the
+query lands. <strong>Choosing on p50 and choosing on p99 give opposite answers in that cell</strong>, which is a
+good argument for never reporting one without the other.</p>
+<p>A stronger statement than any of these sits in the report's verdict: <strong>neither HNSW configuration
+reaches 0.95 recall out of region at all</strong>, at <code>ef_search</code> from 40 to 160. Where that matters, the
+latency comparison is secondary — you cannot buy the recall at any setting tested.</p>
+<h2>Crossover three: the qualifier that decides whether any of it applies</h2>
+<p>All of the above is for <strong>out-of-region</strong> queries — where the query vector does not sit inside the
+filtered subset.</p>
+<p>The report also measures in-region, tenant-style queries, and there: <strong>HNSW reads 0.989 and 0.983
+recall at 3.2 ms</strong>, against 1.000 at 8.5 to 12.8 ms. Both systems do well, and HNSW is the faster
+one.</p>
+<p><strong>So the question that decides whether this extension helps you is not how many tenants you have.
+It is whether your queries look like their own tenant's data.</strong> A per-tenant semantic search, where
+the query comes from inside the tenant's own corpus, is the in-region case and pgvector handles it.
+A query that ranges across a filtered slice it does not resemble is the out-of-region case, and that
+is where the gap lives. Nothing in the announcement distinguishes them.</p>
+<h2>What the project volunteers against itself</h2>
+<p>Three things, all from its own repository, and they are the reason to trust the rest:</p>
+<ul>
+<li><strong>A documented recall shortfall at scale.</strong> The changelog records that at 10 million rows a 1.04%
+  key reads recall@10 <strong>0.943</strong> — below the 0.95 target — because of how many lists its mode probes,
+  and that raising <code>scan_fraction</code> to 0.35 reaches 0.968. <strong>The headline 0.981 is a one-million-row
+  figure.</strong></li>
+<li><strong>A regression stated plainly.</strong> Version 0.14.0 is slower than 0.10.0 on the same cells: 11.6 and
+  13.9 ms at its calibrated pool against 8.3 and 12.3 ms before.</li>
+<li><strong>A "Not verified" section</strong> naming what the run did not cover — other <code>ef_search</code> values, other
+  <code>k</code>, residual unpushed predicates — alongside the box type, the PostgreSQL and pgvector versions,
+  the config file, 128 of 128 valid points, the run's wall time and its AWS cost of about $1.20.
+  The filtered run is also <strong>reproduced on a second host</strong>.</li>
+</ul>
+<p>That last cluster is worth more than any individual number. <strong>A benchmark that names its machine,
+pins its comparator's version, publishes its config, declares what it did not test and reproduces
+itself elsewhere is doing the things that make a vendor benchmark checkable</strong> — and the three
+crossovers above were found only because it does.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When an index-size claim is made, ask what it excludes. Does the system keep full vectors
+  somewhere to rerank, and is that in the figure?</li>
+<li>Provision against total footprint; compare against index size only when residency is the
+  constraint you actually have.</li>
+<li>For any filtered-search benchmark, ask at what selectivity it was run, and look for the cell where
+  the ranking reverses.</li>
+<li>Never accept p50 alone under concurrency. A clustered scan and a graph walk have different cost
+  distributions, and they can rank differently at the median and at the tail.</li>
+<li>Establish whether your queries are in-region or out-of-region before believing any filtered
+  comparison applies to you.</li>
+<li>Check whether a recall figure was measured at your row count. Recall at 1M and at 10M are
+  different numbers here, and the project says so.</li>
+<li>Prefer a benchmark that publishes a "not verified" list. Its absence is the finding.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-index-was-not-too-big/">The index was not too big, it was too skewed: when one tenant becomes 29% of a shared store</a><span class="label">R1075 · Infrastructure for agents at scale</span><span class="why">the same tenancy problem in its single-node form, from the same vendor.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-benchmark-that-publishes-its-own-deflation/">The benchmark that publishes its own deflation: reading a 1.16 MB modelling engine&#x27;s results file instead of its headline</a><span class="label">R1061 · Agent principles and patterns</span><span class="why">a project publishing everything needed to deflate its own headline.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/four-databases-to-one-piramal-finance/">Four databases to one: what the Piramal Finance migration measured and what it did not</a><span class="label">R553 · Knowledge for agents</span><span class="why">a database change measured on some axes and not others.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/auto-ontology-compiled-semantic-layer/">Auto Ontology: a compiled semantic layer, an honest eval harness, and a 20% that isn&#x27;t there</a><span class="label">R376 · Knowledge for agents<span class="weak-tag">weak</span></span><span class="why">the retrieval layer under agentic tooling, where quality sits upstream of the index.</span></li></ul><p><a href="/research/map/#R1078">See R1078 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
