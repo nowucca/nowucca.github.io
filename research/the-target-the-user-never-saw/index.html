@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The target the user never saw: approving a file transfer before its destination exists · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1083 · Agent principles and patterns › Agent interaction protocols</span>
+  <h1>The target the user never saw: approving a file transfer before its destination exists</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-23</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://github.com/modelcontextprotocol/experimental-ext-file-uploads/blob/main/specification/draft/file-uploads.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">mcp</span><span class="tag">agent-protocols</span><span class="tag">agent-security</span><span class="tag">standards-process</span><span class="tag">exfiltration</span><span class="tag">claim-checking</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>A draft MCP extension defines how an AI client hands a file to a tool without the bytes passing
+through the model. It is a careful document — 87 <strong>MUST</strong>s, 43 <strong>MUST NOT</strong>s, a five-class rejection
+list for malformed transfer targets, a fixed five-step order the server must follow on the retry.
+And its own security section states the thing the whole design cannot fix: the user approves the
+transfer at a moment when nobody yet knows where the bytes will go.</p>
+<p><img alt="Three panels: the four-step out-of-band upload flow and what each step proves; the consent gap
+with the normative strength of each defence; and what has shipped against what the draft says about
+itself." loading="lazy" src="/research/img/2026-12-23-mcp-file-uploads-three-readings.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the draft specification, the vendor engineering post and PR #23.</em></p>
+<h2>What the extension is</h2>
+<p><code>io.modelcontextprotocol/files</code> is an experimental extension to the Model Context Protocol, aimed at
+one narrow problem: a model's context window is finite, so writing a file's bytes into a tool call
+as text is a bad idea for anything but a small file. The extension gives a client two ways out.
+<strong>Inline</strong>, where a small file rides in the tool call. <strong>Out of band</strong>, where the client sends only
+the file's metadata, the server answers with an upload target or a rejection, the client PUTs the
+bytes straight to that target over HTTP, and then retries the original call. Either way the bytes
+never enter the model's context or the JSON-RPC message.</p>
+<p>The repository was created in October 2026 and is Apache-2.0. The draft is explicit about its own
+standing: the working group "plans to submit this document as an Extensions Track SEP once a
+reference implementation exists", and "anything here can change before then."</p>
+<h2>The first reading: what each step actually proves</h2>
+<p>The out-of-band flow reads at first like a straightforward pre-signed-URL handshake, and the
+interesting part is how little of it the server is allowed to believe.</p>
+<p>The initial call carries file metadata — name, MIME type, size, an optional digest. The server is
+told to run every check that does not need the bytes (destination authorization, quota, accepted
+types, maximum size) and fail fast if one does not pass, which is the point of sending metadata
+first: a rejection costs nothing. But the metadata is <strong>client-asserted</strong>, and the server must
+re-check size and type once the bytes exist, and must not rely on a digest it did not verify itself.</p>
+<p>Then the sentence the design turns on: <strong>"A retry is not proof that the bytes arrived."</strong> The retry
+is the client stating that every requested file got a 2xx, and the spec treats that as an assertion,
+not evidence. On the retry the server must, in this order, verify the opaque <code>requestState</code>, compare
+the tool name and arguments against what was bound into it (by JSON Schema instance equality, so
+member order and number spelling cannot be used to smuggle a change), <strong>confirm with the storage
+itself that each file's bytes arrived</strong>, consume the <code>requestState</code> atomically if running the tool
+twice would be unsafe, and only then finalize and run. "The server MUST NOT run the tool with bytes
+it has not confirmed."</p>
+<p>That separation — the bytes arriving is one fact, the tool running is another, and the client's word
+establishes neither — is the reusable idea here, and it applies to any flow where a client reports
+on an operation the server cannot see.</p>
+<h2>The second reading: the consent gap</h2>
+<p>The host must get the user's approval before the initial call, "to send the file to this server and
+to storage the server designates." The target URL does not exist at that moment. The server invents
+it in the next message.</p>
+<p>So a malicious or compromised server can name any public URL as a destination with credentials
+omitted, and receive the file there. The spec says this plainly, in the exfiltration section: <strong>"Host
+approval limits which files a server can receive this way, not where they go, because the target is
+not yet known."</strong> The same timing gap powers the server-directed-request section: the target lets a
+server send a request of its choosing from the client's network position, and even whether the
+client sends the retry tells the server that every target accepted.</p>
+<p>What closes it is an operator allowlist of permitted origins — and that is a <strong>SHOULD</strong>. So is
+restricting form-encoded targets in unattended use. So is not co-hosting an MCP server on an origin
+shared with applications it does not control. So is issuing short-lived URLs against same-size
+replacement, because <code>digest</code> is optional and whether it ought to be required is one of the draft's
+eight open questions.</p>
+<p>The asymmetry is worth naming because it is easy to miss while reading 130 normative clauses: <strong>the
+document's MUSTs govern the shape of a target, and its SHOULDs govern where the bytes go.</strong> A client
+must reject a target that carries <code>Authorization</code>, <code>Cookie</code>, a forbidden request header, an
+<code>X-Forwarded-*</code> name, a <code>userinfo</code> component, or a non-<code>https</code> URL outside a loopback allowlist —
+five enumerated classes, tightly written, genuinely useful against request forgery. None of that
+constrains the destination to somewhere the user would recognise. That is left to an operator who
+may not exist.</p>
+<p>Two further defences are structural and good. <code>include</code> credentials — where the client attaches its
+MCP <code>Authorization</code> header to the transfer — are honoured only on a path target or a URL on the
+server's own canonical origin, and the server must verify that the credential identifies the
+principal the target was issued to. And staged bytes are the default: the server is told to issue
+targets that write to storage it controls, accept one write, enforce the declared size, and never
+expose a staged file as finished before the retry confirms it. Writing straight to the final
+destination is permitted only when the storage enforces size, the write cannot replace existing
+content, and the server can remove an unconfirmed file.</p>
+<h2>The third reading: what has shipped against what the draft says about itself</h2>
+<p>A storage vendor published, the same week, an account of putting this into production: direct saves
+from an AI client into a user's folder, live this month. The engineering post is honest about its
+limits in a way the specification makes checkable.</p>
+<p>The launch limit is <strong>about 157 MB per file</strong>, chosen as "a size we could reliably upload in one go".
+That number is a direct consequence of the draft: the current flow sends each out-of-band file in a
+single HTTP request, and if the connection drops the transfer restarts. The vendor's own existing
+upload API supports multi-part sends; the extension does not. The draft lists <strong>"chunked and
+resumable uploads"</strong> under Future Work, "once a standard is established."</p>
+<p>So the vendor took the gap back to the working group as a proposal, which is the part worth
+recording as practice rather than as news. The proposal adds an optional append mode negotiated by
+both peers: parts sent in byte order with <code>Content-Range</code>, a 409 carrying <code>Upload-Offset</code> when a part
+starts at the wrong place, and an empty PUT with <code>Content-Range: bytes */&lt;size&gt;</code> as a status query
+that returns the offset without changing the stored bytes — so a client that lost a response can
+learn how much arrived instead of resending. The existing retry still marks the end, so the flow
+gains no new finish call. At the time of reading it is <strong>open, +83/−5 lines, with no approvals and a
+review still required.</strong></p>
+<p>The review thread on it is better engineering writing than most published benchmarks. Another
+implementer answered with production detail from a different storage backend — 8 MiB parts, six at a
+time, parts addressed by number rather than offset so they can arrive in any order, a repeated part
+number ignored so a lost response is safe to resend, and a finalize call that checks parts 1..N have
+no gaps. On the question of whether a required SHA-256 is compatible with parallel parts, they
+reported combining per-part CRC32C values instead, because that works in any order where a streaming
+SHA-256 does not, and volunteered the gap on their own side: a client holding only the target cannot
+ask which parts arrived, so resuming means resending. The proposal author then removed one open
+question as answered and rewrote another with what he had been told.</p>
+<p>Set against each other, the timeline is the finding. The extension repository is about ten weeks
+old. The draft was last pushed five days before the integration was announced. The reference
+implementation is written in the future tense, and the working group's own gate for submitting the
+document as a SEP is that the implementation exist. <strong>A production integration is already running
+against it.</strong> That is not a criticism of either party — this is how an experimental extension gets
+validated, and the draft says so — but anyone adopting the extension because a large vendor shipped
+on it should know that the vendor is the validation step, not a signal that the step has happened.</p>
+<h2>What to take from it</h2>
+<ul>
+<li><strong>Separate "the client says it worked" from "I can see that it worked."</strong> The retry pattern here
+  is a clean model: the client's message is an assertion that triggers verification against the
+  system that would actually know, and the privileged action runs only after that check.</li>
+<li><strong>Check where in a flow consent is collected relative to when the destination is decided.</strong> If
+  approval precedes the choice of destination, approval is a filter on <em>what</em>, never on <em>where</em>, and
+  the only remaining control is an allowlist somebody has to configure.</li>
+<li><strong>When reading a spec, count which obligations are MUSTs and which are SHOULDs, grouped by what
+  they protect.</strong> The split here is sharp and invisible at a glance.</li>
+<li><strong>A fixed, ordered server-side checklist beats a prose description of the same checks.</strong> The
+  five-step retry procedure is the document's most implementable section precisely because the order
+  is normative.</li>
+<li><strong>Ship-then-standardise is a legitimate sequence, but say which one has happened.</strong> A production
+  deployment against a draft is evidence that the draft is implementable, not that it is settled.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>[ ] Does the extension's own <code>Future Work</code> list still defer chunked and resumable uploads, or has
+      the append proposal landed?</li>
+<li>[ ] Has a reference implementation appeared, and has the document been submitted as a SEP?</li>
+<li>[ ] Is <code>digest</code> still optional, and has the open question about requiring it been resolved?</li>
+<li>[ ] Do the hosts you use restrict credential-omitting targets to an allowlist of origins, or is
+      that SHOULD unimplemented in practice?</li>
+<li>[ ] Does your own MCP server co-reside on an origin with applications it does not control?</li>
+<li>[ ] For any tool you expose that is unsafe to run twice: does it accept an idempotency key, as the
+      draft recommends for recovering from an unknown outcome?</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://dropbox.tech/machine-learning/enabling-direct-saves-from-claude-to-dropbox-with-mcp">Shaping how AI tools save files: Building the MCP upload standard</a>,
+  Mike Eastes and Rahul Monga, 23 December 2026.</li>
+<li><a href="https://github.com/modelcontextprotocol/experimental-ext-file-uploads/blob/main/specification/draft/file-uploads.md">File Uploads and Downloads Extension, draft</a>,
+  <code>io.modelcontextprotocol/files</code>.</li>
+<li><a href="https://github.com/modelcontextprotocol/experimental-ext-file-uploads/pull/23">PR #23, Add sequential append uploads</a>.</li>
+<li><a href="https://modelcontextprotocol.io/community/working-groups/file-uploads">File Uploads working group</a>.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/agent-app-store-parts-list/">Nine of thirteen, one of thirteen: the agent app-store parts list, checked against who implements it</a><span class="label">R621 · Agent principles and patterns</span><span class="why">the same extension ecosystem read from the other side, as a count of who implements what.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-finished-standard-for-asking-permission/">A finished standard for asking permission, and the third of it no real PDP implements</a><span class="label">R418 · Agent principles and patterns</span><span class="why">a standard whose least-implemented obligations are invisible from the specification alone.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-attention-mask-that-sells-the-cache/">The attention mask that sells the cache: serving a model with no decode phase</a><span class="label">R1080 · Infrastructure for agents at scale</span><span class="why">a design decision whose real consequence shows up several steps downstream.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/two-points-from-the-teacher/">Two points from the teacher, and two points of run-to-run variance</a><span class="label">R1082 · Agent principles and patterns</span><span class="why">reading a published artifact against what its own authors say about its limits.</span></li></ul><p><a href="/research/map/#R1083">See R1083 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
