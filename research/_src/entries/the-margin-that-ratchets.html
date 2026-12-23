@@ -1,0 +1,94 @@
+<p><strong>Sources:</strong> <a href="https://www.technologyreview.com/2026/12/11/1152260/ai-is-infiltrating-ivf-we-dont-know-if-its-actually-helping/">AI is infiltrating IVF. We don't know if it's actually helping.</a> — Jessica Hamzelou, MIT Technology Review, 11 December 2026, reporting from the Progress Educational Trust annual conference; and the trial it describes, <a href="https://pubmed.ncbi.nlm.nih.gov/39122964/">Deep learning versus manual morphology-based embryo selection in IVF: a randomized, double-blind noninferiority trial</a>, <em>Nature Medicine</em> 2024;30(11):3114–3120.</p>
+<p><img alt="A confidence interval from minus 7.7 to plus 4.3 per cent drawn against a non-inferiority margin at minus 5 per cent" loading="lazy" src="/research/img/2026-12-23-noninferiority-margin-embryo-trial.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure assembled from the trial's published risk difference and interval. The measurements are the trial authors'; the drawing is not theirs.</em></p>
+<p>This entry is here for an argument, not for a result. The argument was made by a clinical
+researcher about medical AI, and it applies without modification to every evaluation regime where
+each new system is compared against the one it replaces rather than against a fixed reference.</p>
+<h2>The mechanism</h2>
+<p>A non-inferiority trial asks whether a new intervention is <em>not meaningfully worse</em> than the
+current one. It does this by declaring, in advance, a margin: a quantity of harm the field agrees
+to tolerate in exchange for whatever else the new thing offers — speed, cost, scale. If the
+confidence interval for the difference stays on the good side of that margin, non-inferiority is
+established.</p>
+<p>Now chain them. A tool is shown non-inferior to the human standard, with a slim margin — better
+than some practitioners, slightly worse than most. It becomes the comparator. A second tool is shown
+non-inferior to <em>that</em>, again slightly worse. Then a third, and a fourth. Each step is individually
+valid, each passes review, and nobody ever runs the comparison that would catch it. After a few
+iterations you have a system significantly inferior to what you started with, with an unbroken chain
+of successful trials behind it.</p>
+<p>The researcher who described this at the conference, a gynaecologist and professor who had himself
+built one of these tools, gave it a name: <strong>biocreep</strong>. His accompanying line is the one to keep:
+<strong>non-inferior does not necessarily mean as good.</strong></p>
+<h2>Why the example is better than the argument</h2>
+<p>The same researcher's own trial is the worked case, and it is worth reading precisely because it
+is not a story about a tool that failed badly.</p>
+<p>A deep-learning embryo-selection algorithm had performed, on retrospective data, "suspiciously good
+and close to being perfect" — his words — at predicting which embryos would lead to a pregnancy.
+Then it went into a multicentre, randomised, double-blind trial across 14 clinics in Australia and
+Europe: 1,066 patients, 533 per arm, women under 42 with at least two early-stage blastocysts,
+primary endpoint clinical pregnancy rate, <strong>non-inferiority margin 5%</strong>.</p>
+<p>Result: <strong>46.5%</strong> (248 of 533) with the algorithm against <strong>48.2%</strong> (257 of 533) with manual
+morphological assessment. Risk difference <strong>−1.7%, 95% CI −7.7 to +4.3, P = 0.62</strong>.</p>
+<p>The figure above is that interval drawn to scale, and it shows the thing a summary loses. The trial
+did not find the tool equivalent. It did not find the tool worse. <strong>It failed to establish
+non-inferiority at all</strong>, because the interval runs past the −5% margin: consistent with the tool
+being up to 7.7 points worse, and with it being 4.3 points better. The authors say so in their own
+conclusion. The point estimate favours the humans.</p>
+<p>So the honest summary is not "the AI matched the embryologists" and not "the AI lost". It is <strong>"this
+trial could not rule out a clinically meaningful loss"</strong> — and that is the sentence most likely to
+be compressed away, because the three candidate summaries all sound similar and only one is true.</p>
+<p><strong>The retrospective-to-prospective gap is the second lesson here</strong>, and it is the oldest one in
+evaluation: a model that looks near-perfect at predicting recorded outcomes can fail to improve
+decisions, because predicting which embryo succeeded is not the same task as choosing which to
+transfer. The tool was faster than a human. Faster was all that was demonstrated.</p>
+<h2>Where this lands outside medicine</h2>
+<p>Any benchmark lineage in which each release is evaluated against the previous release, with a
+tolerance, has the biocreep structure. So does any migration justified as "parity with the old
+system", any model swap accepted on "no regression beyond X%", any cheaper provider adopted because
+its scores are "within noise" of the incumbent. Each hop is defensible; the chain is not measured by
+anyone.</p>
+<p>Three things make it worse in software than in clinical practice. Hops are far more frequent. The
+margin is usually implicit rather than pre-registered — a tolerance someone chose during review
+rather than a number agreed in advance and published. And the original baseline is often deleted:
+once the old system is decommissioned, the comparison that would reveal the drift is no longer
+runnable even in principle.</p>
+<p><strong>The defence is cheap and structural: keep a frozen reference and re-measure against it, not only
+against the incumbent.</strong> Preserve the original system, or a recorded set of its outputs, as a fixed
+comparator, and state the cumulative difference from that reference alongside the per-hop one.</p>
+<h2>The weaker material in the same piece, and why it is reported as weaker</h2>
+<p>The article carries several more figures, all from conference talks, and they should be treated
+differently from the trial:</p>
+<ul>
+<li>Researchers posing as prospective patients asked <strong>15 different bots</strong> about pregnancy chances
+  given age and eggs frozen, and reported an <strong>85% hallucination rate</strong>. The study is described in
+  the piece as not yet published; no method, definition or per-bot breakdown is available.</li>
+<li>A team building its own women's-health diagnostic model, trained on data from close to a million
+  women and on published research weighted by evidence strength, reported that two named vendors'
+  models <strong>made up evidence 59% and 83% of the time</strong> in a comparison study, while their own model
+  does not fabricate.</li>
+</ul>
+<p>The second is the one to hold at arm's length — not because it is implausible, but because the
+comparison is unpublished, its fabrication criterion is undefined, and it is reported by a party
+with a competing product. <strong>A vendor's own comparison in which the vendor wins is a claim awaiting
+a method section</strong>, and the appropriate handling is to record that it was said, by whom, and what
+was not disclosed. The piece also garbles the attribution of one of those named models to the wrong
+company, which is a reminder that a conference-report figure arrives with less provenance than its
+precision implies.</p>
+<p>Two sober notes from the same room are worth more than any of the percentages. A health-service
+AI lead: speeding up screening does not change what treats the disease — <strong>the AI cannot be the
+intervention</strong>. And the executive leading the most aggressive automation effort in the field told
+the audience more than once that none of the hoped-for improvement has been proven yet.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Is the claim "better than", "equivalent to", or "not worse than"? The third is a different
+  statement and needs its margin quoted.</li>
+<li>What is the margin, was it declared in advance, and does the confidence interval actually stay
+  inside it?</li>
+<li>Against what is the new system compared — the original baseline, or the thing it replaces?</li>
+<li>How many hops is the current system from the last comparison against a fixed reference?</li>
+<li>Does the frozen reference still exist, or has it been decommissioned?</li>
+<li>Is the impressive number retrospective and the disappointing one prospective? Which decision does
+  each describe?</li>
+<li>For any unpublished comparison: who ran it, who benefits, and what is the definition of the thing
+  being counted?</li>
+</ul>
