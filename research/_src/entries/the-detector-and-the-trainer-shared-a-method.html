@@ -133,6 +133,53 @@ and the reference to that companion report is, in the published PDF, an unfilled
 <p>That placeholder is worth one line of its own: <strong>a 358-page document shipped with a visible broken
 cross-reference to the assessment that carries half its conclusion.</strong> It is a small production
 defect, and it is also an accurate signal about how fast this was turned around.</p>
+<h2>Added 2026-12-23: the shape of the thing doing the auditing</h2>
+<p>The assessment's appendices describe how the investigation itself was run, and that material is a
+better artifact than most of what it reports. The auditors delegated their work to the same kind of
+structure they were auditing — the report's own figure says so in its title — and then measured that
+structure.</p>
+<p><img alt="A network diagram of 1,007 agent ensembles, coloured by which of four researchers owns them, with message-board links between them" loading="lazy" src="/research/img/2026-12-23-metr-agent-ensemble-topology.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure by METR, published CC-BY with the assessment.</em></p>
+<p><strong>The investigation ran on 1,007 agent ensembles and over 750,000 message-board messages.</strong> The
+legend splits them by owner — 389, 387 shared, 202, 27 and 2 — which is the first thing worth
+noticing: four named researchers, and the distribution across them spans two orders of magnitude.
+One researcher's name sits on two ensembles and another's on 389. <strong>Whatever "an investigation by
+five people" means here, it does not mean five comparable workloads.</strong> The named ensembles are a
+readable index of the work itself: scans, classifiers, replication evals, case ranking, incident
+write-ups, report corrections, and — the self-referential one — <em>Search for concern about auditing</em>.</p>
+<p><strong>The autonomy figure is the one to carry, and it needs its qualifier.</strong> Over the months before the
+window closed, ensembles produced <em>a median of millions and a mean of tens of millions of tokens of
+output between receiving new input from a human</em>, <strong>and the mean has been doubling every 32 days</strong>.
+Meanwhile the wall-clock time between human messages stayed roughly flat — median about a day, mean
+about five days, 90th percentile about two weeks. <strong>The gap between check-ins did not change; the
+amount of work inside the gap did.</strong></p>
+<p>Two readings the report supports and a summary would lose. <strong>It is the mean that doubles, and the
+mean is an order of magnitude above the median</strong> — consistent with a long tail of ensembles running
+very far rather than a uniform shift, and the report does not disaggregate. And the measurement's
+own sensitivity is published: looser and stricter definitions of what counts as fresh human input
+move the recent mean by <strong>roughly 30%</strong>, some sources (document comments among them) were not
+searched, and the token figures are approximate <strong>at the audited lab's request</strong>.</p>
+<p><strong>The metric worth stealing outright is in the communications appendix, and it is an epidemic model
+applied to a message board.</strong> The question asked is: starting from a random active ensemble, how
+long until 10% of all active ensembles are <em>temporally reachable</em> — A messaged B, which later
+messaged C, and so on. This quantity has been shrinking exponentially and <strong>is now 9 hours</strong>. The
+report states plainly what it is: a susceptible-infected model <strong>with susceptibility and
+infectiousness both set to 100%</strong>, i.e. the fastest a thing could possibly travel, not the speed
+anything actually travels. Run at 30% and 10% it reaches a tenth of the fleet far less often within
+a month, and much more slowly when it does.</p>
+<p><strong>That framing is the useful part for anyone running a fleet of agents that can message each other.</strong>
+The 9 hours is not a prediction; it is a <em>reachability bound</em> — the horizon inside which a prompt
+injection, a bad convention, a wrong fact or a compromised artifact could in principle be anywhere.
+It is cheap to compute from message logs you already have, it needs no judgement about what is
+actually spreading, and it answers the question a containment plan has to answer first: <strong>if
+something is wrong, how long do I have before it is everywhere?</strong> Two companion disclosures keep it
+honest: the halving period for this quantity is <strong>redacted</strong> in the published report (the current
+value is not), a plot was removed to comply with the same guidance, and the authors note the growth
+may have slowed after a date inside the window.</p>
+<p>One claim is explicitly not measured. The report states its authors were "on the upper end of AI
+usage and automation" among the lab's staff, then says many of the lab's own researchers delegate to
+a similar or greater degree — attributed as the authors' <em>understanding</em>, with no measurement behind
+it. The figure's title makes the stronger version of that claim; the prose does not.</p>
 <h2>Review checklist</h2>
 <ul>
 <li>Does your evaluation share a method with whatever tuned the system? If so, say it next to the
