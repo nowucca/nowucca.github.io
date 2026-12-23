@@ -1,0 +1,112 @@
+<p><strong>Sources:</strong> Elijah Newren, "Highlights from Git 2.98", The GitHub Blog, 21 December 2026 —
+<a href="https://blog.github.com/open-source/git/highlights-from-git-2-98/">https://blog.github.com/open-source/git/highlights-from-git-2-98/</a>; and the project's own release
+notes —
+<a href="https://raw.githubusercontent.com/git/git/master/Documentation/RelNotes/2.98.0.adoc">https://raw.githubusercontent.com/git/git/master/Documentation/RelNotes/2.98.0.adoc</a>
+(707 non-merge commits, 161 contributors credited).</p>
+<p>Two things in this release are worth a staff engineer's attention, and neither is the feature list.
+The first is a performance story reported at three different scales, with the weakest of the three
+labelled as weak by the people who ran it. The second is a release plan that separates a breaking
+change from the bug fixes that ship with it.</p>
+<p><img alt="A table of the Git 2.98 connectivity-check measurements at three scales: a synthetic micro-benchmark, eleven large monorepos in production, and the whole GitHub fleet" loading="lazy" src="/research/img/2026-12-23-git298-connectivity-scales.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the connectivity-check figures as published in the GitHub blog post, 21 December 2026.
+The three scales are not presented together in the source.</em></p>
+<h2>The defect, stated in one line</h2>
+<p>Before a server accepts a push it verifies that everything reachable from the updated branches is
+present, because accepting a pack with missing objects leaves the repository corrupt. Historically
+that check behaved like <code>git rev-list --objects &lt;new tips&gt; --not &lt;existing refs&gt;</code>, which first marks
+everything in the boundary commits as already present — and that means <strong>reading the entire
+directory tree of those commits</strong>. The blog's sentence is the one to keep: <em>the cost scaled with the
+size of the repository, not the size of the push.</em> A one-commit, two-file push into a repository
+with hundreds of thousands of files still walked every directory of the parent commit.</p>
+<p>The new mode, contributed by Kristofer Karlsson and selected with <code>transfer.connectivityCheck</code>,
+walks incoming commits oldest to newest and compares each commit's top-level tree against its
+parents' trees, descending only where object IDs differ. An unchanged subdirectory costs one
+comparison however large it is. It applies to fetches as well as pushes.</p>
+<p><strong>The tradeoff is named and handled in the design rather than in a caveat.</strong> Because the incremental
+check examines each incoming commit individually, a large batch of commits can make it <em>slower</em> than
+the full walk. So the setting has an <code>auto</code> mode that picks per operation — incremental for up to
+1,000 incoming commits, or a threshold you set — and three cases always take the full check: clones,
+pushes into empty repositories, and fetches that set a new shallow boundary. <strong>The default remains
+the full check</strong>; <code>auto</code> is opt-in on server or client.</p>
+<h2>Three scales, and the honest one is the smallest number</h2>
+<p>The figure is the entry. A synthetic micro-benchmark gives roughly a 3.5× improvement, and the blog
+immediately says why that is flattering: <em>that workload favors the incremental check because most of
+the tree is unchanged.</em> Then eleven large monorepos running in production show connectivity-check
+CPU falling 68% to 98%, with median server time per push down 1.5 to 3.3 seconds for several of
+them. Then the whole fleet: 95th-percentile check time from 147 ms to 58 ms.</p>
+<p><strong>Read the three together and the shape of the win is clear in a way no single figure conveys.</strong> The
+dramatic numbers are concentrated in repositories whose trees are enormous relative to a typical
+push, which is exactly the population the old algorithm punished. The fleet-wide figure is a real
+but ordinary improvement, because most repositories are not monorepos. A vendor reporting only the
+monorepo range would be accurate and misleading; reporting only the fleet p95 would understate what
+this does for the teams who most need it. <strong>Publishing a micro-benchmark, a targeted production
+cohort and a fleet-wide percentile — and saying which is biased — is the pattern to copy whenever
+an optimisation's benefit depends on input shape.</strong></p>
+<h2>The alternates fixes, and one bug worth reading twice</h2>
+<p>A repository can borrow objects from another through <code>objects/info/alternates</code>: the mechanism behind
+<code>clone --reference</code>, CI systems sharing one clone across short-lived jobs, and hosting services
+storing forks without copying data. Three fixes here were reported or written by people running Git
+at Atlassian, GitLab and Spotify.</p>
+<ul>
+<li><strong>A refactor-induced regression that lasted dozens of releases.</strong> Through Git 2.52 an object
+  lookup checked the packfiles of every object directory before falling back to loose objects; an
+  internal storage refactor in 2.53 changed it to go directory by directory, packs then loose. A
+  repository whose objects mostly live in an alternate's packs then paid an extra <code>stat()</code> on nearly
+  every lookup. Reported by Wolfgang Kritzinger, restored to packs-first by Patrick Steinhardt:
+  <code>git cat-file --batch-check --unordered</code> over every commit of git.git through an alternate ran
+  <strong>1.89× faster, 95 ms against 179 ms</strong>.</li>
+<li><strong>The worst number in the release.</strong> With a 7-million-object alternate, <code>git fetch --depth 1</code>
+  received an empty pack in under a second and then spent <strong>227 seconds</strong> checking connectivity,
+  because the way Git dropped stopping points for a new shallow boundary also turned the alternate's
+  refs into <em>starting</em> points. Fixed, the same check finishes immediately. Git now also ignores the
+  refs of an alternate that is itself shallow or grafted, where history behind them may be missing —
+  previously a fetch could succeed and leave a later <code>git log</code> failing.</li>
+<li><strong>A skip-list honoured on one path and defeated on another.</strong> When a server receives a push it
+  quarantines the incoming objects, and the repository's own object directory serves as the
+  <em>alternate</em> for that quarantine. The push's connectivity check therefore listed every one of the
+  repository's refs a second time as alternate refs — <strong>including the refs deliberately hidden with
+  <code>receive.hideRefs</code>, which the check is configured to skip.</strong> Pushing into a copy with hidden refs
+  went from 0.29 s to 0.10 s once Git stopped treating a repository's own refs as alternate refs;
+  with the same refs visible, 1.20 s to 1.00 s.</li>
+</ul>
+<p>That last one is the generalisable failure. <strong>A configuration that excludes something is only as
+good as the number of paths by which that thing can arrive.</strong> The exclusion was correct and
+enforced; the same refs simply came back through a second door, and the ratio between the two
+benchmark rows is the evidence — the hidden-refs case improved by far more than the visible one,
+because it was the case the setting was supposed to have already handled.</p>
+<h2>A version number used as a message, and a two-flavour release</h2>
+<p>Git jumped from 2.56.1 to 2.98.0 deliberately. The intervening numbers were skipped as a signal that
+3.0 is approaching, and the release notes call 2.98 the antepenultimate release before it: 2.98,
+then 2.99, then the split.</p>
+<p>Git 3.0's changes are breaking for tooling: <strong>SHA-256 as the default object ID format for new
+repositories, reftable as the default reference storage for new repositories, and Rust required to
+build from source.</strong> The mechanism for getting there is the part worth stealing:</p>
+<blockquote>
+<p>The release after 2.99.0 is a bug-fix release in two flavours. <strong>v3.0.0 carries all the bug fixes
+since 2.99.0 and changes the defaults. v2.99.1 carries the same bug fixes and does not.</strong></p>
+</blockquote>
+<p><strong>Nobody is forced to accept new defaults in order to receive correctness fixes.</strong> That decoupling is
+cheap to offer and rare to see, and it converts a migration deadline into a migration choice. The
+advice attached to it is concrete: if you maintain tooling that assumes SHA-1 or reads refs directly
+from disk, test against SHA-256 and reftable now; if you build from source, check your build
+environments for a Rust toolchain.</p>
+<p>One related fix shows why reftable's promotion matters: a reftable table's footer was written after
+syncing, and a crash at the wrong moment could leave a state in which <code>gc --prune=now</code> deleted every
+object. 2.98 writes the footer first.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When an optimisation's benefit depends on input shape, publish at least two scales and say which
+  one favours you. A single number is either the flattering case or the diluted one.</li>
+<li>Before adopting <code>transfer.connectivityCheck auto</code>, know the three cases it never applies to, and
+  that a large batch of incoming commits can be slower under the incremental algorithm.</li>
+<li>Audit any exclusion list for alternate arrival paths. If the same data can reach the code through
+  a second mechanism, the list is advisory on that path.</li>
+<li>Treat a refactor that reorders a hot lookup as a performance change requiring a benchmark, not an
+  internal cleanup. This one cost a <code>stat()</code> per object lookup for dozens of releases.</li>
+<li>If you depend on alternates for forks or CI clones, the shallow-fetch and quarantine fixes are the
+  reason to upgrade; the 227-second case is not an outlier you would have diagnosed quickly.</li>
+<li>When shipping a major version, consider publishing the same bug fixes twice — once with the new
+  defaults and once without — so that upgrading for correctness and upgrading for defaults are
+  separate decisions.</li>
+<li>Check now whether your tooling parses <code>.git/refs</code> directly or assumes 40-character object IDs.</li>
+</ul>
