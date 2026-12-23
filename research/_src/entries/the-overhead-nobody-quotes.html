@@ -19,7 +19,7 @@ hardware vendor's domain size and a workload's preference for powers of two.</p>
 <p>The second margin is a genuine choice and it is much smaller: <strong>roughly 2% additional racks</strong> held
 whole, against failures that take an entire rack offline. For a 32,768-active-GPU run the result is
 <strong>523 racks, 37,656 GPUs</strong>.</p>
-<p>So the ratio to carry is about six to one. <strong>Most of a cluster's provisioning overhead here is not
+<p>So the ratio to carry is about five to one (4,096 in-rack spares against 792 reserve-rack GPUs). <strong>Most of a cluster's provisioning overhead here is not
 spare capacity for reliability — it is the remainder left by a domain size that does not divide the
 way the workload wants.</strong> Anyone evaluating a future scale-up domain should check that number before
 the bandwidth figure: a domain of 64 or 128 would have returned that 11% to the job, and a domain of
@@ -88,6 +88,41 @@ that actually ruins a run — and no measurement of what the recovery mechanisms
 throughput. The goodput figures are given as floors with no variance and no per-run detail. And the
 peak-to-present comparison spans a hardware generation change as well as a year of engineering, so the
 two are not separable from the outside.</p>
+<h2>Added later the same day: the same operator's own earlier campaign</h2>
+<p>The account above has no comparison in it, which makes its reliability numbers hard to place. The
+operator's 2024 model paper supplies one, for the generation before the hardware change
+(<a href="https://arxiv.org/abs/2407.21783">The Llama 3 Herd of Models</a>, section 3.3.4), and the answer is
+more interesting than an improvement would have been.</p>
+<p><img alt="A table comparing the 2024 and 2026 training campaigns: GPU counts, interruption counts, per-GPU mean time between interruptions, events per 8K GPUs per day, wall clock between events, and useful share of elapsed time." loading="lazy" src="/research/img/2026-12-23-two-campaigns-one-rate.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the two published accounts; the derived cells are named on the image.</em></p>
+<p>That campaign ran <strong>16,384 GPUs</strong> and published a <strong>54-day</strong> window with <strong>466 job interruptions, of
+which 47 were planned and 419 unexpected</strong>, at <strong>more than 90% effective training time</strong>. Those are
+enough to compute the same per-GPU figure: <strong>45,566 GPU-hours</strong> counting everything, <strong>50,677</strong>
+counting only the unexpected ones.</p>
+<p>Set those beside 47,000 and later more than 54,000 and <strong>the per-GPU interruption rate has barely
+moved across two years, a scale-up domain change from 8 GPUs to 72, and a doubling of job size.</strong>
+How it moved depends entirely on a definition the newer account does not supply: it never says
+whether its MTBI counts planned interruptions. Against the all-interruptions basis the newer figure
+is 3% to 19% better; against the unexpected-only basis it is 7% worse to 7% better. <strong>The honest
+statement is that the two bracket each other.</strong></p>
+<p>The second reading is sharper, and it is the one that justifies everything in the sections above.
+At its own job size the older campaign ran <strong>2 hours 47 minutes</strong> between interruptions against the
+newer one's <strong>1 hour 39 minutes</strong> — the older cluster looks <em>better</em>, and it is not. Both run at
+essentially the same per-GPU rate; the older job was half the size, so it collected half the events.
+<strong>Doubling the job doubles the interruptions at an unchanged rate, and useful time fell only about
+five points.</strong> The recovery machinery — the in-rack spare that keeps the rack in the job, the
+replica that is dropped rather than halting the step, the delta checkpointing — absorbed most of a
+doubling. That is where the engineering went, and the failure rate is not where to look for it.</p>
+<p><strong>The generalisation for anyone running long jobs on borrowed hardware: your per-component failure
+rate is roughly a constant of the industry, and the thing you control is what a failure costs.</strong>
+Budget accordingly.</p>
+<p>One arithmetic note on the older paper, for anyone quoting it. Its root-cause table lists 18
+categories whose <strong>counts sum exactly to 419</strong>, but the printed percentage column sums to 94.9%, and
+exactly one cell is responsible: the largest category, faulty GPUs, shows 148 interruptions against
+<strong>30.1%</strong>, where 148 of 419 is <strong>35.3%</strong>. The prose figure built on that column — GPU issues as
+"58.7% of all unexpected issues" — inherits the error; summed from the counts, the six GPU
+categories are <strong>268 of 419, or 64.0%</strong>. The counts are the reliable column, and the conclusion that
+GPUs dominate is strengthened, not weakened, by the correction.</p>
 <h2>Review checklist</h2>
 <ul>
 <li>For any scale-up domain you are buying into: does its size divide the way your parallelism wants? If
@@ -98,6 +133,8 @@ two are not separable from the outside.</p>
 <li>Convert every per-component reliability figure into what one job at your size experiences, then
   again at the size you plan to reach.</li>
 <li>Ask what a mean time between interruptions hides: the tail, not the mean, is what ends a long run.</li>
+<li>Ask whether an interruption figure counts planned maintenance; without that, two such figures are not comparable.</li>
+<li>When a table's counts and its percentage column disagree, trust the counts and recheck every prose figure built on the percentages.</li>
 <li>Where a subsystem currently has one binary stop, ask whether a graduated degradation exists below it.</li>
 <li>When a reduction and a target are both published, compute the distance still to go; "99% better" and
   "half of target" are compatible.</li>

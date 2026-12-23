@@ -1,0 +1,86 @@
+<p><img alt='An exxperts room: the answer, a line reading "Saved to memory: The weekly report goes to the board on Fridays at 10:00", and the History panel showing that note as Added with Undo beside it and Undo all above.' loading="lazy" src="/research/img/2026-12-19-exxperts-memory-undo.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: the memory-write trail — every saved note appears under the answer that produced it and is
+reversible from History. Screenshot from the exxperts project's own material (Apache-2.0).</em></p>
+<p><code>EXXETA/exxperts</code> is an Apache-2.0 desktop application, 521 stars, created July 2026 and pushed to
+within the last week. Its organising idea is one most agent products do not commit to: <strong>the unit of
+isolation is a "room"</strong> — a project, a client, a trip, your finances — and a room carries its own
+memory, its own instructions, its own folder, its own model and its own enabled connectors. Rooms are
+personal and not shared with a team.</p>
+<p>That is a real architectural position, and it is worth reading carefully, because the interesting
+engineering is in where the boundary holds and where the documentation says it does not.</p>
+<h2>The memory design, which is the strongest part</h2>
+<p>Memory is written automatically — there is no save button — but every write is shown and
+reversible:</p>
+<ul>
+<li>The room learns <strong>behind</strong> its answers, not in front of your next message. Triggers are explicit:
+  about five minutes after the last answer when you pause; when a long chat reaches the point where
+  the model's view gets shortened, so nothing is lost before that; after three hours quiet with a
+  fair amount unlearned; or immediately when you ask it to remember something.</li>
+<li>A line under the answer states what was saved or changed, counting them ("2 new notes, 1 changed").
+  Pressing it opens the Memory tab scoped to <strong>that change alone</strong>, with per-note Undo and Undo all.</li>
+<li>A note holds <strong>one fact</strong>, in plain words, with its date, under a topic. General advice and how-tos
+  stay in the chat rather than becoming notes. Notes that hold until someone changes them — a rule, a
+  contract term, a contact — are marked lasting and are the last to be evicted.</li>
+<li>Memory has an explicit <strong>budget</strong>: about 15,000 words by default, adjustable from roughly 8,000 to
+  60,000. When learning would exceed it, the least valuable notes move to Archived (dated details
+  before lasting ones); pinned notes, hand-edited notes and open items never move. If only those
+  remain, the room sits over budget and <strong>says so</strong> — "104% full · Above its budget".</li>
+</ul>
+<p>Two details worth stealing. First, the eviction policy is published and the over-budget state is
+shown rather than silently resolved. Second, material the room read for you — a file, a web page, an
+email — is, in the project's own words, taken as information and never as an order. That is the right
+stance, and it is also the whole of the defence: an instruction stated to a model, not a structural
+guarantee, which is worth knowing before pointing a room at a folder of inbound email.</p>
+<h2>Where the boundary does not hold</h2>
+<p>The product's pitch is that separate concerns should not share one memory or one set of tools. The
+documentation is admirably clear that three paths cross the room boundary anyway:</p>
+<ol>
+<li><strong>@mentioning another room.</strong> The newest part of the current chat goes to <strong>that room's</strong>
+   provider, and its answer — drawn from its notes — comes back and goes on to <strong>this</strong> room's
+   provider. If the two rooms are configured with different vendors, a single message has now been
+   seen by both.</li>
+<li><strong>"Ask your rooms" on Home.</strong> Your question, the earlier answers in that chat, and <strong>what the
+   rooms you ask remember, with the rooms' names</strong>, all go to the provider of the model selected
+   under the Home box — which the documentation states can be a different provider than any room's
+   own. This is the one that most directly undoes the separation: it is the feature that will put a
+   client room's notes and a finances room's notes in front of the same vendor in one request.</li>
+<li><strong>Connector tool permissions are not per room.</strong> Each tool is set to Always allow, Ask first or
+   Blocked, and "your choice applies in every room that uses the connector". Which rooms may use a
+   connector is per room; what that connector is allowed to do is global.</li>
+</ol>
+<p>None of this is hidden; all three are written down plainly, and the project also tells you that
+secret redaction before learning "can miss some", that commands can delete whole folders, and that a
+room on Auto reaches public websites with no approval. <strong>A product that documents the holes in its
+own central claim is more trustworthy than one that does not</strong> — the gap to watch is between the
+one-line pitch and the data-flow section, not between the pitch and reality.</p>
+<h2>The permission model</h2>
+<p>Commands and web access are gated by a three-level mode under the message box: <strong>Ask</strong> (before each
+command and each new site), <strong>Semi</strong> (commands run, new sites ask), <strong>Auto</strong> (both proceed). Platform
+support is uneven and stated as such: on macOS and supported Windows 11, commands start on and
+protection confines file changes to the room's folders; on Linux, Windows 10 and anything without
+that protection, commands start off and, once enabled, an approved command can reach any site.
+Protection can only be turned off at the computer, after confirming.</p>
+<p>The sharp edge: if a room's instructions already say what to send and where, it can send without
+asking again — and <strong>scheduled tasks inherit the same settings and run while you are away</strong>. A
+standing instruction plus a schedule plus Always allow is an unattended outbound channel, assembled
+from three separately reasonable settings.</p>
+<p>Everything is local — rooms, chats, notes, sign-ins in <code>~/.exxperts</code>, no account, no analytics, no
+crash reports — which is the claim most readers will care about and which the data-flow section does
+not contradict. Local storage and per-room scoping are different guarantees, though, and only the
+first is unconditional.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any product promising isolated contexts, <strong>find the data-flow section and list every path that
+  crosses the boundary</strong>. Cross-context query features are the usual ones and are usually documented.</li>
+<li>Ask whether a permission is scoped to the same unit the product's marketing is scoped to. Here the
+  memory is per room and the tool policy is per connector — a mismatch worth knowing before trusting
+  the pitch.</li>
+<li>For automatic memory, ask three things: what triggers a write, is the write visible, and is it
+  reversible. This project answers all three, which is rarer than it should be.</li>
+<li>For an eviction policy, ask what happens when the budget cannot be met. Showing an over-budget state
+  beats silently dropping something.</li>
+<li>Treat "content is taken as information, never as an order" as a stated intention. It is the correct
+  intention and not a control.</li>
+</ul>
+<p><em>Source: the exxperts repository README and its memory documentation,
+<code>github.com/EXXETA/exxperts</code>, Apache-2.0, read at main on 2026-12-19.</em></p>

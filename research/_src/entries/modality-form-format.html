@@ -1,0 +1,102 @@
+<p><strong>Sources:</strong> <a href="https://arxiv.org/abs/2612.35524">Omni-Agent: Harnessing Agents for Any Modality</a>, arXiv:2612.35524; the implementation at <a href="https://github.com/Omni-Verses/Omni-Agent">Omni-Verses/Omni-Agent</a> (MIT, confirmed at main; created 2026-12-07, 5 stars); and the benchmark the project publishes, <a href="https://huggingface.co/datasets/Omni-Verses/OmniSense-Bench">OmniSense-Bench</a>. Based on the repository's README and metadata; the paper body is not covered here.</p>
+<p><img alt="A table of answer accuracy by backbone showing the harness's gain over its own tools-only baseline falling as the backbone gets stronger" loading="lazy" src="/research/img/2026-12-23-omni-agent-gain-by-backbone.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the project's own published results.</em></p>
+<p>The useful idea here is an ontology, and it survives even if every number in the project turns out
+to be wrong.</p>
+<h2>Three levels, and why the middle one matters</h2>
+<p>The project separates three things that discussions of "multimodal" usually run together:</p>
+<ul>
+<li><strong>Modality</strong> — what is measured, on which object, by which principle. Seismic ground velocity. A
+  T1-weighted MRI volume. Radar backscatter.</li>
+<li><strong>Form</strong> — the axis structure of the data. A time series. A 3D volume. A set of tracks over time.</li>
+<li><strong>Format</strong> — the byte layout. The container, the header, the encoding.</li>
+</ul>
+<p><strong>Modalities are an open set and formats are worse — but forms are closed.</strong> The project's atlas
+catalogues <strong>126 modalities in nine families</strong>, spanning human senses, instruments, biomedicine,
+earth observation, motion, astronomy and materials, and maps every one of them onto <strong>eleven forms</strong>.</p>
+<p>That mapping is the whole architectural argument. If you attach reading tools to modalities you are
+in an arms race you lose; attach them to forms and the set of tools you need stops growing. New
+instruments arrive constantly; new <em>axis structures</em> essentially do not.</p>
+<p><strong>The context number for anyone shipping on native multimodal models: of those 126 modalities, 15
+are ingested natively</strong> — the multimedia ones. The atlas marks them, and also marks the 86
+modalities actually exercised in the evaluation, which means <strong>40 catalogued modalities are
+untested</strong>. The project says so on the chart rather than in a footnote.</p>
+<h2>The failure mode is silence, not error</h2>
+<p>The second idea is sharper than the first, and it is the real justification for the perception
+layer. A general coding agent can open nearly any file. The problem is not that it fails — it is
+that <strong>a wrong time base, a wrong unit or a wrong byte layout still yields plausible numbers</strong>.</p>
+<p>That is the difference between a tool that errors and a tool that lies quietly, and it is why
+"the agent can run Python, so it can read anything" is not sufficient. Nothing in the loop checks
+that the decode was right, so a confident answer built on a misread array is indistinguishable
+from a correct one.</p>
+<p>The response is a <strong>Sense</strong> layer in four groups, and the first group is the one that addresses this
+directly:</p>
+<ul>
+<li><strong>Structure cards and verified decoding</strong> — report each file's format and metadata, and <em>test an
+  undeclared layout against the bytes</em> rather than trusting the extension or header.</li>
+<li><strong>A signal engine</strong> that keeps long series behind handles the model queries, instead of pouring
+  them into context.</li>
+<li><strong>Coarse-to-fine perception</strong> — an overview first, then regions, slices, frames and views at full
+  resolution, and segments listened to.</li>
+<li><strong>Perception experts</strong> returning evidence on sound events, speakers, text and object tracks.</li>
+</ul>
+<p>On top sits <strong>Mind</strong>, which turns disagreement into evidence: two replicas solve the task
+independently, and where they disagree with the main agent, a judge <em>in a fresh context</em> measures
+the disputed items again on the files, after which the main agent revises once. The fresh context is
+the part worth noting — a judge that inherits the transcript inherits the misreading.</p>
+<p>Everything is a plugin on a small kernel selected by a YAML preset, with three presets that matter:
+<code>tools</code> (a plain tool-using agent — the baseline), <code>sense</code>, and the full combination.</p>
+<h2>What the numbers actually show, which is not quite the headline</h2>
+<p>The published headline pairs the strongest backbone against a rival coding agent: <strong>96.9% against
+84.4% on hard-tier perception, with 147k input tokens per task against 420k</strong>. Both figures are
+accurate, and a twelve-point gain at a third of the input cost is a real result.</p>
+<p>But the project also publishes a ten-backbone table with its own tools-only ablation, and read
+across that table the story changes emphasis. <strong>On the strongest backbone, the harness's own
+tools-only preset already reaches 98.1% perception — identical to the full harness.</strong> The remaining
+gains there are +2.1 on hard perception and +1.9 on answers. On a weak backbone the same harness
+moves answer accuracy from 29.4% to 64.6%.</p>
+<p><strong>So this is primarily a capability equaliser, not a frontier extender</strong> — and the authors agree:
+their own recommendation is to run the perception layer alone by default on strong models and add
+the verification layer for smaller models or where errors are costly. The averaged claim they lead
+with is the honest one: <strong>+10.1 points in hard-tier perception and +8.8 in overall answer accuracy
+over a tools-only agent, averaged across all ten backbones from 9B to 552B.</strong></p>
+<p>Two rows resist the tidy reading and are worth carrying. The 9B GLM backbone scores <strong>4.2% answers
+with tools and 5.3% natively</strong> — the tool scaffolding makes it <em>worse</em> — and the full harness
+recovers it only to 10.3%. The 106B GLM reaches 18.0% answers. <strong>A harness does not rescue a model
+that cannot use the evidence once it has it</strong>, and anyone sizing this should look at the answer
+column rather than the perception column, where the spread is far wider.</p>
+<h2>The benchmark, and the standard caveat</h2>
+<p>Results are measured on the project's own <strong>OmniSense-Bench</strong>: 238 tasks (88 dev, 150 test), 999
+scored items, 17 categories, 106 file extensions. Its design has two features worth copying:</p>
+<ul>
+<li><strong>Perception is scored separately from the reasoning built on it</strong> — S1 structure, S2 values, S3
+  content, S4 cross-modal alignment, against M1–M3 for reasoning. If a system answers badly you can
+  see whether it misread the file or misused what it read.</li>
+<li><strong>M4 covers questions the data cannot answer</strong>, so refusing is scored rather than being a silent
+  gap in the rubric.</li>
+</ul>
+<p>Scoring uses a model to extract the final answer and Python to compare it with ground truth under a
+stated tolerance.</p>
+<p>The caveat is the usual one and applies regardless of how good the design is: <strong>the authors publish
+the benchmark on which their system is top.</strong> The comparison against a rival coding agent is run by
+the people who built the challenger, on tasks they wrote. That does not make it wrong — the inputs
+are downloadable and sha256-checked, and the baseline preset is theirs too, which is what makes the
+ablation credible — but an independent run on the same benchmark would be worth more than any
+number in the table.</p>
+<p>Adoption is early: the repository was created in December and had five stars when this was written.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a system claims to "handle any format", ask what it attaches its readers to — formats,
+  modalities, or the underlying axis structures.</li>
+<li>Does anything in the pipeline <em>verify</em> a decode against the raw bytes, or does it trust the
+  extension and header?</li>
+<li>For any agent reading instrument data: what happens on a wrong time base or unit — an error, or a
+  plausible number?</li>
+<li>In a multi-path verification design, does the judge run in a fresh context or inherit the
+  transcript?</li>
+<li>In a harness benchmark, is there an ablation against the harness's own plain-tools baseline, and
+  does the headline comparison use the backbone where that ablation gains least?</li>
+<li>Separate perception accuracy from answer accuracy before concluding anything about a model's
+  size.</li>
+<li>Who wrote the benchmark, and has anyone else run it?</li>
+</ul>
