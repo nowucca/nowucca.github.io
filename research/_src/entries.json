@@ -1946,7 +1946,8 @@
       "R866",
       "R880",
       "R887",
-      "R981"
+      "R981",
+      "R1071"
      ],
      "also": [
       {
@@ -2594,6 +2595,10 @@
       {
        "id": "R1044",
        "why": "eight simulated failure scenarios scored against recorded ground truth, including a capacity-starved zone where 74 failed launches are each permitted and the storm is caught only on the effect they were expected to have."
+      },
+      {
+       "id": "R1071",
+       "why": "the fault blast radius grew 9x with the scale-up domain, and the answer in both compute and power was the same: degrade instead of halt, with one data-parallel replica dropped while the cluster repeats the step, and GPU power limits lowered gradually rather than workloads stopped."
       }
      ]
     },
@@ -2605,7 +2610,12 @@
       "R942",
       "R1043"
      ],
-     "also": [],
+     "also": [
+      {
+       "id": "R1071",
+       "why": "synchronous training across tens of thousands of GPUs swings load by 30-40% and shifts tens of megawatts in seconds, met with graduated power capping, rack batteries, capacitor trays and facility storage rather than halted jobs."
+      }
+     ],
      "title": "Data-centre power and cooling"
     },
     {
@@ -28952,6 +28962,27 @@
    ],
    "summary": "",
    "file": "entries/the-audit-that-publishes-its-own-tier.html"
+  },
+  {
+   "id": "R1071",
+   "slug": "the-overhead-nobody-quotes",
+   "title": "Sixty-four of seventy-two: the overhead a scale-up domain charges, and the unit that hides it",
+   "by": "",
+   "source": "https://engineering.fb.com/2026/10/19/data-center-engineering/inside-prometheus-meta-gigawatt-scale-supercluster/",
+   "published": "2026-10-19",
+   "added": "2026-12-23",
+   "artifact": "",
+   "tags": [
+    "gpu",
+    "distributed-training",
+    "reliability",
+    "capacity-planning",
+    "nvidia",
+    "claim-checking",
+    "measurement"
+   ],
+   "summary": "",
+   "file": "entries/the-overhead-nobody-quotes.html"
   }
  ],
  "edges": [
@@ -48160,6 +48191,30 @@
    "b": "R754",
    "strength": "medium",
    "why": "a third point on the access scale: an embedded evaluation programme auditing training runs, evals and monitors from inside the developer, against this review of a self-report from outside."
+  },
+  {
+   "a": "R1071",
+   "b": "R434",
+   "strength": "strong",
+   "why": "the two ends of one problem - here the provisioning and recovery design that makes an interrupted training run cheap, there the diagnosis of which rank stopped first when every other rank is blocked and therefore looks busy."
+  },
+  {
+   "a": "R1071",
+   "b": "R1046",
+   "strength": "strong",
+   "why": "both refuse to let adjacent measures share a unit - throughput against goodput there, a per-GPU MTBI against what one job experiences here."
+  },
+  {
+   "a": "R1071",
+   "b": "R510",
+   "strength": "medium",
+   "why": "the same NVL72 rack from the buyer's side, where the 72-GPU tray layout also shows up in the arithmetic of what is actually being purchased."
+  },
+  {
+   "a": "R1071",
+   "b": "R859",
+   "strength": "medium",
+   "why": "sizing one part of a training system from a measurement taken elsewhere in it."
   }
  ]
 }

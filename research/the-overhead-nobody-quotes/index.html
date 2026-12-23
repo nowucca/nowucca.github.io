@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sixty-four of seventy-two: the overhead a scale-up domain charges, and the unit that hides it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1071 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>Sixty-four of seventy-two: the overhead a scale-up domain charges, and the unit that hides it</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-10-19</span><span>Summarized 2026-12-23</span></div>
+  <p><a href="https://engineering.fb.com/2026/10/19/data-center-engineering/inside-prometheus-meta-gigawatt-scale-supercluster/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">gpu</span><span class="tag">distributed-training</span><span class="tag">reliability</span><span class="tag">capacity-planning</span><span class="tag">nvidia</span><span class="tag">claim-checking</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://engineering.fb.com/2026/10/19/data-center-engineering/inside-prometheus-meta-gigawatt-scale-supercluster/">Inside Prometheus: Meta's Journey to a Gigawatt-Scale Supercluster</a>, Meta Engineering, 19 October 2026. No paper, benchmark or external audit sits behind it; it is an operator's account of its own cluster.</p>
+<p><img alt="A two-panel table. The first shows 523 racks resolving into 32,768 active GPUs, 4,096 in-rack spares and 792 reserve-rack GPUs. The second shows one reliability figure expressed as GPU-hours, as events per 8K GPUs per day, and as wall-clock time between interruptions at 32,768 GPUs." loading="lazy" src="/research/img/2026-12-23-prometheus-two-overheads.png" style="max-width:100%;height:auto"/></p>
+<p><em>Table assembled from the operator's own published figures; the derived columns are named on the image.</em></p>
+<p>Two numbers in this account are worth more than the gigawatt framing around them, and both are
+about units rather than scale.</p>
+<h2>The scale-up domain charges a tax in GPUs</h2>
+<p>The hardware generation change is familiar: the NVLink scale-up domain — the group of GPUs tightly
+coupled for tensor parallelism — went from <strong>8 GPUs to 72</strong>, which is where the bandwidth advantage
+comes from. The consequence stated here is the one that usually goes unsaid: <strong>the fault blast radius
+grew by the same 9×</strong>, and the 72-GPU rack becomes the unit of allocation.</p>
+<p>Then the sentence that makes it concrete. Training parallelism maps most efficiently onto power-of-two
+group sizes. <strong>72 is not a power of two.</strong> So each rack runs a 64-GPU slice and keeps the remaining
+<strong>eight GPUs as in-rack spares</strong>, ready to stand in immediately so that a GPU failure costs a restart
+from the last checkpoint rather than a wait on hardware repair.</p>
+<p>Read that as an architecture decision and it is elegant: the eight GPUs the parallelism cannot use
+become exactly the hot-spare pool the enlarged blast radius demands. Read it as a budget and it is a
+<strong>structural 11% tax</strong> — not a reliability choice that could be dialled down, but arithmetic between a
+hardware vendor's domain size and a workload's preference for powers of two.</p>
+<p>The second margin is a genuine choice and it is much smaller: <strong>roughly 2% additional racks</strong> held
+whole, against failures that take an entire rack offline. For a 32,768-active-GPU run the result is
+<strong>523 racks, 37,656 GPUs</strong>.</p>
+<p>So the ratio to carry is about six to one. <strong>Most of a cluster's provisioning overhead here is not
+spare capacity for reliability — it is the remainder left by a domain size that does not divide the
+way the workload wants.</strong> Anyone evaluating a future scale-up domain should check that number before
+the bandwidth figure: a domain of 64 or 128 would have returned that 11% to the job, and a domain of
+72 that <em>also</em> mapped cleanly would have made the spare pool a decision rather than a by-product.</p>
+<p>One small check worth doing yourself, because it changes a purchase order. The published sentence
+calls the margin "about 13% above the active footprint". 13% is 4,888 of 37,656 — a share of the
+<strong>provisioned</strong> total. Above the active footprint the same 4,888 GPUs are <strong>14.9%</strong>. Budget
+32,768 × 1.13 and you buy 37,028, about nine racks short. The rack count, 523, is the figure to plan
+from; nothing else in the account turns on it.</p>
+<h2>A reliability figure in GPU-hours is not a reliability figure</h2>
+<p>The headline is strong and the trajectory is real: an interruption rate that peaked at <strong>nearly 1,000
+events per 8K GPUs daily</strong> in the cluster's first phase, and a claimed <strong>99% reduction</strong> since, with
+<strong>more than 85% goodput</strong> on pre-training runs and <strong>more than 90%</strong> on reinforcement-learning runs
+for the frontier models trained there. Mean time between interruptions is given as <strong>~47k GPU-hours</strong>,
+raised by later firmware work to <strong>more than 54k</strong>.</p>
+<p>A GPU-hour MTBI is a per-GPU quantity. <strong>What a job experiences is that figure divided by the job's
+GPU count</strong>, and the division is brutal. At 32,768 active GPUs, 54,000 GPU-hours is <strong>1 hour 39
+minutes</strong> between interruptions. The same cluster's own stated ambition — and this is the most useful
+line in the piece, because the operator publishes the conversion itself — is <strong>"two interruptions per
+8K GPUs per day, which is ~100k GPU hours MTBI"</strong>, i.e. about <strong>three hours</strong> at that job size.</p>
+<p>That published equivalence is what lets a reader place every other number. Convert the current figure
+and it is <strong>3.6 events per 8K GPUs per day</strong>. Two things follow that the prose does not say:</p>
+<ul>
+<li>The fall from the peak is <strong>99.6%</strong>, slightly better than the 99% claimed.</li>
+<li>The remaining distance to the operator's own target is still <strong>a factor of about two</strong>, not a
+  rounding error. A 99% reduction and "half as good as our target" are the same state of affairs.</li>
+</ul>
+<p>And the forward problem is visible in the same arithmetic. The cluster is projected to reach roughly
+<strong>a million GPUs</strong>. Hitting the two-per-8K target at that size still leaves a job spanning the whole
+machine <strong>six minutes</strong> between interruptions. <strong>Per-GPU reliability targets do not survive being
+multiplied by the machine</strong>, which is why the recovery machinery below matters more than the failure
+rate.</p>
+<h2>Degrade, don't halt — twice</h2>
+<p>The same principle appears in two unrelated subsystems, and the pairing is the transferable idea.</p>
+<p><strong>In compute:</strong> Partial Availability Fault Tolerance. When a fault can be isolated to a data-parallel
+model replica, that replica is taken offline while the rest of the cluster repeats the step and keeps
+training; the compromised slice restarts on spare hosts and resynchronises. A total halt becomes a
+temporary reduction in aggregate throughput. Behind it, distributed checkpointing saves model state —
+gradients and optimizer data included — asynchronously to tiered storage, with delta checkpointing and
+in-memory staging, so that the halts that do happen cost less.</p>
+<p><strong>In power:</strong> synchronous training across tens of thousands of GPUs produces load swings of <strong>30–40%</strong>,
+and starting or pausing a large job shifts <strong>more than tens of megawatts in seconds</strong>. The response is
+a cluster-wide power manager that <strong>gradually lowers GPU power limits</strong> as the electrical ceiling
+approaches rather than stopping workloads, backed by rack-level batteries, capacitor trays and
+facility-scale storage.</p>
+<p>Two very different failure domains, one answer: <strong>convert a binary outage into a continuous
+degradation, and put the mechanism below the thing that would otherwise stop.</strong> That is worth lifting
+whole into systems far smaller than this one.</p>
+<p>The failure taxonomy underneath is the least glamorous and probably the most reusable part. Progress
+came from decomposing interruptions by source and attacking each: NVLink signal integrity across more
+than <strong>600,000 connections</strong>, with diagnostic burns to find weak links before production and
+classification separating transient faults from persistent ones; HBM and LPDDR memory, with firmware
+settings, scrubbing, improved error correction and <strong>pattern-based predictive retirement of degrading
+devices</strong>; switch and fabric health monitored at millisecond resolution with automated rerouting that
+avoids a job interruption; and link events at the backend super-spine handled by hardware fault
+detection over topologies that reroute without disturbing synchronised traffic bursts. Alongside the
+engineering: a colocated triage team, one synchronised stability sprint, attribution-driven
+accountability, and <strong>a mandatory quarantine on every repair before the hardware rejoins the compute
+pool</strong>.</p>
+<h2>What this account does not contain</h2>
+<p>It is a vendor-neutral-sounding engineering post about the author's own cluster, and it carries the
+usual limits. There is no breakdown of the 99% reduction by failure category, so there is no way to
+tell which of the fixes above bought most of it. There is no cost figure for the 13% margin, no
+distribution behind either MTBI mean — a mean time between interruptions says nothing about the tail
+that actually ruins a run — and no measurement of what the recovery mechanisms themselves cost in
+throughput. The goodput figures are given as floors with no variance and no per-run detail. And the
+peak-to-present comparison spans a hardware generation change as well as a year of engineering, so the
+two are not separable from the outside.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any scale-up domain you are buying into: does its size divide the way your parallelism wants? If
+  not, the remainder is a permanent tax, and you should know its size before the bandwidth number.</li>
+<li>Separate structural overhead from chosen redundancy in your own capacity plan; they respond to
+  completely different interventions.</li>
+<li>When a percentage margin is quoted, confirm its denominator before budgeting from it.</li>
+<li>Convert every per-component reliability figure into what one job at your size experiences, then
+  again at the size you plan to reach.</li>
+<li>Ask what a mean time between interruptions hides: the tail, not the mean, is what ends a long run.</li>
+<li>Where a subsystem currently has one binary stop, ask whether a graduated degradation exists below it.</li>
+<li>When a reduction and a target are both published, compute the distance still to go; "99% better" and
+  "half of target" are compatible.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/finding-the-rank-that-stopped/">Finding the rank that stopped: a release-note bullet, and the docs you cannot reach</a><span class="label">R434 · Infrastructure for agents at scale</span><span class="why">the two ends of one problem - here the provisioning and recovery design that makes an interrupted training run cheap, there the diagnosis of which rank stopped first when every other rank is blocked and therefore looks busy.</span></li><li style="--c:var(--t8)"><a class="to" href="/research/throughput-is-not-goodput/">Throughput is not goodput: a one-page inference sheet, and the four distinctions it refuses to blur</a><span class="label">R1046 · AI education</span><span class="why">both refuse to let adjacent measures share a unit - throughput against goodput there, a per-GPU MTBI against what one job experiences here.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/a-ga-announcement-with-two-different-rubins/">A GA announcement with two different Rubins in it, and no regions or prices</a><span class="label">R510 · Infrastructure for agents at scale</span><span class="why">the same NVL72 rack from the buyer&#x27;s side, where the 72-GPU tray layout also shows up in the arithmetic of what is actually being purchased.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/sizing-inference-to-step-time/">Sizing inference to a trainer&#x27;s step time</a><span class="label">R859 · Infrastructure for agents at scale</span><span class="why">sizing one part of a training system from a measurement taken elsewhere in it.</span></li></ul><p><a href="/research/map/#R1071">See R1071 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
