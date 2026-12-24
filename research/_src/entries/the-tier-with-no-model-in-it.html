@@ -1,0 +1,80 @@
+<p><img alt="Three panels. A: bar charts of the paper's R1-R4 ablations on robot and desktop benchmarks, showing opposite layer attributions. B: the Fast and Max tiers on the same four RoboDojo dimensions, 45.35 against 72.12, with Max making zero runtime language-model calls. C: the OSWorld R2-to-R4 step of 2.8 points against a measured run-to-run spread of 10, 11 and 13 solved out of 20 development tasks." loading="lazy" src="/research/img/2026-12-24-the-tier-with-no-model-in-it.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the paper's Tables 1, 5, 6 and 8. No figure from the paper is reproduced.</em></p>
+<p><strong>The Harness</strong> (arXiv:2612.39739, v1, 23 Dec 2026, EvolvingLMMs-Lab and the University
+of Michigan) is an open platform that turns a foundation model into a policy for any
+embodiment. Its ordering is the idea: every decision goes to <strong>code first, then a learned
+policy, then the language model</strong>. The model writes programs that perceive, act and check
+their own results; those programs call trained action models as bounded skills;
+model-written guards react at every step without a model call; and a fixed shield checks
+every command before it runs. Models, skills, embodiments and benchmarks all enter through
+configuration, so the same harness runs a simulated robot arm, a desktop operating system
+in a virtual machine, and Minecraft.</p>
+<p>The headline numbers are real and reproduce against the tables. What they do not carry is
+<strong>which tier produced them</strong>, and the paper is unusually careful about the distinction
+that its own abstract then compresses.</p>
+<h2>The 72.12 comes from the configuration with no language model in it</h2>
+<p>Two deployments of one harness are reported. <strong>Fast</strong> is the measured default: DeepSeek V4.1
+Flash over a learned policy, 3.3 model calls and $0.006 per episode, and it anchors every
+ablation. <strong>Max</strong> is what the paper calls "the compiled skill-program ceiling" - frozen Python
+skill programs, an external SAM 3 perception service and 14-dimensional joint control, with
+<strong>no vision-language-action model and zero runtime language-model calls</strong>.</p>
+<p>Across the 34 non-Open RoboDojo tasks in four dimensions, Fast scores <strong>45.35</strong> and Max
+scores <strong>72.12</strong> (64.58% success), a gap of 26.77 points the paper computes itself. So the
+number that travels as the harness's robot result is produced by a deployment in which the
+model does not run during the task at all: it wrote the programs in advance, and the
+programs ran.</p>
+<p>The paper says this plainly - <em>"Max is not the control for the ablations, and its score does
+not relabel any Fast result"</em> - and prints the unweighted per-task mean (71.44) beside the
+weighted 72.12. Max is one seed. It beats human teleoperation on Precision (72.22 against
+68.06) and remains 22 points behind it on Generalization (67.57 against 90.05); inside
+Generalization, Standard layouts score 75.25 and Random layouts 59.90.</p>
+<h2>The two domains disagree about which layer does the work</h2>
+<p>The R1-R4 ablations, all on Fast, are the best thing in the paper.</p>
+<p>On the <strong>robot</strong> comparison subset the learned policy carries it. The policy alone scores
+41.6; the harness writing programs with the <strong>learned skills removed</strong> collapses to <strong>10.7</strong>
+at 20.3 model calls per episode, scoring zero on making toast, pouring and packing. A fixed
+action vocabulary that includes the policy (R1) manages 28.2, <em>below the policy alone</em>,
+because every action costs a model call. The full system reaches 46.0.</p>
+<p>On the <strong>desktop</strong> the programs carry it, and in the other direction. The GUI policy alone
+scores 46.4% on OSWorld; the harness writing programs <strong>with the GUI model removed entirely</strong>
+scores <strong>56.6%</strong> - ten points better than the specialised policy, without it. The full
+system reaches 59.4%.</p>
+<p>That inversion is the finding. A layered architecture is a single claim only until you ask
+which layer is load-bearing, and here the answer changes with the embodiment.</p>
+<p>The paper also retires one of its own advertised mechanisms: <em>"The default RoboDojo agent
+wrote no guards, so its reported gain does not establish a contribution from model-written
+reactive control."</em> Agent-written guards are one of the four bullets in every restatement of
+this work, and the robot result does not evidence them.</p>
+<h2>The last OSWorld step is inside the instrument's noise</h2>
+<p>The step from programs-without-the-GUI-model to the full harness is 56.6% to 59.4%, about
+2.8 points, with 43 tasks better and 33 worse. The paper puts that next to its own variance
+measurement: the GUI model alone solved <strong>10, 11 and 13</strong> of the same 20 development tasks
+in three runs - a 15-point range - and concludes the difference "is within the spread of a
+repeated run".</p>
+<p>So the 59.4% is sound, and the +13.0 points over the GUI policy are sound; what the final
+combination buys on top of programs alone is not separable from run-to-run noise. Reporting
+a gap without the comparator's own spread beside it is the single most common way an
+otherwise honest benchmark result overstates itself.</p>
+<h2>What the game result is</h2>
+<p>Minecraft is <strong>one attempt</strong>: from an empty inventory on an unseen seed (f193, Java Edition)
+with no game commands, the system completes the game in 46 min 02 s of game time with zero
+deaths. The 0.001-second reflex is a specific event - at 44:56 during the dragon fight, a
+fireball-evasion reflex fires without querying the model, against a 2.25-second median model
+reply - and the abstract reports 0.001 s as the reflex tree's median. It is a demonstration
+of the latency argument, well chosen and clearly labelled, and it is n = 1.</p>
+<h2>What the paper admits</h2>
+<p>The limitations section is short and load-bearing. High-level decisions still take seconds
+and account for most of the cost; handlers reduce how often they are needed, not how long
+they take, so frequent replanning remains slow. The low level is only as skilled as the
+policies it can call, and the RoboDojo policies were trained on RoboDojo demonstrations,
+which matters against training-free methods. <strong>Model-written reactive code runs without
+model oversight</strong> - bounded by a time budget, restrictions and the shield, but a poor
+controller can still waste an episode. The robot shield cannot certify contact forces
+without force sensing, and the computer shield relies on the virtual machine for everything
+it does not reject. Evaluation is tabletop manipulation plus one desktop operating system in
+virtual machines.</p>
+<h2>Why it matters</h2>
+<p>Because it is the cleanest available answer to a recurring question in agent evaluation:
+when a harness and a model are reported together, which one produced the number. This paper
+runs the experiment in both directions, publishes the answer, and then compresses it in the
+one sentence everyone will quote.</p>
