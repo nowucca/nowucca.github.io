@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A place to do the science: a staff engineer argues for labs alongside software factories · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1091 · AI-built software and its verification › Agent delivery workflows</span>
+  <h1>A place to do the science: a staff engineer argues for labs alongside software factories</h1>
+  <div class="entry-meta"><span>Adam Berry</span><span>Published about 2026-12-23</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://www.linkedin.com/posts/adam-berry-b1297233_probably-close-to-a-final-reflection-for-share-7541211169907437568-7Gnp/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/adam-berry/">Adam Berry</a></p>
+  
+  <div class="tags"><span class="tag">software-factory</span><span class="tag">developer-experience</span><span class="tag">experimentation</span><span class="tag">platform-engineering</span><span class="tag">sdlc</span><span class="tag">future-of-work</span></div>
+</header>
+<article class="article"><p>Most of the recent writing on "software factories" describes the
+production line: Uber's factory that owns the <em>how</em> while teams supply the <em>why</em> as config, Warp's
+Open Factory Spec that declares a delivery pipeline as a versioned repository tree, Snyk's Forge,
+and Nadella's framing of the factory as the place where cheap generation meets expensive
+verification. A short year-end reflection from Adam Berry, a staff engineer at Netflix whose headline
+is "AI Native Inner Dev Loop", names the other place and argues it deserves more attention.</p>
+<p>His argument, in four moves:</p>
+<ol>
+<li>Start from Dave Farley's definition: <strong>"Software engineering is the application of an empirical,
+   scientific approach to finding efficient, economic solutions to practical problems in software."</strong></li>
+<li>If that is the job, teams need <strong>a place to do that work</strong>, and "lab" is the right word for a
+   space where a team does experimental science.</li>
+<li>He sees his own role as helping teams with <strong>labs and factories</strong>, but puts the weight on the lab,
+   because that is <strong>where developer experience is best worked on</strong>.</li>
+<li>The curve is still accelerating, so <strong>"figuring out what machine you are strapping yourself
+   into"</strong> matters a great deal.</li>
+</ol>
+<p><img alt="Two panels, lab and factory, each with the question it answers, its unit of work, its output, how
+it treats failure, what it measures and who owns it; Farley's definition across the top" loading="lazy" src="/research/img/2026-12-24-lab-and-factory.png" style="max-width:100%;height:auto"/></p>
+<p><em>The two column lists are this entry's reading, not the post's: the post names the two places and
+argues for the lab, and gives no list. The Farley wording is checked as described below.</em></p>
+<p>This is an opinion post of about 130 words with no data, no system and no link. It earns its place because
+the distinction is useful and under-represented next to the factory writing, not because it carries
+a mechanism to check.</p>
+<h2>The definition, checked</h2>
+<p>The quotation is accurate, and it is the later wording. Farley's 2021 book <em>Modern Software
+Engineering</em> (Addison-Wesley) uses it, and he reads it the same way in a 2022 Tech Lead Journal
+interview. <strong>An earlier version, quoted in an InfoQ piece from April 2018, was shorter:</strong>
+"Engineering is the application of an empirical, scientific approach to finding efficient solutions
+to practical problems", followed by the requirement that a software engineering discipline be
+iterative, feedback-based, incremental, experimental and empirical.</p>
+<p>The word that was added, <strong>economic</strong>, is the one that makes Berry's argument go. An empirical
+approach is only affordable if an experiment is cheap to run and cheap to throw away. A factory is
+built to make each unit of output cheap; it is not built to make a <em>wrong guess</em> cheap, and a change
+to a factory that turns out worse is an incident. So the lab is not a nicer name for the same thing.
+It is the place where the cost of being wrong is kept low on purpose.</p>
+<h2>What separates a lab from a factory</h2>
+<p>The post does not spell this out. The distinctions below are this entry's reading, and they are the
+part to check against your own setup.</p>
+<ul>
+<li><strong>The question.</strong> A factory answers <em>is it shipping the way we decided?</em> A lab answers <em>is this
+  change better than what we have?</em> The second question needs a baseline, and the first does not.</li>
+<li><strong>The unit and the output.</strong> A factory's unit is a change request and its output is merged,
+  deployed software. A lab's unit is a hypothesis and its output is evidence and a decision, which
+  may be "no".</li>
+<li><strong>Measurement.</strong> Berry's own earlier post states the lab's measurement rule better than most
+  writing on platform metrics: <strong>"You don't have to measure or count everything before you change
+  anything. Do make sure you can test the effect of a change."</strong> A factory measures throughput, yield
+  and escaped defects across many units. A lab measures the effect of one change, on a small number
+  of runs, against a baseline, with a stop date.</li>
+<li><strong>Ownership.</strong> In the Uber write-up the factory is owned by a platform and teams configure it. A
+  lab is owned by the team that runs the experiment, which is why it is where developer experience
+  gets worked on: the people feeling the friction are the ones running the test.</li>
+</ul>
+<h2>Why the accelerating curve argues for the lab</h2>
+<p>The last line of the post is the strongest. When the underlying models and harnesses change every
+few weeks, factory tooling depreciates fast. An earlier entry on the bitter lesson found that
+bare prompts on frontier models beat elaborate scaffolding that had been worth building a model
+generation earlier. A team that only has a factory finds out its scaffolding has gone stale from a
+regression in production. A team with a lab finds out from an experiment, and the experiment is also
+how it chooses "what machine you are strapping yourself into" next.</p>
+<p>A worked example of lab-shaped evidence: a 90-trial comparison of two
+durable-execution frameworks that found the stack barely mattered. That is the kind of result a lab
+produces and a factory never would, because the factory has already picked the stack.</p>
+<h2>Failure modes</h2>
+<ul>
+<li><strong>The lab that never graduates.</strong> An experiment that wins has to land in the factory's config, or
+  the lab becomes a demo room. The handoff, not the lab, is the hard part, and the post does not
+  address it.</li>
+<li><strong>The lab that becomes a shadow factory.</strong> Teams start shipping from the experimental setup
+  because it is faster, and now there are two production paths, one without the gates.</li>
+<li><strong>Experiments without controls.</strong> A single impressive session is not an experiment. Without a
+  baseline and more than one run, the lab produces anecdotes with the authority of results.</li>
+<li><strong>Metaphor drift.</strong> "Lab" and "factory" are both metaphors, and the post leans on them. Neither
+  says who owns the budget, what the review is for a lab result, or when an experiment is stopped.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Can you name the place where your team tries a change to its tooling or workflow before it reaches
+  everyone? If not, the factory is your lab, and its incidents are your experiments.</li>
+<li>Does each experiment have a baseline, a stated effect to look for, and a stop date?</li>
+<li>Is there a written path from a winning experiment into the factory's config, with an owner?</li>
+<li>Is the lab cheap to be wrong in? Count what a failed experiment costs in time and in other teams'
+  attention.</li>
+<li>When the model or harness changes, which of your factory's assumptions do you re-test, and where?</li>
+</ul>
+<h2>Limits</h2>
+<p>A short reflective post with no figures, examples or system description. Everything in "What
+separates a lab from a factory", "Failure modes" and the checklist is this entry's extrapolation from
+the post and from the author's earlier posts, not his claims. His "Four Vs of Code" essay on the
+industrialisation of software engineering, which he points to as background, could not be reached
+and was not read.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/ubers-software-factory-in-loops/">Uber&#x27;s software factory in loops: what it ships through, what broke at agent speed, and the loops that tune the factory</a><span class="label">R1016 · AI-built software and its verification</span><span class="why">the factory side of the same split - a platform owns the how and teams configure it; this one argues for the team-owned place where the how gets tested before it is configured.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/cheap-to-generate-hard-to-verify/">Cheap to generate, hard to verify: Nadella on software factories, and the circularity nobody resolved</a><span class="label">R525 · AI-built software and its verification</span><span class="why">the software-factory framing at its most general; a lab is one answer to its verification problem, applied to the factory’s own changes.</span></li><li style="--c:var(--t5)"><a class="to" href="/research/the-bitter-lesson-ate-your-ai-factory/">The bitter lesson ate your AI factory: bare prompts beat scaffolding on frontier models</a><span class="label">R529 · Harness tips</span><span class="why">factory scaffolding that depreciated in one model generation is the accelerating curve this one says makes a lab worth having.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-stack-barely-mattered/">The stack barely mattered: 90 trials on two durable-execution frameworks</a><span class="label">R706 · Agent principles and patterns<span class="weak-tag">weak</span></span><span class="why">a lab-shaped result of exactly this kind - 90 trials comparing setups, and the stack barely mattered.</span></li></ul><p><a href="/research/map/#R1091">See R1091 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

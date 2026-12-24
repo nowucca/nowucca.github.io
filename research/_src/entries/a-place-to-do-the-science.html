@@ -1,0 +1,92 @@
+<p>Most of the recent writing on "software factories" describes the
+production line: Uber's factory that owns the <em>how</em> while teams supply the <em>why</em> as config, Warp's
+Open Factory Spec that declares a delivery pipeline as a versioned repository tree, Snyk's Forge,
+and Nadella's framing of the factory as the place where cheap generation meets expensive
+verification. A short year-end reflection from Adam Berry, a staff engineer at Netflix whose headline
+is "AI Native Inner Dev Loop", names the other place and argues it deserves more attention.</p>
+<p>His argument, in four moves:</p>
+<ol>
+<li>Start from Dave Farley's definition: <strong>"Software engineering is the application of an empirical,
+   scientific approach to finding efficient, economic solutions to practical problems in software."</strong></li>
+<li>If that is the job, teams need <strong>a place to do that work</strong>, and "lab" is the right word for a
+   space where a team does experimental science.</li>
+<li>He sees his own role as helping teams with <strong>labs and factories</strong>, but puts the weight on the lab,
+   because that is <strong>where developer experience is best worked on</strong>.</li>
+<li>The curve is still accelerating, so <strong>"figuring out what machine you are strapping yourself
+   into"</strong> matters a great deal.</li>
+</ol>
+<p><img alt="Two panels, lab and factory, each with the question it answers, its unit of work, its output, how
+it treats failure, what it measures and who owns it; Farley's definition across the top" loading="lazy" src="/research/img/2026-12-24-lab-and-factory.png" style="max-width:100%;height:auto"/></p>
+<p><em>The two column lists are this entry's reading, not the post's: the post names the two places and
+argues for the lab, and gives no list. The Farley wording is checked as described below.</em></p>
+<p>This is an opinion post of about 130 words with no data, no system and no link. It earns its place because
+the distinction is useful and under-represented next to the factory writing, not because it carries
+a mechanism to check.</p>
+<h2>The definition, checked</h2>
+<p>The quotation is accurate, and it is the later wording. Farley's 2021 book <em>Modern Software
+Engineering</em> (Addison-Wesley) uses it, and he reads it the same way in a 2022 Tech Lead Journal
+interview. <strong>An earlier version, quoted in an InfoQ piece from April 2018, was shorter:</strong>
+"Engineering is the application of an empirical, scientific approach to finding efficient solutions
+to practical problems", followed by the requirement that a software engineering discipline be
+iterative, feedback-based, incremental, experimental and empirical.</p>
+<p>The word that was added, <strong>economic</strong>, is the one that makes Berry's argument go. An empirical
+approach is only affordable if an experiment is cheap to run and cheap to throw away. A factory is
+built to make each unit of output cheap; it is not built to make a <em>wrong guess</em> cheap, and a change
+to a factory that turns out worse is an incident. So the lab is not a nicer name for the same thing.
+It is the place where the cost of being wrong is kept low on purpose.</p>
+<h2>What separates a lab from a factory</h2>
+<p>The post does not spell this out. The distinctions below are this entry's reading, and they are the
+part to check against your own setup.</p>
+<ul>
+<li><strong>The question.</strong> A factory answers <em>is it shipping the way we decided?</em> A lab answers <em>is this
+  change better than what we have?</em> The second question needs a baseline, and the first does not.</li>
+<li><strong>The unit and the output.</strong> A factory's unit is a change request and its output is merged,
+  deployed software. A lab's unit is a hypothesis and its output is evidence and a decision, which
+  may be "no".</li>
+<li><strong>Measurement.</strong> Berry's own earlier post states the lab's measurement rule better than most
+  writing on platform metrics: <strong>"You don't have to measure or count everything before you change
+  anything. Do make sure you can test the effect of a change."</strong> A factory measures throughput, yield
+  and escaped defects across many units. A lab measures the effect of one change, on a small number
+  of runs, against a baseline, with a stop date.</li>
+<li><strong>Ownership.</strong> In the Uber write-up the factory is owned by a platform and teams configure it. A
+  lab is owned by the team that runs the experiment, which is why it is where developer experience
+  gets worked on: the people feeling the friction are the ones running the test.</li>
+</ul>
+<h2>Why the accelerating curve argues for the lab</h2>
+<p>The last line of the post is the strongest. When the underlying models and harnesses change every
+few weeks, factory tooling depreciates fast. An earlier entry on the bitter lesson found that
+bare prompts on frontier models beat elaborate scaffolding that had been worth building a model
+generation earlier. A team that only has a factory finds out its scaffolding has gone stale from a
+regression in production. A team with a lab finds out from an experiment, and the experiment is also
+how it chooses "what machine you are strapping yourself into" next.</p>
+<p>A worked example of lab-shaped evidence: a 90-trial comparison of two
+durable-execution frameworks that found the stack barely mattered. That is the kind of result a lab
+produces and a factory never would, because the factory has already picked the stack.</p>
+<h2>Failure modes</h2>
+<ul>
+<li><strong>The lab that never graduates.</strong> An experiment that wins has to land in the factory's config, or
+  the lab becomes a demo room. The handoff, not the lab, is the hard part, and the post does not
+  address it.</li>
+<li><strong>The lab that becomes a shadow factory.</strong> Teams start shipping from the experimental setup
+  because it is faster, and now there are two production paths, one without the gates.</li>
+<li><strong>Experiments without controls.</strong> A single impressive session is not an experiment. Without a
+  baseline and more than one run, the lab produces anecdotes with the authority of results.</li>
+<li><strong>Metaphor drift.</strong> "Lab" and "factory" are both metaphors, and the post leans on them. Neither
+  says who owns the budget, what the review is for a lab result, or when an experiment is stopped.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Can you name the place where your team tries a change to its tooling or workflow before it reaches
+  everyone? If not, the factory is your lab, and its incidents are your experiments.</li>
+<li>Does each experiment have a baseline, a stated effect to look for, and a stop date?</li>
+<li>Is there a written path from a winning experiment into the factory's config, with an owner?</li>
+<li>Is the lab cheap to be wrong in? Count what a failed experiment costs in time and in other teams'
+  attention.</li>
+<li>When the model or harness changes, which of your factory's assumptions do you re-test, and where?</li>
+</ul>
+<h2>Limits</h2>
+<p>A short reflective post with no figures, examples or system description. Everything in "What
+separates a lab from a factory", "Failure modes" and the checklist is this entry's extrapolation from
+the post and from the author's earlier posts, not his claims. His "Four Vs of Code" essay on the
+industrialisation of software engineering, which he points to as background, could not be reached
+and was not read.</p>
