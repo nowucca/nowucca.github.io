@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The cap is hard, the speed is not: a bounded expert cache for a 95B MoE on one Mac · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1086 · Infrastructure for agents at scale › Local AI: models on your own hardware</span>
+  <h1>The cap is hard, the speed is not: a bounded expert cache for a 95B MoE on one Mac</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://github.com/erfanzar/inferrax" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">local-inference</span><span class="tag">inference</span><span class="tag">moe</span><span class="tag">quantization</span><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">open-source</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>A 95B-parameter mixture-of-experts checkpoint is 46.55 GiB on disk. Apple MLX loads all of it, peaks
+at 42.62 GiB of physical footprint, and adds 5.20 GiB of macOS swap even on a 64 GiB machine — so on
+a 32–36 GiB Mac it is simply not runnable. Inferrax, an inference-only engine written from scratch
+in Rust and Metal 4.1, hosts the same checkpoint in 23.19 GiB by never loading the experts a token
+does not route to.</p>
+<p><img alt="Three panels: the published residency ladder for Mistral 5 95B-A7B at four expert-cache sizes; a computed reading locating the fully warm working set at 21.0 GiB; and two speed comparisons, one of which appears only in the benchmarks document." loading="lazy" src="/research/img/2026-12-24-inferrax-expert-cache-ladder.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the project's published README and BENCHMARKS.md tables; the
+published-versus-computed split is marked on the image itself.</em></p>
+<h2>The mechanism</h2>
+<p>The arithmetic that makes this work is in the routing. The checkpoint carries 512 routed experts per
+layer and activates 10 of them per token — 1.95%. A conventional runtime loads or page-faults the
+whole model into unified memory anyway, because it has no cheap way to know in advance which experts
+a token will want. Inferrax splits the model into the part that is always needed and the part that
+is usually not:</p>
+<ol>
+<li><strong>Shared weights are requantized on load</strong> and stay resident — 4.31 GiB down to 2.27 GiB under
+   MXFP4. SafeTensors shards are memory-mapped read-only; no expert is eagerly loaded.</li>
+<li><strong>A router dispatch of roughly 0.8 ms runs first</strong>, selecting the exact top-k expert IDs for the
+   step, and storage reads for the missing ones are launched while GPU attention and the shared feed
+   forward run in parallel. The point is not that the read is fast; it is that it overlaps work that
+   was going to happen regardless.</li>
+<li><strong>Routed experts live in a hard-bounded SLRU pool</strong> of fixed-size Metal slabs. A cap set at the
+   command line decides its size, and one-off prefill scans evict without touching system swap.</li>
+<li><strong>Speculation sits on top</strong> — a verified draft model, or the checkpoint's own multi-token
+   prediction head — with deferred state rollback.</li>
+</ol>
+<p>The claimed footprint decomposes exactly: 2.27 GiB shared, 19.00 GiB of slab pool, 1.92 GiB of
+KV and arenas, giving 23.19 GiB. The number a reader should carry away is the one in the swap
+column: <strong>0.00 GiB added, at every cache size tested</strong>. That is the actual product. A design that
+overflows into the operating system's swap has not bounded anything; it has moved the problem to a
+layer with worse scheduling.</p>
+<h2>What the ladder shows, and where it stops</h2>
+<p>Four cache sizes are published, and they degrade smoothly rather than falling off a cliff: a 12 GiB
+cap gives 25.5 tok/s at 572 ms to first token, 16 GiB gives 52.8 tok/s at 253 ms, 19 GiB gives 91.1
+tok/s at 166 ms, and 28 GiB gives 160.1 tok/s at 105 ms. Nothing OOMs and nothing thrashes.</p>
+<p>The interesting reading is not in the throughput column but in the footprint column, which stops
+moving while the cap column keeps rising. Between a 19 GiB cap and a 28 GiB cap the actual peak
+footprint goes from 23.19 GiB to 24.95 GiB — <strong>1.76 GiB more memory for 76% more throughput</strong>. The
+benchmarks document explains why by annotating the larger row with the resident expert total: 21.0
+GiB, which it calls the fully warm working set. So the cap is a ceiling, not an allocation, and
+above about 21 GiB of expert residency there is nothing left to cache.</p>
+<p>That turns a vague provisioning question into a specific one. The last two gigabytes of expert
+residency are worth 69 tok/s on this model. Below that boundary you are paying for misses; above it
+you are paying for nothing. Any engine of this shape has such a boundary, and the way to find it is
+exactly this: raise the cap until the footprint stops following it.</p>
+<h2>The claim that does not transfer</h2>
+<p>The headline configuration is labelled for a 32–36 GiB machine, and the memory half of that label
+is sound — the cap is enforced, the decomposition adds up, and the swap delta is zero. The speed
+half is not measured there. Every timing in both documents comes from one 40-core-GPU machine with
+64 GiB of unified memory.</p>
+<p>The deeper document is the more careful one. In the README the smaller machine appears as a row
+label beside a throughput figure; in the benchmarks file it is a column headed with a fit question —
+does this profile fit on the smaller machine — which is a different claim and the one the evidence
+supports. A reader meeting only the README will carry away a throughput number for a machine nobody
+ran. On a bounded-residency design the exposure runs both ways: decode speed depends on GPU width
+for the compute and on storage latency for the misses, and the smaller machine differs on the first.</p>
+<h2>Reading the comparisons</h2>
+<p>Against Apple MLX the results are large and consistent: on the smaller benchmark model, 2.2× the
+decode throughput with no speculation and 3.37× with it, at 37–44% less memory; on the large MoE,
+1.55× at the constrained profile while MLX was swapping.</p>
+<p>The benchmarks document also prints a reference point the README does not: a widely used desktop
+runtime, on the same machine and the same 128-token coding workload, measured 258.4 tok/s median
+across a 242–286 range, against this engine's 274.9. <strong>That figure sits inside the comparator's own
+run-to-run range</strong>, so on speed, against the strongest third-party comparator, the honest reading is
+a tie — and the engine's own number on that row is published without a range. The memory result is
+where the difference is real, at 12.51 GiB against MLX's 19.72, and no memory figure is published
+for the third-party runtime at all.</p>
+<p>None of this makes the project's numbers wrong. Ranges are given on most rows, the methodology names
+the machine, the OS and the decoding mode, a reproduction script is published, and the comparator
+that was excluded is excluded with a stated reason — it requires a different checkpoint format and
+does not yet support this architecture. The engine also ships 52 scheduler tests and 213 Rust and
+Metal tests. That is a well-documented release. It is just that its most flattering ratio and its
+most informative comparison are in different files.</p>
+<h2>The quantization table, and a default worth noticing</h2>
+<p>Seven on-load formats for the shared weights are measured against unmodified precision with
+full-vocabulary KL divergence over 245 steps, reporting both divergence and top-1 and top-5 token
+agreement. The fastest format is also the worst: row-wise 4-bit reaches 117.5 tok/s ordinary and
+175.0 with speculation, at 0.21265 mean KLD and 76.7% top-1 agreement — roughly three times the
+divergence of the next format down. <strong>The project ships the slower, exact format as the default.</strong></p>
+<p>The table also separates two things that are usually conflated. Two 4-bit formats come out at
+essentially the same mean divergence (0.07640 and 0.07791) and disagree on token agreement: the one
+with the slightly lower divergence has the worse top-1 (83.3% against 86.5%) and the worse top-5
+(99.2% against 100.0%). Mean divergence over a vocabulary and agreement on the token actually chosen
+are different questions, and a format can win one while losing the other. If you care which token
+comes out, read the agreement column.</p>
+<h2>Failure modes to watch</h2>
+<ul>
+<li><strong>A cap below the working set is a storage-latency problem wearing a memory badge.</strong> Time to first
+  token moves 105 → 166 → 253 → 572 ms as the cap tightens: more than five times, on the same
+  machine and model. The decode figure understates this, because misses concentrate in prefill.</li>
+<li><strong>Speculative acceptance is reported as 61.4%, 61.2%, 66.4% and 61.3% across the four cache
+  sizes.</strong> Acceptance should be a property of the draft and target distributions, not of where
+  weights are stored, so a 5-point excursion at one cache size is either run-to-run noise or
+  something unexplained — and the high reading happens to be on the promoted profile. No range is
+  given on that column, though ranges are given on the throughput columns.</li>
+<li><strong>Both benchmark models are mixture-of-experts.</strong> The whole design is about not loading experts, so
+  nothing here says anything about a dense model, and nothing should be read across.</li>
+<li><strong>It is new.</strong> The repository was created on 22 December 2026, with the first-day commit
+  history still the whole history, and eight open issues. Treat the numbers as a starting point for
+  your own measurement, not as a settled result.</li>
+</ul>
+<h2>A review checklist for a bounded-residency engine</h2>
+<ul>
+<li>Ask what fraction of parameters a token actually activates. If it is not a small percentage, this
+  class of design has nothing to offer.</li>
+<li>Check the swap delta, not just the footprint. Zero added swap is the claim that matters; a
+  footprint figure next to a non-zero swap figure is two numbers for one problem.</li>
+<li>Raise the cache cap until the measured footprint stops following it. That is your working set, and
+  everything above it is wasted provisioning.</li>
+<li>Separate the fit claim from the speed claim. A hard cap transfers to a smaller machine; a
+  throughput figure measured on a larger one does not.</li>
+<li>Compare against the best thing people actually run, not only against the obvious baseline, and
+  check whether your lead survives the comparator's own run-to-run range.</li>
+<li>For a quantization choice, read token agreement as well as divergence, and find out which format
+  the project itself defaults to.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-receipts-are-more-honest-than-the-readme/">The receipts are more honest than the README: three true numbers for one GPU, and the comparison that is public but invisible</a><span class="label">R981 · Infrastructure for agents at scale</span><span class="why">the same bounded-expert-cache idea on opposite sides of the memory architecture: discrete VRAM with PCIe prefetch to hide, against unified memory where the cache buys residency rather than transfer overlap.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/a-modified-mit-license/">&quot;A modified version of the MIT license&quot;: reading the Mistral 5 open-weight release</a><span class="label">R934 · Infrastructure for agents at scale</span><span class="why">the open-weight release of the 95B-A7B checkpoint this engine hosts, so the licence and the runtime that makes it usable on one machine are two halves of the same question.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/qda-agent-designed-quantization/">QDA: an agent designs the quantization recipe, scored by KL in minutes</a><span class="label">R174 · Agent architecture</span><span class="why">both score quantization choices by full-vocabulary KL divergence; this one adds that divergence and token agreement can rank two formats differently.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-benchmark-that-publishes-its-own-deflation/">The benchmark that publishes its own deflation: reading a 1.16 MB modelling engine&#x27;s results file instead of its headline</a><span class="label">R1061 · Agent principles and patterns<span class="weak-tag">weak</span></span><span class="why">another single-binary tool whose design is driven by a hard machine constraint rather than a feature list, from the same author.</span></li></ul><p><a href="/research/map/#R1086">See R1086 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

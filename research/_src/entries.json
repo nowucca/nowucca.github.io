@@ -2169,6 +2169,10 @@
       {
        "id": "R1067",
        "why": "an inference optimisation whose published speedup differs by the span of the request it charges, and the peak-memory cost of the configuration that supplied the accuracy."
+      },
+      {
+       "id": "R1086",
+       "why": "an engine whose memory result holds on a smaller machine and whose throughput figure does not."
       }
      ]
     },
@@ -2647,7 +2651,8 @@
       "R891",
       "R924",
       "R927",
-      "R963"
+      "R963",
+      "R1086"
      ],
      "also": [
       {
@@ -4945,6 +4950,10 @@
       {
        "id": "R1060",
        "why": "ten rounds of automated edits to prompts, memory, tools and middleware, with a probe that checks whether later rounds broke what earlier ones fixed"
+      },
+      {
+       "id": "R1086",
+       "why": "a bounded expert cache as a building block, sized by what the last gigabyte of residency is worth."
       }
      ]
     },
@@ -29297,6 +29306,28 @@
    ],
    "summary": "",
    "file": "entries/where-the-retry-loop-went.html"
+  },
+  {
+   "id": "R1086",
+   "slug": "the-cap-is-hard-the-speed-is-not",
+   "title": "The cap is hard, the speed is not: a bounded expert cache for a 95B MoE on one Mac",
+   "by": "",
+   "source": "https://github.com/erfanzar/inferrax",
+   "published": "2026-12-22",
+   "added": "2026-12-24",
+   "artifact": "",
+   "tags": [
+    "local-inference",
+    "inference",
+    "moe",
+    "quantization",
+    "benchmarks",
+    "measurement",
+    "open-source",
+    "claim-checking"
+   ],
+   "summary": "",
+   "file": "entries/the-cap-is-hard-the-speed-is-not.html"
   }
  ],
  "edges": [
@@ -48853,6 +48884,30 @@
    "b": "R1062",
    "strength": "medium",
    "why": "recording what a system saw beside what it did, so a clean result is evidence."
+  },
+  {
+   "a": "R1086",
+   "b": "R981",
+   "strength": "strong",
+   "why": "the same bounded-expert-cache idea on opposite sides of the memory architecture: discrete VRAM with PCIe prefetch to hide, against unified memory where the cache buys residency rather than transfer overlap."
+  },
+  {
+   "a": "R1086",
+   "b": "R934",
+   "strength": "medium",
+   "why": "the open-weight release of the 95B-A7B checkpoint this engine hosts, so the licence and the runtime that makes it usable on one machine are two halves of the same question."
+  },
+  {
+   "a": "R1086",
+   "b": "R174",
+   "strength": "medium",
+   "why": "both score quantization choices by full-vocabulary KL divergence; this one adds that divergence and token agreement can rank two formats differently."
+  },
+  {
+   "a": "R1086",
+   "b": "R1061",
+   "strength": "weak",
+   "why": "another single-binary tool whose design is driven by a hard machine constraint rather than a feature list, from the same author."
   }
  ]
 }
