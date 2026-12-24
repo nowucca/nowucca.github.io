@@ -63,7 +63,8 @@ benchmarks document explains why by annotating the larger row with the resident 
 GiB, which it calls the fully warm working set. So the cap is a ceiling, not an allocation, and
 above about 21 GiB of expert residency there is nothing left to cache.</p>
 <p>That turns a vague provisioning question into a specific one. The last two gigabytes of expert
-residency are worth 69 tok/s on this model. Below that boundary you are paying for misses; above it
+residency are worth 69 tok/s on this model — though you have to set the cap to 28 GiB to get
+them, since the cap is a ceiling and residency stops rising well below it. Below that boundary you are paying for misses; above it
 you are paying for nothing. Any engine of this shape has such a boundary, and the way to find it is
 exactly this: raise the cap until the footprint stops following it.</p>
 <h2>The claim that does not transfer</h2>
