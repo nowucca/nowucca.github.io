@@ -1,0 +1,90 @@
+<p>A code-search vendor's batch-change product now takes a description of a change, researches the
+repositories it should touch, proposes a plan, previews the change on a single canary repository,
+and rolls it out in stages. The sentence that makes it interesting comes after the pull requests
+are open: once they are, the agent "can keep watching them: when CI fails or a merge conflict
+appears, it can iterate to fix the problem and report back."</p>
+<p>That is a gate-and-retry loop running unattended against a published changeset, and the obvious
+question about any such loop is what bounds it. This entry reads three of the product's own
+documentation pages for the answer.</p>
+<p><img alt="Three panels: the four prerequisites for the CI-fix capability, a comparison of what bounds the repair loop in two vendors, and a list of which steps are gated by a human and which are not." loading="lazy" src="/research/img/2026-12-24-rollout-checkpointed-repair-not.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the vendor's documentation pages as they stood on 24 December 2026.</em></p>
+<h2>The capability is four separate things, and three of them are off until you build them</h2>
+<p>The headline reads as one feature. The configuration page separates it into parts and says so
+plainly: <strong>"Detecting a failed check does not configure either action automatically."</strong></p>
+<p>Detecting the failure requires that CI report check results back to the code host. Fetching the
+failing logs requires a changeset hook step that uses a CI credential, stored under the user's own
+Secrets page or an administrator's global secrets. Attempting a fix requires a coding agent step
+<em>inside that same hook</em>. And on a self-hosted instance there is a fourth prerequisite that fails
+quietly: executors must be registered against the <code>batches-hooks</code> queue as well as <code>batches</code>, and
+without one, "batch changes can execute and publish, but CI and merge-conflict hook automations
+never run."</p>
+<p>So the default state of a working installation is a system that notices CI has failed and does
+nothing about it — which is a reasonable default, and is the opposite of what the feature
+description implies. Worth noting for anyone evaluating it: three of the four prerequisites are
+things a reader would assume came with the product.</p>
+<h2>What bounds the loop is a sentence, not a number</h2>
+<p>The documented way to turn the loop on is to say so in the prompt. The vendor's own example is
+<em>"if CI fails on a changeset, fetch the logs and try to fix it"</em>, with an instruction to name the
+CI system and the secret holding its token.</p>
+<p>Across the overview, the configuration page and the prompt-writing guide, no page gives a retry
+count, a time budget, a cost ceiling, or a condition under which the agent stops trying. Token
+probes over the configuration page return zero hits for <code>retr</code>, <code>max</code>, <code>budget</code>, <code>timeout</code> and
+<code>loop</code>; the word <code>limit</code> appears four times and every occurrence is about who can see a shared
+agent. This is a narrow absence claim about three reachable pages, not about the product's
+behaviour, which was not run.</p>
+<p>The only metered quantity that touches the loop is an entitlement called <strong>Batch Changes coding
+agent step runs</strong>, managed per user under Administration. Each coding agent run in a repository
+consumes one unit. A positive limit blocks further runs once reached until its window resets, and
+a limit of zero blocks them entirely. The sentence that decides the default, though, is the first
+one in the list: <strong>"Users without an entitlement have unlimited usage."</strong> A quota exists, it is the
+only backstop on the repair loop, and an administrator has to go and set it.</p>
+<p>The comparison that makes this legible is close at hand. Another vendor's policy-search
+product runs structurally the same loop — generate, check against a deterministic rule,
+regenerate on failure — and bounds it with <code>policy_max_retries</code>, an integer with a documented
+range of 0 to 128 and a default of 32 whenever a policy is attached. Same loop, two vendors, one
+bounded by an integer and the other by a clause in a prompt.</p>
+<h2>The gates are all in front of the pull request</h2>
+<p>Read the approvals section and the staged-rollout flow together and a clear pattern falls out.
+Running the plan for the first time "usually takes an explicit yes". Publishing, expanding the
+rollout and fanning out to the remainder "may each need a reply, unless you authorized them up
+front in your prompt". Any new or changed step that uses a secret is shown to the user and waits.
+Between stages the agent "pauses again when it's done", and each pause is described as a
+checkpoint where a repository can be skipped or a title adjusted.</p>
+<p>Every one of those checkpoints sits <em>before</em> a changeset reaches the code host or widens its
+blast radius. Once a changeset is published and the hook is configured, the cycle of reading the
+failing logs, revising the code and pushing the revision carries no documented checkpoint at all.
+The guide's suggested way to catch up is to ask the agent <em>"what happened while I was away?"</em> —
+after the fact, by design.</p>
+<p>Two details sharpen this rather than soften it. The coding agent step runs with <strong>full MCP access
+under the invoking user's identity</strong>, their permissions and their connectors, so the unattended
+revisions are made as that person. And the product is <strong>billed per merged changeset</strong>, counted once
+it merges — so what is priced is the outcome, and the number of attempts behind it is not a
+billable quantity in either direction.</p>
+<h2>Two smaller observations from the same pages</h2>
+<p><strong>Administrator guidance is the weakest layer, not the strongest.</strong> Guidance and skills load in
+settings order — site, then organization, then user — and "the last one loaded wins: your skill
+overrides an organization's, which overrides the site's". A skill name is case-insensitive, and a
+user's own skill of the same name displaces a site-wide one. Separately, guidance and skills
+configured on this page "apply only to the coordinating agent you talk to directly", not to the
+coding agent that writes the changes. So centrally-set policy neither binds the user nor reaches
+the component doing the editing. The control that does reach both is a different mechanism:
+context filters exclude repositories from the agent's research, from the MCP tools inside its
+coding agent steps, and from its workspaces.</p>
+<p><strong>The isolation story is specific about what a container cannot do, and honest about the gap.</strong>
+Code-modifying work runs in one isolated container per repository; a container sees that
+repository and the secrets its own steps reference, and has no access to code host credentials,
+other users' secrets or other checkouts. Containers cannot publish — publication happens inside
+the platform. But the page states the exception in the same breath: coding agent steps can still
+reach code through MCP with the invoking user's permissions. The audit log records agent activity
+under a <code>batchChangeAgents</code> entity, with identifiers and no URLs or tokens.</p>
+<h2>What this is evidence for</h2>
+<p>Not that the product is unsafe, and not that an unbounded repair loop is the wrong design — a
+loop that gives up after three tries on a flaky test is its own kind of failure. It is evidence
+about where a delivery system chooses to spend human attention. This one spends all of it on
+scope: which repositories, which diff, how far to fan out. It spends none of it on effort: how
+many times to try, how long to keep going, when to stop and ask. Those are different risks, and
+the second one is the one that scales with how well the first one goes.</p>
+<p>The generalisable check is cheap. For any agent that will act repeatedly without being watched,
+find the integer. If the documentation has a count, a budget or a stopping condition, read its
+default. If it has only a sentence you are expected to write into a prompt, the bound is whatever
+the model decides it is, and the only real ceiling is a quota somebody has to remember to set.</p>
