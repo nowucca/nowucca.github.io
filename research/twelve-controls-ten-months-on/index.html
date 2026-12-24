@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>High for everything is now a downgrade: a customization list read against the documentation ten months later · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1100 · Harness tips › Harness tips</span>
+  <h1>High for everything is now a downgrade: a customization list read against the documentation ten months later</h1>
+  <div class="entry-meta"><span>Boris Cherny</span><span>Published 2026-02-11</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://x.com/bcherny/status/2021699851499798911" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/boris-cherny/">Boris Cherny</a></p>
+  
+  <div class="tags"><span class="tag">harness</span><span class="tag">claim-checking</span><span class="tag">documentation</span><span class="tag">effort</span><span class="tag">sandboxing</span><span class="tag">permissions</span></div>
+</header>
+<article class="article"><p>On 11 February 2026 the engineer who created Claude Code posted a thread of twelve ways people and
+teams were customizing it — terminal, effort level, plugins, custom agents, permissions, sandboxing,
+status lines, keybindings, hooks, spinner verbs, output styles, and a closing note to check your
+settings into git. It is a first-hand artifact from the person closest to the product, it was widely
+circulated at the time, and it is still circulating now: a version of it surfaced again this week,
+relabelled as advice for 2027.</p>
+<p>Ten months is long enough for a fast-moving tool to make such a list wrong. What is interesting is
+that it mostly has not. Every one of the twelve control surfaces still exists and is still
+documented. The drift is subtler and more instructive: <strong>in two places the words are unchanged and
+the thing underneath them moved, so following the advice today produces the opposite of what it
+produced then, or less safety than it promises.</strong></p>
+<p><img alt="Twelve customization controls, ten months on: the effort tip that reversed, a four-way
+classification of all twelve, and the tension between the sandboxing tip and the tips either side of
+it" loading="lazy" src="/research/img/2026-12-24-twelve-controls-ten-months-on.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled here from the thread's twelve replies and the current documentation. Every quoted
+line is published; the categories, the comparison in panel A and the reading in panel C are computed.</em></p>
+<h2>The tip that reversed</h2>
+<p>Tip 2 reads: run <code>/model</code> to pick your effort level, set it to Low for fewer tokens and faster
+responses, Medium for balanced behaviour, High for more intelligence — "Personally, I use High for
+everything."</p>
+<p>Today there are five levels, not three. <code>low</code>, <code>medium</code>, <code>high</code>, <code>xhigh</code> and <code>max</code> are available on
+current models, with <code>xhigh</code> and <code>max</code> added above the old ceiling. There is a dedicated <code>/effort</code>
+command; <code>/model</code> still reaches the picker but is no longer the primary route. The session's level is
+resolved in a five-step order with an environment variable at the top and the model's own default at
+the bottom. And those defaults are no longer uniform: <code>medium</code> on the current Opus, Sonnet, Haiku and
+Fable models, <code>high</code> on others, and <code>xhigh</code> on Opus 4.7.</p>
+<p>So the advice has quietly inverted in two different ways at once. Against a model that defaults to
+<code>xhigh</code>, explicitly setting High is a <strong>downgrade</strong> — the sentence "I use High for everything" now
+describes someone deliberately spending less than the default. And against the top of the ladder it
+is two steps short, since <code>xhigh</code> and <code>max</code> both sit above it. The tip was "turn it up". The same
+words now mean "turn it down a bit, from the middle".</p>
+<p>Nothing was broken to achieve this. Levels were added above, defaults were raised underneath, and the
+advice stayed where it was. This is the most common way operational guidance rots, and the hardest
+kind to notice, because nothing in the text is false and no error message fires.</p>
+<p>A third change compounds it. The effort slider now carries an <strong>Ultracode</strong> toggle, which the
+documentation is careful to call a setting rather than an effort level: with it on, the harness
+orchestrates dynamic workflows for substantive tasks at whatever level the session runs at. Turning
+it on or off leaves the level alone, and picking a level leaves it alone — except that the
+<code>--effort ultracode</code> flag turns it on <em>and</em> sets the level to <code>xhigh</code>. A list that treats effort as a
+single dial now describes one dial out of two.</p>
+<h2>The tension inside the list</h2>
+<p>Tip 6 recommends opting into the sandbox runtime "to improve safety while reducing permission
+prompts". Both halves of that clause are now worth separating, because the current documentation does
+so emphatically.</p>
+<p>On safety, the sandboxing page carries a boxed warning in plain words: Bash sandboxing <strong>is not a
+security boundary</strong>. The reason given is specific rather than defensive — anyone who can choose the
+commands the agent runs, for example through a repository that has been tampered with, can have one
+rerun outside the sandbox. For a real limit the page points at a container or virtual machine
+instead. It is also <strong>off until you turn it on</strong>, which puts it squarely in the category of a
+capability whose default does not use it.</p>
+<p>The part that only becomes visible when you read the twelve tips as one document is what else runs
+outside it. Command hooks and local MCP servers execute with the same access you have, outside the
+sandbox entirely. Those are precisely what tips 3 and 9 tell you to install and write. <strong>The list's
+most-recommended extension points are the ones its safety tip does not cover</strong> — not a contradiction
+anyone committed, but an interaction that no individual tip is in a position to mention. And inside
+the sandbox, by default, commands can still read most of your files, "including many credentials";
+denying access to specific files is a separate step.</p>
+<p>Tip 5, on pre-approving more commands, lands in adjacent territory. The permissions documentation now
+warns by name that Bash permission patterns which try to constrain command arguments are fragile, and
+supplies a worked counter-example: allowing <code>Bash(curl http://github.com/*)</code> does not pre-approve
+what a reader would expect it to. The advice to pre-approve more is still good; the mechanism a
+reader would reach for has acquired a documented caveat that changes how far it can be trusted.</p>
+<p>One narrow absence, stated narrowly. The open-source sandbox runtime repository that tip 6 links is
+not named anywhere in the sandboxing or permissions documentation pages. Two pages is not the documentation
+tree, and this is a statement about where the current setup path routes a reader, not a claim that
+the repository is gone.</p>
+<h2>What held, exactly</h2>
+<p>It is worth being as precise about what did not change, because the failure mode in reading a list
+like this is to assume uniform decay.</p>
+<p>Tip 4, on custom agents, holds field for field: Markdown files in <code>.claude/agents</code>, each with a
+<code>name</code>, a <code>color</code>, a <code>tools</code> set, a <code>disallowedTools</code> list and a <code>permissionMode</code>. All five are still
+documented, and <code>model</code> and <code>skills</code> fields have been added beside them. Tip 7 (status lines), tip 8
+(remappable keybindings) and tip 10 (custom spinner verbs, which survives as a named setting) are
+unchanged. Tip 12's closing instruction — check your settings into git so your team benefits — is
+simply still correct, and is the only item in the list that is advice about a team rather than about
+a control.</p>
+<p>Two items moved without breaking. Tip 11 tells you to set an output style through <code>/config</code>; that
+route still works, but there is now a dedicated <code>/output-style</code> command, and the built-in set has
+grown to five, including a <strong>Learning</strong> style that does what the recommended Explanatory style does
+and additionally leaves pieces of code for you to write. Tip 1's <code>/terminal-setup</code> advice has gone
+stale in the harmless direction: of the four terminals it names, Warp and iTerm2 now get Shift+Enter
+with no setup at all, Alacritty does too from 0.16, and Apple Terminal has dropped out of the current
+table. The terminals that still need the command are VS Code, Cursor, Devin Desktop, Alacritty before
+0.16, and Zed.</p>
+<h2>What to take from it</h2>
+<p>The generalisable point is not about any one tool. <strong>Configuration advice decays through its
+referents, not through its words</strong>, and the three ways it does so here are worth separating when you
+audit your own runbooks:</p>
+<ul>
+<li><strong>A scale grew at one end.</strong> Any advice naming a position on an enumerated scale — an effort level,
+  a log level, a severity, a tier — becomes wrong when the scale is extended, and it becomes wrong
+  silently, because the named value still validates.</li>
+<li><strong>A default moved under the advice.</strong> Advice to set a value explicitly is only meaningful relative
+  to the default it overrides. When defaults are raised, "set it high" can become an instruction to
+  spend less. Runbooks should record <em>why</em> a value was set, not only what it was set to.</li>
+<li><strong>A guarantee was narrowed in the documentation, not in the product.</strong> The sandbox did not change
+  what it does; the documentation got more honest about what it never did. A reader who took the
+  original clause at face value had a wrong model of their own safety the whole time.</li>
+</ul>
+<p>And one reading habit, from the shape of this particular list: <strong>read a set of tips as a single
+system before you adopt any of them.</strong> No individual tip here is wrong, but tips 3, 6 and 9 compose
+into a configuration where the extension points you were told to add are outside the boundary you
+were told to turn on. That interaction is invisible tip by tip and obvious in aggregate.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For every configuration value your team sets explicitly, record the default it was overriding and
+  the date. Re-check it when the tool's version moves.</li>
+<li>For every enumerated scale you name in a runbook, check whether values have been added at either
+  end since you wrote it.</li>
+<li>For any isolation mechanism you rely on, list what runs outside it, and check whether that list
+  includes the extensions you have installed.</li>
+<li>Separate "improves safety" from "reduces prompts". They are different outcomes and a mechanism can
+  deliver the second while explicitly disclaiming the first.</li>
+<li>When an argument-constrained permission rule is doing security work, test it against the
+  counter-examples the vendor publishes rather than against your intuition.</li>
+<li>Treat a tip list's age as a first-class property. Ten months old is not stale; it is a reason to
+  check the two or three items that name a value rather than a feature.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t5)"><a class="to" href="/research/seven-tips-checked-against-the-docs/">Seven Claude Code tips from a non-coder, checked against the documentation</a><span class="label">R453 · Harness tips</span><span class="why">the same reading, a tip list against the vendor&#x27;s own documentation, now applied to the list written by the person who built the thing.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-room-is-the-boundary/">The room is the boundary, and three documented doors lead out of it</a><span class="label">R1073 · Agent architecture</span><span class="why">a boundary read by enumerating what runs outside it rather than by quoting what it promises.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/off-by-default-on-your-machine-on-by-default-in-theirs/">Off by default on your machine, on by default in theirs: where a desktop-control agent&#x27;s risk boundary moved</a><span class="label">R1014 · AI infrastructure to use and watch</span><span class="why">a capability whose default does not use it, and what that does to the claim attached to it.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/expertise-not-eloquence/">Expertise, not eloquence: a prompting Short checked against Anthropic&#x27;s 400,000-session Claude Code study</a><span class="label">R779 · AI&#x27;s effect on people</span><span class="why">an earlier tip thread from the same engineer, often cited at second hand and only now read at its source.</span></li></ul><p><a href="/research/map/#R1100">See R1100 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
