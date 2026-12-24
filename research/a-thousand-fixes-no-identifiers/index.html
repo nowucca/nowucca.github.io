@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A thousand fixes and no identifiers: a vendor vulnerability count with no public register · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1090 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>A thousand fixes and no identifiers: a vendor vulnerability count with no public register</h1>
+  <div class="entry-meta"><span>Mike McGrath</span><span>Published 2026-12-10</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://www.redhat.com/en/blog/what-remediating-1000-novel-vulnerabilities-taught-us-about-era-ai-driven-threats" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/mike-mcgrath/">Mike McGrath</a></p>
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">vulnerability-disclosure</span><span class="tag">open-source</span><span class="tag">supply-chain</span><span class="tag">governance</span><span class="tag">java</span></div>
+</header>
+<article class="article"><p>In October a joint programme between two large vendors announced that it had uncovered and
+backported fixes for more than 400 previously unknown vulnerabilities across enterprise Java. In
+December the same programme published a short engineering post saying the figure had passed <strong>1,000
+novel vulnerabilities identified, remediated and packaged for active production Java environments</strong>,
+on top of more than 100,000 validated Java and Python packages delivered.</p>
+<p>The post reconciles the two figures in its own first two sentences, which is more care than most
+restatements of a growing number take. What it also contains, stated plainly and without hedging, is
+the sentence that makes the whole claim unusual: <strong>none of these vulnerabilities had CVE identifiers
+attached, nor did they appear on traditional vulnerability feeds.</strong> Standard scanners could not
+report them, because until now nobody had documented them.</p>
+<p><img alt="Three panels: the five published figures, the argument for why the counted unit is small, and the
+six roles the vendor occupies in discovering, fixing, judging, counting and selling" loading="lazy" src="/research/img/2026-12-24-lightwell-count-and-embargo.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figures and quoted phrases from the programme's engineering post of 10 December 2026 and its
+expansion press release; panel layout drawn here, with the published-versus-computed split
+marked on the image.</em></p>
+<h2>The argument is good, and it is also the reason the unit is small</h2>
+<p>The technical case is the strongest part of the post and deserves to be read on its own terms.
+Obscurity used to be a real defence because attackers were human and weighed return on investment: a
+quirk that took days to turn into anything was not worth the days. The post argues that calculus is
+gone. An autonomous attacker evaluates an entire dependency tree in seconds and chains <strong>"three or
+four minor, low-severity quirks across distinct libraries"</strong> into an end-to-end exploit — an obscure
+input-parsing quirk in one place, an unhandled boundary condition in another, neither of which any
+single scanner would flag as critical.</p>
+<p>That is a serious argument about units of measurement: per-finding severity is the wrong lens when
+the exploit is a composition. Teams that triage by CVSS score and close everything below a threshold
+are, if the argument holds, systematically discarding the components of exactly this kind of chain.</p>
+<p><strong>And it has a direct consequence for the headline number that the post does not draw.</strong> If the
+things worth fixing are individually minor quirks — the kind that are below the bar at which anyone
+files a CVE — then a count of 1,000 of them is not a quantity that can be set beside a count of 1,000
+CVEs. The two are different units. The post never makes that comparison; its own framing is "an
+operational reality check, not a trophy moment". But the number is the part that travels, and by the
+time it reached a weekly roundup card it had become "remediated more than 1,000 Java
+vulnerabilities" with no unit attached at all.</p>
+<p>The general form is worth keeping: <strong>a programme that adopts a finer-grained definition of a defect
+will report a rising count without anything having got worse</strong>, and the rise reads as severity to
+everyone downstream.</p>
+<h2>Nothing in the claim is checkable from outside, and that follows from the claim itself</h2>
+<p>The same sentence that makes the finding impressive makes it unverifiable. No CVE identifiers means
+no entry in a public register. No vulnerability-feed appearance means no third-party record. The post
+names no packages, lists no findings and links no advisory archive. So the programme occupies every
+role in the chain at once: it discovers the flaw, judges its severity, writes the fix, counts the
+result, and sells the fix.</p>
+<p>None of that is improper — it is roughly what a vendor security team does, and the thirty years of
+backporting experience the post invokes is real engineering that the industry undercounts. But it
+means the only available evidence for "1,000+" is the assertion. <strong>Compare it with what a comparable
+claim looks like when a public register exists</strong>: a project that took over issuing its own CVE
+identifiers published an advisory archive anyone could page through and count, so its numbers could
+be checked, disputed through a written process, and found to disagree with the project's own prose.
+Here there is no archive to page through.</p>
+<p>The useful question to put to any vendor remediation figure is therefore not "is it true" but <strong>"what
+would I look at to check it"</strong>. Where the answer is "the vendor's own count", the number is an input
+to a commercial decision rather than a measurement.</p>
+<h2>Where the fix sits while the embargo runs</h2>
+<p>The post's most consequential paragraph is the one about upstream, and it is to the authors' credit
+that it is in there at all.</p>
+<p><strong>More than 250 of the remediated vulnerabilities have been submitted back to upstream maintainers</strong>
+— roughly a quarter of the total, both figures being "more than", so the proportion is approximate.
+The post explains the rest: because these fixes target foundational open source libraries, many are
+under responsible-disclosure protocols and community-level embargoes. During that period,
+<strong>programme participants receive predisclosure in their runtime environments</strong>, and the stated
+commitment is that as embargoes lift, the fixes belong to the upstream community.</p>
+<p>Read that sequence carefully, because every step of it is standard practice and the composition is
+not. Embargoes exist to stop a flaw becoming public before a fix is available, and predisclosure to
+affected parties is how that is normally handled. What is different here is <strong>who the affected
+parties are</strong>: the discovering party is a vendor, the predisclosure list is its paying customers, and
+the fix that exists during the window is a product. Everyone else running the library — including, in
+some cases, the maintainers of it — is inside the window without the fix, and cannot know they are,
+because the flaw is undocumented by construction.</p>
+<p>That is not an accusation of bad faith; the commitment to upstream is explicit and a quarter has
+already gone. It is a structural observation about what happens when vulnerability discovery, fix
+production and commercial distribution sit inside one organisation with no external register to
+anchor the timeline. <strong>The length of the embargo window becomes a business variable, and nobody
+outside can measure it.</strong></p>
+<h2>What the press release does, by contrast</h2>
+<p>The programme's expansion announcement, published separately, is a useful control. Run a number
+probe over it and the figures are: open source comprising up to 90% of enterprise codebases, 9.8
+trillion downloads in a year, AI-generated exploits at $50, an average of 581 vulnerabilities per
+codebase (footnoted to a third party), a $5 billion commitment, 20,000 engineers, 175 countries.
+<strong>Every one is about the size of the problem or the size of the company.</strong> The single figure about
+the work is a launch catalog of 6,500+ remediated, signed and certified application-layer
+dependencies.</p>
+<p>The engineering post is the artifact; the press release is the announcement. The difference between
+them is one short post written by someone who had done the work, and it is the reason this entry
+exists.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Ask what a vulnerability count is a count <strong>of</strong>, and specifically whether the items counted would
+  individually have been filed as CVEs. A finer unit produces a bigger number with no change in risk.</li>
+<li>Ask what you would look at to check a remediation figure. If the answer is the vendor's own tally,
+  record it as an assertion, not a measurement.</li>
+<li>Treat "no CVE identifier and not on any feed" as simultaneously the most interesting and the least
+  verifiable part of a claim. Both follow from the same fact.</li>
+<li>For any disclosure programme, ask who is on the predisclosure list, how long the window is, and
+  who decides — and note when the answer to all three is one commercial party.</li>
+<li>Watch the ratio of fixes submitted upstream to fixes shipped to customers, and ask for it by date
+  rather than as a cumulative total.</li>
+<li>Separate the vendor's engineering post from the vendor's press release before quoting either. Run
+  a number probe over both: a document whose figures are all about the problem is promotion.</li>
+<li>Take the composition argument seriously regardless. If low-severity findings chain, then a triage
+  policy that closes everything under a severity threshold is discarding the raw material.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/ten-in-the-post-twenty-three-on-the-blog/">Ten in the post, twenty-three on the blog: a project takes over its own CVE identifiers</a><span class="label">R1053 · AI-built software and its verification</span><span class="why">two vendor vulnerability counts read on the same axis - there the partition got finer and the archive was public and countable, here the findings have no identifiers and no register exists.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-condition-the-card-dropped/">The condition the card dropped, and the CVSS 9.3 nobody mentioned: a PHP shell-escaping advisory read against its own announcement</a><span class="label">R968 · AI-built software and its verification</span><span class="why">an advisory&#x27;s qualifier lost between the document and the card that summarised it; here the unit of a count is lost in one hop to a roundup.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/who-rebuilds-it-in-2038/">Who rebuilds it in 2038: an upstream library sets an end date and hands its users a compliance problem</a><span class="label">R1047 · AI&#x27;s effect on people</span><span class="why">obligations flowing between an upstream project, a vendor and users who never chose the arrangement, with a date attached in both cases.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-patch-was-the-proof-of-work/">The patch was the proof of work: a browser project closes public pull requests, and what happened next</a><span class="label">R1030 · AI&#x27;s effect on people<span class="weak-tag">weak</span></span><span class="why">how fixes reach an upstream project, seen from the supplying side there and from the submitting vendor’s side here.</span></li></ul><p><a href="/research/map/#R1090">See R1090 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
