@@ -1,0 +1,88 @@
+<p>Jake Van Clief posted six Facebook reels on 2026-12-23. Five are short clips from a live workshop and one pitch video about his ICM workspace method. The sixth, a 148-second talking-head reel, makes the argument: "skills are a waste of time and so are agents", meaning that people who treat skills and agents as features are looking at them wrong. He offers his own skill as the proof. It "just hit 14000 GitHub stars over the last month", he says, and "I made it a year ago", so something built a year ago "didn't just not go out of date. It became more valuable." His explanation is Unix history: technical workarounds get absorbed into tools and SDKs, while work that needs "specific abstraction and opinions" stays in files, folders and SOPs. The thesis is a reasonable reading of software history. The proof does not hold up as stated. The repository, RinDig/icm-architect, was created on 2026-07-18, five months before the reel, not a year. It is packaged as an Agent Skill, the very format the reel calls a waste of time. And a star count measures attention, not whether the method works.</p>
+<p><img alt="Key frames from the 148-second reel: the icm-architect GitHub page behind him at 5 s and 10 s, and the talking head at 75 s" loading="lazy" src="/research/img/f78445d3-97a5.png" style="max-width:100%;height:auto"/></p>
+<h2>What the reels say</h2>
+<p><strong>The main reel (148 s, from its auto-captions).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What he says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-25 s</td>
+<td>"Skills are a waste of time and so are agents." People delete them and say anything built today is out of date in three months. His skill "just hit 14000 GitHub stars over the last month. I made it a year ago." The icm-architect GitHub page is behind him.</td>
+</tr>
+<tr>
+<td>25-60 s</td>
+<td>It is not the fundamentals that are wasted but "the way you're looking at them". A skill and an agent have one goal: "make sure that a prompt, a line of text enters the context window at the right time and in the right order". People treat them as features or tools rather than "code being run".</td>
+</tr>
+<tr>
+<td>60-100 s</td>
+<td>To engineers who object that it is "not as deterministic as a compiler": a good folder structure, a skill, or semantic instructions inside deterministic Python loops all put prompts into the window automatically that you would otherwise type by hand hundreds of times. That is what Unix did in the 1970s and 1980s with directories of runnable files. "Think of the chat window as the terminal", and the AI as the operating system finding and running the commands.</td>
+</tr>
+<tr>
+<td>100-148 s</td>
+<td>People building "very specific technical solutions to make the model better will probably be replaced by a tool or a newer model", because since 1970 everything that had a best way became a tool or development kit, and everything that needed "specific abstraction and opinions" stayed in files, folders and SOPs. "I am not predicting the future. I am telling you to look at the past." The repo link is in his bio.</td>
+</tr>
+</tbody>
+</table>
+<p>The post text: "you can't predict what's going to happen or if you build something today, it'll be out of date in six months. It just means you're not building at the right abstraction."</p>
+<p><strong>The workshop clips (33-64 s each, posted together about 80 minutes earlier).</strong> Read from machine-translated caption tracks, so the wording below is paraphrase.</p>
+<ul>
+<li>He "used to build hundreds and thousands of agents" and found most of that software could be replaced by folders and files: one shared folder structure that a team points its AI at, which he calls second brains or wikis, instead of an agent per process.</li>
+<li>Every working folder carries a Markdown file that is injected only when the model navigates into that folder, so context cascades: the model can go deeper or jump straight to a folder without reading everything above it.</li>
+<li>The forms people build: pipelines, record libraries, knowledge packs, context maps and a system map.</li>
+<li>A pitch for icm-architect: "we just reached 12,000 stars" and "over 1,000 forks". Hand it to any model and it will build a folder structure or audit an existing one (Excel files, PowerPoints, SOPs). The full video is on his YouTube channel, "Your AI Doesn't Need More Agents. It Needs 1970s Unix".</li>
+</ul>
+<h2>What the repository shows</h2>
+<p>From the GitHub API and the repository's own README and SKILL.md on 2026-12-24 (a snapshot):</p>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Created</td>
+<td>2026-07-18</td>
+</tr>
+<tr>
+<td>Last push</td>
+<td>2026-10-24</td>
+</tr>
+<tr>
+<td>Stars</td>
+<td>15,046</td>
+</tr>
+<tr>
+<td>Forks</td>
+<td>1,262</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>an Agent Skill (<code>SKILL.md</code> with frontmatter, <code>references/</code>, <code>assets/templates/</code>, optional Python <code>scripts/</code>), MIT licence</td>
+</tr>
+<tr>
+<td>Install targets</td>
+<td>Codex, Gemini CLI, Hermes Agent, Claude Code, Claude apps, Cursor, GitHub Copilot</td>
+</tr>
+</tbody>
+</table>
+<p>The README describes ten invariants (one folder one job, a small <code>AGENTS.md</code> entry file under about 60 lines, numbered folders for order, a <code>CONTEXT.md</code> contract per working folder, reference material kept apart from outputs), three primitives (sequence, shelf, catalog), the five forms listed in the clips, a check at the end of every step, and a "walk test": an agent with no memory must orient, act and report status from the files alone. The method is the ICM paper (Van Clief and McDermott, arXiv:2603.16021), with an older companion repository, Interpretable-Context-Methodology (created 2026-02-22, about 1,900 stars).</p>
+<h2>Engineering read</h2>
+<p><strong>The thesis is defensible.</strong> Context-layer conventions such as directory layouts, entry files and per-folder contracts are cheap to change, readable by any model and outlive any one harness. Model-specific workarounds, such as prompt tricks and retry scaffolds, are what new model releases and vendor tooling absorb first. R703's "gate that survived" is the same split seen from the other side. Writing the opinionated part down as files, and leaving the generic part to tools, is a sound way to decide where to invest.</p>
+<p><strong>The proof is weaker than stated.</strong> "A year ago" is five months: the repository was created on 2026-07-18. And the repository has not been pushed to since 2026-10-24, two months ago, so "it didn't go out of date" here means nobody needed to change it in two months. That is a short window, during which no model generation was retired. The workshop clip's 12,000 stars and the reel's 14,000 are consistent with the 15,046 read the next day, so the growth is real. But stars measure reach (he has a large video audience and a paid community), not whether workspaces built with the skill work better than alternatives. Neither the repo nor the reels report an evaluation.</p>
+<p><strong>"Skills are a waste of time" is a framing, not a claim.</strong> The artefact he points to is itself an Agent Skill, installed in the skills folder of seven agents. What he is against is skills that encode a model workaround rather than a process. That is a useful distinction, but it is the opposite of the headline.</p>
+<p><strong>The compiler objection deserves more than "shut up and listen".</strong> A folder structure does make the same prompts reach the window in the same order, which is the "code being run" half of his analogy. What it does not give you is the other half of a Unix command: a defined result. The same files read by a different model, or the same model on a different day, can still produce different work. That is why icm-architect itself ends every step at a check (a person, a script or a small model). The check, not the folder, is what makes the analogy hold.</p>
+<h2>Checklist before adopting a folder-as-architecture method</h2>
+<ol>
+<li>Run the repository's own walk test on your workspace with two different models, and see whether both orient and report the same state.</li>
+<li>Put a check at every step boundary, and decide which ones are scripts, which are models and which are people.</li>
+<li>Separate what encodes your process and taste (keep in files) from what works around a model's current weaknesses (expect to delete).</li>
+<li>Date your entry file and contracts, and review them at each model upgrade; "did not go out of date" should be a result you observed, not assumed.</li>
+<li>Treat star counts as reach. If you need evidence the method works, measure task outcomes on your own work, with and without it.</li>
+</ol>
