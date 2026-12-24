@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Identical entities, 1.76x not 2.21x: a release&#x27;s speed claims read against the pull requests that produced them · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1101 · Infrastructure for agents at scale › Local AI: models on your own hardware</span>
+  <h1>Identical entities, 1.76x not 2.21x: a release&#x27;s speed claims read against the pull requests that produced them</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-24</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://github.com/urchade/GLiNER/releases/tag/v0.2.31" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">local-inference</span><span class="tag">benchmark-reading</span><span class="tag">claim-checking</span><span class="tag">memory</span><span class="tag">open-source</span><span class="tag">evaluation-design</span></div>
+</header>
+<article class="article"><p>GLiNER is a small, Apache-2.0 model family for zero-shot named-entity recognition — you give it
+arbitrary entity type names at inference time and it extracts spans for them, without a fine-tune
+per schema. The repository has 4,397 stars and 344 forks, and version 0.2.31 shipped on 24 December
+2026 with 32 merged pull requests from 18 contributors, the most in the project's history.</p>
+<p>The release was announced as an efficiency release: up to 2.21x faster end-to-end inference and a
+15.7x cut in peak GPU memory, achieved, as the announcement puts it, by pushing existing models
+further without retraining them. Both figures are real and both are published. One of them is not
+what the default configuration gives, and the release's own most consequential change is not a speed
+change at all.</p>
+<p><img alt="Where 2.21x comes from and what the default gives: the end-to-end benchmark table with per-row
+speedups for both precision columns, what each optimization pull request verifies, and the
+evaluation correction flagged at the top of the release
+notes" loading="lazy" src="/research/img/2026-12-24-gliner-where-221-comes-from.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled here from the release notes and the two optimization pull requests. Every
+millisecond, megabyte and quoted sentence is published; the per-row speedups, the behaviour-change
+count and the reachability reading are computed.</em></p>
+<h2>The mechanism is genuinely good, and it is algebra rather than approximation</h2>
+<p>Token-level GLiNER scores every (token, label) pair through a two-layer MLP. For a hidden size of
+768, a 2,048-word document and 50 candidate labels, the intermediate activations alone come to about
+3.3 GB in the scorer, and a batch of eight runs out of memory on a 16 GB card. That is the problem
+the release attacks.</p>
+<p>The fix is a factoring. The first MLP layer is split into a per-token term, a per-label term and a
+pairwise term, and only the pairwise term costs work per (token, label) pair. A Triton kernel
+computes that term block by block, adds the other two, applies the activation and reduces against the
+second layer immediately — so the wide hidden activations never materialise in memory at all. A
+chunked PyTorch implementation of the same split is the fallback when Triton is unavailable, and the
+pull request describes it as exact.</p>
+<p>This is the kind of optimization worth copying: it does not trade accuracy for speed, because it is
+the same arithmetic evaluated in a different order and never stored. The memory result follows
+directly. On the quoted workload, peak memory falls from 7,861 MB to 502 MB — 15.7x — and that
+figure holds at full precision. In the scorer-only table the reduction is larger still, 13,255 MB to
+195 MB, and two configurations go from out-of-memory to running at all. <strong>Turning an impossible
+workload into a possible one is a better result than any ratio, and it is the one nobody quotes.</strong></p>
+<h2>The speed figure, and the column it comes from</h2>
+<p>The benchmark table publishes four end-to-end rows and three columns: a reference, a Triton path at
+full precision, and a Triton path with half-precision operands. The announced 2.21x — 474 ms to
+214 ms — is row three of the half-precision column.</p>
+<p>In the full-precision column, the same row is 269 ms: <strong>1.76x</strong>. Across all four rows the
+full-precision speedups are 1.26x, 1.36x, 1.76x and a row that previously could not run. So the
+announced figure is simultaneously the best cell in the table and a cell from a different precision
+mode than the one the framing — "without retraining" — leads a reader to assume.</p>
+<p>Two details decide how much this matters. First, the half-precision mode is not a lie about
+accuracy: the pull request states that predicted entities are identical to the reference in every
+case, across both columns. For a task whose output is a thresholded set of spans, bit-level
+differences that never change a decision are the right thing to ignore. Second, and more practically:
+the operand precision follows the model's own dtype, or an internal argument that <strong>defaults to full
+precision</strong>. There is no constructor flag, no config field and no mention in the project's README. A
+reader who loads an fp32 model and measures will get 1.76x and have no obvious way to reach the
+announced number.</p>
+<p>That is the generalisable check. <strong>When a published figure comes from a specific configuration, ask
+whether that configuration is reachable through the interface the reader will actually use.</strong> Here
+it is reachable — by running the model in half precision, which many users already do — but not by
+any documented switch, and the announcement does not say which path it measured.</p>
+<h2>The benchmarking practice is better than most of what gets published</h2>
+<p>It is worth being explicit about this, because the criticism above is narrow and the underlying work
+is unusually careful.</p>
+<p>The C++ extension's pull request reports strictly interleaved A/B runs rather than one-after-another
+timings, publishes a Welch p-value for each comparison (1.5e-43, 3.1e-38 and 1.5e-72 on its three
+kernels), and marks every end-to-end row BIT-EXACT against the pure-Python path. Its own end-to-end
+figures are modest and reported as such: 1.02x to 1.25x across six model-and-workload combinations.
+Its kernel-level numbers are large (5.95x, 60.72x, 67.00x) and clearly labelled as
+microbenchmarks rather than end-to-end results.</p>
+<p>Both pull requests state their limitations without being asked. The Triton path requires a hidden
+size divisible by 16 and falls back otherwise; its block sizes were tuned on one GPU at one hidden
+size; the benchmark hardware, model and dtype are named on every table.</p>
+<p>One scoping qualifier does not survive into the announcement, and it is the one most likely to bite:
+the fast tokenizer handles ASCII, and falls back to the Python regex path <strong>per string</strong> for any
+text containing non-ASCII characters. For a library whose premise is extracting arbitrary entity
+types from arbitrary text, in many languages, a CPU speedup that applies to ASCII input is a
+materially narrower claim than one that does not say so.</p>
+<h2>The change the announcement does not mention</h2>
+<p>At the very top of the release notes, flagged Important above every other item, is this: the
+evaluation routine now uses the full label set present in the data when labels are omitted, because
+<strong>earlier versions could miss false positives and inflate F1</strong>. Anyone tracking scores across
+releases is told to rerun their baseline with an explicit label set before comparing.</p>
+<p>That is a correction to previously published numbers, and it is the single most consequential line
+in the release. The announcement is entirely about speed.</p>
+<p>It does not stand alone. Of the 32 merged pull requests, the sections that change behaviour rather
+than performance hold fifteen: four in evaluation, seven in inference and batching, four in training
+and calibration. Among them, prompt text was being returned inside extraction results; a mismatch
+between the number of predictions and the number of annotated examples now raises an error instead of
+scoring silently; relation triples on one benchmark were being scored across documents rather than
+per document; non-finite calibration temperatures were being accepted. Several of these would move a
+reported score, in either direction, independently of anything to do with speed.</p>
+<p><strong>A release that both speeds up inference and corrects the measurement path is two releases, and the
+second one invalidates comparisons the first one invites.</strong> The project says so, clearly, in the
+right place. The restatement that travels does not.</p>
+<h2>What to take from it</h2>
+<ul>
+<li><strong>Find the column, not just the row.</strong> When a speedup is quoted from a table with more than one
+  configuration, locate the cell. The gap between the best cell and the default cell here is 2.21x
+  against 1.76x, and the framing points at the wrong one.</li>
+<li><strong>Ask what the default gives.</strong> A number produced by an internal argument with no public flag is a
+  number most readers will not reproduce.</li>
+<li><strong>For any optimization, find the equivalence claim before the speed claim.</strong> "Predicted entities
+  are identical to the reference in every case" and "verified 100% bit-exact" are what make these
+  numbers worth having. An optimization with a speedup and no equivalence statement has not told you
+  what it cost.</li>
+<li><strong>Read a release's own Important note before its announcement.</strong> Here it says previous scores were
+  inflated — a fact no amount of reading the announcement would surface.</li>
+<li><strong>Count the behaviour changes.</strong> A release presented as performance work carried fifteen changes
+  that alter results. The ratio is the thing to notice, not any one of them.</li>
+<li><strong>Check the scope of a speedup against the library's own selling point.</strong> ASCII-only acceleration
+  in a multilingual extraction library is a real result with a real boundary, and the boundary
+  belongs in the sentence.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-cap-is-hard-the-speed-is-not/">The cap is hard, the speed is not: a bounded expert cache for a 95B MoE on one Mac</a><span class="label">R1086 · Infrastructure for agents at scale</span><span class="why">both turn on the memory column rather than the throughput column, and in both the memory result is the stronger one.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-receipts-are-more-honest-than-the-readme/">The receipts are more honest than the README: three true numbers for one GPU, and the comparison that is public but invisible</a><span class="label">R981 · Infrastructure for agents at scale</span><span class="why">the same scorer-memory problem approached from the other side of the hardware, residency in this one against transfer in the other.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dca-who-earned-the-wer/">LoRA earned 2.59 of the 2.66 points: reading a speech-recognition result against its own ablation</a><span class="label">R1099 · Agent principles and patterns</span><span class="why">a published gain decomposed into the parts that earned it, and in both cases the headline picks the most favourable arm.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-attention-mask-that-sells-the-cache/">The attention mask that sells the cache: serving a model with no decode phase</a><span class="label">R1080 · Infrastructure for agents at scale</span><span class="why">an architectural choice followed through to what it makes impossible, a batch size in this one rather than a cache.</span></li></ul><p><a href="/research/map/#R1101">See R1101 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
