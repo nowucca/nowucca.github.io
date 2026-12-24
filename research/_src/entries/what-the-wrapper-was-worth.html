@@ -1,0 +1,87 @@
+<p>Most published comparisons change the model. This one holds the model fixed and changes everything
+around it: the same frontier model, the same 424 deliberately hard emails, the same reasoning effort,
+run three times each way. Bare, with only the raw email and a generic prompt, it scores 71% accuracy.
+Inside the vendor's harness it scores 94%, at roughly a seventh of the model cost.</p>
+<p><img alt="Three panels: the bare-versus-harness measures on the same emails; the reasoning-effort setting where
+both configurations got worse; and what the cost figure counts" loading="lazy" src="/research/img/2026-12-24-bite-hard-harness-uplift.png" style="max-width:100%;height:auto"/></p>
+<p><em>All figures published by Sublime Labs in its December 2026 write-up; panel layout drawn here, with the published-versus-computed split marked on the image.</em></p>
+<h2>The lever being measured</h2>
+<p>A benchmark of hard-to-call emails — attacks that already got past conventional filters, and
+legitimate mail chosen to look just like them — had previously been run against eleven frontier
+models working alone. The best reached 84% and still missed about one attack in four. This follow-up
+takes one model that was <em>not</em> in that field, and which lands mid-pack on its own, and runs it both
+ways.</p>
+<p>The breakdown is more useful than the headline, because the two error types moved differently:</p>
+<ul>
+<li><strong>Recall</strong> (attacks caught) 71% → 92%.</li>
+<li><strong>Specificity</strong> (non-attacks not flagged) 79% → 98%, which is a false positive rate falling from
+  21% to about 2%.</li>
+<li><strong>Run-to-run instability</strong> 9% of verdicts flipping across three runs → 6.8%.</li>
+</ul>
+<p>The 19-point specificity gain is the one an operator feels. A detector running at a 21% false
+positive rate is a detector whose output a human stops reading; most of the practical difference
+between these two configurations is not that the system finds more, it is that it cries wolf a tenth
+as often. And the publisher is explicit that comparing a full system against bare models is not a
+ranking — a point worth repeating wherever a product's score sits in a table beside raw models.</p>
+<p>What survives is still a miss rate: about <strong>one attack in twelve</strong> gets through.</p>
+<h2>The result that runs against the grain: more reasoning made it worse</h2>
+<p>The benchmark ran every published model at its highest reasoning effort; the harness runs one level
+lower. Rather than leave that as an asymmetry, the publisher ran both at the top setting:</p>
+<ul>
+<li><strong>In the harness: 94% → 89%.</strong> More thinking cost it five points.</li>
+<li><strong>Bare: accuracy 71% → 74%, but recall 71% → 59%.</strong></li>
+</ul>
+<p>Both halves are worth sitting with. The bare model's three points of accuracy were bought by
+flagging <em>fewer</em> attacks — a trade that looks like improvement on the headline metric and is the
+wrong direction for a detector. The system's loss is simpler and stranger: the extra reasoning budget
+made a tuned pipeline less accurate, which is not what the "more effort is better" default predicts.</p>
+<p>It also means the published comparison runs the harness at the setting that flatters it. The
+methodology section says so and gives both numbers, which is the honest handling, and the reader
+should still carry it: <strong>the +23 is measured at the best setting for one side and a non-default
+setting for the other, and both configurations were checked rather than assumed.</strong></p>
+<h2>Where the uplift is said to come from, and at what strength</h2>
+<p>The publisher is careful here in a way worth copying: it states that it measured the harness <strong>as a
+whole</strong>, did not score each part separately on this benchmark, and that the attribution below is a
+hypothesis drawn from build-time ablations. Four components:</p>
+<p><strong>Context engineering, which is also the cost story.</strong> A typical email in this set runs about
+<strong>35,000 tokens</strong>; one in ten tops 500,000, and 28 were too large for a million-token context window.
+Rather than hand that over, an orchestrator starts the model with leads from the detection engine and
+a message cut down to what those leads point at — long bodies truncated, infrastructure headers
+filtered, attachments reduced to metadata — with everything else still available on demand. On about
+<strong>two thirds of emails the model reached a verdict without opening anything else</strong>, and on average
+read less than half as much as it did alone.</p>
+<p><strong>A knowledge base the model cannot have.</strong> What separates a routine invoice from a fraudulent one is
+mostly not in public data; the vendor's detection and threat-intelligence work supplies it.</p>
+<p><strong>Tools that fill in what the message does not carry.</strong> Link following, attachment unpacking, sender
+domain and authentication checks. The relevant published number: in the benchmark, bare models caught
+only <strong>41% of attacks in emails under 10KB</strong> — a two-line email gives a model almost nothing to judge,
+so the uplift should be largest exactly where the raw text is thinnest.</p>
+<p><strong>A framing that removes refusals.</strong> The harness tells the model it is investigating an email for a
+security team, and <strong>it refused none</strong>. Refusals score as wrong on this benchmark, so some part of the
+23 points is a model that answers rather than a model that judges better.</p>
+<h2>What the cost figure counts</h2>
+<p>The claim is "about a seventh", stated as <strong>model cost per email</strong> — and read literally, that is
+exactly what it is. Link analysis, attachment unpacking, domain and authentication checks and the
+detection engine that produces the leads are all the harness, and none of their cost is in the
+comparison. Nothing here is hidden; the wording is precise. But the quantity an operator budgets is
+the total, and the write-up publishes no figure for the rest, nor any latency or wall-clock number
+for either configuration. <strong>An architecture that moves work out of the model and into owned tooling
+will always look cheap on a model-cost axis.</strong></p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a system beats a bare model, ask whether the model is even the variable. Holding weights fixed
+  and changing only what surrounds the model is the comparison that answers it, and few publishers
+  run it.</li>
+<li>Split any accuracy gain into recall and specificity before believing it. A 23-point move that is
+  mostly a false positive rate falling from 21% to 2% is a different product change from one that is
+  mostly catching more.</li>
+<li>Test your effort or budget setting in both directions. A configuration that gets worse with more
+  reasoning exists, is not rare in tuned pipelines, and will never be found by a team that only ever
+  raises the dial.</li>
+<li>Check whether a comparison runs each side at its own best setting, and whether the publisher says
+  so. Both numbers published beats one number defended.</li>
+<li>Where refusals count as errors, measure the refusal rate separately. A prompt that stops a model
+  declining can move a benchmark without moving its judgement.</li>
+<li>Read what a cost ratio is a cost <em>of</em>. Model cost per item is a real quantity and is not the
+  operating cost of a system whose savings come from doing work outside the model.</li>
+</ul>
