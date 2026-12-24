@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every bound is an integer, and every ceiling is checked afterwards: an autonomous optimisation loop read from its own limits documents · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1109 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>Every bound is an integer, and every ceiling is checked afterwards: an autonomous optimisation loop read from its own limits documents</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-24</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://github.com/EL4CTEO/fast-anything" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-design</span><span class="tag">measurement</span><span class="tag">benchmarks</span><span class="tag">open-source</span><span class="tag">developer-tools</span><span class="tag">verification</span></div>
+</header>
+<article class="article"><p><img alt="Three panels. A: the documented integers that bound the autonomous search - six trials, a five-minute deadline, at least three failed edits before a subgroup retry, two to five objectives, seven resource ceilings. B: the project's own statement that ceiling checks happen after execution and do not restrict consumption, with four rules under which a missing reading never helps a candidate. C: the arbitration rules for selecting a winner, and the handoff when none is found." loading="lazy" src="/research/img/2026-12-24-bounds-published-ceilings-after.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's documentation. Nothing is reproduced from the project.</em></p>
+<p>Fast Anything's fourth major version adds an autonomous mode: <code>optimize --autonomous</code>
+profiles a command, tries changes in private copies, verifies them and ranks the
+survivors, with no human in the inner loop. Earlier versions proposed a patch and
+stopped. The interesting question about any such loop is the one that is usually
+unanswerable from the documentation — <strong>what bounds it</strong> — and here the answer is
+written down, in integers, on a page the announcement does not link.</p>
+<h2>The integers</h2>
+<p><code>--autonomous</code> means deep search with <strong>six trials and a five-minute deadline</strong> by
+default, overridable with <code>--limit</code> and <code>--budget</code>. If a group of <strong>at least three</strong>
+built-in edits fails replay, the search retries smaller groups from the eligible
+individual edits, under the same limits. A run can rank <strong>two to five</strong> objectives
+drawn from speed, memory, CPU, GPU and VRAM, and <strong>seven</strong> resource ceilings can be
+set per run: elapsed time, peak memory, CPU time, GPU engine time, VRAM, read I/O and
+write I/O.</p>
+<p>Two quantities that look like one are kept apart: <code>--budget</code> is a deadline on the
+whole search, while <code>--max-time</code> fails an individual measured run. Mixing them is the
+easiest way to misread a result.</p>
+<h2>The ceilings are assertions, not enforcement, and the project leads with that</h2>
+<p>The limits page says in its second sentence that the checks "happen after execution"
+and "do not restrict what the operating system lets a program consume". A trial that
+wants ten gigabytes takes ten gigabytes and fails the check afterwards. That is the
+opposite of what "set a limit" implies, and stating it first is the right order.</p>
+<p>What follows from it is the part worth copying, because it is a rule about evidence
+rather than about resources. <strong>Missing readings never help the candidate, in either
+direction:</strong></p>
+<ul>
+<li>a missing reading cannot count as a saving;</li>
+<li>if a counter is unavailable for any run, that limit cannot be confirmed;</li>
+<li>a GPU reading covering only part of a process tree never satisfies a whole-workload
+  limit;</li>
+<li>and one confirmed breach takes precedence over missing readings elsewhere.</li>
+</ul>
+<p>Most measurement harnesses get one of these right and leave the other direction open,
+so an incomplete run quietly becomes a pass or quietly becomes a saving. Here both
+directions are closed, and the failure mode is an explicit <code>inconclusive</code> status
+alongside <code>pass</code> and <code>exceeded</code>.</p>
+<p>The project also ships a script that recomputes each ceiling, the observed maximum and
+the violation count from the raw readings of a saved result, and that "rejects a
+claimed pass based on partial GPU diagnostics". A tool for auditing a tool's own
+reported pass is rare enough to name — with the standing caveat that a checker from
+the same source inherits the same assumptions, so it confirms arithmetic rather than
+independence.</p>
+<h2>What it takes to win</h2>
+<p>A gain inside control noise earns no credit. Across several objectives, one patch
+removes another from consideration only by matching or exceeding its conservative
+ratios on <strong>all</strong> selected goals and beating its measured ratio on <strong>at least one</strong>;
+survivors are ranked by the geometric mean of their conservative ratios at equal
+weight, used only to order them. Then the decisive clause: <strong>a unique top score above
+one is required, and ties leave the original in place.</strong> A passing trial without a
+winner cannot be applied.</p>
+<p>So the default verdict of an autonomous optimiser is "change nothing", and every rule
+above is a way of refusing rather than a way of selecting. A reported result carries
+<code>decision</code>, a <code>tradeoffs.frontier</code> of remaining choices, an <code>excluded</code> list of trials
+that could not be compared, and <code>rivals</code> — alternatives whose measured score reaches
+the leader's conservative score. The documentation adds that these rankings "cannot
+establish which patch will win on a different workload".</p>
+<h2>What happens when nothing wins</h2>
+<p>The loop does not spend the rest of its budget. With time left and no winner it
+prepares a scoped editing copy and a <code>TASK.md</code> brief and hands the problem back to a
+person or an agent. Starting an external editor requires an explicit command-line
+selection, and <strong>the agent-facing interface never does it at all</strong> — a capability
+deliberately absent from the automated surface and present on the human one, which is
+the opposite of the usual direction and worth noticing.</p>
+<p>A check plan can be pinned by digest and required of every promising trial, with the
+digest covering the plan's bytes plus the recorded manifests, configuration, service
+scenarios and input cases. Its honest limit is stated beside it: the snapshot "does
+not freeze your environment, installed dependencies or external data".</p>
+<h2>The sharp edges</h2>
+<p>Two are worth carrying into any system with session state. <strong>Limits are sticky</strong>: a
+trial keeps its ceilings across a restart, unspecified limits carry over even when the
+goal changes, and the documented way to get a clean set of constraints is to start a
+fresh search with no session. A ceiling set once for one purpose silently governs a
+later run with a different purpose.</p>
+<p>And <strong>exit code 3 means two different things</strong> — a measured run that exceeded or could
+not confirm its limits, and a search that found no eligible change. A script that
+branches on the exit code alone cannot tell "your ceiling was breached" from "there
+was nothing to do", so the outcome field has to be read.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>What is the default trial count and the default deadline, as integers, and where are
+  they written?</li>
+<li>Is a ceiling enforced during the run or asserted after it?</li>
+<li>When a counter is missing, does the candidate benefit or not — and is the answer the
+  same in both directions?</li>
+<li>Is the arbitration rule "pick the best" or "refuse unless one is unambiguously
+  best"?</li>
+<li>When the loop cannot win, does it keep spending or hand back?</li>
+<li>Does the automated interface have any capability the human one does not?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/the-cheapest-verified-change/">The cheapest verified change: a speedup tool that rewrote its own premise</a><span class="label">R809 · AI-built software and its verification</span><span class="why">the same tool one major version on - the earlier reading took version 3 and its two honest tables, and this one takes version 4’s autonomous search, whose bounds and arbitration rules did not exist then.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-rollout-is-checkpointed-and-the-repair-loop-is-not/">The rollout is checkpointed and the repair loop is not: an agent that fixes CI read against its own configuration pages</a><span class="label">R1105 · AI-built software and its verification</span><span class="why">the exact inverse - there the gates were all in front and the repair loop behind them had no integer, here every bound is published as an integer and the default verdict is to change nothing.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/where-the-retry-loop-went/">Where the retry loop went: a policy-enforcing structured-output API, read against its own documentation</a><span class="label">R1085 · Agent principles and patterns</span><span class="why">both relocate a validate-and-retry loop behind one call with a documented budget, and both make the refusal an explicit state rather than an annotation.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-tier-with-no-model-in-it/">The tier with no model in it: a layered agent harness read against its own ablation table</a><span class="label">R1108 · Agent principles and patterns</span><span class="why">the layer question asked of the same kind of system - which component produced the gain in the other, and what the component is allowed to do unsupervised here.</span></li></ul><p><a href="/research/map/#R1109">See R1109 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

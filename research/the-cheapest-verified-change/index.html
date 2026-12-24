@@ -23,32 +23,86 @@
 </header>
 <article class="article"><p>A performance tool released in November 2026 shipped on a simple pitch: profile your program, find the hot functions, have a coding agent port them to Rust, and swap the port in behind a kill switch. Three weeks later its author rewrote it. Version 3 asks a different question — <em>what is the cheapest verified change that makes this command faster?</em> — and the answer is often a fix in the language you already use.</p>
 <p>The change of premise is interesting. What makes the project worth reading is that it publishes the measurements that undercut its own marketing, in two tables that say different things.</p>
-<h2 id="what-actually-changed">What actually changed</h2>
-<div class="table-scroll"><table><thead><tr><th></th><th>Version 1</th><th>Version 3</th></tr></thead><tbody><tr><td>Result</td><td>A Rust crate switched in at run time</td><td>A patch you read with <code>diff</code>, then <code>apply</code> or <code>undo</code></td></tr><tr><td>Same-language fixes</td><td>No</td><td>Yes</td></tr><tr><td>Port targets</td><td>Rust</td><td>Rust, C++, Zig, Go and others found on the machine</td></tr><tr><td>Where trials run</td><td>In your project</td><td>In private copies; your files change only on <code>apply</code></td></tr><tr><td>State</td><td>In the project</td><td>Sessions in a home directory</td></tr></tbody></table></div>
+<h2>What actually changed</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Version 1</th>
+<th>Version 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Result</td>
+<td>A Rust crate switched in at run time</td>
+<td>A patch you read with <code>diff</code>, then <code>apply</code> or <code>undo</code></td>
+</tr>
+<tr>
+<td>Same-language fixes</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Port targets</td>
+<td>Rust</td>
+<td>Rust, C++, Zig, Go and others found on the machine</td>
+</tr>
+<tr>
+<td>Where trials run</td>
+<td>In your project</td>
+<td>In private copies; your files change only on <code>apply</code></td>
+</tr>
+<tr>
+<td>State</td>
+<td>In the project</td>
+<td>Sessions in a home directory</td>
+</tr>
+</tbody>
+</table></div>
 <p>The shift from <em>swap in an artifact</em> to <em>propose a patch</em> is the structural one. A port that loads behind a runtime guard is a parallel implementation you now maintain; a patch is ordinary source that your review process already knows how to handle. The port path still exists and is judged by the same checks — it simply stopped being the only answer.</p>
 <p>The cost is a one-way door the project states plainly: version 3 does not read version 1's state and does not manage version 1's ports. A project with ports already enabled either stays on the old version or unwinds them first. One capability was dropped outright (device profiling for Android), with the old version named as the place to go for it.</p>
-<h2 id="the-gate-which-is-the-part-worth-copying">The gate, which is the part worth copying</h2>
+<h2>The gate, which is the part worth copying</h2>
 <p>A tool that proposes performance patches lives or dies on whether it can tell a real improvement from measurement noise. This one does four things, in order:</p>
-<ol><li><p>Runs the project's configured checks and compares outputs.</p></li><li><p>Measures peak memory alongside elapsed time, so a speedup bought with memory is visible rather than silent.</p></li><li><p><strong>Interleaves the candidate with two sets of baseline runs</strong> rather than timing them in blocks, which is what makes the comparison robust to drift in the machine.</p></li><li><p>When the first timing is close, <strong>it measures more runs on its own</strong> before deciding.</p></li></ol>
+<ol>
+<li>Runs the project's configured checks and compares outputs.</li>
+<li>Measures peak memory alongside elapsed time, so a speedup bought with memory is visible rather than silent.</li>
+<li><strong>Interleaves the candidate with two sets of baseline runs</strong> rather than timing them in blocks, which is what makes the comparison robust to drift in the machine.</li>
+<li>When the first timing is close, <strong>it measures more runs on its own</strong> before deciding.</li>
+</ol>
 <p>And then the move that matters most: if the gain is still too uncertain, the result is <strong>inconclusive</strong>, and the patch <em>cannot be applied</em>. Not a warning, not a low-confidence pass — a third verdict that blocks the action.</p>
 <p>The project's own validation table contains the best demonstration of that gate, and it is a refusal. On one language's workload the measured improvement was 1.46 s to 1.29 s, a ratio of 1.13× — and the verdict reads <em>inconclusive after the extension from 7 to 21 runs</em>, because the confidence lower bound came to 1.04× against a required 1.058×. A thirteen percent improvement, discarded. On another language the same adaptive extension ran from 5 to 21 runs and the patch was verified.</p>
 <p>That is a gate preferring to lose a real win over admitting a noisy one, published with the numbers that show it happening. Most tools in this category report a speedup and let you guess at the variance.</p>
 <p>The same table names its own contamination: three of the language runners include process launch in every measurement, and the docs say to build separately for a sharper result rather than quietly letting the launcher pad the baseline.</p>
-<h2 id="two-tables-that-say-different-things">Two tables that say different things</h2>
+<h2>Two tables that say different things</h2>
 <p>Here is where a careful reader is repaid, because both tables are honest and they are in different files.</p>
 <p><strong>The one in the README, measured across twelve real source repositories.</strong> Both scan modes of the new version identified a named project function in every run, against six of twelve for the old one — a genuine doubling. The median scan went from 0.74 s to 6.23 s in quick mode and 9.74 s in full, so roughly eight to thirteen times the cost for twice the hit rate. The project publishes both halves of that trade unprompted.</p>
 <p>And then the sentence that reframes the whole tool: it proposed built-in edits for <strong>two of the twelve</strong> workloads. <em>The other ten needed a person or an agent to write the change.</em> On one of those two, both built-in proposals came back inconclusive, and the eventual eleven percent win came from a hand-written edit run through the same verifier. So on real repositories: finds the hotspot twelve times out of twelve, proposes a usable edit twice, lands one.</p>
 <p><strong>The one in the validation doc, measured on the project's own example programs.</strong> Thirteen languages, the target function found in every one, twelve verified and one inconclusive, speedups from 1.11× to 6.20×.</p>
 <p>Neither table is wrong. They measure different things: <em>can the verifier handle this language</em> versus <em>can the tool solve a real codebase unaided</em>. The second question has the less flattering answer and it is the one a prospective user is actually asking. Three of the six rows in the headline speedup table are the project's own demos.</p>
-<h2 id="how-to-read-a-tool-like-this">How to read a tool like this</h2>
+<h2>How to read a tool like this</h2>
 <p>The honest summary is not "it makes your code 1.7× faster". It is: <strong>it reliably finds where the time goes, it reliably refuses changes it cannot prove, and in between those two it usually needs you or your agent to write the fix.</strong> That is still valuable — locating the hotspot and verifying the patch are the two steps humans are worst at and most likely to skip — but it is a different product from the one the speedup table implies.</p>
 <p>Notice also what the project does <em>not</em> claim. Its validation run records that no remote model was invoked, so the numbers describe the deterministic machinery and not an agent's cleverness. The agent integration is a separate surface, and the measurements do not cover it.</p>
 <p>Three smaller things worth carrying:</p>
-<ul><li><p>The demo recording in the README is captioned as skipping waiting time, with the note that the table beneath it comes from a separate run. A project labelling its own demo as not-the-measurement is rare and should raise, not lower, your trust.</p></li><li><p>Trials run with your permissions on your workloads; the README says to use trusted projects and disposable data. A tool that executes your code repeatedly to time it is a code-execution surface.</p></li><li><p>Platform coverage in the validation run is partial — two operating systems tested locally, a third not — and it says so.</p></li></ul>
-<h2 id="review-checklist-for-a-performance-patch-tool">Review checklist for a performance-patch tool</h2>
-<ul><li><p>Does it report a verdict for "I could not establish this", and does that verdict <em>block</em> the apply, or merely annotate it?</p></li><li><p>Are candidate and baseline interleaved, or timed in blocks? Block timing attributes machine drift to your change.</p></li><li><p>Does the sample size adapt when the result is close, and is the extension recorded in the output?</p></li><li><p>Is the acceptance threshold a point estimate or a confidence bound? A bound is what makes a refusal possible.</p></li><li><p>Is memory measured alongside time, so a trade is visible rather than silent?</p></li><li><p>In the published results, how many rows are the project's own examples and how many are foreign codebases?</p></li><li><p>How many of the foreign cases did the tool solve unaided, as opposed to finding the hotspot and handing it over?</p></li><li><p>Where does a trial run, and when exactly do your files change?</p></li><li><p>What does the tool include in its baseline that is not your program — a launcher, a compiler, a runtime start?</p></li></ul>
+<ul>
+<li>The demo recording in the README is captioned as skipping waiting time, with the note that the table beneath it comes from a separate run. A project labelling its own demo as not-the-measurement is rare and should raise, not lower, your trust.</li>
+<li>Trials run with your permissions on your workloads; the README says to use trusted projects and disposable data. A tool that executes your code repeatedly to time it is a code-execution surface.</li>
+<li>Platform coverage in the validation run is partial — two operating systems tested locally, a third not — and it says so.</li>
+</ul>
+<h2>Review checklist for a performance-patch tool</h2>
+<ul>
+<li>Does it report a verdict for "I could not establish this", and does that verdict <em>block</em> the apply, or merely annotate it?</li>
+<li>Are candidate and baseline interleaved, or timed in blocks? Block timing attributes machine drift to your change.</li>
+<li>Does the sample size adapt when the result is close, and is the extension recorded in the output?</li>
+<li>Is the acceptance threshold a point estimate or a confidence bound? A bound is what makes a refusal possible.</li>
+<li>Is memory measured alongside time, so a trade is visible rather than silent?</li>
+<li>In the published results, how many rows are the project's own examples and how many are foreign codebases?</li>
+<li>How many of the foreign cases did the tool solve unaided, as opposed to finding the hotspot and handing it over?</li>
+<li>Where does a trial run, and when exactly do your files change?</li>
+<li>What does the tool include in its baseline that is not your program — a launcher, a compiler, a runtime start?</li>
+</ul>
 </article>
-<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/fast-anything-port-hot-functions-to-rust/">fast-anything: port only the hot functions to Rust, gated on replayed real calls</a><span class="label">R217 · AI-built software and its verification</span><span class="why">the same tool one rewrite apart, and the gate moved with the premise - the earlier design replays recorded real calls against a ported function, this one interleaves timing runs against the original and refuses what it cannot prove.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/not-a-compiler-and-the-readme-says-so/">Not a compiler, and the README says so: Rune&#x27;s budgeted AI build step and its pre-registered 53.5%</a><span class="label">R564 · Agent architecture</span><span class="why">two build tools with almost the same acceptance rule, a confidence lower bound over paired interleaved samples, and both publish a case where a real candidate was refused by it.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-mode-its-own-readme-advises-against/">The mode its own README advises against: an agent security auditor that publishes what it costs and what it misses</a><span class="label">R796 · AI-built software and its verification</span><span class="why">a third verdict that blocks rather than annotates - `needs_validation` there, inconclusive here - in both cases the honest answer to &quot;I could not establish this&quot;.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/shrink-anything-test-gated-deletion/">shrink-anything: delete dead code, keep the cut only if your tests still pass</a><span class="label">R270 · AI-built software and its verification</span><span class="why">the same author&#x27;s two tools on one structure, an automated edit kept only when a recorded check refuses the bad ones.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/nine-failing-tests-and-a-403/">Nine failing tests and a 403: an evidence-first method for choosing the next modernization step</a><span class="label">R812 · AI-built software and its verification</span><span class="why">two gates that make the honest weaker answer a first-class result rather than an error - one refuses to apply a patch it cannot prove, the other accepts a named lower rung with its residual risk written down.</span></li></ul><p><a href="/research/map/#R809">See R809 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/fast-anything-port-hot-functions-to-rust/">fast-anything: port only the hot functions to Rust, gated on replayed real calls</a><span class="label">R217 · AI-built software and its verification</span><span class="why">the same tool one rewrite apart, and the gate moved with the premise - the earlier design replays recorded real calls against a ported function, this one interleaves timing runs against the original and refuses what it cannot prove.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/not-a-compiler-and-the-readme-says-so/">Not a compiler, and the README says so: Rune&#x27;s budgeted AI build step and its pre-registered 53.5%</a><span class="label">R564 · Agent architecture</span><span class="why">two build tools with almost the same acceptance rule, a confidence lower bound over paired interleaved samples, and both publish a case where a real candidate was refused by it.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-mode-its-own-readme-advises-against/">The mode its own README advises against: an agent security auditor that publishes what it costs and what it misses</a><span class="label">R796 · AI-built software and its verification</span><span class="why">a third verdict that blocks rather than annotates - `needs_validation` there, inconclusive here - in both cases the honest answer to &quot;I could not establish this&quot;.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/shrink-anything-test-gated-deletion/">shrink-anything: delete dead code, keep the cut only if your tests still pass</a><span class="label">R270 · AI-built software and its verification</span><span class="why">the same author&#x27;s two tools on one structure, an automated edit kept only when a recorded check refuses the bad ones.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/nine-failing-tests-and-a-403/">Nine failing tests and a 403: an evidence-first method for choosing the next modernization step</a><span class="label">R812 · AI-built software and its verification</span><span class="why">two gates that make the honest weaker answer a first-class result rather than an error - one refuses to apply a patch it cannot prove, the other accepts a named lower rung with its residual risk written down.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/every-bound-is-an-integer/">Every bound is an integer, and every ceiling is checked afterwards: an autonomous optimisation loop read from its own limits documents</a><span class="label">R1109 · Agent principles and patterns</span><span class="why">the same tool one major version on - the earlier reading took version 3 and its two honest tables, and this one takes version 4’s autonomous search, whose bounds and arbitration rules did not exist then.</span></li></ul><p><a href="/research/map/#R809">See R809 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
 </main>
 <!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
 </body>
