@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Five reproducible demos, four of them benchmark tasks, and nothing that scores the result · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1095 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Five reproducible demos, four of them benchmark tasks, and nothing that scores the result</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-23</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://github.com/NVIDIA/NOCA" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">computer-use</span><span class="tag">desktop-agent</span><span class="tag">benchmarks</span><span class="tag">evals</span><span class="tag">reproducibility</span><span class="tag">self-verification</span><span class="tag">measurement-gap</span><span class="tag">agent-sandboxing</span></div>
+</header>
+<article class="article"><p>NVIDIA's open computer-use agent ships a folder of demonstrations you can run yourself: the exact
+prompt it was given, a script that prepares the target machine, the input files, and the
+publisher's own account of what its recorded run cost. That is considerably more than a video, and
+the tree is worth reading as an artifact in its own right rather than as marketing for the agent.
+Read carefully, it says three things the demonstrations are usually taken to say the opposite of.</p>
+<p><img alt="Five demo folders, four benchmark items, and no scorer: what each demo is, what its recorded run cost, and what verifies it" loading="lazy" src="/research/img/2026-12-24-noca-demos-no-scorer.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the repository's own published figures; the tenfold cost span and
+the video-to-folder count are computed here.</em></p>
+<h2>What is actually in the tree</h2>
+<p>Five demos. A photo given the colour grade of another in GIMP; a screen recorder installed and a
+seven-page site exported as a GIF under 1 MiB; a street photograph located to a corner in Street
+View; a missing analog front-end chip added to a KiCad board and its copper routed; a two-leg rail
+journey booked on a sold-out route inside the travellers' constraints on seats, arrival time and
+cost. Each folder carries <code>prompt.txt</code> as given, a <code>setup.sh</code> that resets what the demo changes,
+and either the inputs or a script that fetches them.</p>
+<p>The published costs are the interesting part, and the unit changes under you. The summary table
+gives <strong>about 30</strong> and <strong>about 80 model requests</strong> for the two quick demos, then <strong>about 30
+minutes</strong>, <strong>about 1.7 hours</strong> and <strong>about 2.6 hours</strong> for the three long ones. So no column
+compares across rows. The two largest request counts — <strong>about 260</strong> for the train booking and
+<strong>about 290</strong> for the circuit board — are not in the table at all; they appear in a caveat
+paragraph and on each demo's own page. Across every count the repository publishes the span is
+<strong>15 to 290 model requests</strong>, and across the recorded runs alone <strong>30 to 290</strong>, roughly tenfold.
+Most of those requests carry a screenshot, which is the number anyone pricing this needs.</p>
+<p>Four of the five inputs belong to the <strong>OSWorld-V2</strong> benchmark — tasks 061, 045, 107 and 065 —
+fetched from a gated dataset the reader must request access to. Only the geolocation demo is the
+publisher's own, and it is also the only one with no download and a stated ground truth. The same
+repository reports <strong>44.4% full success (83.0% with partial credit) on OSWorld 2.1 over 108 tasks</strong>.
+The repository does not say whether these four were among the scored items, so the connection is
+provenance rather than arithmetic — but the shape is clear enough: the showcase is drawn from a
+benchmark suite on which the system completes fewer than half of the tasks in full, and the
+showcase shows the ones that worked.</p>
+<h2>The sentence the whole tree turns on</h2>
+<blockquote>
+<p>Nothing here scores the result.</p>
+</blockquote>
+<p>It is the last line of the parent README, and every demo page repeats a version of it: <em>the agent's
+own final check is the only verification</em>. The circuit-board page goes further and says the agent
+can report success with design-rule problems still on the board; the geolocation page says it can
+settle on a confident wrong answer; the GIF page says to play the GIF yourself.</p>
+<p>This is honest, and it is also the thing a reader takes away backwards. A demonstration with a
+prompt, a setup script and a recorded run is <strong>reproducible as a procedure and not as a result</strong>.
+Re-running it gives you another sample from the same distribution, judged by the same agent that
+produced it. If you want to know whether the system can do the task, the 44.4% is the number; the
+demo folder tells you what the task looks like and what it costs, which are different and useful
+questions.</p>
+<h2>Three details that complicate "it completed these tasks"</h2>
+<p><strong>The recorded run was not fully autonomous.</strong> On the circuit board, the agent asked a question
+part-way through and was told to continue on its own judgement. That is a reasonable thing for an
+agent to do and a reasonable thing for an operator to answer. It is not what "completed the task"
+implies, and the page says so where a reader is least likely to look.</p>
+<p><strong>A run reports neither its finish nor its pause.</strong> The documented loop is polling <code>task status</code>:
+<code>awaiting_input</code> means it has stopped and nothing will happen until you answer. The GIF demo makes
+the sharpest version of this — in the publisher's own CLI test the agent had a valid 1920x1080,
+17.5-second, 778 KB file on the desktop after about 25 minutes, <strong>then stalled inside its own final
+check</strong> and was stopped at 37 minutes. The task had succeeded; the only component able to say so was
+the component that hung. The page's advice is to look at the desktop before assuming nothing was
+produced.</p>
+<p><strong>The reproduction path is not the recorded path.</strong> The recorded runs used one vision-capable model
+for every role, with the planner and final check at maximum reasoning effort and a 128,000-token
+output limit, a single model request allowed to run for <strong>up to an hour</strong>, and a task for up to
+fifteen. The packaged sandbox configuration sets no reasoning effort and no output limit, and caps
+each model request at <strong>180 seconds</strong> — and the command-line tool has no option to change it yet.
+The twenty-fold gap falls exactly on the long planning requests the tasks are said to need.</p>
+<p>A smaller asymmetry worth noting: five task videos, five demo folders, <strong>three in common</strong>. The two
+most striking videos — reproducing a CAD part by watching a video of someone modelling it, and
+working through co-author comments in a live LaTeX project — have no reproducible setup at all.</p>
+<h2>If you are evaluating a computer-use agent</h2>
+<ol>
+<li>Ask what scores each demonstration, and treat "the agent's own final check" as unscored.</li>
+<li>Get the cost in one unit across all tasks. A table mixing requests and wall-clock hides its own
+   largest numbers, and the per-request screenshot is where the money goes.</li>
+<li>Find out whether a human answered anything during the run you are being shown.</li>
+<li>Check whether the configuration that produced the recorded run is reachable through the
+   interface you will use. A timeout in the packaged defaults can make a published result
+   unreproducible without anyone misstating a thing.</li>
+<li>Separate "procedure you can repeat" from "result you can expect", and get the suite-level success
+   rate for the second.</li>
+<li>Where demonstrations are drawn from a benchmark, ask which items and how the system scored on
+   the rest of that suite.</li>
+<li>Treat a silent stall as a likely outcome, not an edge case: check for the artifact before
+   concluding the run failed.</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/six-capability-numbers-and-no-security-numbers/">Six capability numbers and no security numbers: five controls for computer-use agents</a><span class="label">R990 · Agent principles and patterns</span><span class="why">the same repository read on its other axis - the other took the security controls and the benchmark table, this one takes the demonstration tree, its costs and its absent scorer.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/twelve-public-evals-grader-weakest-link/">Twelve public evals, audited: the grader is now the weakest link</a><span class="label">R287 · Agent principles and patterns</span><span class="why">twelve public evaluations where the grader was the weakest link, against five demonstrations whose grader is the agent itself.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-live-feed-instead-of-a-screenshot-loop/">A screenshot loop replaced by a live video feed, and a 10x with no task attached</a><span class="label">R844 · Agent principles and patterns</span><span class="why">a computer-use agent whose headline speed-up halved on real tasks, beside a showcase drawn from a suite the same system completes under half of.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-graders-got-milder-at-ten-at-night/">The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job</a><span class="label">R1058 · Agent principles and patterns</span><span class="why">pricing a judge by pointing it at work it did not produce, against a demo tree with no judge at all.</span></li></ul><p><a href="/research/map/#R1095">See R1095 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

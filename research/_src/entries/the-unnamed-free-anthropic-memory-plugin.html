@@ -1,0 +1,109 @@
+<p>A 37-second Instagram reel from <strong>Biggest AI Nerd</strong> (@biggest.ai.nerd, posted 13 Dec 2026) says
+that Claude's memory degrades your results over time, because it "drags along every old task, every
+old mistake and every useless detail", and that wiping memory is the wrong fix. The right one, it
+says, is "the free Anthropic plugin", which keeps only what matters, cleans up its own memory by
+itself and corrects what is no longer true. The plugin is never named, on screen or in the caption.
+To get it you comment "AI" and the creator DMs you.</p>
+<p><img alt="Twelve frames from the reel at roughly 3-second steps: &quot;Every chat makes Claude dumber&quot;, a pile
+of &quot;Old task / Old mistake / Useless detail&quot; cards, &quot;Wipe its memory?&quot;, &quot;Keep what matters&quot;,
+&quot;Anthropic's free plugin&quot; behind a padlock, &quot;Fixes what's no longer true&quot;, &quot;Comment AI&quot;" loading="lazy" src="/research/img/2026-12-24-biggest-ai-nerd-claude-memory-reel.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>Frames from the reel. At the point where the plugin would be named (24 s), the card shows a padlock.</em></p>
+<p>Engagement as of 24 Dec 2026 (a snapshot): 278 likes and <strong>1,392 comments</strong>, five
+comments for every like. That ratio is the comment gate working, not a measure of interest in the
+content.</p>
+<h2>What the reel gets right</h2>
+<p>The underlying problem is real, and Anthropic has written about it. Memory that only accumulates
+gets worse: stale facts sit next to current ones, and an injected memory layer that grows without
+pruning costs context and attention on every call. Anthropic's own guidance on agent memory
+(R147, and the memory evals cited in R036) says to keep the always-loaded layer small, push detail behind links, and run an
+offline pass that checks notes against what actually happened and corrects or drops them. "Don't
+wipe it, curate it" is a fair one-line summary of that position.</p>
+<p>What the reel does not show is any measurement. "Gets dumber with every chat" is a chart with no
+axes; nothing in the reel or caption tests it.</p>
+<h2>Which plugin it can be</h2>
+<p>The reel blurs two products. "Every chat" and "Claude remembers more about you and your projects"
+describe the memory in the Claude apps; the hashtags and "Claude or Claude Code" point at Claude
+Code, which is where plugins live. A plugin cannot change how claude.ai chat memory works.</p>
+<p>Anthropic's official plugin marketplace (<code>anthropics/claude-plugins-official</code>, marketplace file as of
+24 Dec 2026, 316 plugins) has exactly one <strong>Anthropic-authored</strong> plugin whose name or description
+mentions memory:</p>
+<ul>
+<li><strong>claude-md-management</strong> (v1.0.0, "keep project memory current"). It has two parts. The
+  <code>claude-md-improver</code> skill finds every CLAUDE.md in a repository, grades each from A to F against
+  the current codebase (commands, architecture, gotchas, conciseness, currency), and <strong>must print
+  the report before changing anything</strong>; it edits only after you approve. The <code>/revise-claude-md</code>
+  command reviews the current session for missing context (commands found, quirks hit) and shows the
+  proposed one-line additions before writing them.</li>
+</ul>
+<p>A second memory plugin is <strong>listed in</strong> that marketplace but is <strong>not by Anthropic</strong>:</p>
+<ul>
+<li><strong>remember</strong> (Digital-Process-Tools/claude-remember, v0.47.0). It hooks the session lifecycle,
+  has Haiku summarise each exchange into <code>now.md</code>, compresses that hourly into a daily file and then
+  into <code>recent.md</code> and <code>archive.md</code>, and injects the stack at session start. It adds memory and
+  compresses it by age. Nothing in its description corrects facts that have stopped being true.</li>
+</ul>
+<p>So, set against the caption:</p>
+<table>
+<thead>
+<tr>
+<th>Caption claim</th>
+<th>claude-md-management</th>
+<th>remember (third party)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Free Anthropic plugin"</td>
+<td>Yes</td>
+<td>Free, but not Anthropic's</td>
+</tr>
+<tr>
+<td>"Only remembers what really matters"</td>
+<td>Partly: concise one-line rules</td>
+<td>Partly: layered compression</td>
+</tr>
+<tr>
+<td>"Cleans up its own memory by itself"</td>
+<td><strong>No</strong>: report first, edits on your approval</td>
+<td>Compresses automatically; does not prune by relevance</td>
+</tr>
+<tr>
+<td>"Corrects what's no longer true"</td>
+<td>Yes, for CLAUDE.md against the codebase</td>
+<td>Not described</td>
+</tr>
+<tr>
+<td>Fixes chat memory in the Claude apps</td>
+<td>No</td>
+<td>No</td>
+</tr>
+</tbody>
+</table>
+<p>The description that best fits "cleans up by itself and corrects what's no longer true" is
+Anthropic's <strong>dreaming</strong> pass (R532, R966): a scheduled offline job that reconciles stored memories
+against past sessions, with versioned memory so a bad rewrite can be undone. That is a platform
+feature of Claude Managed Agents, not a free plugin you install.</p>
+<p><strong>Not verified:</strong> which plugin the creator actually DMs. The link is gated behind a comment, so the plugin it points to is unknown. The most likely candidate on the evidence is claude-md-management, which would make
+the reel's description accurate in spirit and wrong on the one property it leads with: it is
+deliberately <em>not</em> automatic.</p>
+<h2>Failure modes in the pitch</h2>
+<ul>
+<li><strong>Automatic memory cleanup is the risky version, sold as the feature.</strong> An unattended rewrite of
+  memory can delete the one rule that mattered. Anthropic's own plugin puts a human approval step in
+  front of every edit, and the managed dreaming pass leans on versioning so its edits are
+  reversible. A tool that "cleans up by itself" without either is the thing to be wary of.</li>
+<li><strong>Category blur.</strong> Advice about chat memory in the apps and a Claude Code plugin that edits files
+  in a repository are different systems with different controls.</li>
+<li><strong>A comment gate in front of a public link.</strong> The plugin's page is one click away in the official
+  marketplace. The gate exists to grow the account, and it hides the name you would need to check
+  the claim.</li>
+</ul>
+<h2>Review checklist, for any "memory fix" plugin</h2>
+<ol>
+<li>Who wrote it? A listing in Anthropic's marketplace is not Anthropic authorship; read the
+   <code>author</code> field.</li>
+<li>Does it edit memory without asking? If so, is there a version history or a diff you can undo?</li>
+<li>What does it inject at session start, and how big does that get after a month?</li>
+<li>Does anything in it check a stored fact against the current state, or does it only compress by age?</li>
+<li>Does it touch the memory you actually care about (CLAUDE.md, a memory directory, the apps' memory)?</li>
+</ol>

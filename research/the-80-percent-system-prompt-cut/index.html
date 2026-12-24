@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The 80% system-prompt cut: six context rules that expired with Claude 5, and a Short that merged two posts · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1096 · Harness tips › Harness tips</span>
+  <h1>The 80% system-prompt cut: six context rules that expired with Claude 5, and a Short that merged two posts</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-20</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://www.youtube.com/shorts/EERGITK3qzA" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">harness-config</span><span class="tag">context-engineering</span><span class="tag">prompting</span><span class="tag">agent-skills</span><span class="tag">tool-design</span><span class="tag">youtube-short</span><span class="tag">claim-checking</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><strong>Sources:</strong> <a href="https://www.youtube.com/shorts/EERGITK3qzA">Agentic Engineering, "Anthropic removed 80% Claude system prompt"</a> (YouTube Short, 20 Dec 2026, 1:57, auto-captions); checked against Thariq Shihipar, <a href="https://claude.dev/blog/the-new-rules-of-context-engineering-for-claude-5-generation-models/">The new rules of context engineering for Claude 5 generation models</a> (claude.dev blog, Engineering, 24 Jul 2026) and Lance Martin, <a href="https://claude.dev/blog/unhobbling-agent-harnesses/">Unhobbling agent harnesses</a> (claude.dev, 8 Dec 2026; R748).</p>
+<p><img alt='Title card of the Short: "Your AI agent has a new kind of technical debt"' loading="lazy" src="/research/img/2026-12-24-agentic-eng-80pct-prompt-cut-card.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The Short's title card. Image: Agentic Engineering, YouTube.</em></p>
+<h2>What the Short says</h2>
+<p>A two-minute talking-head video. Anthropic "removed over 80% of Claude Code's system prompt without seeing a measurable drop in coding performance". Following Microsoft's FreeHand result (R495), the presenter says Anthropic "today" published the idea that engineering which helped older models can become counterproductive for newer ones, constraints Anthropic calls "hobbles" (the captions render it "hubbles"). Two experiments: a reviewer agent checking every tool call raised cost by "90%" with no accuracy gain, and forced delegation to a specialist raised cost by 55%, with the main agent often redoing the specialist's work. The lesson: this is a new kind of technical debt. A model upgrade can make existing prompts unnecessary or harmful, so an upgrade should come with an audit of what can be deleted. Anthropic now ships audit commands for prompts, skills, tool definitions and custom harnesses. The presenter adds that this does not mean removing security boundaries or permission checks.</p>
+<h2>Checked against the sources</h2>
+<p>The Short merges <strong>two separate Anthropic posts, five months apart</strong>, and presents them as one announcement made "today".</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>The Short</th>
+<th>What the sources say</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>80% of the system prompt removed, no measurable drop</td>
+<td>Correct, and the figure is from <strong>Shihipar's July post</strong>: "over 80% of Claude Code's system prompt for models like Claude Opus 5 and Claude Fable 5 with no measurable loss on our coding evaluations." Those evaluations are internal and not published, so this is the vendor's own claim and can't be checked from outside.</td>
+</tr>
+<tr>
+<td>"Today Anthropic published"</td>
+<td>The Short went up on 20 Dec 2026. The 80% post is from 24 Jul 2026 and the unhobbling post from 8 Dec 2026. Neither was published that day.</td>
+</tr>
+<tr>
+<td>Reviewer on every tool call: +90% cost, no accuracy gain</td>
+<td><strong>+89%</strong> (1.81¢ to 3.42¢ per ticket) in the unhobbling post, on a toy support-desk benchmark with small samples. Rounded, and the source is correct.</td>
+</tr>
+<tr>
+<td>Forced delegation: +55%, main agent repeats the work</td>
+<td>+55% (1.63¢ to 2.52¢) in the unhobbling post. Correct, same toy benchmark.</td>
+</tr>
+<tr>
+<td>Audit commands for prompts, skills, tools and harnesses</td>
+<td>Correct: <code>/doctor</code> (<code>claude doctor</code>) in Claude Code for skills and CLAUDE.md, and <code>/claude-api prompt-audit</code> and <code>/claude-api harness-audit</code> for custom harnesses (unhobbling post).</td>
+</tr>
+<tr>
+<td>Don't remove security boundaries</td>
+<td>Matches the unhobbling post: keep a narrow tool where it enforces a boundary, and keep hard limits as backstops.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Short's argument holds up. Its dating does not, and the post its title cites is not the one its numbers come from. The July post is the more useful of the two for anyone who maintains CLAUDE.md files or skills, and it is summarised below.</p>
+<h2>The July post: what changed and why</h2>
+<p>The cause Shihipar names is <strong>overconstraint that conflicts with itself</strong>. In transcripts of Anthropic's own Claude Code use, one request could carry "leave documentation as appropriate" from the system prompt, "DO NOT add comments" from a skill and a user request that implied a third thing. The model can usually work out the intent, but it has to spend reasoning on reconciling the rules first. Rules that were added to prevent worst cases on older models could be deleted and replaced with context and judgement.</p>
+<p><img alt="Six old rules struck through, each pointing to its replacement" loading="lazy" src="/research/img/2026-12-24-claude5-context-rules-then-now.png" style="max-width:100%;height:auto"/></p>
+<p><em>The post's six "then and now" headings. Image: claude.dev.</em></p>
+<ol>
+<li><strong>Rules to judgement.</strong> The old prompt said, in part: "In code: default to writing no comments. Never write multi-paragraph docstrings or multi-line comment blocks — one short line max." The new one says: "Write code that reads like the surrounding code: match its comment density, naming, and idiom." The old rule was wrong for some tasks (documentation, complex code), and the cost was accepted only because older models misjudged comments without it.</li>
+<li><strong>Examples to interface design.</strong> Examples now narrow the model's "exploration space". The TodoWrite tool description shrank from about 9,100 characters of when-to-use lists and worked examples to one sentence, a status enum (pending, in_progress, completed) and one rule: only one task in progress at a time. The schema carries the guidance.</li>
+<li><strong>Everything upfront to progressive disclosure.</strong> Code review and verification guidance moved out of the system prompt into skills. Some tools are deferred and loaded through a tool search, so more tools fit without taking up context. The advice for CLAUDE.md and SKILL.md is a tree of files loaded when needed, not one central file of every practice.</li>
+<li><strong>Repetition to simple tool descriptions.</strong> Older models needed instructions repeated, or followed the end of the context more than the start. Tool usage now lives in the tool description only, not duplicated in the system prompt.</li>
+<li><strong>CLAUDE.md as memory to auto-memory.</strong> The <code>#</code> hotkey for writing to CLAUDE.md gave way to Claude saving relevant memories itself.</li>
+<li><strong>Simple specs to rich references.</strong> Plans and specs can be HTML artifacts, test suites, code to port or rubrics that verifier agents grade against. The post also says code beats prose as a reference: an HTML mockup works better than a description or a screenshot.</li>
+</ol>
+<p><strong>Where to apply it:</strong> system prompts matter mainly to people building their own harness. CLAUDE.md should be short, say what the repo is for and spend most of its tokens on gotchas, never on what the model can see in the file tree. Skills should be light guides that encode team-specific opinions, constrained only where it matters, and split into files when long.</p>
+<h2>Why it matters for a staff engineer</h2>
+<ul>
+<li><strong>Prompt text has a model-version expiry date.</strong> The unit of review is not "is this instruction true" but "does this instruction still pay for its tokens and its conflicts with the next model". Re-run your evals on score and cost at every upgrade and delete what no longer pays (the same habit R748 recommends).</li>
+<li><strong>Conflicting rules cost even when the model resolves them.</strong> Three sources of guidance (system prompt, skill, user) that disagree spend the model's reasoning on reconciliation. Audit across layers, not one file at a time.</li>
+<li><strong>Move guidance into structure.</strong> An enum, a tool boundary or a deferred skill steers more cheaply than a paragraph. That is the most portable lesson for anyone writing their own tools.</li>
+</ul>
+<h2>Caveats</h2>
+<ul>
+<li>"No measurable loss" rests on Anthropic's internal coding evals, which are not published. There is no before-and-after token count, and no breakdown of how much of the 80% came from moving text elsewhere (skills, tool descriptions) rather than deleting it. Some of the cut is relocation, not removal.</li>
+<li>The advice is written for Claude 5 generation models. Nothing in either post shows it carries over to other vendors' models or to smaller models.</li>
+<li>The unhobbling numbers come from a toy benchmark with small samples and single runs (see R748's caveats).</li>
+<li>The Short's captions are automatic, and identifiers in them are approximate ("hubbles" for hobbles, "Claude's code" for Claude Code).</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Does any CLAUDE.md, skill or system prompt you maintain carry a "never" or "always" rule that was added for an older model? Is it still needed?</li>
+<li>Do any two layers (system prompt, skill, CLAUDE.md, tool description) give the same instruction, or contradicting ones?</li>
+<li>Could a worked example in a tool description be replaced by a better parameter schema?</li>
+<li>Is guidance that only some tasks need loaded every time instead of on demand?</li>
+<li>After the last model upgrade, did anyone re-run the evals with the old scaffolding removed?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t5)"><a class="to" href="/research/unhobbling-agent-harnesses/">Unhobbling agent harnesses: nine patches that now cost money without buying accuracy</a><span class="label">R748 · Harness tips</span><span class="why">the source of the Short&#x27;s reviewer (+89%) and delegation (+55%) numbers and its audit commands; that one prices nine harness patches, this one is the earlier post on which prompt rules expired.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/fold-subagents-into-main-loop/">Fold subagents into the main loop: one agent, progressive disclosure, fewer handoffs</a><span class="label">R132 · Agent architecture</span><span class="why">Anthropic&#x27;s single-agent article cites the same 80% cut as an outcome of progressive disclosure, the mechanism this post describes in detail.</span></li><li style="--c:var(--t5)"><a class="to" href="/research/rethinking-claude-code-best-practices/">Rethinking Claude Code best practices: the five jobs that moved off your plate</a><span class="label">R139 · Harness tips</span><span class="why">the same CLAUDE.md advice from the Claude Code team - keep only what the code cannot show - and the /doctor audit this post introduces.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/always-at-startup-skills-context-cost/">Always, at startup: the context cost the skills docs deny</a><span class="label">R407 · Agent principles and patterns</span><span class="why">progressive disclosure of skills, which this post credits for part of the cut, and what loading skills on demand actually costs in context.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-that-decides-least/">The harness that decides least: a shell, a memory file and a meter</a><span class="label">R495 · Agent principles and patterns</span><span class="why">Microsoft&#x27;s FreeHand minimal-harness result, which the Short opens with as the idea Anthropic&#x27;s posts extend.</span></li></ul><p><a href="/research/map/#R1096">See R1096 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
