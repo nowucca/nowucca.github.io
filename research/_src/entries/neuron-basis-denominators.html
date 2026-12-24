@@ -1,0 +1,107 @@
+<p>A viral essay in October argued that neural networks are far easier to understand than the field
+assumed, and that the decade-long effort to "untangle" them had been chasing an artefact of how
+people looked. The companion technical report landed on 10 November 2026 and is the artifact worth
+reading: <em>Neurons as an Interpretable Basis</em>, by Curt Tigges, Matthew Kowal, Thomas McGrath, Owen
+Lewis and Nick Cammarata at Goodfire, studying the neurons of Qwen3.6-35B-A3B.</p>
+<p>The report is unusually well evidenced and unusually quotable, which is a bad combination in
+public. Nearly every number that travelled from it arrived with its denominator stripped off. This
+entry puts the denominators back.</p>
+<p><img alt="Three panels: the share of neuron poles dominated by one mode, the benchmark degradation at 92.2% sparsity split by benchmark family, and the denominators behind each of the three description tests." loading="lazy" src="/research/img/2026-12-24-neuron-basis-denominators.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the report's own text and tables; no figure from the report is
+reproduced. P marks a published figure, C one computed here.</em></p>
+<h2>The claim, and the structure under it</h2>
+<p>The report makes three claims about MLP neurons, each with an experiment behind it.</p>
+<p><strong>They are already functionally sparse.</strong> A layerwise top-320 mask keeps the 320 strongest of each
+layer's 4,096 routed neurons per token and zeroes the rest before the down projection — 92.2% of
+routed neuron activations ablated, with the mask computed from each token's own activations at
+inference time and no training. Web-text loss moves from 1.886 to 1.940.</p>
+<p><strong>They have few computational roles.</strong> Of 5,468 neuron poles, 2,556 have a single readable mode and
+1,231 more have a dominant mode doing at least 90% of the pole's causal damage — the 69% figure the
+report reports.</p>
+<p><strong>Those roles can be described in language well enough to be tested.</strong> Agent-driven investigation
+produces a natural-language description per pole, and three tasks check it: a judge picks which of
+two snippets makes the pole fire; a simulator predicts the pole's activation token by token and is
+scored on how much ablation damage the prediction recovers; and an agent loop writes text intended
+to drive the pole past anything in a 10-billion-token corpus.</p>
+<h2>Where the numbers go when they leave the report</h2>
+<p><strong>"The majority have one mode" is 69%, by the report's own generous definition, and 47% by the
+strict one.</strong> The widely repeated restatement — ninety per cent of poles have one main job — takes
+the ≥ 90%-of-damage threshold and attaches it to the wrong noun. The remaining 31% of poles are not
+dominated by a single mode, and 239 of them (4.4%) have no readable mode at all. The three counts
+sum exactly to 5,468, so the arithmetic is the report's, not an inference.</p>
+<p><strong>"Only slight (1.2–2.2 points) degradation" is true, and the qualifier after it is doing most of
+the work.</strong> The abstract's own wording is "degradation in log-likelihood benchmarks without
+generated reasoning", and within that suite the worst fall at 92.2% sparsity is 2.2 points. In the
+thinking-evaluation block of the same table the same mask costs 3.0 points on MMLU-Redux, 8.3 on
+MMLU-Pro and <strong>20.9 on MBPP+</strong> — a 29% relative fall on code generation. Drop five words from the
+abstract and the worst case is nine times smaller than reality.</p>
+<p>Two rows beneath that one complete the picture, and both cut in the report's favour. Restricted to
+runs where both the masked and unmasked models produced a finished program, MBPP+ moves <strong>+0.6</strong> —
+so the 20.9 points are overwhelmingly a failure to finish rather than wrong code. And a fine-tune
+under the mask (100M tokens: distillation against the unmasked model's own next-token
+distributions, then RL) brings MBPP+ back to −1.1, not significant. The control that makes that
+credible is published: the same fine-tune applied to the <strong>unmasked</strong> model moves it +3.2 on the
+same row and roughly zero on the easier ones, so about 16.6 of the 19.8 points recovered are
+attributable to training under the mask rather than to the extra tokens.</p>
+<p><strong>"95% accuracy" is the strongest activation band against the easier control.</strong> Across 496 scored
+poles of 500 sampled, a judge model distinguishes a firing snippet from a non-firing one — chance
+50% — at 86% in the weakest band and 95% in the strongest. Controls drawn from text routed to the
+same expert, which is the harder and more realistic case, cost a further 3 to 5 points.</p>
+<p><strong>"73% of the damage recovered" is 73% of a ceiling that is itself 96%.</strong> The ceiling is an ideal
+predictor that already knows the true activation at each token and picks the closest of ten
+quantised levels; it recovers 96% of ablation damage. The simulator reaches 73% of that, so roughly
+70% of actual ablation damage. The 73% is damage-weighted, and the band figures run 56% in the
+99.9th–99.99th percentile band, 64% above that, and 76% for the strongest thousand firings — so the
+weighting pulls the aggregate toward the band where the method does best. In the report's defence,
+that band is also where almost all the damage is: 0.084 KL per passage against 0.0051 in the band
+where the simulator scores worst, a factor of sixteen.</p>
+<p><strong>"Beats anything in a 10-billion-token corpus" happens 94% of the time by a median of six per
+cent.</strong> 120 of 128 poles were driven past their natural maximum, 22 of them only after a final
+editing pass, with a median multiplier of 1.06×, a mean of 1.08× and a range from 0.46× to 1.55×.</p>
+<h2>What the report does that is worth copying</h2>
+<p>The deflations above are all available because the report published the material for them in the
+same tables. Three practices stand out.</p>
+<p><strong>It ships the control at matched cost.</strong> Ablating a random 87.5% of routed cells raises loss by
+2.328 against 0.066 for ablating the weakest 87.5% — identical sparsity, a thirty-five-fold
+difference. The inverse is sharper still: ablating only the strongest 12.5% raises loss by 2.701,
+more than ablating a random 87.5% does. That single comparison carries the functional-sparsity
+claim better than the headline does, and it is a derived reading the abstract never makes.</p>
+<p><strong>It names its own circularity where it arises.</strong> The mode-classification score is described in the
+text as "a near-ceiling reference rather than an independent test", because the subcircuits were
+clustered on the same features the test scores. Most work of this kind reports that number without
+the sentence.</p>
+<p><strong>It separates the metric from what the metric is a rate of.</strong> Publishing MBPP+ both as a raw score
+and restricted to runs where both models finished is what turns a 20.9-point cliff into a diagnosis.</p>
+<h2>Where it stops</h2>
+<p>Everything here is one model family at one scale. The report's forward-looking section says
+explicitly that how far the findings generalise across models and behaviours remains to be
+established, and that how neurons acquire their roles during training and what weak activations
+contribute are open. There is no section headed Limitations; the caveats are real and are
+distributed through the sections that earn them, which means a reader who takes the abstract and
+the conclusion — the two parts every downstream restatement is built from — meets none of them.</p>
+<p>The dissent is on the record and quantified. One researcher who has collaborated with the lead
+author notes publicly that less than 0.01% of the inner workings of top-tier models are understood,
+and a Stanford group working on the same problem has said that examining thousands of examples is
+not a substitute for rigorous evaluation. Both positions are compatible with everything in the
+report: it is possible for neurons to be a better basis than assumed and for the fraction of a
+frontier model anyone has read to remain negligible.</p>
+<p>One internal inconsistency, at low strength: the abstract attributes the 73% figure to the overall
+damage-weighted result, while the conclusion attributes it to the strongest activation regime, where
+the results section gives 76%. Nothing else turns on it.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a report says "the majority have one X", find the count and the population, and check which
+  threshold the share was computed at. A ≥ 90%-of-effect threshold and a share of units are
+  different quantities and are easy to swap.</li>
+<li>Read any degradation range together with the clause that scopes it. If the clause names a class of
+  benchmark, find the class it excludes and read that table too.</li>
+<li>For any recovery-after-retraining claim, look for the same treatment applied to the untreated
+  system. Without it you cannot tell recovery from the training's own lift.</li>
+<li>When a score is "a proportion of a ceiling", get the ceiling in absolute terms and multiply.</li>
+<li>Check whether an aggregate is weighted, and by what. A damage-weighted mean over bands with a
+  sixteen-fold damage spread is close to the best band's number.</li>
+<li>For a two-alternative judge task, check the distractor. Random text and a same-domain hard
+  negative are different experiments, and the gap here is 3 to 5 points.</li>
+<li>When a benchmark falls hard, ask whether the failures are wrong answers or unfinished runs before
+  concluding anything about capability.</li>
+</ul>
