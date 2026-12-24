@@ -1,0 +1,95 @@
+<p>A Git host now accepts post-quantum SSH keys. That is the first provider to have actually
+shipped the migration everyone has spent December writing inventories and
+deadlines about, so it is worth reading for what shipping looks like rather than for the
+announcement. The short version: the server side is done, the hard part is on the client, and two
+of the three places public-key cryptography appears in an SSH connection stay classical unless you
+go and change them.</p>
+<p><img alt="What an SSH connection protects, which hybrid algorithm now covers each part, whether it is on by default, and what stands between the feature and a migration" loading="lazy" src="/research/img/2026-12-24-pq-ssh-two-off-by-default.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the vendor's published figures and the advisory it cites; the
+default-on column and the advisory word check are computed here.</em></p>
+<h2>Three parts, three algorithms, one of them already on</h2>
+<p>An SSH connection uses public-key cryptography in three places, and the vendor's own table is the
+clearest thing in the post:</p>
+<ul>
+<li><strong>Key exchange</strong> keeps the session private, including against someone recording it today to
+  decrypt later. Now <code>mlkem768x25519-sha256</code>.</li>
+<li><strong>The host key</strong> proves you are talking to the server you meant. Now <code>ssh-mldsa44-ed25519</code>.</li>
+<li><strong>Your key</strong> proves you are you. Now <code>ssh-mldsa44-ed25519</code>.</li>
+</ul>
+<p>Each is a <strong>hybrid</strong>: a post-quantum algorithm paired with a classical one, so an attacker has to
+break both and a flaw in the newer construction does not leave you worse off than today. That
+choice is the right one and is worth noting precisely because it costs something — the public key
+runs to about 1,800 characters, which the vendor describes as much longer than an Ed25519 key.</p>
+<p><strong>Only the first of the three is on by default.</strong> OpenSSH has picked the post-quantum key exchange
+since 10.0, so most people's sessions are already protected against recorded-traffic attacks
+without anyone doing anything. The host key and your own key are not: the client keeps choosing a
+classical host key and your existing key until told otherwise, and nothing in the normal output
+says so. The migration is six manual steps per host — check your OpenSSH version, generate a key,
+upload it, fetch and fingerprint-check the new host key into <code>known_hosts</code>, put the two algorithms
+at the front of the client's lists, and verify with <code>ssh -v</code>.</p>
+<p>That gap between "supported" and "in use" is the whole engineering content of the announcement, and
+it is a familiar shape: <strong>a server-side capability plus a client-side default is a capability
+nobody has.</strong></p>
+<h2>Why this is about signatures, and why that argument is stronger than the usual one</h2>
+<p>The standard post-quantum argument is harvest-now-decrypt-later, and it is an argument about
+<em>confidentiality</em>: capture ciphertext today, read it when the machine exists. Applied to an
+authentication key it would be weak — nobody is recording your SSH handshakes.</p>
+<p>The post makes the sharper argument instead, and it is correct. <strong>Your public key is already
+public.</strong> Anyone can download a user's public SSH keys from a predictable URL on the host; that is
+a deliberate feature of every major Git host. So an attacker does not need to intercept anything,
+and does not need to have been watching. They need the published key and, eventually, a machine
+that can derive the private half from it — after which they push code as you.</p>
+<p>That reframes where post-quantum urgency sits. For encryption, the clock started when the traffic
+was recorded. For a published verification key, the clock started when you uploaded it, and the
+exposure is proportional to how long the key stays valid rather than to how much you used it.
+Signing keys, release keys and CI deploy keys all inherit the same reading.</p>
+<h2>What the advisory it cites actually says</h2>
+<p>The post attributes its urgency to a national security agency release of 2 December 2026, which it
+summarises as telling organizations "to list where they use SSH and move off these older
+algorithms". The release is public and does not mention SSH. What it asks for is an inventory of
+<strong>public-key algorithms, digital signatures and firmware validation mechanisms</strong> — with firmware
+named first, because firmware signatures and hardware roots of trust may be difficult or impossible
+to update over a device's life, so a quantum-vulnerable one bought today is a hardware replacement
+later.</p>
+<p>This is a fair specialisation rather than a misquote: SSH keys are digital signatures, and a Git
+host is right to tell its users what the instruction means for them. It is worth stating anyway,
+because the compression runs in a predictable direction. <strong>Every vendor reading a general
+cryptographic inventory instruction will report the part of it that their product covers</strong>, and an
+organisation assembling its inventory from vendor blog posts will finish with a thorough account of
+the protocols its suppliers sell and nothing about the firmware the advisory put first.</p>
+<h2>The constraints are the part to plan around</h2>
+<p>Four of them, all stated by the vendor:</p>
+<ol>
+<li><strong>OpenSSH 10.6 or later, on both ends.</strong> The macOS built-in is too old, and some current Linux
+   distribution releases do not ship it yet.</li>
+<li><strong>Keys generated by OpenSSH 10.5 are rejected.</strong> That version writes an earlier, experimental
+   format name, and the server refuses it. So moving early — the behaviour the advisory asks for —
+   produced keys that do not work, and the failure is a format-name mismatch rather than anything a
+   user would recognise as a version problem.</li>
+<li><strong>Not available in FIPS mode.</strong> This is the sharp one. The environments most likely to be under
+   a formal migration mandate are the ones running in a validated-cryptography mode, and that mode
+   cannot use the new key type at all. In the same documentation table, the FIPS note against the
+   existing modern algorithm is also a caution — so a FIPS deployment is pushed toward exactly the
+   algorithms the advisory wants inventoried.</li>
+<li><strong>The documentation still labels the classical modern algorithm "preferred"</strong>, in the same
+   key-type table that now carries the post-quantum row. Not wrong, given the client and server
+   requirements above, and worth knowing if you are writing an internal standard by reading the
+   vendor's.</li>
+</ol>
+<h2>Review checklist</h2>
+<ol>
+<li>For each Git host, check all three parts separately: key exchange, host key, user key. One
+   being post-quantum tells you nothing about the others.</li>
+<li>Verify with the client's own debug output rather than with the presence of a key. "I generated
+   and uploaded one" and "my connections use it" are different states.</li>
+<li>Treat a published verification key as exposed from the day it was uploaded, and set its lifetime
+   accordingly. Inventory signing and deploy keys alongside user keys.</li>
+<li>When a vendor summarises a cryptographic advisory, read the advisory. Expect the summary to be
+   true and narrower, and go and find the categories the vendor had no reason to mention.</li>
+<li>Check your validated-cryptography mode before planning a migration to an algorithm that may be
+   excluded from it.</li>
+<li>Before telling an organisation to move early, check which client versions produce keys the
+   server will accept. An early mover can produce an entire fleet of unusable keys.</li>
+<li>Ask what the rollout's documentation still calls "preferred". Defaults and labels are where a
+   project states what it actually expects people to use.</li>
+</ol>
