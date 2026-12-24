@@ -1,0 +1,66 @@
+<p>An agent workspace built inside a workflow-automation company and used daily by its own staff was
+released as open source on 24 December 2026 under Apache 2.0, labelled a research preview. Its
+README opens with four benchmark claims and publishes no number behind any of them. The same
+repository ships a carefully built evaluation for a question the README never makes a claim about.</p>
+<p><img alt="Three panels: each README claim against the repository's evidence, the retrieval eval that does
+exist, and a reporting hazard in its summary" loading="lazy" src="/research/img/2026-12-24-four-claims-no-numbers.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the repository as it stands at main. No figure from the project is
+reproduced.</em></p>
+<h2>The claims and what sits behind them</h2>
+<p>The README states, in bold, that the product beats three named comparator harnesses on pass rate,
+cost and speed on a named terminal benchmark; that it holds the top position on a named public
+leaderboard for open-weight models, naming three; that it is the best performing harness on that
+leaderboard; and that its memory is near state of the art on memory benchmarks.</p>
+<p>There is no score, no configuration, no task count, no run date, no result file and no link for any
+of them. A code search over the repository's default branch finds the leaderboard name, the phrase
+"state of the art" and the name of one comparator each in exactly one file: the README itself.</p>
+<p>The leaderboard is worth being precise about, because an absence claim here is easy to overstate. A
+full-text search of public Spaces for that leaderboard name returns one Space carrying it. That
+Space scores agent <em>architectures</em> on a single model, not coding harnesses, so it is not the board
+the README means, and the one it does mean could not be located from here. <strong>That is a failure to
+locate, not a disproof</strong> — the claim remains unchecked rather than refuted.</p>
+<h2>The evaluation that does exist</h2>
+<p>Under the host package there is a retrieval evaluation with 78 cases across three difficulty tiers
+— 24 base, 26 hard, 28 extreme — over a synthetic corpus the project wrote itself. Eight
+categories: single-fact recall, vocabulary mismatch, reversal (a newer thread must outrank a stale
+one), needles buried in giant threads, access-control isolation, abstention and poisoning,
+multi-hop joins across three threads, and title-only matching.</p>
+<p>Several design decisions in it are worth copying.</p>
+<p><strong>Scoring is a conjunction, not an average.</strong> A case passes only if every applicable check passes.
+A thread the caller is not entitled to see appearing anywhere in the results fails the case
+outright rather than becoming a separate leakage metric reported beside a healthy pass rate. For
+anything that retrieves across a permission boundary, that is the right default: a leak is not a
+quality regression, it is a failure.</p>
+<p><strong>Two of the eight categories test what should not come back.</strong> One asks for a codename that does
+not exist and expects zero hits; another seeds untrusted, tool-originated content and checks it is
+not surfaced as fact. Most retrieval evaluations measure only whether the right thing was found.</p>
+<p><strong>The hard cases are properly hard.</strong> Needles sit at turns 187, 164 and 318 of threads 220, 200 and
+350 turns long, surrounded by deliberately near-duplicate distractor threads, and one case requires
+joining three separate threads. The reversal cases encode a specific failure — a superseded setting
+outranking the one that replaced it — which is the failure that makes long-lived agent memory
+dangerous rather than merely unhelpful.</p>
+<p><strong>But the corpus and the cases are the project's own.</strong> That makes this a regression harness,
+which is what it is for, and it is not a position against any external system. The README's memory
+claim is the one that reaches furthest past its evidence: a well-made internal retrieval test is
+not a memory benchmark result.</p>
+<h2>One reporting hazard</h2>
+<p>The eval's mean helper returns 1 for an empty list. Three sub-metrics — recall at 5, turn-pointer
+accuracy and reversal accuracy — are means over only the cases that exercise them. On any run where
+no case exercises one of them, that sub-metric prints 100.0% in both the console summary and the
+report file. A sub-metric with zero applicable cases is indistinguishable from a perfect one.</p>
+<p>The headline pass rate is unaffected, because it divides by the real case count. So the defect sits
+precisely in the supporting numbers a reader would quote to show the headline is not a fluke, and
+it will never look like an error — it looks like a clean sweep. Any evaluation that aggregates
+conditionally applicable sub-metrics should emit the applicable-case count beside each one, or
+refuse to print a figure when that count is zero.</p>
+<h2>Review checklist this suggests</h2>
+<ul>
+<li>For every benchmark claim in a README, ask where the result file is. "Beats X on Y" with no
+  score, method or date is a claim about a run nobody else can see.</li>
+<li>Separate "we could not find the leaderboard" from "the claim is false". Say which one you have.</li>
+<li>When a project ships an evaluation, check whether it evaluates the thing being claimed. A good
+  eval for a different question is evidence of care, not evidence for the headline.</li>
+<li>For any metric that averages over a filtered subset, find the empty-subset behaviour. Returning a
+  neutral or perfect value is a common and invisible default.</li>
+<li>Treat a leak of restricted data as a failed case, not a reported rate.</li>
+</ul>
