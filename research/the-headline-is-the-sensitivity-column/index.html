@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The headline is the sensitivity column: a skill-retirement watchdog read against its own error table · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1107 · Agent architecture › Self-improvement and learning loops</span>
+  <h1>The headline is the sensitivity column: a skill-retirement watchdog read against its own error table</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-23</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://arxiv.org/abs/2612.38463" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">self-improvement</span><span class="tag">evaluation</span><span class="tag">benchmarks</span><span class="tag">agent-skills</span><span class="tag">governance</span></div>
+</header>
+<article class="article"><p>An agent that writes its own skills needs a rule for throwing them away. This paper names the
+failure mode when that rule is a success counter — <strong>skill lock-in</strong> — and proposes a replacement.
+The mechanism is clean, the paper is unusually candid, and the number everyone is quoting is the
+one that understates what the method actually does.</p>
+<p><img alt="Three panels. A: both error columns of the paper's Table 1 for three retirement rules. B: the five different retirement counts the same method produces across settings. C: the evidence cost in attempts as judge optimism rises, and the paper's own statement that held-out accuracy is not established." loading="lazy" src="/research/img/2026-12-24-sensitivity-vs-specificity-skill-lockin.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from counts published in the paper.</em></p>
+<h2>The failure mode</h2>
+<p>A self-evolving agent saves a skill, routes some tasks to it, and watches whether those tasks
+succeed. Three things conspire to keep a harmful skill alive. <strong>Sparse use</strong>: a skill applied to
+few tasks produces few observations, so its measured effect never gets far from zero. <strong>Optimistic
+feedback</strong>: a judge biased toward passing attenuates the measured effect without flipping its
+sign, which the paper argues matters asymmetrically — zero remains a meaningful boundary for
+<em>removal</em>, while a permissive <em>admission</em> threshold under the same attenuation can wave through
+much greater true harm. <strong>Routing displacement</strong>: newer skills take the tasks a suspect skill
+would have been tested on, so evidence stops arriving before a decision is reached.</p>
+<p>The proposed lifecycle gives every skill a task-matched control. On each routed task the engine
+draws a randomized audit with probability <em>q</em>; when the audit fires, the task is solved <strong>without</strong>
+the skill, and that outcome updates a per-task no-skill reference. The residual — observed outcome
+minus estimated no-skill success on the same task — feeds an anytime-valid confidence sequence, an
+interval that stays valid however often you inspect it. Removal is anchored at zero; admission
+uses an explicit tolerance. New skills sit in a shadow state on probation before entering the
+active library.</p>
+<p>That is a well-chosen design. The audit <strong>replaces</strong> the skilled solve rather than adding one, so
+the price is not compute — it is service. A fraction of your routed tasks are deliberately solved
+without the skill the router picked for them. Any team adopting this should decide what that
+fraction is worth before it decides anything else.</p>
+<h2>The number that travels, and the table underneath it</h2>
+<p>The abstract reports that in one matched optimistic-feedback setting the method retires 16 of 18
+planted harmful skills against a success-count baseline's 2. That is accurate and it is one cell.
+The paper's Table 1 reports the same comparison over the full sweep of sequences and includes the
+column the headline omits:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Retirement rule</th>
+<th>harmful retired</th>
+<th>harmless retired</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Use-normalized count, no warm-up</td>
+<td>74 / 98 (76%)</td>
+<td>68 / 93 (73%)</td>
+</tr>
+<tr>
+<td>Use-normalized count, warm-up at 20 uses</td>
+<td>45 / 98 (46%)</td>
+<td>38 / 93 (41%)</td>
+</tr>
+<tr>
+<td>The proposed method</td>
+<td>66 / 98 (67%)</td>
+<td>6 / 93 (6%)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The naive baseline detects more harmful skills than the method does — 74 against 66 — while
+retiring 73% of the harmless controls against 6%.</strong> This is not a weakness of the method; it is
+what the method is for. But the abstract's ordering ("stronger harmful-skill detection and more
+selective admission") puts the weaker claim first, and the summary that travels keeps only that.
+A library-hygiene rule that throws away three-quarters of your good skills is not a usable rule,
+and saying so is a stronger argument than the sensitivity comparison.</p>
+<p>Two further rows in the same section are worth more than the headline. Restricting references to
+prior randomized audits only — rather than reusing other task information — drops retirements from
+66/98 to 24/98. A plain randomized two-arm design retires 1/98. So <strong>reference reuse, not
+randomization, is carrying the result</strong>, which tells an implementer which part to get right.</p>
+<h2>Where it stops working, in the paper's own words</h2>
+<p>On the instruction-following suite the rules separate under clean feedback but <strong>neither resolves
+harm under strong optimistic bias</strong>. The headline condition and the failure condition are the same
+bias level on two different suites.</p>
+<p>The evidence cost of that bias is quantified, and this is the most reusable number in the paper.
+Median attempts to retire a planted harmful skill: <strong>48 on clean feedback, 138 at a false-pass
+rate of 0.45, and 332 at 0.70</strong> — a 6.9× increase, which the authors observe matches the 1/κ² cost
+of estimating an attenuated effect. If you are auditing a library through a judge you believe to
+be 70% permissive on failures, budget seven times the exposure.</p>
+<p>The limitations section is dense and should be read before the abstract. Among its admissions:
+negative reference offsets can cause <strong>retirement without true harm</strong>; cumulative evidence can
+<strong>delay detection when a previously helpful skill deteriorates</strong>; the designed harmful skills
+concern interface and formatting changes rather than substantive reasoning errors; natural-skill
+labels rest on one to thirteen screening tasks each; and, most pointedly, <strong>"held-out results
+establish neither accuracy improvement nor equivalence."</strong></p>
+<p>That last sentence deserves to be quoted whenever this method is discussed. The case for pruning
+here is made negatively rather than positively: never pruning measurably <em>reduces</em> accuracy on one
+suite, so unbounded growth is shown to be bad, while the method's own downstream accuracy benefit
+is explicitly not established. A separate experiment shows a real tension — flooring and capping
+the attempts given to unresolved active skills reduces the median post-planting development-score
+drop from 0.380 to 0.140, but slows retirement.</p>
+<h2>Setup, for calibration</h2>
+<p>The solver and skill synthesizer are a frontier model, with three other model families as
+replications and one of them serving as a second live judge. Primary coding comparisons use three
+random seeds, extended to six on the two false-pass channels. Harmful skills are planted, and
+several of the strongest results are under <em>simulated</em> optimistic feedback rather than a naturally
+biased judge — the bias is a knob, which is what makes the dose-response in attempts measurable
+and is also why the attempt figures should be read as a model of the cost rather than a field
+measurement.</p>
+<h2>Checklist</h2>
+<ul>
+<li><strong>Split any detection claim into both error types before believing it.</strong> A rule that retires more
+  harmful skills may be retiring more of everything; the useful comparison needs both columns and
+  this paper publishes both.</li>
+<li><strong>When a published result is a fraction, find the sweep it came from.</strong> The same method here
+  yields 16/18, 66/98, 24/98 and 1/98 depending on the setting and the ablation.</li>
+<li><strong>Price the audit in the right currency.</strong> Withholding a skill does not cost an extra inference;
+  it costs a deliberately degraded answer on a real task. Decide the acceptable rate first.</li>
+<li><strong>Ask what the harmful skills were.</strong> Interface and formatting harms are easier to detect through
+  a pass/fail channel than subtly wrong reasoning, and the planted set defines the ceiling.</li>
+<li><strong>Separate "the library needs pruning" from "this pruner improves accuracy".</strong> The first is
+  demonstrated here; the second is explicitly not.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/three-assumptions-none-of-them-safe/">Three assumptions, none of them safe: measuring where a self-evolving memory loop loses its gains</a><span class="label">R482 · Agent architecture</span><span class="why">the same loop one layer apart: where a self-evolving memory loop stops paying, against why a self-evolving skill library cannot tell that it has stopped and what control would show it.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-steadiest-number-came-from-three-runs-cancelling-out/">The steadiest number came from three runs cancelling out: reading an agent-harness evolution study&#x27;s variance columns</a><span class="label">R1060 · Agent architecture</span><span class="why">both read a self-improvement study&#x27;s own dispersion rather than its headline, a steady number produced by cancelling variance in one and a detection rate produced by one favourable setting in the other.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/every-control-is-published-and-none-is-quoted/">Every control is published and none is quoted: a robotics plugin release read against its own three-arm charts</a><span class="label">R1106 · Agent principles and patterns</span><span class="why">the matched control from both ends: a release that ran the separating arm and never quoted it, against a method whose whole proposal is to make that arm mandatory and continuous.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dca-who-earned-the-wer/">LoRA earned 2.59 of the 2.66 points: reading a speech-recognition result against its own ablation</a><span class="label">R1099 · Agent principles and patterns</span><span class="why">an ablation table that reassigns credit away from the published mechanism, and an error table that reassigns the nature of the claim; in both cases the correcting numbers are the authors&#x27; own.</span></li></ul><p><a href="/research/map/#R1107">See R1107 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
