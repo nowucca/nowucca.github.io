@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The statement is the attack surface: a Lean library of quantum topology built by agents that may not edit what they are proving · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1104 · AI&#x27;s effect on people › Human verification of AI output</span>
+  <h1>The statement is the attack surface: a Lean library of quantum topology built by agents that may not edit what they are proving</h1>
+  <div class="entry-meta"><span>David Jordan</span><span>Published 2026-12-23</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://www.anthropic.com/research/tools-for-a-golden-library" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/david-jordan/">David Jordan</a></p>
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-24" rel="noopener">TLDR AI 2026-12-24</a></p>
+  <div class="tags"><span class="tag">formal-verification</span><span class="tag">lean</span><span class="tag">mathematics</span><span class="tag">agent-harness</span><span class="tag">evaluation</span><span class="tag">anthropic</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p>As of 24 Dec 2026. Source: <a href="https://www.anthropic.com/research/tools-for-a-golden-library">David Jordan, "Tools for building a golden library for all of mathematics"</a> (guest post, Anthropic Science, 23 Dec 2026), with the library at <a href="https://github.com/formal-math-library/quantum-topology/tree/4934c65">formal-math-library/quantum-topology</a>. The audit figures are the project's own; the repository was not checked independently.</p>
+<p><strong>Bottom line.</strong> A Lean proof cannot be wrong in the way a natural-language proof can, because the kernel checks every step. What <em>can</em> be wrong is the <strong>definition and the theorem statement</strong>: an agent that cannot prove what was asked can strengthen a hypothesis or weaken a conclusion while translating it, and then prove something easier, or something vacuous. Jordan, a quantum topologist, worked with Anthropic engineers to build a pipeline whose whole design is aimed at that failure. The result is a library of 421 "pinnacle" results in quantum topology (385 theorems plus 36 stated conjectures), including statements and proofs of the cobordism hypothesis and geometric Langlands, on top of 24,957 definitions and about 77 million lines of Lean. For an engineer, the transferable part is the harness: role separation, a freeze rule, held-back tests, planted errors and a score capped by its weakest dependency.</p>
+<h2>The failure it is built against</h2>
+<ul>
+<li><strong>Natural-language proofs from LLMs</strong> go wrong in three recurring ways, per the author's audits: citations "widened" so a cited result seems to cover a case it does not; a small fatal error deep in a proof with a tower of correct-looking steps on top; and gaps papered over as asserted facts.</li>
+<li><strong>Lean proofs</strong> remove those, but move the risk to the statement. The worst case is <strong>vacuity</strong>: the hypotheses, inherited from the library's definitions, describe something that provably cannot exist, so every theorem over it is true and useless.</li>
+<li><strong>How common this is elsewhere.</strong> Spot checks on 10 December of six outside AI-generated libraries (OpenAI's 6 October release, AxiomMath's Stacks Project, DeepMind's formal-papers, Math, Inc.'s sphere packing, Tau Ceti and Prove2Me) found about <strong>1% of 13,605 sampled theorems and definitions</strong> with a critical or major error (0.2% to 1.6% per library). Adversarial audits of those plus five more, including the Lean proofs of Fermat's Last Theorem and the Riemann Hypothesis, flagged <strong>3,916 suspected critical or major errors</strong> (2,037 critical) across 11 libraries. These are tool flags, <strong>not yet confirmed by humans</strong>.</li>
+<li><strong>Why 1% is not small.</strong> A flawed definition contaminates everything built on it; the author ties this to how small weaknesses deep in a codebase become exploitable.</li>
+</ul>
+<h2>The pipeline</h2>
+<p>Each role is a short Markdown brief plus Python scripts.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>What it does</th>
+<th>What it may not see or do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cataloger</td>
+<td>Crawls the literature; records source passage, clauses, conventions, examples, test facts, held-back tests and incorrect variants; writes kernel-backed tests</td>
+<td>Never sees an authored Lean definition</td>
+</tr>
+<tr>
+<td>Author</td>
+<td>Writes each definition and statement clause by clause from the source, then the proofs</td>
+<td>Once a proof starts, its statement and definitions are <strong>locked</strong></td>
+</tr>
+<tr>
+<td>Referee</td>
+<td>Checks each statement against the source, by English readback and by the tests; <strong>plants deliberate errors</strong> to test the tests; runs the held-back tests</td>
+<td>Gives the author one-word verdicts only</td>
+</tr>
+<tr>
+<td>Auditor</td>
+<td>Sweeps finished modules for failed tests, undetected planted errors and known Lean traps (junk values, kernel escape hatches, universe mismatch, uninhabitable structures, wrong typeclass instances)</td>
+<td>Issues repair and work orders</td>
+</tr>
+</tbody>
+</table></div>
+<p>Plus orchestration roles: a <strong>conductor</strong> that keeps a 0-100% faithfulness score per definition (tests proved, planted errors caught, independent readings agreeing, <strong>capped at the lowest score of anything it depends on</strong>) and uses it to steer work; a <strong>tribunal</strong> of three blind judges for disputed definitions (they never learn which text is the incumbent or that a proof depends on it); an <strong>engineer</strong> role that diagnoses root causes; and two added after early blunders, a <strong>balloonist</strong> (one "we omit details" in Thurston became 25,238 lines and 838 ad hoc theorems) and a <strong>bridger</strong> that merges or proves equivalent any duplicated notions.</p>
+<p>Required metadata per statement includes <strong>non-degenerate examples</strong> (the empty set or zero object satisfies almost anything, so it does not count), <strong>necessity of hypotheses</strong> (a counterexample that meets all but one hypothesis) and small and degenerate cases to expose Lean's junk values.</p>
+<h2>What broke on the way</h2>
+<ul>
+<li><strong>Unit tests caught kernel-level nonsense but not drift.</strong> English readback found definitions that were self-consistent and correct but meant something other than the source. <strong>Planted errors</strong> were the fix, as a test of whether the checks were complete.</li>
+<li><strong>A single test case can hide a wrong law.</strong> A wrong formula for Lusztig's star automorphism passed every test because every test group was rank one; the fix was to require rank-two examples.</li>
+<li><strong>A reward function borrowed from proof search let definitions drift about 25% of the time</strong>, and rewarded it. In proof search the intermediate definitions are footholds that should bend; in a library they must not. Removing the cross-channels that let definition fidelity trade against proof progress fixed it, and throughput went from slow to about one pinnacle per hour on a larger machine.</li>
+<li><strong>The human became the bottleneck.</strong> The author moved to "decision cards" (a question, four options plus "don't know", one recommended), found himself accepting the recommendation nearly always, and then told the agents to pick for themselves and log it. The post shows 35 such rulings, labelled by who made them.</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li>The project's audit of its own release found <strong>zero confirmed critical or major errors</strong>, which the author himself says to take with a grain of salt: the method iterates until suspected errors are gone.</li>
+<li>The figures for the other libraries are unconfirmed tool flags, compared against libraries with different scopes and formats.</li>
+<li>Compute is described only as "relatively constrained"; the final compile took two weeks. No token or cost figures.</li>
+<li>A separate outside review in the same TLDR issue (symbolic.software, on 222 cryptography notes Claude wrote for Anthropic) found claims the proofs do not support; it was not read here.</li>
+</ul>
+<h2>Why it matters</h2>
+<ul>
+<li><strong>"The model proved it" is a claim about the statement as much as the proof.</strong> Ask who wrote the statement and whether its hypotheses are inhabited.</li>
+<li><strong>The harness pattern generalises to any agent-written spec plus implementation:</strong> freeze the spec when implementation starts, hide some tests from the implementer, plant mutants to test the tests, cap confidence by the weakest dependency, and judge disputes blind.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/what-the-verification-actually-checked/">What the verification actually checked</a><span class="label">R683 · AI&#x27;s effect on people</span><span class="why">the Lean Riemann Hypothesis proof, one of the libraries these audits flag, and the question of what verification checked.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/deepmind-formal-papers/">DeepMind Formal Papers: AI-written Lean formalisations of papers, kernel-checked, with statements left to the reader</a><span class="label">R663 · AI-built software and its verification</span><span class="why">a formal-papers pipeline that leaves statements to the reader, and a pipeline built to check exactly those statements.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/what-the-proof-checks/">What the proof checks, and who wrote the statement</a><span class="label">R711 · AI-built software and its verification</span><span class="why">who wrote the statement: a paper and a production library both locating the risk in the formal statement rather than the proof.</span></li></ul><p><a href="/research/map/#R1104">See R1104 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

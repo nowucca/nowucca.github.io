@@ -1,0 +1,59 @@
+<p><strong>Source:</strong> <a href="https://github.com/c2g-dev/city2graph">c2g-dev/city2graph</a> (BSD-3-Clause, 2,096 stars; 1.2.0 released 29 Nov 2026, 1.2.1 on 24 Dec 2026) · <a href="https://raw.githubusercontent.com/c2g-dev/city2graph/main/docs/examples/morphological_graph_from_overturemaps.md">the project's Overture morphological-graph example</a> and <a href="https://raw.githubusercontent.com/c2g-dev/city2graph/main/docs/api/utils.md">utilities API page</a></p>
+<p><img alt="Of 45,793 passable car segments in the Liverpool example, 19,383 carry a posted speed limit and 26,410 are filled with a flat 50 km/h. Of the posted limits, 92.6 percent are at or below 48.3 km/h." loading="lazy" src="/research/img/2026-12-24-default-faster-than-the-limits.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built from the example's own printed output. The counts are the project's; every percentage, the 92.6% and the edge reconciliation are computed here.</em></p>
+<h2>What shipped</h2>
+<p>city2graph is a Python library that turns geospatial relations into graphs for graph neural networks and spatial network analysis. Version 1.2.0 added the piece that makes road routing honest: <code>process_overture_segments()</code> gained <code>travel_mode</code> and <code>get_speed</code>, which evaluate Overture Maps access restrictions, road flags and default road-class access at the midpoint of each split segment, drop segments impassable in both directions, add a <code>oneway</code> column of <code>both</code> / <code>forward</code> / <code>backward</code>, and normalise posted limits into <code>max_speed_kph</code> (converting mph automatically). <code>segments_to_graph()</code> gained <code>oneway_col</code>, which expands each physical road row into the directed edges actually permitted — a two-way segment emits a forward edge and a geometry-reversed backward one, a one-way segment emits a single arc. <code>remove_isolated_components()</code> gained <code>directed</code> and <code>connectivity</code>, with <code>strong</code> keeping only intersections mutually reachable by a legal route.</p>
+<p>The same release added <code>network_costs()</code> and <code>network_cost_matrix()</code>: one call from an origin layer to a destination layer over a directed graph, returning a labelled DataFrame or a SciPy CSR matrix, with <code>k</code> nearest, a <code>threshold</code> cutoff, and snapping to nodes or to edges.</p>
+<p>That combination is the point. An undirected street graph will happily route a car the wrong way up a one-way street, and in the project's own Liverpool extract <strong>8,161 of 45,793 passable car segments — 17.8% — are one-way</strong>. Strong connectivity then removes a further 279 nodes and 374 directed edges that are one-way sinks and sources along the riverfront, ring roads and the clip boundary: places a vehicle can enter but not leave, which an undirected graph counts as reachable.</p>
+<h2>The reading: find what the other 57.7% are</h2>
+<p>The example prints its own coverage and does not editorialise about it:</p>
+<pre><code>Passable car segments: 45,793
+Oneway breakdown: {'both': 37632, 'forward': 8145, 'backward': 16}
+Posted speed limits: 19,383 / 45,793
+Top posted speeds (km/h): {32.2: 10723, 48.3: 6896, 64.4: 1370, 16.1: 226, 24.1: 95}
+</code></pre>
+<p>and then, one code block later:</p>
+<pre><code class="language-python">car_edges["travel_time_sec"] = car_edges["length"] / (
+    car_edges["max_speed_kph"].fillna(50.0) / 3.6
+)
+</code></pre>
+<p>So <strong>57.7% of the network's edges carry an assumed speed rather than a measured one</strong>, and the assumption is a single flat constant.</p>
+<p>The constant is the interesting part. Every posted limit in the extract is a UK mph limit converted: 32.2 is 20 mph, 48.3 is 30, 64.4 is 40, 16.1 is 10, 24.1 is 15. <strong>The modal posted limit is 20 mph, at 55.3% of posted segments, and at least 17,940 of the 19,383 — 92.6% — are at or below 30 mph.</strong> Only 1,370 segments, 7.1%, are posted above 50 km/h at all.</p>
+<p><strong>So the value standing in for most of the network is faster than nine in ten of the limits measured on the same network.</strong> And 50 km/h is not a UK posted limit; it sits in the gap between 30 mph and 40 mph. The direction of the resulting error is fixed: a default above the real limit makes every affected edge quicker, modelled travel times come out short, and accessibility comes out better than it is. On a road actually posted at 20 mph, assuming 50 km/h understates the traversal time by 36%.</p>
+<p>None of this is a defect in the library. <code>max_speed_kph</code> is <code>NaN</code> where Overture has nothing, which is the correct representation; the <code>fillna(50.0)</code> is a tutorial author's choice made in one visible line. The point is what a reader takes away, because the example's printed <code>19,383 / 45,793</code> is the single most consequential number on the page and it is printed without comment, two blocks before the line that decides what to do about it.</p>
+<h2>The approximations at both ends</h2>
+<p>The documented accessibility recipe is worth reading with the same eye:</p>
+<pre><code class="language-python">nearest = c2g.network_costs(
+    grid_points, facilities, (nodes, edges),
+    weight="travel_time_sec", directed=True, k=1,
+    connect_to="edge", max_connection_distance=1000,
+    include_connection_distance=True,
+)
+nearest["seconds_with_access"] = nearest["cost"] + nearest["connection_distance"] / (4.5 / 3.6)
+</code></pre>
+<p><code>connection_distance</code> is a straight line from the origin to its snapped point on an edge, admitted up to <strong>1,000 m</strong>, and the recipe converts it to time at a flat <strong>4.5 km/h</strong> walk. So a journey computed this way is a network-accurate middle bracketed by two straight-line approximations that may each be up to a kilometre long and are not network distances at all. In a city with a river, a rail cutting or a motorway, a 1,000 m straight line can cross something a pedestrian cannot.</p>
+<p>The library is explicit about this — <code>include_connection_distance</code> exists precisely so the caller can see and price the access leg rather than having it silently folded into the cost — which is the right design. The failure mode is leaving it at its default and reading <code>cost</code> as a door-to-door time.</p>
+<h2>One small reconciliation that does not close</h2>
+<p>37,632 two-way segments at two arcs each, plus 8,161 one-way segments at one arc, is 83,425 directed edges. The example reports <strong>83,410 nodes-and-edges output and a reversed breakdown of <code>{False: 45769, True: 37641}</code></strong>, which sums to the same 83,410. Fifteen segments therefore produce no edge, and the reversed split is also a few short of what the segment counts predict on each side. Nothing on the page says which segments or why — most likely degenerate or zero-length geometries dropped during graph construction. It changes nothing material at this scale; it is here because doing the multiplication yourself is the cheapest check available on any physical-to-directed expansion, and a reconciliation that is off by a handful is a question, not an error.</p>
+<h2>The governance pairing, which is the unusual part</h2>
+<p>The 1.2.1 release ships <strong>an official agent skill for the library</strong> (<code>skills/city2graph/</code>, one reference per module, an installation guide, raw skill files and a ZIP bundle with the documentation site), an <code>llms.txt</code>, and an HTML full-text page of the project's article with figures, tables and equations — a deliberate effort to be readable by an agent.</p>
+<p>The same project's README says: every pull request must have a human contributor actively in the loop who has personally verified the changes and run the full local checks, and <strong>autonomous or unreviewed AI-agent pull requests are not accepted</strong>. The 1.2.0 release notes record adding that human-in-the-loop verification and AI disclosure policy to the contributing guide, the README and the pull request template.</p>
+<p>That is a coherent position stated in both directions at once: <em>use this with an agent, do not let an agent contribute to it unsupervised.</em> Most projects have taken one half of that stance or neither, and the two halves are usually argued by different people. It is worth noting that the agent-facing half is also the half that makes the coverage question above more urgent, since an agent following the skill will reach the same <code>fillna(50.0)</code> line and has no reason to stop at it.</p>
+<h2>Smaller things worth carrying</h2>
+<ul>
+<li>1.2.1 makes <code>import city2graph</code> faster by deferring PyTorch, PyTorch Geometric, libpysal and momepy until a function that needs them is first called — moving the cost to first use rather than removing it, which the notes say outright.</li>
+<li>It raises the minimum <code>overturemaps</code> to 2.1.2 because earlier releases were withdrawn from PyPI for depending on a JSON library with unpatched vulnerabilities. A dependency floor raised for a transitive security reason, documented as such, is a pattern more projects should copy.</li>
+<li>Several fixes are reproducibility fixes: minimum spanning trees and proximity graphs could choose different edges among equal-weight ties between runs, and now follow input order. The notes say plainly that this means the tie chosen can differ once from earlier versions.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For any computed travel time or cost: what fraction of the edges carry a measured value and what fraction carry a default?</li>
+<li>Is the default inside or outside the distribution of the measured values? Compare it to the mode, not the mean.</li>
+<li>Which way does the default bias the answer, and does that direction flatter the thing being argued?</li>
+<li>Where a routing result is quoted door to door, how is the first and last leg computed, and how long is it allowed to be?</li>
+<li>Multiply the input counts through any expansion step and check the output count reconciles.</li>
+<li>For a directed network: is the result taken on the strongly connected component, or does it include places you can enter and not leave?</li>
+<li>When a project ships an agent skill, read the skill's worked example for the line a human would have questioned.</li>
+</ul>
+<h2>What is not read here</h2>
+<p>Nothing was installed and no code was run; every number is the project's own printed output or arithmetic on it. The skill files, <code>llms.txt</code>, the article full-text page, the case-study repository, the GTFS and proximity tutorials, the benchmark suite and the OpenStreetMap comparison section were not read. Whether Overture's speed-limit coverage differs by city, which would decide how far the Liverpool reading generalises, was not checked.</p>
