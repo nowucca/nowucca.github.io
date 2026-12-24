@@ -1,0 +1,81 @@
+<p>When two agents share a model, the second one re-reads the first one's message from scratch. The
+sender already computed those key-value states; transferring them avoids a prefill. The catch is
+that an imported cache was computed in the sender's context, not the receiver's, so some of it is
+wrong — and the receiver may not need most of it anyway. This paper treats those as two separate
+receiver-side budget questions, where to spend recomputation and what to keep in memory, and derives
+both from a single cheap signal.</p>
+<p><img alt="Three panels: the published receiver latencies with the margin over the nearest rival marked; the
+resolution of each benchmark in the quality table; and the naive baseline's workload-dependent
+collapse" loading="lazy" src="/research/img/2026-12-24-attunekv-margin-and-resolution.png" style="max-width:100%;height:auto"/></p>
+<p><em>All figures published in the paper; panel layout drawn here, with the published-versus-
+computed split marked on the image.</em></p>
+<h2>The mechanism, which is the genuinely elegant part</h2>
+<p>The receiver forwards <strong>one</strong> token — the first of its own text after the message — through the model
+before doing any recomputation. That single forward pass attends over the whole imported cache, and
+its layerwise attention says which message positions the receiver actually cares about. The same
+observation answers both questions: high-attention positions are where recomputation is worth
+spending, and the change in attention output from dropping each entry ranks what can be evicted.</p>
+<p>Two things follow that matter more than the speedup. It needs <strong>no persistent reference pool</strong> — the
+competing approach that keeps one is reported here as occupying 18 to 28.5 GiB, roughly a third of an
+80 GiB card, permanently. And it does not forward the incoming message positions to make the
+selection, which is exactly what the two nearest rivals do, and why their selection step costs more.</p>
+<p>At the operating point reported, 10% of positions are recomputed and 50% retained.</p>
+<h2>Reading the speedup honestly</h2>
+<p>The published latencies at 12,288 incoming tokens: dense prefill 484.3 ms, the imported-pool method
+439.8 ms, the two selective-reuse rivals 240.6 ms and 186.3 ms, and this method 165.9 ms.</p>
+<p>The headline is <strong>2.92x against dense prefill</strong>, which is the thing nobody deploying cache handoff
+was going to do anyway. Against the nearest real method the margin is <strong>1.12x — 20.4 milliseconds.</strong>
+That is still a result; it is a different claim, and it is the one to carry.</p>
+<p>Two facts make the 20 ms harder to bank. First, <strong>the measurement excludes sender preparation and
+transport by design</strong>, which the paper states in its evaluation protocol and applies to every method
+alike. That is fair as a comparison and silent on the number an operator pays: a co-located pair on
+one GPU pays almost nothing for transport, and two agents on different machines pay something that
+could exceed the entire margin. Second, the paper's own ablation is faster — a complete receiver call
+is 164.8 ms for the full method against <strong>135.2 ms for recompute-only</strong>, because the retention
+machinery costs about 30 ms. The method publishes the price of its own second half.</p>
+<p>What the retention buys is real: <strong>0.75 GiB of message KV retained against 1.50 GiB</strong> for dense
+prefill and for three of the four competitors, a flat 2x.</p>
+<p>So the honest summary of the system result is: <em>at the same operating point, roughly 12% faster than
+the best competing method and half the message-cache footprint, with sender-side cost unmeasured and
+about 30 ms of the latency spent buying the memory.</em> Every term in that sentence is published; the
+assembly is not.</p>
+<h2>The quality table does not have the resolution its decimals imply</h2>
+<p>Nine cells — three benchmarks across three agent workflows — reported to two decimal places. The
+scored populations are <strong>1,319</strong>, <strong>153</strong> and <strong>164</strong>.</p>
+<p>One MMLU question is worth 0.65 points here; one coding problem is worth 0.61. So on two of the three
+benchmarks every difference in the table is a handful of individual items: this method's "wins" over
+dense prefill on the coding benchmark are <strong>exactly one problem</strong>, in all three workflows, and its
+MMLU results differ by three and six questions. <strong>It beats dense prefill in six of nine cells</strong>,
+which is what a tie looks like when reported to two decimal places, and which nobody claims is a
+capability gain.</p>
+<p>Notice where that leaves the headline. "Largest drop relative to dense prefill is 3.56 points" comes
+from the arithmetic benchmark, which has 1,319 items and real resolution — <strong>the one place the
+measurement can see clearly is the one place the method loses.</strong> The right reading is not that the
+claim is wrong; it is that the only well-resolved cells are the three on the arithmetic benchmark,
+where the method is behind in two of the three, and the other six are differences of a few
+individual items.</p>
+<h2>The best finding in the paper is in a baseline</h2>
+<p>Direct Reuse — import the sender's cache, recompute nothing — is the free option. In the fully
+connected workflow it goes <strong>86.43% to 25.09% on arithmetic</strong> and <strong>75.82% to 39.87%</strong> on broad
+knowledge, and on code generation it goes 83.54% to 82.93%: <strong>one problem.</strong></p>
+<p>That spread is the paper's most transferable result and it is not in the abstract. The harm from
+reusing a mismatched cache is not a uniform tax, it is a property of the task — and a team that
+validated this shortcut on code generation alone would ship the free version and measure nothing
+wrong. Anything that reuses context computed under different conditions deserves a test on
+arithmetic before it is trusted anywhere, because arithmetic is where a slightly wrong attention
+state turns into a wrong answer rather than a differently-worded one.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a speedup is quoted against the naive baseline, find the best alternative in the same table
+  and recompute the margin against that. Here it is 2.92x against 1.12x.</li>
+<li>Ask what a latency measurement excludes, then ask whether the excluded step is bigger than the
+  margin. A 20 ms lead with transport unmeasured is a claim about co-located agents.</li>
+<li>Divide 100 by the number of items scored before reading any benchmark table to two decimals. If one
+  item is worth more than the differences being discussed, the table is reporting ties.</li>
+<li>Look for the publisher's own ablation in the latency figure. If a simpler variant is faster, the
+  extra machinery is buying something else, and the paper should say what — this one does.</li>
+<li>Check whether a degradation is uniform across tasks or concentrated. A shortcut that is free on one
+  workload and catastrophic on another will be adopted on the strength of the first.</li>
+<li>For anything claiming a memory saving, find what it keeps <em>persistently</em> as well as per-message. A
+  24 GiB anchor pool is invisible in a per-message comparison.</li>
+</ul>
