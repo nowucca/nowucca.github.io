@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every control is published and none is quoted: a robotics plugin release read against its own three-arm charts · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1106 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Every control is published and none is quoted: a robotics plugin release read against its own three-arm charts</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-18</span><span>Summarized 2026-12-24</span></div>
+  <p><a href="https://developers.googleblog.com/go-agentic-across-robotics-domains-with-gemini-helium-and-google-antigravity/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">benchmarks</span><span class="tag">ablation</span><span class="tag">robotics</span><span class="tag">agent-skills</span></div>
+</header>
+<article class="article"><p>A robotics plugin suite for an agentic IDE shipped on the same day as the model it runs on. The
+announcement's headline figures are "up to 55% faster with up to 58% fewer total tokens" on a live
+control task, and "up to −71% time, −76% output tokens" on a hardware co-design benchmark. Both
+are accurate. Both compare a new plugin on a new model against an old plugin on an old model.</p>
+<p>The interesting part is that the vendor publishes the missing arm. Every chart in the post has
+three bars, not two, and the middle bar holds the plugin fixed while the model changes. Nothing in
+the prose uses it.</p>
+<p><img alt="Three panels. A: the live-control time and token savings split between model and plugin. B: a 21-trial co-design benchmark with three arms per task. C: four calibration-error cells, three clustered at 22-24% and one at 51%." loading="lazy" src="/research/img/2026-12-24-which-half-is-the-plugin.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made here; all first-arm, middle-arm and final-arm values are the vendor's own, taken
+from its two published charts.</em></p>
+<h2>The split, on the chart the headline comes from</h2>
+<p>Live control on a commodity arm, relative to the previous model with the previous plugin:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>old model, old plugin</th>
+<th>new model, old plugin</th>
+<th>new model, new plugin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wall time</td>
+<td>20.8 min</td>
+<td>14.1 min (−32%)</td>
+<td>9.3 min (−55%)</td>
+</tr>
+<tr>
+<td>Total tokens</td>
+<td>14.92 M</td>
+<td>8.76 M (−41%)</td>
+<td>6.28 M (−58%)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The quoted −55% and −58% are the last column. Do the subtraction and <strong>the plugin accounts for 42%
+of the time saving and 29% of the token saving</strong>; the remainder is the model upgrade. That is a
+perfectly respectable result for a plugin, and it is a different claim from the one a reader takes
+away.</p>
+<p>One more thing is on the chart and not in the prose: the caption says <strong>n = 1</strong>. One run per arm.
+A 32% difference from a single run is a direction, not a measurement, and the second chart's
+calibration panel is labelled n = 1 per arm as well.</p>
+<h2>The benchmark where the plugin's contribution is one trial</h2>
+<p>The co-design evaluation is better designed: 7 tasks × 3 runs, 21 trials per arm, three arms.
+Pass rates:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>old model</th>
+<th>new model, no plugin</th>
+<th>new model + plugin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Co-design (9 trials)</td>
+<td>6/9, 67%</td>
+<td>8/9, 89%</td>
+<td>9/9, 100%</td>
+</tr>
+<tr>
+<td>CAD-to-simulation (12 trials)</td>
+<td>9/12, 75%</td>
+<td>12/12, 100%</td>
+<td>12/12, 100%</td>
+</tr>
+<tr>
+<td>Overall (21 trials)</td>
+<td>15/21, 71%</td>
+<td>20/21, 95%</td>
+<td>21/21, 100%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The overall line, 71% → 95% → 100%, is printed on the figure. Of the 29 points between the first
+arm and the last, <strong>24 belong to the model and 5 to the plugin — and those 5 points are a single
+trial</strong>, because 20/21 and 21/21 differ by one. On the twelve-trial half the plugin adds nothing
+at all: the model alone is already at 12/12, and a ceiling leaves a plugin nowhere to go.</p>
+<p>The efficiency panel of the same figure splits more evenly. Against the old model with no plugin,
+co-design wall time goes 210 s → 118 s → 61 s and output tokens 42.4 k → 26.4 k → 10.3 k; the
+CAD-to-simulation pair goes 246 s → 130 s → 94 s and 41.5 k → 27.3 k → 14.5 k. On time the model
+carries 62% and 76% of the saving in the two tasks; on output tokens it carries roughly half. So
+the plugin's real, defensible contribution is <strong>token efficiency, not task success</strong> — and the
+announcement leads with success.</p>
+<p>The panel's own banner reads "Up to −71% time, −76% output tokens", which are the best of two time
+cells and the best of two token cells. The pattern repeats in the other chart's badge, "−55% Time ·
+−58% Tokens · −51% Error": the error figure comes from four calibration cells of which three sit at
+−24%, −22% and −24%, and the quoted −51% is the fourth.</p>
+<h2>The one clean comparison, and what it is worth</h2>
+<p>The calibration and system-identification panel is the only place where the model is held fixed
+across both arms, making it the plugin's own result:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>previous plugin</th>
+<th>new plugin</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Camera calibration, arm A</td>
+<td>3.7 px</td>
+<td>2.8 px</td>
+<td>−24%</td>
+</tr>
+<tr>
+<td>Camera calibration, arm B</td>
+<td>7.8 px</td>
+<td>3.8 px</td>
+<td>−51%</td>
+</tr>
+<tr>
+<td>System-ID RMSE, arm B</td>
+<td>6.38 mrad</td>
+<td>4.97 mrad</td>
+<td>−22%</td>
+</tr>
+<tr>
+<td>System-ID RMSE, arm A</td>
+<td>2.13 mrad</td>
+<td>1.61 mrad</td>
+<td>−24%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every percentage checks out against its own pair, and the three-of-four cluster at 22–24% is the
+honest summary of what the calibration work buys. The outlier is on the arm whose starting error
+was more than twice the other's, which is the shape you would expect if the new procedure mainly
+helps where the old one was doing badly — a useful property, and not the same as a halving across
+the board.</p>
+<h2>What the figure's most dramatic numbers are actually measuring</h2>
+<p>The co-design figure's left panel shows 12/12 against 0/12 and 48/48 against 0/48, which are the
+largest contrasts anywhere in the announcement. That panel is labelled, in the vendor's own words,
+as a physics demonstration with <strong>no language model involved</strong>. It compares a part before and after
+a mechanical fix, in simulation. It is good evidence that the fix worked and no evidence at all
+about the agent, and it sits in the same image as the agent evaluation under a shared title.</p>
+<h2>Credit where it is due</h2>
+<p>This release is more transparent than most, and the criticism is about the prose rather than the
+work. The three-arm design exists; the middle arm is published in both charts rather than
+mentioned in an appendix; sample sizes are printed on the figures including the awkward n = 1;
+pass rates are given as fractions and not only percentages, so the one-trial difference is visible
+to anyone who looks; every published percentage reproduces from its own pair. The skills are
+Apache 2.0 with a public contribution guide for hardware vendors to add bring-up support by pull
+request. Almost everything needed to make the sceptical reading is in the artifact itself.</p>
+<h2>Checklist</h2>
+<ul>
+<li><strong>When a release ships a component and a model together, ask for the four-cell table and accept
+  three.</strong> New model with old component is the cell that decides how to read the announcement, and
+  it is one extra run.</li>
+<li><strong>Convert "up to X%" into which cell.</strong> Here both banner figures are best-of-two or best-of-four;
+  the distribution of the others is the finding.</li>
+<li><strong>Where a benchmark is reported as a rate, recover the counts.</strong> 95% and 100% over 21 trials is
+  one trial, and a percentage hides that.</li>
+<li><strong>Check whether the control arm has already hit the ceiling.</strong> A component cannot improve a
+  sub-benchmark the model alone already passes completely, and including such a sub-benchmark in
+  the overall average dilutes the component's measured effect in both directions.</li>
+<li><strong>Read a composite figure's panels for what each one measures.</strong> A panel with no model in it
+  belongs to a different argument than the panel beside it.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/dca-who-earned-the-wer/">LoRA earned 2.59 of the 2.66 points: reading a speech-recognition result against its own ablation</a><span class="label">R1099 · Agent principles and patterns</span><span class="why">the same unsplit intervention: a method that cannot be applied without a fine-tune and is credited with the fine-tune&#x27;s gain, and a plugin that cannot be quoted without the model upgrade shipped beside it; in both cases the publisher ran the separating arm.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/gliner-where-221-comes-from/">Identical entities, 1.76x not 2.21x: a release&#x27;s speed claims read against the pull requests that produced them</a><span class="label">R1101 · Infrastructure for agents at scale</span><span class="why">both headline figures are the best cell of a published table rather than its typical one, and in both the distribution of the remaining cells is the more useful number.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/significantly-more-secure-means-seven-and-a-half-percent/">Significantly more secure means seven and a half percent</a><span class="label">R960 · Infrastructure for agents at scale</span><span class="why">the same model release read on two axes, its security claim taken apart in one and what the robotics plugins built on it can claim for themselves in the other.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/coding-agent-reads-the-simulator/">A coding agent that reads the simulator, and the ablation that says reading barely mattered</a><span class="label">R386 · Agent principles and patterns</span><span class="why">an ablation that shrinks the headline component&#x27;s contribution, in both cases published by the authors and in both cases absent from the summary that travels.</span></li></ul><p><a href="/research/map/#R1106">See R1106 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
