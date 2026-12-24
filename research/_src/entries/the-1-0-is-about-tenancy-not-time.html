@@ -1,0 +1,73 @@
+<p>An open-source temporal knowledge graph for agent memory reached 1.0 on 24 December 2026. It is
+being passed around on the strength of its temporal model — a fact that becomes false is closed and
+dated rather than overwritten, so an agent can answer both what is true now and what was true on
+Monday. That is a real and well-made capability. It is also not what 1.0 changed.</p>
+<p><img alt="Three panels: what the release calls new, the partition key becoming mandatory, and the support
+line underneath" loading="lazy" src="/research/img/2026-12-24-tenancy-not-time.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's README and migration guide. Nothing from the project
+is reproduced.</em></p>
+<h2>What the release says is new</h2>
+<p>The migration guide has a section headed "New in 1.0". In full, it contains: update methods for
+entity nodes, entity edges and episode nodes addressed by UUID and group; a bulk save for community
+edges and a per-type method that deletes every edge of that type in a group; and entity and edge
+type hierarchies, declared with a parent marker, to a maximum depth of four, with the full parent
+chain stored in the node labels.</p>
+<p>There is no temporal item. The bi-temporal tracking sits where it sat before, in the README's
+comparison table against ordinary retrieval.</p>
+<p>One detail in the hierarchy feature is worth keeping on its own terms: the subtype classifier makes
+no model calls at all when no declared type has a parent. A feature that costs nothing until you
+opt into it is rarer than it should be, and it is the right shape for anything that adds an
+inference step to an ingestion path.</p>
+<h2>What actually changed</h2>
+<p>A group ID — the tenancy and partition key — is now required on every read, write and delete. The
+guide's table of affected signatures runs to 25 rows, covering the top-level client, the node
+namespaces, the edge namespaces, the embedding loaders and the bulk variants. The identifier is
+restricted to ASCII letters, digits, dashes and underscores; a missing, empty or invalid one raises
+rather than falling back; and the public helper that returned a default group is gone.</p>
+<p>The reason this is a migration rather than a rename is what the previous major version did when a
+caller said nothing. Two of the three supported graph backends stored those records under the empty
+string. The third stored them under a single underscore. So a deployment that never passed a group
+ID has every tenant's nodes and edges in one unnamed partition, and the upgrade means moving them.</p>
+<p>The guide handles this well. It gives the queries, gives batched forms for large graphs, tells you
+to back up first, and warns that choosing a group that already has records merges the two sets
+rather than keeping them apart. It also notes a backend-specific wrinkle: on one of them the search
+index documents keep the old identifier, and the group filter is applied to the graph records those
+documents point at, so the index does not need rewriting.</p>
+<h2>Reading the change rather than the feature list</h2>
+<p>A required partition key is a small API change and a large security property. Before, isolation
+between tenants was something a caller achieved by remembering to pass an argument on every one of
+25 or so entry points; the failure mode was silent, and it put everything in one bucket rather than
+raising. After, the type system and the validator enforce it at every door, and the default is a
+refusal.</p>
+<p>That is the general shape worth taking from this release. <strong>When a library makes an optional
+parameter mandatory, ask what the old default was.</strong> If the old default was a shared or empty
+value, the change is not ergonomic tidying — it is the library deciding that the previous behaviour
+was a hazard, and the size of the migration is a measure of how many deployments were relying on
+it.</p>
+<p>It also inverts the usual reading of a 1.0. The version number is being read as "the temporal
+model is now stable enough to depend on". The migration guide says something narrower and more
+useful: the public API is now under semantic versioning, breaking changes are deferred to a 2.0,
+and in exchange the project took the opportunity to close the one default it did not want to carry
+forward.</p>
+<h2>The support line underneath</h2>
+<p>The project publishes its maintenance policy plainly. The 1.x line gets features and internal
+change without breaking the public API. The final 0.x minor line gets CVE security patches only,
+with an end date to be announced. Anything before that line gets no patches at all. There is no
+forced migration and no service cutoff.</p>
+<p>The generous half is real: staying on 0.x is explicitly supported. The sharp half is that it is
+supported on exactly one 0.x line and only for security fixes, which means a deployment pinned
+below that line is already outside the patch window on the day the release lands. Any dependency
+audit that records a version should record the patch floor beside it, because that floor moves
+without any action from you.</p>
+<h2>Review checklist this suggests</h2>
+<ul>
+<li>When a release makes a parameter mandatory, find the old default before estimating the migration.
+  A shared or empty default means a data migration, not a code change.</li>
+<li>Read the "what's new" section of a major release before accepting any summary of it. A version
+  number attracts whatever the project is best known for, which is usually not what changed.</li>
+<li>For a multi-tenant store, check whether the isolation key is enforced at the boundary or supplied
+  by every caller. The second is a convention, and conventions fail silently.</li>
+<li>When a project announces a maintenance policy, write down the patch floor as well as your pinned
+  version. The gap between them widens on its own.</li>
+<li>Watch for features that add an inference step; ask whether they cost anything when unused.</li>
+</ul>
