@@ -1,0 +1,119 @@
+<p>Rattle ships three major artifacts, and the third is a formal model of x86 processors and of Linux
+processes, written in both Lean and AnTT. It is executable: a runner interprets the semantics, and a
+folder of examples drives real software through them. Linux 7.0 boots from reset on four modelled
+processors to a shell. OpenJDK runs with its JIT compilers and its collector. Doom draws seventy
+frames. CPython runs with threads, SQLite and NumPy. Lean checks a proof about the model while
+running on the model. Eight examples, 1,833 million modelled instruction steps between them, a little
+over two hours of machine time on a server.</p>
+<p>That is the most quotable thing in the repository, and the folder's own README is at pains to say it
+is nearly worthless as evidence about the model.</p>
+<p><img alt="Three panels: the eight showcase runs with their step counts and the assumptions they need; the
+forty-nine assumption rows in nine groups with the twenty software can break; and the evidence behind
+the stronger evidence level counted two ways" loading="lazy" src="/research/img/2026-12-24-x86-model-showcase-vs-claim.png" style="max-width:100%;height:auto"/></p>
+<p><em>Drawn here from the project's own <code>x86-examples/README.md</code>, <code>x86/docs/CLAIM.md</code> and
+<code>x86-user/docs/CLAIM.md</code> (Anthropic PBC, Apache-2.0). The panel marks which figures are published and
+which are computed from them.</em></p>
+<h2>The finding: they broke the model on purpose and the showcase did not notice</h2>
+<p>The examples README separates what a run shows from what it does not, in four lines that most
+projects would leave out:</p>
+<blockquote>
+<p>Every state is proved reachable in the model, given what those two documents trust.</p>
+<p>The examples are weak tests of the model's rules. [...] We ran every example but <code>lean</code> on copies of
+the model with rules broken on purpose, and many runs still passed. None noticed when arithmetic
+never set the parity flag.</p>
+</blockquote>
+<p>This is a mutation test, run by the publishers against their own demo suite, with the result reported
+against interest. Seeded faults are the standard way to measure whether a test suite can detect
+anything; what is unusual is applying it to a showcase rather than to a test suite, and then printing
+the answer beside the showcase.</p>
+<p>The accompanying coverage notes are equally specific about what the eight runs never touch. <strong>No
+example exercises memory order</strong> — modelled processes store straight to memory, and booted processors
+take turns and drain their buffers before the next one runs, so the hardest part of the model is
+untested by every demo. The processes <strong>never fork and never call <code>execve</code></strong>, and <strong>none of their
+writes fails</strong>, so the error paths are unexercised. And because the model permits a processor to
+fetch code early, as the vendor manuals do, programs that write their own code — Java among them —
+have stuck runs in the model; the runner simply never fetches early.</p>
+<h2>The claim documents say the showcase programs are outside the claim</h2>
+<p>Two documents state what the model claims and what it assumes, one for the machine and one for
+processes under Linux. Both open by conceding the same thing: the match between the model and real
+systems is <strong>tested, not proved</strong>.</p>
+<p>A configuration is held to one of two levels of evidence. <code>manual</code> allows what a vendor's manual
+allows; <code>measured</code> additionally fixes what testing settled for a named processor family. The machine
+document then names four <strong>narrowings</strong> that are <em>valid under neither level</em> — extra assumptions a
+proof may take, at the cost of assuming more than the claim gives. The column naming who needs them
+is the one to read:</p>
+<ul>
+<li><code>withOrderedStartup</code>, needed by <strong>every kernel</strong>, to start a second processor.</li>
+<li><code>withCurrentCode</code>, needed by <strong>the Java virtual machine</strong> to publish new code to other threads, and
+  by Linux, which changes code without stopping it. Marked as failing on <strong>chips of both vendors</strong>.</li>
+<li><code>withOrderedShootdowns</code>, needed by Linux to unmap and reuse a page, failing on several AMD
+  generations between two specific instructions.</li>
+</ul>
+<p>So the two most impressive runs in the showcase — a kernel booting on four processors, and a JIT
+publishing compiled code — are exactly the two that need assumptions the evidence does not support.
+The machine document puts the general case plainly: <strong>no valid profile lets stock Linux be proved
+correct</strong>, and on a real chip's configuration it gets stuck while booting, at device memory, at
+disabling caches, at loading microcode. The runner boots particular kernel versions on a board and
+with options chosen to avoid those. The process-level document is the mirror image: it models <strong>what
+Linux 6.18 intends</strong>, and <strong>no release is claimed to match</strong>.</p>
+<p>None of this makes the demos dishonest. It makes them a demonstration that the semantics are complete
+enough to execute real software, which is a real and difficult achievement, and not a demonstration
+that the semantics are right.</p>
+<h2>Forty-nine assumptions, nine groups, and the twenty that software can break</h2>
+<p>The machine's assumptions are enumerated as numbered rows — A1 to A49 with gaps — grouped by subject,
+each stating where the model is <strong>stronger than the manuals</strong>. The map table carries a column most
+specifications do not have: which rows <strong>software can break</strong>. Counted from that column, twenty of
+them can, spread across eight of the nine groups; only the two rows about fetching changing code
+cannot be broken from software.</p>
+<p>The consequences are stated rather than implied. A proof about the machine relies on every row, and
+<strong>the claim ends where one first fails</strong>. Software can additionally try to make a further eight rows
+fail, and the document finishes the thought in five words: <em>the machine does not notice</em>. The
+security reading follows directly, and the authors write it out: a process can aim at these rows to
+end the claim, <strong>so the claim does not show that a kernel confines hostile code</strong>.</p>
+<p>Several other limits belong in the same register. The model is <strong>one-sided</strong> — it also permits runs no
+chip has, so refinement in the model does not transfer to hardware. It is <strong>silent on side channels</strong>:
+nothing about timing, caches, power or speculation, and a value the model leaves free may depend on a
+secret. It <strong>starts from a state no program can read</strong>, so a proof must quantify over everything the
+processor remembers. And it claims <strong>no progress</strong>: a run is not claimed to be fair.</p>
+<h2>The evidence behind the stronger level swings twentyfold on a counting choice</h2>
+<p>The <code>measured</code> level is where the precision comes from, and the document prices it. Taken over 104
+million instructions sampled from Ubuntu packages, each executed alone in 64-bit mode, <strong>9% had more
+than one permitted result under the manual-only level against at most 0.011% on a named family</strong> —
+naming the chip is worth nearly three orders of magnitude of determinism. For the state at a fault,
+measured over 56 million memory instructions, the residue is 3.7% on one AMD generation and under
+0.02% on most others. Both are given as lower bounds.</p>
+<p>What that level rests on is then disclosed in a way that is rare enough to quote:</p>
+<ul>
+<li>Tests ran on <strong>one to three parts of each family</strong>, in virtual machines and, for nine families, on
+  bare metal.</li>
+<li><strong>Over a fifth</strong> of settled entries rest on only one of two test suites, and <strong>almost three
+  quarters</strong> have distinct cases from only one.</li>
+<li>A result is <strong>settled on twenty distinct cases and none against</strong>; a race, on ten thousand rounds.</li>
+<li>One settled result, since left free, <strong>failed once in 200,000 runs</strong>, and up to once in a thousand
+  beside a busy thread.</li>
+</ul>
+<p>And then the sentence that reframes all of it. On the nine bare-metal families, <strong>under 5% of settled
+entries rest on fewer than 100,000 runs</strong> — a reassuring number. Discount the runs that repeat a case
+already covered, and <strong>85% rest on fewer than 100,000 and 43% on fewer than 1,000</strong>. Same corpus, same
+entries, two counting rules, and the share of thinly-evidenced entries moves by a factor of at least
+seventeen. Both figures are printed, one sentence apart, with no commentary.</p>
+<p>Even after all that testing, the document notes, many named choices stay open at the <code>measured</code> level:
+between 96 and 136 of 341 on an Intel family, and between 130 and 337 of 382 on an AMD one.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Ask what a demonstration is evidence <em>of</em>. A system executing real software shows the specification
+  is complete enough to run; it does not show the specification is correct. The two get conflated
+  because the first is the one that makes a good screenshot.</li>
+<li>Mutation-test the demo, not only the test suite. Break the thing under test on purpose and see
+  whether the showcase still passes. If it does, the showcase is a liveness check.</li>
+<li>Read the column that says which obligations an adversary can cause to fail, and read it next to the
+  sentence about what happens when one does. A specification that ends silently when an assumption
+  fails is not a monitor.</li>
+<li>When a specification offers tiers of evidence, find out which tier the software you care about
+  actually needs. Here the headline programs need assumptions above the top tier.</li>
+<li>When a measurement corpus counts repeats, ask for the figure with repeats discounted. A test run
+  that re-covers a case already covered adds confidence against flakiness and nothing against
+  wrongness, and the two numbers can differ by more than an order of magnitude.</li>
+<li>Treat "tested, not proved" as a load-bearing phrase and look for what the testing sampled: how many
+  parts, how many suites, what counted as settled.</li>
+</ul>
