@@ -1,19 +1,178 @@
 <p>Archify is a pair of agent skills (<code>archify</code>, <code>archify-pr</code>) that has a coding agent write a typed JSON description of a system, validates it, and renders it as a single self-contained interactive HTML file. A separate, parser-based Code Analysis module reads a repository for dependency cycles, coupling and hotspots. The rendering pipeline is unusually well engineered. The diagram's topology, though, is whatever the agent wrote: the validator checks form, not whether the picture matches the code.</p>
-<h2 id="source-and-what-it-claims">Source and what it claims</h2>
-<p>Surfaced by <a href="https://www.linkedin.com/posts/charlywargnier_turn-any-idea-plan-or-codebase-into-an-interactive-share-7535006336699285505-fo8x/">Charly Wargnier on LinkedIn</a> on 2026-12-05, a short promotional post with one image and the repository in the first comment. The primary source is <a href="https://github.com/tt-a1i/archify">tt-a1i/archify</a>: README, <code>NOTICE</code>, <code>LICENSE</code>, <code>llms.txt</code> and the Code Analysis usage guide, read at <code>main</code> on 2026-12-05 (stable release v3.3.4, 2026-12-01).</p>
-<table><thead><tr><th>Post claim</th><th>At the source</th></tr></thead><tbody><tr><td>10 diagram types</td><td>Confirmed: architecture, workflow, sequence, data flow, lifecycle, ERD, class, tree, timeline, waterfall</td></tr><tr><td>Architecture Diagnosis</td><td>Confirmed, and it is the deterministic part (parsers, not the model)</td></tr><tr><td>Story video and PR walkthroughs</td><td>Confirmed: 1080p/60 fps WebM or MP4 export; a companion skill that offers a diagram on material diffs</td></tr><tr><td>Free and 100% open source</td><td>Apache-2.0 since a relicensing commit; earlier code stays MIT. The README also carries paid sponsor and affiliate links</td></tr><tr><td>104k stars</td><td>103,531 stars, 7,068 forks, 387 open issues (GitHub API snapshot, 2026-12-05 ~16:00Z); repository created 2026-04-15</td></tr><tr><td>Works with Claude Code, Codex, Cursor and more</td><td>Confirmed: an installer targets Cursor, Codex, Claude Code, OpenCode and GitHub Copilot, plus community DeepSeek Harness and Hermes integrations</td></tr></tbody></table>
+<h2>Source and what it claims</h2>
+<p>Shared by <a href="https://www.linkedin.com/posts/charlywargnier_turn-any-idea-plan-or-codebase-into-an-interactive-share-7535006336699285505-fo8x/">Charly Wargnier on LinkedIn</a> on 2026-12-05, a short promotional post with one image and the repository in the first comment. The primary source is <a href="https://github.com/tt-a1i/archify">tt-a1i/archify</a>: README, <code>NOTICE</code>, <code>LICENSE</code>, <code>llms.txt</code> and the Code Analysis usage guide, read at <code>main</code> on 2026-12-05 (stable release v3.3.4, 2026-12-01).</p>
+<table>
+<thead>
+<tr>
+<th>Post claim</th>
+<th>At the source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>10 diagram types</td>
+<td>Confirmed: architecture, workflow, sequence, data flow, lifecycle, ERD, class, tree, timeline, waterfall</td>
+</tr>
+<tr>
+<td>Architecture Diagnosis</td>
+<td>Confirmed, and it is the deterministic part (parsers, not the model)</td>
+</tr>
+<tr>
+<td>Story video and PR walkthroughs</td>
+<td>Confirmed: 1080p/60 fps WebM or MP4 export; a companion skill that offers a diagram on material diffs</td>
+</tr>
+<tr>
+<td>Free and 100% open source</td>
+<td>Apache-2.0 since a relicensing commit; earlier code stays MIT. The README also carries paid sponsor and affiliate links</td>
+</tr>
+<tr>
+<td>104k stars</td>
+<td>103,531 stars, 7,068 forks, 387 open issues (GitHub API snapshot, 2026-12-05 ~16:00Z); repository created 2026-04-15</td>
+</tr>
+<tr>
+<td>Works with Claude Code, Codex, Cursor and more</td>
+<td>Confirmed: an installer targets Cursor, Codex, Claude Code, OpenCode and GitHub Copilot, plus community DeepSeek Harness and Hermes integrations</td>
+</tr>
+</tbody>
+</table>
 <p>The post does not say the project began as a fork. Its <code>NOTICE</code> says it "originated from" <a href="https://github.com/Cocoon-AI/architecture-diagram-generator">Cocoon-AI/architecture-diagram-generator</a>, and <code>LICENSE-MIT</code> keeps a 2025 Cocoon AI copyright line.</p>
-<h2 id="image-from-the-post">Image from the post</h2>
-<p>The post's only image is a screenshot of the repository's README header: the Archify logo, the tagline, and a hero image of a generated architecture diagram. It shows the repository's own licence tabs (Apache-2.0 and MIT side by side), which is the visible trace of the relicensing described above.</p>
-<p><img alt="The post's image: Archify's README header with logo, tagline and a generated architecture diagram" loading="lazy" src="/research/img/ce316190-7b53.png" style="max-width:100%;height:auto"/></p>
-<h2 id="architecture">Architecture</h2>
-<ol><li><p><strong>Intent.</strong> The user describes a system in chat, or asks the agent to read a repository. No repository is required.</p></li><li><p><strong>Typed JSON IR.</strong> The agent authors a schema-backed JSON source per diagram mode. It stays editable, so "add Redis" or "highlight the rollback path" are targeted edits to the IR.</p></li><li><p><strong>Atomic validation before delivery.</strong> Schema, layout, HTML/SVG, route and label-clearance checks must all pass before a new artifact replaces the last known good one. Failures return stable rule codes, the subject, measured evidence and the supported repair controls, rather than a stack trace.</p></li><li><p><strong>Render.</strong> One self-contained HTML file with focus, upstream/downstream reach, route tracing, themes, PNG/WebP/JPG export, share cards and an optional Story mode recorded to video.</p></li><li><p><strong>Optional source evidence.</strong> Only on request, architecture nodes marked <code>SRC n</code> open Git-verified files and line ranges pinned to one public commit.</p></li><li><p><strong>Code Analysis (separate, deterministic).</strong> Per-language parsers (bundled TypeScript parser, a transplanted Pyright parser, <code>java-parser</code>, Go and Rust helpers, libclang for C/C++) build a module graph and report cycles, coupling, hotspots and layer-rule breaks, each linked to source, with a fix task to hand back to the agent. One language adapter per run; PR mode analyses merge-base and head as immutable Git blobs, bounded to 32 changed files and 4 MiB.</p></li><li><p><strong>Architecture Delta.</strong> <code>archify compare</code> diffs two validated IR snapshots into Before / Delta / After with a machine receipt. The README says outright that it "infers no impact, risk, or merge safety".</p></li></ol>
+<h2>The announcement image</h2>
+<p>The only image is a screenshot of the repository's README header: the Archify logo, the tagline, and a hero image of a generated architecture diagram. It shows the repository's own licence tabs (Apache-2.0 and MIT side by side), which is the visible trace of the relicensing described above.</p>
+<p><img alt="Archify's README header with logo, tagline and a generated architecture diagram" loading="lazy" src="/research/img/ce316190-7b53.png" style="max-width:100%;height:auto"/></p>
+<h2>Architecture</h2>
+<ol>
+<li><strong>Intent.</strong> The user describes a system in chat, or asks the agent to read a repository. No repository is required.</li>
+<li><strong>Typed JSON IR.</strong> The agent authors a schema-backed JSON source per diagram mode. It stays editable, so "add Redis" or "highlight the rollback path" are targeted edits to the IR.</li>
+<li><strong>Atomic validation before delivery.</strong> Schema, layout, HTML/SVG, route and label-clearance checks must all pass before a new artifact replaces the last known good one. Failures return stable rule codes, the subject, measured evidence and the supported repair controls, rather than a stack trace.</li>
+<li><strong>Render.</strong> One self-contained HTML file with focus, upstream/downstream reach, route tracing, themes, PNG/WebP/JPG export, share cards and an optional Story mode recorded to video.</li>
+<li><strong>Optional source evidence.</strong> Only on request, architecture nodes marked <code>SRC n</code> open Git-verified files and line ranges pinned to one public commit.</li>
+<li><strong>Code Analysis (separate, deterministic).</strong> Per-language parsers (bundled TypeScript parser, a transplanted Pyright parser, <code>java-parser</code>, Go and Rust helpers, libclang for C/C++) build a module graph and report cycles, coupling, hotspots and layer-rule breaks, each linked to source, with a fix task to hand back to the agent. One language adapter per run; PR mode analyses merge-base and head as immutable Git blobs, bounded to 32 changed files and 4 MiB.</li>
+<li><strong>Architecture Delta.</strong> <code>archify compare</code> diffs two validated IR snapshots into Before / Delta / After with a machine receipt. The README says outright that it "infers no impact, risk, or merge safety".</li>
+</ol>
 <p>Installation is <code>npx skills add https://archify.si</code>, which pulls the skill from the project's website rather than the Git repository. An update checker GETs a stable manifest about every 24 hours to show a reminder; it never installs anything.</p>
-<h2 id="what-checks-out-and-what-does-not">What checks out and what does not</h2>
-<ul><li><p><strong>The renderer's guarantees are real and narrow.</strong> "Validated" means the IR parses, lays out, renders and routes without collisions. It does not mean the components and edges exist in the code. The README is candid here: interactions "reuse authored nodes and relationships instead of inventing topology", so reach and route views are faithful to the drawing, not to the system.</p></li><li><p><strong>Two halves with different trust levels.</strong> Code Analysis is parser-built and reproducible. The architecture diagram is agent-authored unless <code>SRC n</code> evidence was requested. A viewer cannot tell the two apart unless the evidence badges are present.</p></li><li><p><strong>Star count.</strong> 103.5k stars in under eight months, with 387 open issues. The README's "130K+ installs" figure is a static badge, not a live counter.</p></li><li><p><strong>Licence.</strong> <code>LICENSE</code> at <code>main</code> is Apache-2.0. <code>NOTICE</code> says code through commit <code>82c7e0f</code> remains available under MIT, that earlier releases keep their licences, and that the transition asserts no new patent grant for historical contributors. Anyone vendoring an old release is on MIT terms; anyone on current <code>main</code> is on Apache-2.0.</p></li><li><p><strong>"Free" with commercial ties.</strong> The README carries sponsor blocks, several of them API relay resellers advertising Claude, Codex and Gemini access at a fraction of official prices, with affiliate links. That has no bearing on the code, but it is not what "100% open-source" suggests, and those relays are a data-handling risk for any team that follows the link.</p></li></ul>
-<h2 id="tradeoffs-and-failure-modes">Tradeoffs and failure modes</h2>
-<ul><li><p><strong>Plausible diagrams of the wrong system.</strong> A diagram an agent writes from a partial read looks exactly as polished as one written from the whole repository. The validation receipt makes it look more trustworthy, not more correct.</p></li><li><p><strong>Staleness.</strong> The output is a static HTML file. Nothing ties it to the code after generation, so the onboarding diagram drifts like any wiki page unless it is regenerated in CI. A commenter on the post asked exactly this; the PR walkthrough regenerates per change, but the README describes no CI job that keeps a standing diagram current.</p></li><li><p><strong>The agent explains its own work.</strong> In PR walkthrough mode the agent that wrote the diff also draws what changed. Architecture Delta compares two IRs, so it shows what the agent authored as changed, not what the diff changed.</p></li><li><p><strong>Install trust surface.</strong> The recommended path is to paste "install Archify by reading <code>llms.txt</code>" into an agent, and the installer fetches from <code>archify.si</code>, not from a pinned Git commit. The <code>llms.txt</code> itself is careful (confirm scope, stop on conflicts, expect exactly two skills), but what the website serves is not what the repository shows.</p></li><li><p><strong>Analysis coverage.</strong> One language adapter per run; a mixed repository needs one adapter to cover at least 90% of eligible files, or an explicit choice. Polyglot services get a partial map with the other languages only counted.</p></li><li><p><strong>Context cost.</strong> A large skill with ten modes, four explainer styles and a PR companion that can offer diagrams on its own adds instruction weight to every session it loads in. The <code>[archify pr: on-demand]</code> and <code>[archify explainer: on-demand]</code> rule switches turn the proactive offers off.</p></li></ul>
-<h2 id="review-checklist">Review checklist</h2>
-<ul><li data-checked="false"><p><input disabled="" type="checkbox"/> For any diagram used to onboard or decide, require <code>SRC n</code> evidence and check that the pinned commit is recent.</p></li><li data-checked="false"><p><input disabled="" type="checkbox"/> Treat Code Analysis findings as the checkable layer and the architecture diagram as a claim; label them differently when sharing.</p></li><li data-checked="false"><p><input disabled="" type="checkbox"/> Regenerate standing diagrams in CI from the same prompt, and diff the IR, before trusting a checked-in HTML file.</p></li><li data-checked="false"><p><input disabled="" type="checkbox"/> In PR walkthroughs, compare the drawn delta against the actual file list of the diff.</p></li><li data-checked="false"><p><input disabled="" type="checkbox"/> Install from a pinned Git tag or commit, not the website, and record which licence (MIT or Apache-2.0) the vendored version carries.</p></li><li data-checked="false"><p><input disabled="" type="checkbox"/> Ignore the README's sponsor and relay links when choosing model access.</p></li><li data-checked="false"><p><input disabled="" type="checkbox"/> Set the <code>on-demand</code> rule switches unless you want proactive diagram offers.</p></li></ul>
-<h2 id="sources">Sources</h2>
-<ul><li><p><a href="https://www.linkedin.com/posts/charlywargnier_turn-any-idea-plan-or-codebase-into-an-interactive-share-7535006336699285505-fo8x/">Charly Wargnier's LinkedIn post</a>, 2026-12-05, with the repository link in the author's first comment</p></li><li><p><a href="https://github.com/tt-a1i/archify">tt-a1i/archify README</a>, <code>NOTICE</code>, <code>LICENSE</code>, <code>LICENSE-MIT</code>, <code>llms.txt</code> and <code>archify/modules/code-analysis/docs/USAGE.md</code>, read at <code>main</code> on 2026-12-05</p></li><li><p>GitHub repository search API, snapshot 2026-12-05 ~16:00Z, for stars, forks, issues and creation date</p></li></ul>
+<h2>What checks out and what does not</h2>
+<ul>
+<li><strong>The renderer's guarantees are real and narrow.</strong> "Validated" means the IR parses, lays out, renders and routes without collisions. It does not mean the components and edges exist in the code. The README is candid here: interactions "reuse authored nodes and relationships instead of inventing topology", so reach and route views are faithful to the drawing, not to the system.</li>
+<li><strong>Two halves with different trust levels.</strong> Code Analysis is parser-built and reproducible. The architecture diagram is agent-authored unless <code>SRC n</code> evidence was requested. A viewer cannot tell the two apart unless the evidence badges are present.</li>
+<li><strong>Star count.</strong> 103.5k stars in under eight months, with 387 open issues. The README's "130K+ installs" figure is a static badge, not a live counter.</li>
+<li><strong>Licence.</strong> <code>LICENSE</code> at <code>main</code> is Apache-2.0. <code>NOTICE</code> says code through commit <code>82c7e0f</code> remains available under MIT, that earlier releases keep their licences, and that the transition asserts no new patent grant for historical contributors. Anyone vendoring an old release is on MIT terms; anyone on current <code>main</code> is on Apache-2.0.</li>
+<li><strong>"Free" with commercial ties.</strong> The README carries sponsor blocks, several of them API relay resellers advertising Claude, Codex and Gemini access at a fraction of official prices, with affiliate links. That has no bearing on the code, but it is not what "100% open-source" suggests, and those relays are a data-handling risk for any team that follows the link.</li>
+</ul>
+<h2>Tradeoffs and failure modes</h2>
+<ul>
+<li><strong>Plausible diagrams of the wrong system.</strong> A diagram an agent writes from a partial read looks exactly as polished as one written from the whole repository. The validation receipt makes it look more trustworthy, not more correct.</li>
+<li><strong>Staleness.</strong> The output is a static HTML file. Nothing ties it to the code after generation, so the onboarding diagram drifts like any wiki page unless it is regenerated in CI. A commenter on the post asked exactly this; the PR walkthrough regenerates per change, but the README describes no CI job that keeps a standing diagram current.</li>
+<li><strong>The agent explains its own work.</strong> In PR walkthrough mode the agent that wrote the diff also draws what changed. Architecture Delta compares two IRs, so it shows what the agent authored as changed, not what the diff changed.</li>
+<li><strong>Install trust surface.</strong> The recommended path is to paste "install Archify by reading <code>llms.txt</code>" into an agent, and the installer fetches from <code>archify.si</code>, not from a pinned Git commit. The <code>llms.txt</code> itself is careful (confirm scope, stop on conflicts, expect exactly two skills), but what the website serves is not what the repository shows.</li>
+<li><strong>Analysis coverage.</strong> One language adapter per run; a mixed repository needs one adapter to cover at least 90% of eligible files, or an explicit choice. Polyglot services get a partial map with the other languages only counted.</li>
+<li><strong>Context cost.</strong> A large skill with ten modes, four explainer styles and a PR companion that can offer diagrams on its own adds instruction weight to every session it loads in. The <code>[archify pr: on-demand]</code> and <code>[archify explainer: on-demand]</code> rule switches turn the proactive offers off.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>[ ] For any diagram used to onboard or decide, require <code>SRC n</code> evidence and check that the pinned commit is recent.</li>
+<li>[ ] Treat Code Analysis findings as the checkable layer and the architecture diagram as a claim; label them differently when sharing.</li>
+<li>[ ] Regenerate standing diagrams in CI from the same prompt, and diff the IR, before trusting a checked-in HTML file.</li>
+<li>[ ] In PR walkthroughs, compare the drawn delta against the actual file list of the diff.</li>
+<li>[ ] Install from a pinned Git tag or commit, not the website, and record which licence (MIT or Apache-2.0) the vendored version carries.</li>
+<li>[ ] Ignore the README's sponsor and relay links when choosing model access.</li>
+<li>[ ] Set the <code>on-demand</code> rule switches unless you want proactive diagram offers.</li>
+</ul>
+<h2>Second reading: the claim contract in the skill definitions (2026-12-09)</h2>
+<p><em>Merged here on 2026-12-12 from a separate entry on the same repository. That reading covered the agent-facing install document and both skill definitions in full, at 106,313 stars.</em></p>
+<p>Delivery is one command, <code>finalize</code>, that chains four gates: schema and layout validation, delivery, a strict provenance check and a real-browser check. A non-zero exit is never success, only a passing artifact replaces the previous output, and repair is bounded to two correction rounds.</p>
+<p><strong>Listing what the gates test makes the finding above exact.</strong> They check schema conformance, layout rules, HTML and SVG well-formedness, route geometry, label clearance, and that the file renders in a browser. Every one is a property of the drawing. None checks the diagram against the system, and that check can't be automated. Truth is handled somewhere else: <strong>the skill definition is largely a set of rules about what the agent may claim.</strong></p>
+<ul>
+<li><strong>Verification is separated by kind.</strong> The agent must distinguish artifact checks, browser evidence, captures and actual perceptual review. The worked answer to "was this verified?" is one line: automated checks passed, not visually reviewed.</li>
+<li><strong>Visual inspection is claimed only when performed</strong>, and a requested review that could not run must be disclosed.</li>
+<li><strong>Disclose what changes how the diagram should be read:</strong> abstraction level, deliberately omitted parts, illustrative rather than measured values, missing source evidence, and content dropped or merged during repair.</li>
+<li><strong>Interaction may not invent topology.</strong> Focus, reach, route probing and stories reuse authored nodes and edges.</li>
+<li><strong>Ask rather than invent</strong> dates, amounts or rules. <strong>No fabricated deliverable:</strong> when rendering fails, the agent says the page was not produced and gives no link.</li>
+<li><strong>Analysis may not overclaim.</strong> Code Analysis may not say that static or missing findings prove a runtime failure, or that a change is a fix.</li>
+</ul>
+<p><strong>The most copyable artifact is the PR companion's banned-vocabulary list.</strong> The agent may never write <code>SAFE</code>, <code>LOW RISK</code>, <code>MERGEABLE</code>, <code>NO IMPACT</code>, <code>VERIFIED PR</code> or any other risk verdict. It reports counts, names and diagrams, and the reviewer owns the verdict. The same section pins the baseline to the three-dot diff the forge shows, and forbids padding a change pack with views whose only content is "unchanged".</p>
+<p>This matters more for diagrams than for most output. A box-and-arrow picture looks equally authoritative whether it was traced from source or inferred from a README, so labelling what was read and what was guessed is the only thing between a good rendering and a confident fiction.</p>
+<p><strong>Restraint on its own feature.</strong> The explainer defaults to a mode that never makes a page unasked, offers at most once per conversation and carries a long exclusion list. The two more eager modes are opt-in only. A vendor shipping a default that makes its own feature fire less is worth noting.</p>
+<p><strong>What is not measured.</strong> The README has no occurrence of accuracy, benchmark, limitation, false positive or eval. There is no figure for how often a diagram matches the system, no recall for Code Analysis, and no study of whether <code>SRC</code> marks are complete, while the announcement card lists "Accurate" as a bullet.</p>
+<p>Failure modes this reading adds:</p>
+<ul>
+<li><strong>Disclosure depends on compliance.</strong> Nothing fails when the agent omits "not visually reviewed". The banned list is the one rule a lint could enforce, and no lint ships.</li>
+<li><strong>An unmarked node is ambiguous</strong> between "not evidence-backed" and "evidence never requested".</li>
+<li><strong>Working tree versus commit.</strong> Analysis reads uncommitted source while citations are pinned to a commit, so a diagnosis and a citation can disagree.</li>
+<li><strong>Bounded repair can drop content silently</strong>, which makes the repair-loss disclosure the most consequential one to omit.</li>
+</ul>
+<p>Two checks to add to the list above: is there a banned-vocabulary list for verdicts the tool must not issue, and can the agent hand over a link when generation failed?</p>
+<p>The project's announcement card, from that reading:</p>
+<p><img alt="Archify's announcement card: the project name, a generated architecture diagram in the browser viewer, and badges for stars, installs, Apache-2.0 and version 3.3.5" loading="lazy" src="/research/img/afaeaed2-b87a.png" style="max-width:100%;height:auto"/></p>
+<h2>Later pointer: a second post, one week on (2026-12-12)</h2>
+<p><a href="https://www.linkedin.com/posts/stasbel_this-agent-skill-that-turns-your-codebase-share-7537157987048759296-QEIf/">Stanislav Beliaev on LinkedIn</a> (co-founder and CTO at GetFluently.App, ex-NVIDIA) recirculated the repository to a much larger audience, about 690 reactions in its first 12 hours. Every claim in it is the README's own and accurate: one shareable HTML file changed by asking in chat, ten diagram types, Architecture Diagnosis, PR walkthroughs and 1080p story video. His "106K+ stars" checks out: the GitHub API showed 107,987 stars, 7,495 forks and 385 open issues at 2026-12-12 02:50Z, on v3.3.5 (2026-12-06). That is roughly 1,000 stars a day since the 103,531 recorded above.</p>
+<p>Two phrasings need a correction before a reader relies on them:</p>
+<ul>
+<li><strong>"Click any component to see what it connects to."</strong> The connections are the ones the agent authored. The README says reach and route views never claim runtime impact, so this shows the drawing's edges, not the system's.</li>
+<li><strong>"Finds weak spots and suggests fixes."</strong> Code Analysis is static and parser-built. The "fix" is a task handed back to the agent, not a verified change.</li>
+</ul>
+<p>Re-read at <code>main</code> on 2026-12-12, the details recorded above still hold: the 24-hour update check (off with <code>ARCHIFY_UPDATE_CHECK_DISABLED=1</code>), and the PR-mode bounds of 32 changed files, 4 MiB of paired source and 80 changed definitions. Exhausted budgets and parse errors are reported as unknowns, and repository code, hooks and package scripts are never executed. The top comment, from a competing vendor, asked the staleness question this summary already raises: what changed since the map was drawn.</p>
+<p>The announcement image is an animated GIF (765x785, 105 frames, about 8.7 seconds). It is a screen recording of the README header over the Code Analysis hero video: the radial dependency atlas, a hotspot callout, then the 3D layer view of the same graph. Six frames, in order, are shown below.</p>
+<p><img alt="Six frames of the announcement GIF: Archify's README header over the Code Analysis hero video, from the radial dependency atlas to the 3D layer view" loading="lazy" src="/research/img/ecf056ee-0e46.png" style="max-width:100%;height:auto"/></p>
+<p>From the second reading:</p>
+<ul>
+<li>R704: a decompiler for agents that labels which parts of an answer were read and which inferred, the same provenance contract one layer out.</li>
+<li>R714: an agent skill whose restraint lives in thirteen negative tests that can fail, where Archify's lives in prose rules that nothing enforces.</li>
+<li>R734 and R739: oracles built to tell a well-formed lie from a true result, the check Archify's gates do not attempt.</li>
+<li>R735: a vendor skill toolkit where most assertions test the artifact's form, measured.</li>
+<li>R707: progressive disclosure, where a skill's description is the whole routing decision.</li>
+</ul>
+<h2>Third reading: the install protocol and the route it takes by default (2026-12-25)</h2>
+<p>Twenty days on, the agent-facing install document has moved from v3.3.4 to v3.4.0, the repository
+carries 114,092 stars under Apache-2.0, and its install section is worth reading on its own — not
+for what it says about diagrams, but as an example of a vendor writing a security protocol in prose
+for an agent to follow.</p>
+<p><img alt="Two install routes, only one of which the installer scans, beside the six safety rules the
+project's own install file asks the agent to obey" loading="lazy" src="/research/img/2026-12-25-the-route-taken-by-default.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own install document, 2026-12-25.</em></p>
+<h3>What it asks the agent to do</h3>
+<p>The block is addressed to the agent, not the user, and it is unusually careful. Confirm the scope —
+global or this project only — and the target agent, before anything runs. Say what each command
+does. <strong>Do not generate a diagram, scan a repository, or update anything else</strong>: an explicit scope
+lock against the obvious temptation to be helpful. Discover before installing, with a listing
+command that installs nothing, and <strong>stop unless that listing contains exactly two skills</strong>, both
+named. Then, before either install command, <strong>inspect every destination and stop if it holds
+unmanaged files, preserving them</strong>. No other skills, agents, sources or force flags. Verify
+afterwards with a <code>doctor</code> subcommand and report each target separately, counting only those where
+both the install and the check succeeded.</p>
+<p>That is a better pre-install checklist than most installers enforce in code. The destination rule in
+particular is the same refusal a different skill installer implements in its own source — here it is
+requested of the agent in prose instead.</p>
+<h3>The route it takes by default</h3>
+<p>The documented command installs from the vendor's own domain. A bare host is resolved by the
+installer through a well-known endpoint under <code>.well-known/agent-skills/</code>, which is a different
+source kind from a repository — and the installer's three-provider security audit groups only
+sources it parses as GitHub. <strong>The documented default is therefore the one route of the five
+accepted that is never scanned</strong>, and the project's GitHub repository, which would be, is offered
+only as a fallback for when the first route times out or returns an unexpected listing.</p>
+<p>Both install commands also pass the yes flag, which in that installer suppresses the confirmation
+<em>and</em> removes the block on a critical finding. So the protocol's own happy path takes the unscanned
+route with the scanner's last backstop disabled, while the prose around it does the work a scanner
+would have done.</p>
+<p>Nothing here suggests bad faith: a vendor documenting installation from its own domain is ordinary,
+the fallback exists, and the prose rules are real safety work that many projects do not bother with
+at all. The point is structural. <strong>When the careful instructions and the automatic check live in
+different systems, the instructions will route around the check without anyone deciding to</strong> — and
+the agent following the prose has no way to know that one branch of the fallback it was handed is
+the only audited one.</p>
+<h3>What this does not change</h3>
+<p>Everything in the readings above stands. The validator still checks form rather than truth, and
+nothing in this version adds a check that the diagram matches the system it claims to describe. The
+install protocol governs how the skill arrives, not what it produces.</p>
+<h3>Not read</h3>
+<p>The vendor's own site was not reachable from here, so what its well-known endpoint actually serves —
+the manifest, the two skill payloads, and whether their contents match the repository — was not
+read. That comparison is the obvious next check and it is the one that would matter most.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://www.linkedin.com/posts/charlywargnier_turn-any-idea-plan-or-codebase-into-an-interactive-share-7535006336699285505-fo8x/">Charly Wargnier's LinkedIn post</a>, 2026-12-05, with the repository link in the author's first comment</li>
+<li><a href="https://github.com/tt-a1i/archify">tt-a1i/archify README</a>, <code>NOTICE</code>, <code>LICENSE</code>, <code>LICENSE-MIT</code>, <code>llms.txt</code> and <code>archify/modules/code-analysis/docs/USAGE.md</code>, read at <code>main</code> on 2026-12-05</li>
+<li>The agent install document (<code>llms.txt</code>) and both skill definitions (<code>archify</code>, <code>archify-pr</code>), at <code>main</code> on 2026-12-09 (merged from a separate entry on 2026-12-12)</li>
+<li>GitHub repository search API, snapshot 2026-12-05 ~16:00Z, for stars, forks, issues and creation date</li>
+<li>The agent install document (<code>llms.txt</code>, v3.4.0) read at <code>main</code> on 2026-12-25, with a GitHub repository search API snapshot the same day (114,092 stars, Apache-2.0, last push 2026-12-25); the installer's own source read from its published package the same day</li>
+<li><a href="https://www.linkedin.com/posts/stasbel_this-agent-skill-that-turns-your-codebase-share-7537157987048759296-QEIf/">Stanislav Beliaev's LinkedIn post</a>, about 2026-12-11, with the repository link in the body; README, <code>llms.txt</code> and the Code Analysis guide re-read at <code>main</code> and a GitHub search API snapshot taken 2026-12-12 02:50Z</li>
+</ul>
