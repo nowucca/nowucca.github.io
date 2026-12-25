@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Four hosts, no prompt, and nothing destroyed: the write boundary of a one-line skill installer · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1117 · Agent principles and patterns › Harness building blocks</span>
+  <h1>Four hosts, no prompt, and nothing destroyed: the write boundary of a one-line skill installer</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2026-12-25</span></div>
+  <p><a href="https://github.com/Lum1104/video-to-skill" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-skills</span><span class="tag">agent-harness</span><span class="tag">harness-config</span><span class="tag">permissions</span><span class="tag">human-oversight</span><span class="tag">supply-chain-security</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>Most tooling that packages Agent Skills stops at generating the skill. The interesting engineering
+is downstream of that: a skill has to land in a directory that some agent harness will read, and
+there are now at least four such directories, each with its own convention, each of them a place
+where writing a file changes what an agent will do on the user's machine tomorrow. An installer
+that targets all of them at once is a supply-chain surface whether or not anybody calls it one.</p>
+<p><code>video-to-skill</code> 0.2.1 — a tool that compiles videos and courses into evidence-grounded Agent
+Skills — replaced its installation path this week with a pip package and a single <code>install</code>
+command. That command is the whole of this entry's subject: not what the project generates, but
+where it writes, what it refuses, and what it leaves behind.</p>
+<p><img alt="Three panels: the four hosts and the directory each is detected and written by, the operations the installer refuses without a force flag, and the executable launcher the generator bundle plants in each skill directory" loading="lazy" src="/research/img/2026-12-25-four-hosts-no-prompt.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own published source. Every value is read off the shipped package; nothing was installed or run.</em></p>
+<h2>Where one unqualified command writes</h2>
+<p><code>video-to-skill install</code>, with no arguments, resolves a set of destinations and writes to all of
+them. Detection is a single rule, and it is worth stating exactly because it is the entire
+admission test: a host counts as present when a directory exists under the user's home. Claude Code
+is <code>~/.claude</code>; Codex is <code>~/.codex</code> <em>or</em> <code>~/.agents</code>, either one sufficing; Copilot is <code>~/.copilot</code>;
+Cursor is <code>~/.cursor</code>. Nothing is inspected inside those directories, no binary is probed, no
+version is read. An empty directory left behind by a tool uninstalled last year makes that host
+present, and the skill gets written there.</p>
+<p>Default scope is the user, not the project. The per-host destinations are:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>host</th>
+<th>user scope</th>
+<th>project scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code>~/.claude/skills</code></td>
+<td><code>.claude/skills</code></td>
+</tr>
+<tr>
+<td>Codex</td>
+<td><code>~/.agents/skills</code></td>
+<td><code>.agents/skills</code></td>
+</tr>
+<tr>
+<td>Copilot</td>
+<td><code>~/.copilot/skills</code></td>
+<td><code>.github/skills</code></td>
+</tr>
+<tr>
+<td>Cursor</td>
+<td><code>~/.cursor/skills</code></td>
+<td><code>.cursor/skills</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Three hosts use the same relative path in both scopes. The one that does not is Copilot, whose
+project path is <code>.github/</code> — a directory that is checked into the repository, shared with every
+collaborator, and read by CI. So the single asymmetric row in the table is the row where
+<code>--project</code> turns a personal installation into a committed one, and nothing in the command's output
+distinguishes that case from the other three.</p>
+<p>The command prints each destination and each invocation prefix as it goes (<code>$</code> for Codex, <code>/</code> for
+the rest), and if no host is detected at all it refuses and names the available choices rather than
+guessing. There is no confirmation prompt. That is defensible precisely because of what comes next.</p>
+<h2>What it refuses</h2>
+<p>Nothing in the default path can destroy anything. Every operation that would overwrite or remove
+someone else's file raises instead, with a message naming the conflict and the flag that would
+override it:</p>
+<ul>
+<li>a <em>different</em> skill already occupying that name → refuse, and suggest renaming or <code>--force</code>;</li>
+<li>a symbolic link at the target → refuse, both for generated skills and for the generator bundle;</li>
+<li>a source-form checkout left by an earlier release → refuse, and with <code>--force</code> the checkout is
+  <strong>moved to a timestamped backup directory in the user cache</strong>, not deleted;</li>
+<li>any symlink anywhere inside the source tree → refuse to build the manifest at all.</li>
+</ul>
+<p>Idempotence is decided by content, not by timestamps: the installer hashes every file in the source
+tree and in the target, and an identical tree returns <code>unchanged</code> with no write performed. That
+detail is what makes running the command repeatedly, or in a script, safe.</p>
+<p>The replace path is the part worth copying. The new tree is staged into a temporary directory
+<em>inside the destination root</em> — so the final move is same-filesystem and therefore atomic — then the
+existing target is moved aside to a backup and the staged tree moved into place. If the install move
+fails, the backup is moved back. If the rollback <em>also</em> fails, the staging directory is deliberately
+preserved and the error names the path where the user's original skill is sitting. Three outcomes
+where most installers have one, and the third is the one that saves somebody's work.</p>
+<p>Removal is specified with the same care. <code>uninstall</code> returns one of four states — <code>absent</code>,
+<code>skipped</code> (the directory exists but is not a bundle this engine recorded), <code>removed</code>, <code>partial</code>
+(the managed files were deleted, other files were kept) — and deletes only files it wrote,
+removing a directory only once it is empty. A tool that can tell you it removed <em>some</em> of what it
+owns and left the rest is one that will not quietly take a user's own files with it.</p>
+<h2>The execution surface it plants</h2>
+<p>Installing the generator writes more than documentation into the skill directory. The bundle is
+<code>SKILL.md</code>, a set of <code>references/*.md</code>, <code>runtime.json</code>, and two launchers: a POSIX shell script
+<code>scripts/video-to-skill</code>, chmod 0755, and a Windows <code>scripts/video-to-skill.cmd</code>.</p>
+<p>Both launchers hard-code the <strong>absolute path of the Python interpreter that performed the install</strong>
+and exec it directly; <code>runtime.json</code> records the same path alongside a schema version and the engine
+version. This is a reasonable design — it binds the skill to the environment where its dependencies
+actually live, rather than to whatever <code>python</code> happens to be on <code>PATH</code> when an agent invokes it —
+and it means a skill directory is no longer only data. It is a place that executes a named binary.</p>
+<p>The mitigations around that are the right ones and are easy to miss. The POSIX launcher invokes the
+interpreter with <code>-P</code>, which keeps the script's own directory off <code>sys.path</code>, so a file dropped
+beside the launcher cannot be imported in place of a standard module. If the recorded interpreter is
+missing, the launcher exits 127 with a message telling the user to reinstall rather than silently
+falling back to another Python. The Windows launcher escapes <code>%</code>, and refuses outright to generate
+itself if the interpreter path contains a double quote.</p>
+<p>What is not checked is whether the binary at that path is still the one that was bound. The missing
+case is handled; the <em>replaced</em> case is not. A virtual environment rebuilt at the same location, or
+any path a less careful tool can write to, yields a launcher that runs something new without
+complaint. <code>runtime.json</code> has the path but no digest of what it pointed at.</p>
+<p>The second thing worth knowing is the refresh rule, which the project states plainly in its own
+docstring: on upgrade, a bundle is rewritten only when the engine version recorded in <code>runtime.json</code>
+differs from the running one, and <strong>a bundle recorded at the current version is left alone even if
+its files were edited</strong>. That is a deliberate trade and it runs both ways. It preserves a user's
+local modifications to a skill, which is probably what most people want, and it equally preserves
+anyone else's. Stating the trade in the code is more than most installers do; a reader who wants the
+other behaviour has <code>--force</code>, which rewrites the managed files.</p>
+<h2>The detail that ties back to the pipeline</h2>
+<p>The directory name a generated skill is installed under is read out of that skill's own <code>SKILL.md</code>
+frontmatter, and validated against <code>^[a-z0-9]+(?:-[a-z0-9]+)*$</code> at 64 characters or fewer.</p>
+<p>That matters more here than it would elsewhere, because of what this tool generates from. The
+skills are compiled out of video — transcripts, captions, descriptions, and text read off frames —
+all of which are inputs the project's own threat model treats as untrusted. So the name of a
+filesystem path inside the user's agent configuration is, in the general case, chosen by material
+that came from a stranger's video, and that regex is the gate standing between the two. It holds:
+no dots, no slashes, no leading hyphen, no traversal, bounded length. It is a good example of a
+one-line check doing structural work rather than hortatory work.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any installer that writes into agent configuration: what is the <strong>detection rule</strong>, exactly?
+  "A directory exists" is a different test from "this tool is installed and working".</li>
+<li>Does the default invocation write to <strong>one</strong> destination or to every one it can find? If the
+  latter, does it print each path?</li>
+<li>Where a tool has both user and project scopes, check whether any host's project path is a
+  <strong>committed, shared directory</strong>. That row needs a louder message than the others.</li>
+<li>Is idempotence decided by <strong>content hash</strong> or by timestamp? Only the first makes repeated runs
+  and scripted installs safe.</li>
+<li>Does the replace path have a <strong>rollback</strong>, and a defined behaviour when the rollback itself
+  fails? Ask where the user's original file ends up in that case.</li>
+<li>Does uninstall distinguish "not mine" from "absent", and does it report a <strong>partial</strong> removal
+  rather than claiming success?</li>
+<li>Does the install plant anything <strong>executable</strong>? If so, what does it execute, is that path pinned,
+  and is the pinned target verified or merely recorded?</li>
+<li>When an upgrade declines to rewrite an existing installation, work out what else that decision
+  preserves besides the user's own edits.</li>
+<li>Where a path component is derived from generated content, find the validating expression and read
+  it as a security control.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/a-gate-that-rewards-the-opposite/">video-to-skill: an excellent security model, and a gate that rewards the opposite of the design goal</a><span class="label">R852 · Agent principles and patterns</span><span class="why">two halves of one artifact - the other reads how a skill is authored and grounded, this reads where the result lands and what the landing touches.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-spec-says-what-a-skill-is-not-where-it-lives/">The spec says what a skill is, not where it lives: six skill directories and two plugin manifests in one coding agent</a><span class="label">R971 · Agent principles and patterns</span><span class="why">the conventions this installer targets; six skill directories in one tree is why a single install command is four separate decisions with four separate paths.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/nine-thousand-skills-that-tell-the-agent-to-run-the-payload/">Nine thousand skills that tell the agent to run the payload: gaming the skills.sh leaderboard</a><span class="label">R1052 · AI-built software and its verification</span><span class="why">a skill directory as a distribution surface; here the writing end, with every destructive step behind a flag and an executable launcher left behind.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/one-in-ten-is-a-queue-size/">One in ten is a queue size, not a threat rate: scanning 2,398 agent skill files</a><span class="label">R1076 · AI-built software and its verification</span><span class="why">the population being scanned and the tooling adding to it; a scanner&#x27;s base rate depends on how freely installers write into these directories.</span></li></ul><p><a href="/research/map/#R1117">See R1117 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
