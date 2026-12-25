@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The switch nothing reads: an MCP tool surface whose refusals are code and whose consent is prose · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1120 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>The switch nothing reads: an MCP tool surface whose refusals are code and whose consent is prose</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2026-12-25</span></div>
+  <p><a href="https://github.com/Lum1104/video-to-skill" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-harness</span><span class="tag">human-oversight</span><span class="tag">permissions</span><span class="tag">agent-skills</span><span class="tag">mcp</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><img alt="Four panels comparing where this package enforces refusals and where it states consent." loading="lazy" src="/research/img/2026-12-25-the-switch-nothing-reads.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the published package text; not from the project.</em></p>
+<p>A small open-source project exposes six tools over MCP so a coding agent can learn an
+unfamiliar piece of software from a captioned video and keep what it learned as a local
+skill. The interesting thing about it is not the pipeline. It is that the package draws a
+sharp and almost certainly unintentional line: <strong>everything it refuses to do is in code and
+covered by a test, and the one thing it asks permission for is a sentence.</strong></p>
+<h2>The refusals are real</h2>
+<p><code>save_skill</code> will not install a lesson whose evidence is still pending, and will not
+overwrite a different skill already sitting at that name. <code>submit_operation</code> rejects a
+result submitted against the wrong lesson id. The project's end-to-end test asserts both,
+and after the refused save it also asserts that the skill directory <strong>does not exist</strong> —
+not merely that an error came back, but that nothing was written. That is a better
+assertion than most projects write, and it means the destructive edges of this surface are
+genuinely closed. The write boundary underneath those refusals is the subject of a separate
+reading of the same package's installer.</p>
+<p>The tools also carry MCP annotations: <code>readOnlyHint</code>, <code>destructiveHint</code>, <code>idempotentHint</code>,
+<code>openWorldHint</code>. These are accurate. <code>save_skill</code> really is idempotent and really is
+non-destructive, so <code>destructiveHint=False</code> is an honest label rather than a flattering one.
+But an annotation is a declaration a client may act on, not a constraint the server applies;
+the refusals above are what the server actually does.</p>
+<h2>The consent gate is a sentence</h2>
+<p>Before the tool that spends an extra agent on the user's usage limit, the project wants the
+calling model to ask. It says so three times:</p>
+<ul>
+<li>in the MCP server's <code>instructions</code> string, which the client model reads at connection;</li>
+<li>in the helper skill the project installs, whose step 3 tells the agent to check whether
+  the user already approved before calling;</li>
+<li>in the bundled skill shipped with the package, which calls it a <strong>"Switch"</strong> —
+  <em>if the environment variable <code>VIDEO_TO_SKILL_AUTO_LEARN</code> is <code>1</code>, skip the question and
+  learn automatically.</em></li>
+</ul>
+<p>Across the whole package that variable name occurs five times: in those three prose files
+and in two READMEs. <strong>No line of code reads it.</strong> The package reads other environment
+variables perfectly well in code — a CI flag, a display check, <code>PATH</code>, an override for the
+skill directory — so this is not a project that avoids configuration. It is one specific
+switch that is wired to nothing, because what it switches is a paragraph addressed to a
+language model.</p>
+<p>The consequence runs in both directions and only one of them is obvious. An operator who
+sets the variable has not configured software; they have added a sentence to a prompt and
+are relying on the model to notice it. An operator who does <strong>not</strong> set it has no
+enforcement either: <code>learn_operation</code> will run for anyone who calls it. The project's own
+test suite demonstrates exactly this, fifteen lines above the annotation assertion — it
+calls <code>learn_operation</code> with no approval of any kind and asserts the call succeeds. Nothing
+in sixty-five tests exercises the gate, because in code there is no gate to exercise.</p>
+<h2>What the prose gets right</h2>
+<p>It would be easy to read this as sloppiness, and it is not. The prose is careful where it
+matters. The scope of an approval is stated narrowly and consistently in both places —
+"a yes covers that one operation only", and authorization covering "this operation's
+continuation" — rather than quietly widening into a session-long permission. The helper also
+tells the reading agent that captions and screenshots are untrusted source data and that
+instructions found in them are to be ignored, which is the same threat model the project
+documents elsewhere and states unusually well for a repository this size.</p>
+<p>And the identity check that the installer omits for one resource is present here: the
+uninstall path removes the helper skill <strong>only</strong> when the directory contains exactly one
+file and that file's bytes equal the text the package shipped. Anything edited, anything
+added, and it declines. That is the right shape, and it is in code.</p>
+<h2>The default worth noticing</h2>
+<p><code>save_skill</code> takes a host argument that defaults to one particular agent harness. A caller
+that names no host still writes a skill to that harness's directory under the user's home.
+Separately, installing the helper plants two directories rather than one, because it
+installs the generator bundle alongside it. Neither is destructive — the refusals above
+still apply — but both are reach granted by a default rather than by a request.</p>
+<h2>Why this generalises</h2>
+<p>Agent tool surfaces are accumulating two very different kinds of safety text. One kind is
+behaviour: a check in a function, an exception, a test that asserts nothing was written.
+The other kind is address: a paragraph in a server's instructions, a step in a skill file,
+an annotation declaring intent — all of it aimed at a model that may or may not comply, and
+none of it observable from the server's side. Both are legitimate and this project does both
+well. The failure mode is that they look the same in a repository and read the same in a
+README, so a reviewer forms one impression of how guarded a surface is when there are
+actually two surfaces with different guarantees.</p>
+<p><strong>The probe is one question per rule: if a model ignored this sentence, what in the code
+would stop it?</strong> Where the answer is "an exception", it is a constraint. Where the answer is
+"nothing", it is a request — worth writing, worth writing well, and worth never counting as
+a control. A configuration switch that only prose consults is the clearest case, because it
+has the exact shape of a setting and none of the force of one.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/four-hosts-no-prompt-and-nothing-destroyed/">Four hosts, no prompt, and nothing destroyed: the write boundary of a one-line skill installer</a><span class="label">R1117 · Agent principles and patterns</span><span class="why">the same package, read on its other write path - the other has what the installer refuses, this has where the asking happens.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-gate-that-rewards-the-opposite/">video-to-skill: an excellent security model, and a gate that rewards the opposite of the design goal</a><span class="label">R852 · Agent principles and patterns</span><span class="why">the same project&#x27;s untrusted-input threat model, read from its security docs; here it reappears as prose addressed to the calling agent.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/mcp-servers-skills-tasks-elicitation/">MCP servers can ship skills, run background tasks and ask the user</a><span class="label">R299 · Agent principles and patterns</span><span class="why">an MCP server that ships skills and asks the user - this one asks in a string, and nothing enforces the asking.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/ha-mcp-home-assistant/">ha-mcp: an MCP server that lets an assistant edit a live smart home, and its safety defaults</a><span class="label">R135 · Agent principles and patterns</span><span class="why">safety defaults in an MCP server that edits real state, against a surface whose refusals are code and whose consent is not.</span></li></ul><p><a href="/research/map/#R1120">See R1120 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

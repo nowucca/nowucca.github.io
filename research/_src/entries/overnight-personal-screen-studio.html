@@ -1,0 +1,34 @@
+<p>As of 25 Dec 2026. Source: <a href="https://ruben.substack.com/p/0d4">Ruben Hassid, "Persistent."</a> (newsletter, 25 Dec 2026). A practitioner's own account; the timings are his, and the app was not tested here.</p>
+<p><strong>Bottom line.</strong> Hassid uses Codex's Persistent mode (GPT-6.3 Astra) to build a personal replacement for Screen Studio, the macOS screen-recording editor he pays for, and gives a reusable overnight prompt plus a Claude Code equivalent built on <code>/goal</code> and two subagents. The first run took <strong>2 h 39 min</strong> by the prompt history's own log, and produced a working but over-built app; getting to something he likes took <strong>19 prompts across 7 persistent runs, 14 h 53 min in total</strong>, mostly overnight. The engineering content is in the prompt, which is essentially a self-verification contract; the "SaaS is dead" framing is the newsletter's, and he partly walks it back himself.</p>
+<p><img alt="The first overnight build: a Screen Studio-style editor with timeline, zoom segments, captions and a webcam overlay" loading="lazy" src="/research/img/2026-12-25-hassid-persistent-12.png" style="max-width:100%;height:auto"/></p>
+<h2>The overnight prompt, read as a spec</h2>
+<p>Two lines of input (the app to replace, and what he uses it for), then fixed instructions. The parts that do the work:</p>
+<ul>
+<li><strong>Autonomy with guard rails.</strong> "Make reasonable, reversible decisions yourself"; do not wait for approval; check tools and permissions first; do not change permissions, spend money, publish or touch personal data.</li>
+<li><strong>Evidence before building.</strong> Find the current version's official demos and release notes, capture the key screens, and <strong>open each capture to verify it shows the feature</strong>, replacing it if not.</li>
+<li><strong>Acceptance by use, not by build.</strong> Launch the packaged app, run the workflow, open the real output, compare it side by side with the reference captures; quit, reopen, test a second input, rerun the first on the same build; "only mark a match verified when you have evidence from both."</li>
+<li><strong>Anti-gaming.</strong> "Never weaken a test to make it pass."</li>
+<li><strong>A resumable hand-off.</strong> Save progress after each cycle; leave <code>OPEN-ME.txt</code> with what to open first, a 30-second test and anything unverified; if blocked, the smallest action needed to resume.</li>
+</ul>
+<p>His concrete brief adds two adversarial cases (clicks on opposite sides of the screen in two generated recordings) and named invariants (the clicked button stays readable; sound, zoom and captions stay in sync after a cut).</p>
+<p><img alt="The run log the agent wrote at his request: 19 prompts, 7 persistent runs, 14 h 53 min" loading="lazy" src="/research/img/2026-12-25-hassid-persistent-15.png" style="max-width:100%;height:auto"/></p>
+<h2>The Claude Code version</h2>
+<p>Hassid notes that <code>/goal</code> re-prompts until a second model judges the goal met, but that judge <strong>reads the conversation</strong>, which is often not enough to know the work is done. His fix is a small project-local team:</p>
+<ul>
+<li><code>finish-builder</code> (Sonnet; read, edit, write, bash): implements one assigned change, tests it, reports; may never edit expected answers or delegate.</li>
+<li><code>finish-reviewer</code> (Haiku; <strong>read-only</strong>): gets the brief and the output <strong>without the builder's conclusions</strong> and returns one case that might fail, its expected result and how to check it.</li>
+<li>A <code>finish-work</code> skill the lead follows: save the brief, check references, define a test per requirement, make two examples, delegate, run the app and open the output itself, run the reviewer's challenge, repair, reopen, retest both examples.</li>
+</ul>
+<p>The <code>/goal</code> line then states a concrete done condition and a turn cap ("stop after 30 turns if unfinished and tell me what still fails").</p>
+<h2>Limits</h2>
+<ul>
+<li>One person, one app, his own timings; no comparison of the two routes, no count of tokens or cost.</li>
+<li>The "1:1 replica" is for personal use only, as he says; the commercial and licensing questions of cloning a paid app are not discussed.</li>
+<li>He concedes most of the headline: he still pays for tools he uses without opening (payments, dictation, scraping), and maintaining more than a few self-built apps is hard. The post closes with a pitch for his consultancy.</li>
+</ul>
+<h2>Why it matters</h2>
+<ul>
+<li><strong>The done condition is the product.</strong> The prompt spends most of its words on how the agent proves it finished: evidence captured and checked, the packaged app launched, a second input, a rerun, an unverified list. That is portable to any long autonomous run.</li>
+<li><strong>Blind the reviewer.</strong> Giving the reviewer the output but not the builder's conclusions is the same separation that keeps self-reported success from leaking into the check.</li>
+<li><strong>Overnight runs over-build.</strong> His "start with too much marble" refinement loop, driven by screenshots of what is wrong and what he likes elsewhere, took 18 more prompts after the first run.</li>
+</ul>
