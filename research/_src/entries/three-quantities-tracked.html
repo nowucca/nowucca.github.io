@@ -1,0 +1,65 @@
+<p><img alt="Panels: the add/multiply compatibility table and the methods implementing it, the four fields a Ciphertext carries, two operations in their textbook form, and the integer-ratio limit the code enforces." loading="lazy" src="/research/img/2026-12-25-three-quantities-tracked.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the article's worked examples and the companion repository's part_5 sources.</em></p>
+<p>The fifth instalment of a free, long-form series on the CKKS homomorphic encryption scheme reaches
+the operation the whole thing exists for: computing on ciphertexts without decrypting them. It is
+unusually good teaching material — worked numeric examples with a real modulus chain, every
+intermediate polynomial printed — and it ships a companion Python repository that implements what it
+describes. Reading the two together is what makes it worth filing, because the code answers a
+question the prose raises and then drops.</p>
+<h2>The section the author added after finishing, and the four lines that are it</h2>
+<p>The article contains a late addition. Having written the piece, the author reread it, decided the
+compatibility conditions for combining two ciphertexts "are not all that clear", and added a section
+for them. The distinction it draws is the one that trips up everyone using a CKKS library for the
+first time, and the two quantities involved are genuinely independent:</p>
+<ul>
+<li><strong>Level</strong> says which ring you are in — which modulus from the chain is currently attached.</li>
+<li><strong>Scale</strong> says what factor the real value is represented at inside the plaintext.</li>
+</ul>
+<p>Two ciphertexts can share a level and differ in scale, or share a scale and sit at different levels,
+and the required repair is different in each case. The article walks all four combinations with
+numbers. The companion code collapses them into something shorter: <code>add()</code> calls a level aligner and
+then a scale aligner; <code>multiply()</code> calls only the level aligner. That asymmetry is the whole table.
+Addition needs matched scales because it adds representations; multiplication does not, because the
+product simply carries the product of the two scales, which is then rescaled away.</p>
+<p>The modulus chain in the worked examples is 1,025,183,351 → 1,022,117 → 1,013, stepping down by
+factors of 1003 and 1009. Both divisions are exact, which is worth checking rather than assuming,
+since a tutorial chain that did not divide cleanly would quietly invalidate every subsequent step.</p>
+<h2>What the code enforces that the prose does not say</h2>
+<p>Scale alignment is implemented by multiplying the lower-scaled ciphertext by a plaintext constant.
+That works when the ratio between the two scales is a whole number, and the code says so sharply: it
+rounds the ratio, and raises if the rounded value differs from the true ratio by more than a
+nanoscale tolerance. The worked example picks 1000 and 500, where the ratio is exactly 2, so the
+constraint never surfaces in the prose. Anyone composing operations whose scales have drifted into a
+non-integer relationship meets it as an exception rather than as a documented limit.</p>
+<h2>The quantity that has no field</h2>
+<p>A ciphertext in this implementation carries four things: two polynomials, a scale, and a level. Scale
+and level are tracked precisely, threaded through every operation, and checked before anything is
+combined. There is no noise term anywhere.</p>
+<p>That absence is structural rather than an oversight in the writing, and it matters because of how
+the two headline operations are written. Relinearization — the step that pulls a product back from
+three components to two — uses a key of the textbook form, encrypting the square of the secret under
+the working modulus, and then multiplies the third component by that key directly. There is no digit
+decomposition and no auxiliary modulus. Both of those devices exist in production CKKS implementations
+for one reason: multiplying a full-magnitude component against a key component multiplies the key's
+error term by that magnitude too. Modulus switching is likewise the bare form, re-expressing the
+polynomial in the target ring, with a guard that refuses to climb back up the chain.</p>
+<p>None of this is wrong for its purpose. The series is building CKKS from primitives — the repository's
+only dependency is a finite-field library — and the simple forms are the ones you must understand
+before the complicated ones make sense. The point is narrower and useful: the model of a ciphertext
+the fifth instalment leaves a reader with has three of the four state variables CKKS practice
+requires, and the missing one is the one that determines whether a computed result still means
+anything. Scale and level decide whether an operation is <em>legal</em>. Noise decides whether its output is
+<em>usable</em>, and nothing in this layer can observe it.</p>
+<h2>Review checklist for a homomorphic-encryption tutorial or library wrapper</h2>
+<ul>
+<li>Does the ciphertext type carry a noise or error estimate, or only scale and level? If only the
+  latter, every depth decision is being made blind.</li>
+<li>Is relinearization decomposed, or does it multiply a full-magnitude component straight into the key?</li>
+<li>Are the scale-alignment preconditions documented, or discovered as exceptions?</li>
+<li>Does the modulus chain in the examples actually divide exactly at each step?</li>
+<li>Does each multiplication consume a level, and is the available multiplicative depth stated anywhere
+  before a chain is chosen?</li>
+<li>Is the companion code's state in step with the instalment, or several revisions behind it?</li>
+</ul>
+<p>A caution on reuse rather than on the content: the repository carries no licence file, so the default
+applies and the examples are not available to copy into other work.</p>
