@@ -1,0 +1,115 @@
+<p>A single 4,927-byte skill file, installable into a coding agent with one command, tells the agent
+what not to produce when it builds a user interface. It is a style guide written for a machine rather
+than a team, and reading it that way is more interesting than reading it as design advice — because
+the question a style guide written for a generator has to answer is one a human style guide never
+does: <strong>which of these rules can the thing following them actually check?</strong></p>
+<p><img alt="Three panels: rule counts by section, the split between machine-checkable and judgement rules, and
+three rules in the file that are not about taste" loading="lazy" src="/research/img/2026-12-25-forty-eight-rules-and-the-made-up-numbers.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the published skill file, 2026-12-25.</em></p>
+<h2>What it is</h2>
+<p>Forty-eight bullet rules across six sections: Text (11), Less UI (12), Layout (10), Behavior (6),
+Consistency (5), Process (4). The two largest sections, 23 rules between them, are both about
+deleting what is already on the screen. The repository holds exactly one skill, carries no licence
+file, and had 376 stars on 2026-12-25.</p>
+<p>The framing in the file's own front matter is worth noting: the trigger description says to apply it
+when "building, designing, restyling, reviewing, or cleaning up any user interface", which makes it a
+default rather than a command. A rule set that activates on <em>reviewing</em> as well as on <em>building</em> is
+being positioned as a linter, and almost none of it can be linted.</p>
+<h2>The split that decides whether a rule is a constraint</h2>
+<p>A rule an agent can verify against its own diff is a constraint. A rule that needs taste, or a
+running screen, is advice that the agent will confidently report as satisfied. The file mixes both,
+in the same bullet style, with nothing marking which is which.</p>
+<p><strong>Checkable from the diff alone</strong> — never nest borders; no coloured left border as an accent; one
+filled primary button per view; never a sparkle icon; no emoji as a navigation icon; no eyebrow
+labels, zero-padded numbering or all caps; monospace only for code, commands and IDs; one label per
+HTML input; never nest modals; keep tabs and filters in the URL. Several name the exact token to
+search for, which is what makes them enforceable: a specific icon component, the characters <code>¶</code> and
+<code>§</code>, a separator pattern like <code>word · word</code>.</p>
+<p><strong>Needs taste or a rendered page</strong> — "as minimal as reasonably possible"; "simple but not bland, with
+one strong visual anchor"; colour only for meaning; one dominant element per view; a click cue
+visible before hover; main content above the fold on a 14-inch laptop; no layout shift on load, hover
+or selection; "critique your own screen, then delete more, before showing it".</p>
+<p>The second list is not worthless — it is how a reviewer would actually talk — but an agent asked
+whether it complied will say yes, and nothing in the file gives it a way to be wrong. <strong>The honest
+version of this document marks each rule with how it is verified</strong>, and splitting it that way is the
+cheapest improvement available to anyone shipping rules into an agent.</p>
+<p>Two of the judgement rules are worse than the rest because they depend on something the agent cannot
+see at all. "Above the fold on a 14-inch laptop" and "no layout shift" are properties of a rendered
+page at a viewport size, and an agent editing source has neither unless the harness gives it a
+browser. They are checks for a screenshot step that the skill does not require.</p>
+<h2>The rule that is not about taste</h2>
+<p>Buried in the Text section, in the same voice as the advice about eyebrow labels:</p>
+<blockquote>
+<p>Don't invent placeholder metrics or stats such as "6,545+ happy customers" or "7x faster". Show
+real data or the actual product UI.</p>
+</blockquote>
+<p>That is not a style rule. A model writing a specific, plausible, unmeasured number into a page is a
+truthfulness failure, and the fact that it lands in a design file is itself the finding: the
+behaviour shows up as a visual tic — marketing-shaped filler on a landing page — so it sits
+with the glowing borders. <strong>The failure is categorised by where it is noticed rather than by what it
+is.</strong></p>
+<p>It also has a property none of the other 47 rules have: it is the only one whose violation survives
+into production as a false statement about the product rather than as an ugly one. If a team adopted
+one line of this file, it should be that line, and it should go wherever the team keeps its rules
+about claims rather than its rules about borders.</p>
+<h2>Two structural decisions worth copying</h2>
+<p><strong>A precedence clause, first, before any rule.</strong> "If the project's own design rules conflict with
+these, follow the project." One sentence, placed above the content, settling every conflict in
+advance rather than leaving the agent to arbitrate case by case at generation time. Most rule files
+shipped to agents omit this and then compete silently with the repository's own conventions. The
+direction matters too: the imported rules lose by default, which is the right way round for anything
+installed by a single command into a codebase it has never seen.</p>
+<p><strong>An explicit carve-out for the surfaces where the aesthetic costs money.</strong> Upsell, cross-sell and
+promotional UI are exempted by name: they may use colour, repeat a call to action, and appear before
+the user can act on them, and locked features must not be hidden. Stating that the restraint does not
+apply to the revenue surface is more honest than a document that implies a uniform standard and is
+then quietly violated. It is also an admission about what the rules are for — they are about
+respecting a user who is trying to finish a task, and promotional UI is not in that category.</p>
+<p>A third decision runs the other way and is a gap. The Process section asks, for a large redesign, for
+about three structurally different options drawn in a design tool and <strong>a human choice before
+coding</strong> — a real gate, and the only one in the file. Nothing says what happens when no design tool is
+available, which is the usual case for an agent working from a terminal, so the gate is conditional on
+an "if one is available" that will usually be false.</p>
+<h2>What is not here</h2>
+<p>No evaluation. Nothing in the repository measures whether an agent given this file produces different
+output from one that is not: no before-and-after screens, no rubric, no held-out tasks, no
+disagreement rate between reviewers. The rules are observational — the accompanying post credits
+two people with having "looked at frequent issues" — and that is a perfectly respectable provenance
+for a style guide, but it means every claim about efficacy is currently unmade.</p>
+<p>That absence is sharper here than for an ordinary style guide, because this one is distributed as
+executable context. A document that changes what a model writes is a change to a build, and the
+question "does it work" has an answer that could be measured with a few dozen generations and a
+rubric.</p>
+<p>There is also no licence file. A rule set installed into a codebase by a single command, with no
+stated terms, is a supply-chain question wearing a design hat — and the thing being installed is
+text that goes into a model's context, which makes provenance matter more rather than less.</p>
+<h2>Failure modes</h2>
+<ul>
+<li><strong>Unmarked verifiability.</strong> A list that mixes checkable rules with judgement calls gets reported as
+  fully satisfied, because the agent has no way to distinguish them.</li>
+<li><strong>Rules that need a renderer.</strong> Viewport and layout-shift rules cannot be checked from source; they
+  need a screenshot step the skill does not ask for.</li>
+<li><strong>A truthfulness rule grouped under aesthetics.</strong> Fabricated metrics are categorised by the surface
+  where they appear, which is how they end up governed by a design document instead of by whatever
+  governs claims.</li>
+<li><strong>A gate behind an availability check.</strong> The one human-in-the-loop step applies only if a design
+  tool is present, which in agent contexts it usually is not.</li>
+<li><strong>Efficacy asserted by construction.</strong> Shipping rules as context and never measuring the output
+  difference leaves adoption resting on the plausibility of the rules themselves.</li>
+<li><strong>Unlicensed context.</strong> Text installed into a build by one command, with no terms attached.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For each rule you ship to an agent, write down how a violation would be detected. If the answer is
+  "the agent decides", mark it as advice.</li>
+<li>Which rules need a rendered page? Does the harness actually provide one, and does the skill require
+  that step?</li>
+<li>Is there a precedence clause saying what happens when the imported rules conflict with the
+  project's? Which side loses?</li>
+<li>Are the carve-outs stated, or will they be discovered by violation?</li>
+<li>Does any rule in the file concern truthfulness rather than form? If so, does it belong here, and is
+  it duplicated where claims are actually governed?</li>
+<li>Is there any measurement that the rules change the output, and would a few dozen generations
+  against a rubric produce one?</li>
+<li>Does the installed artefact carry a licence?</li>
+</ul>
