@@ -1,0 +1,81 @@
+<p>A coding-agent memory tool indexes your past sessions from every agent you use into one local store
+and lets any of them recall from it. The headline is portability — start a task in one agent, pick it
+up in another next week, and the second recalls the first's sessions. The more interesting property
+is architectural, and the project states it plainly rather than leaving a reader to discover it:
+<strong>the local memory is not a publication boundary.</strong></p>
+<p><img alt="Three panels: the deterministic index pipeline with the boundary marked at push, what the egress gate does with a block containing a secret, and three limits the documentation names about itself" loading="lazy" src="/research/img/2026-12-25-publication-boundary-at-push.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's README and documentation. No code was installed or run.</em></p>
+<h2>No model in the ingest path, and why that decides everything downstream</h2>
+<p>Indexing is parse, chunk, embed — deterministic, with no generative model anywhere in it. Nothing
+summarises, extracts "facts" or rewrites. Recall returns the actual passage with its session and
+turn identifier, not a paraphrase.</p>
+<p>The stated reasoning is worth reading even if you never use the tool. An extraction model makes the
+memory only as faithful as that model, and severs the link back to the source turn, so you can no
+longer check whether a stored "fact" was distorted. Deterministic ingest keeps the memory faithful,
+stable (the same transcript always indexes the same way) and debuggable (a bad result traces to a
+real line of a real transcript). There is also a bet attached: distilling at ingest freezes your
+memory at today's model's interpretation quality, whereas keeping raw passages lets the synthesis be
+done later by whatever model reads them.</p>
+<p>The consequence is the thing to carry away. If nothing rewrites on the way in, then <strong>what is stored
+is exactly what was written, credentials included</strong>. The documentation says so in those words. That
+is not a defect of this design; it is the design, and it relocates the entire privacy question to
+the moment of publication.</p>
+<h2>The gate, and what it actually does</h2>
+<p>Publication is the hard boundary. An always-on, fail-closed gate scans the rows about to leave the
+machine, reconstructing complete content blocks first so that a secret split across chunk boundaries
+cannot evade detection — a genuinely good detail, since chunk-level scanning is the obvious
+implementation and the wrong one.</p>
+<p>What happens next is where a reader should slow down. A block whose secret can be located and
+redacted cleanly is published in redacted form. A block is <strong>held back whole</strong> in three named cases:
+the secret sits in an encoded region with no reliable byte match, the redacted block still scans
+dirty, or the redaction re-chunks into a different number of chunks than the block has. The second
+case carries its own explanation — excising one match can re-align the window another was found in,
+exposing it — which is the kind of thing a project only writes down after hitting it.</p>
+<p>But everything unrelated <strong>still publishes, with a warning</strong>, and the command exits non-zero only
+when the hold-backs leave nothing at all to publish. So the ordinary outcome of a secret being found
+is a partial publication plus a warning, not a refusal. The project identifies the hazard in that
+itself — the hooks push in the background, where a warning is easy to miss — and supplies the
+remedy: a status command that scans pending rows the same way and reports what a push would hold
+back. A team adopting this should wire that status check somewhere a person sees it, because the
+background path is the one that will be used.</p>
+<h2>Three limits the documentation names about itself</h2>
+<p><strong>The gate depends on an external scanner.</strong> Push and the repair command both refuse to run unscanned
+when it is not on the path. That is correctly fail-closed, and it is also a dependency: the
+protection is only as available as another project's binary.</p>
+<p><strong>Repair is local only.</strong> The scrub command reconstructs and rescans every stored block, redacts or
+drops, and then deletes every older on-disk version of the memory so pre-scrub rows cannot be read
+back — including on a run that finds nothing, which cleans up after an earlier scrub. It does
+<strong>not</strong> touch an already-published remote. If a live credential reached the hub, the documentation
+says to revoke or rotate it first and remediate the dataset separately; the tool prevents another
+upload and automates no remote deletion. That is the right division of responsibility and it should
+be read before anyone treats the gate as a safety net rather than a filter.</p>
+<p><strong>Search is explicitly not the claim.</strong> The project writes that its retrieval machinery — hybrid
+vector and lexical search, fused, with a cross-encoder reranker on a deep pool — is common to mature
+memory systems, and that it does not differentiate there. The difference it claims is entirely
+upstream: deterministic ingest, immutable passages, provenance. Publishing a sentence that disclaims
+your own strongest-looking benchmark position is rare enough to note.</p>
+<h2>The negative results, which are the most reusable part</h2>
+<p>The documentation carries a short list of search changes that were tested and abandoned because they
+did not move recall: abstention thresholds, diversity reranking, near-duplicate collapse, semantic
+expansion, deeper candidate pools, a per-chunk kind facet, and leaving reasoning blocks out of the
+index. Rebuilding the vector index in several ways — larger codes, two quantisation schemes, more
+partitions, retraining — did no better than refining the index's shortlist on stored vectors. And
+pool shares fitted to one memory's questions scored within noise of giving each block type an equal
+share, while splitting the pool evenly between prose and tool output lost most of the gain.</p>
+<p>Anyone building retrieval over agent transcripts can read that list as a set of experiments already
+run. It is more useful than the headline, and almost nobody publishes one.</p>
+<h2>Review checklist for adopting a cross-agent session memory</h2>
+<ul>
+<li>Do you know where the publication boundary is, and have you assumed it is at index rather than at
+  publish?</li>
+<li>When the egress scan finds a secret, does your tooling refuse or publish the remainder? Which do
+  you want?</li>
+<li>Is the hold-back visible on the background path, or only on an interactive command?</li>
+<li>What happens if the external scanner the gate depends on is missing from a build image?</li>
+<li>Does the repair path touch anything already published, and what is your revocation procedure if it
+  does not?</li>
+<li>Is the destination repository private by default, and what visibility does an existing repository
+  keep when you bind to it?</li>
+<li>Can you rebuild the derived store from source transcripts, and is the raw text retained in every
+  row — which is what makes that possible, and also what makes the store sensitive?</li>
+</ul>
