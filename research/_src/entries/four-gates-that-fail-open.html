@@ -1,0 +1,95 @@
+<p>A command-line tool installs agent skills from a repository into whichever of 65 agent
+directories it finds on the machine. Before it writes anything it asks three security
+providers whether the skills are safe. That check is real, it has a sensible default on the
+one prompt it shows, and it sanitises everything the providers send back. It also has four
+distinct ways of not running at all, each of which leaves the install looking exactly like a
+clean one.</p>
+<p><img alt="The seven-step audit path with four steps marked as failing open, a table of five settings and
+opt-outs of which two also disable the audit, and the scale of what one command can write
+to" loading="lazy" src="/research/img/2026-12-25-four-gates-that-fail-open.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the published package source, 2026-12-25.</em></p>
+<h2>The shape of the check</h2>
+<p>On an install the tool resolves the source, groups the requested skills by repository, and
+asks a remote endpoint for a risk verdict from three named providers. Flagged skills are
+printed in a table with a per-provider risk column; a flagged entry expands into the
+provider's own summary and categories with a link to the full report. If the terminal can
+prompt, the user is asked whether to continue, <strong>with the default set to no</strong>. If a finding
+is critical and the tool cannot prompt, the install aborts.</p>
+<p>That is a better-than-average design, and two details are better still. The confirmation that
+follows the plan summary has its default flipped from yes to no whenever any risk was flagged,
+so the habitual <code>Enter</code> stops meaning "proceed". And every string that comes back from a
+provider — summary, status, category names — goes through both a metadata sanitiser and a
+terminal-escape stripper before it is printed. Audit data is attacker-adjacent content
+rendered into a terminal, and someone thought about that.</p>
+<h2>The four ways it does not run</h2>
+<p><strong>The source has to be GitHub.</strong> The audit groups sources by owner and repository and skips
+anything whose parsed type is not <code>github</code>. The same command accepts GitLab, Azure Repos, any
+git URL, a local directory, and an arbitrary HTTPS host serving a well-known endpoint. <strong>One
+of five accepted source kinds is covered.</strong> Nothing tells the user that the other four were
+not checked; the security table simply does not appear, which is also what happens when a
+GitHub repo comes back clean.</p>
+<p><strong>The repository has to be public.</strong> Visibility is looked up, and anything not definitively
+public returns no findings. This is defensible — the providers scan public artefacts — and it
+is partly disclosed: when visibility cannot be determined at all, a warning is emitted. When
+the repository is known to be private, no warning is emitted.</p>
+<p><strong>Telemetry has to be on.</strong> This is the sharpest one, because the authors clearly saw it
+coming. Opting out through the tool's own surfaces — <code>telemetry: false</code> in the config, or the
+<code>--no-telemetry</code> flag — explicitly re-enables the audit: a deliberate carve-out saying <em>you
+asked us not to count you, not to stop checking you.</em> But the environment-variable opt-outs,
+the cross-tool standard a privacy-conscious developer sets once globally for every tool on the
+machine, are re-tested inside the enabled branch and win anyway. <strong>The carve-out was written
+and the general mechanism defeats it in the same function.</strong> Whichever way you reason about
+whether a security lookup should be coupled to analytics at all, the outcome here is that the
+most common opt-out is the one that removes the check.</p>
+<p><strong>The fetch has to succeed within three seconds.</strong> The request has a hard timeout; any
+timeout, network error or non-200 returns null. The entire audit block is then wrapped in a
+bare <code>try</code>/<code>catch</code> that discards the error, leaving the flagged-risk flag false and the
+critical list empty. <strong>A failed check and a clean check produce identical state and identical
+output.</strong> This is the one worth fixing first, because it needs no policy argument: distinguish
+"no findings" from "could not look", and say which one happened.</p>
+<h2>The non-interactive ladder</h2>
+<p>Where the tool cannot prompt, only a <em>critical</em> finding stops the install; medium and high
+print a warning and proceed. Passing <code>--yes</code> sets an explicit-consent flag that removes even
+the critical block. In the update path the prompt is additionally suppressed when the tool
+detects it is being driven by an agent rather than a person — sensible, since there is nobody
+at the keyboard, but it means the decision point disappears in exactly the automated context
+these tools exist to serve, and what remains is a warning in a log nobody reads.</p>
+<p>The honest summary of the ladder: a human at a TTY gets a real gate with a safe default. CI
+with <code>--yes</code> gets none. An agent gets a warning and a block only on critical.</p>
+<h2>What one command can write to</h2>
+<p>Sixty-five host directories are recognised, from the familiar ones to a <code>.well-known/skills</code>
+entry. One of them, <code>.github/skills</code>, is committed and shared with everyone who clones the
+repository and everything that runs in CI — the same asymmetry a different installer showed,
+where one row of a scope matrix differs in kind rather than in location and gets no louder
+treatment than the rest.</p>
+<h2>Failure modes</h2>
+<ul>
+<li><strong>A clean result and a failed lookup are the same result.</strong> Timeout, error and non-200 all
+  land as "nothing flagged", and a bare catch removes the last trace.</li>
+<li><strong>Coverage is narrower than the command.</strong> Four of five accepted source kinds are never
+  audited, and silence is the signal for both "checked, fine" and "not checked".</li>
+<li><strong>A privacy opt-out that is also a security opt-out.</strong> The env-var standard disables the
+  scan even where the tool's own opt-out path was written to preserve it.</li>
+<li><strong>The gate thins as automation increases.</strong> TTY prompts, then warn-plus-critical-block, then
+  with one flag nothing at all.</li>
+<li><strong>Private-repository installs are unaudited and unannounced</strong>, while an undeterminable
+  visibility does warn.</li>
+<li><strong>Reach set by filesystem residue.</strong> Sixty-five probed directories means the blast radius is
+  decided by what an earlier tool happened to leave behind.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For every security check in your pipeline: can a reader distinguish "passed" from "did not
+  run"? If both print nothing, it is not a gate.</li>
+<li>What is the timeout, and what is the state after it fires? Grep for bare <code>catch {}</code> around
+  the check.</li>
+<li>Which inputs does the check actually cover, as against which inputs the command accepts?
+  State the uncovered ones at the point of use.</li>
+<li>Is the check coupled to analytics, logging or any other opt-out-able subsystem? Which
+  opt-outs disable it, including ones set globally outside the tool?</li>
+<li>Walk the gate at three levels of automation — human at a TTY, CI with the yes flag, agent
+  driving — and write down what stops an install at each.</li>
+<li>Does any <code>--yes</code> flag in your tooling bypass a security decision as well as a convenience
+  one? Those should be two flags.</li>
+<li>Where a tool probes for directories to write to, what does a stale directory cause?</li>
+</ul>
