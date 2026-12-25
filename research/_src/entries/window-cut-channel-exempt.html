@@ -1,0 +1,67 @@
+<p>A vendor security team has shortened the timelines in its coordinated vulnerability disclosure
+policy, and the published reasoning is more interesting than the numbers. The change is not
+justified by fixes getting faster. It is justified by the claim that a vulnerability can no longer
+be expected to stay private while a maintainer works on it, because a bug one model finds is
+increasingly likely to be found by another, and the rediscovery rate is observably rising.</p>
+<p><img alt="Three panels: four shortened disclosure timelines, the share of scanner findings never manually reviewed, and the absence of a readable policy document" loading="lazy" src="/research/img/2026-12-25-window-cut-channel-exempt.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the publisher's two pages. The percentage and the unreviewed count
+are computed here, not published.</em></p>
+<h2>What changed</h2>
+<p>For vulnerabilities reported to vendors and maintainers on or after 1 January 2027: the disclosure
+window falls from 90 days to <strong>30 days</strong> for high- and critical-severity issues and to <strong>45 days</strong>
+for everything else; escalation to an external coordinator when a maintainer does not reply moves
+from 30 days to <strong>15</strong>; and the wait after a patch is available before publishing full technical
+details falls from 45 days to <strong>30</strong>. The seven-day window for a vulnerability under active
+exploitation is unchanged. Reports already in progress on 1 January keep their existing deadlines,
+and a backlog of already-overdue high- and critical-severity reports gets a further 30 days before
+being published on the publisher's dashboard.</p>
+<p>Two carve-outs are stated. Flaws in hard-to-deploy software such as critical infrastructure, and
+flaws needing a change to a specification or an RFC, get a negotiated timeline instead. And the
+publisher undertakes to agree a sustainable pace with a maintainer before sending a large volume of
+findings to one project.</p>
+<h2>The argument, and what makes it unusual</h2>
+<p>Most disclosure-timeline debates are arguments about maintainer capacity against attacker
+opportunity, conducted on priors. This one rests on a stated empirical change: the assumption that
+independent rediscovery of the same bug is unlikely no longer holds. If that is true, the privacy a
+long window is supposed to buy is not actually being purchased, and a 90-day embargo mostly delays
+defenders who are not the finder. Reasoning from which assumption broke, rather than from which
+party deserves more time, is the part worth copying.</p>
+<p>It is also a policy that moves cost onto people who did not choose it. The publisher says so,
+and offsets it concretely: each report is to carry actionable guidance and, where possible, a patch
+or mitigation, so a maintainer's first task is confirmation rather than investigation. Whether a
+30-day window plus a candidate patch is a better deal for a small project than 90 days and a prose
+report is a real question, and it is not answered here.</p>
+<h2>The exemption, and why it is the largest part of the picture</h2>
+<p>The new timelines explicitly do not apply to AI-discovered findings that have not received human
+review — the output of the publisher's opt-in open-source scanner is named as the example. Held
+against that service's own launch page, the exemption is not a narrow edge case. That page reports
+<strong>over 29,000 candidate vulnerabilities discovered and approximately 6,000 manually reviewed and
+triaged</strong>, which puts the reviewed share near a fifth, and describes the bottleneck as human
+validation capacity rather than discovery. It also reports <strong>nearly 5,000 unverified reports already
+sent directly to maintainers who asked to receive everything available</strong>.</p>
+<p>So there are two channels with different rules. The reviewed one, now on a 30- or 45-day clock, is
+the minority. The unreviewed one, far larger and flowing partly at maintainers' own request, is
+governed by whatever each maintainer agreed to. Both facts are published; they are published on
+different pages, and nothing on either page puts them side by side. Anyone modelling the effect of
+the timeline change on a project's workload should start from which channel that project is in.</p>
+<h2>The document that is not there</h2>
+<p>The announcement names five timeline values and a commencement date, and links two pages, neither of
+which is the policy being amended. The outbound policy text could not be located: five plausible
+addresses for it returned nothing, and the similarly named page that does resolve covers inbound
+reports about the publisher's own systems and carries a last-updated date in February 2025. The
+practical consequence is small but real — the before column in any comparison rests on the
+announcement's own account of the superseded policy, which cannot be checked against the superseded
+policy.</p>
+<h2>Review checklist for a team receiving AI-sourced vulnerability reports</h2>
+<ul>
+<li>Which channel are your reports arriving on: human-reviewed and on a published clock, or
+  unreviewed and on whatever you agreed to?</li>
+<li>Does each report carry a reproducer and a candidate patch, or only a description? That decides
+  whether 30 days is a fix window or an investigation window.</li>
+<li>Have you agreed a volume and pace in writing before the first bulk submission?</li>
+<li>For your own hard-to-deploy or specification-bound components, have you raised the negotiated
+  timeline before a report arrives, rather than after?</li>
+<li>Does your intake distinguish a finding under active exploitation from an ordinary one, given that
+  window is unchanged at seven days?</li>
+<li>Can you reconstruct what policy a report was sent under, if the policy document is not published?</li>
+</ul>

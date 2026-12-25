@@ -1,0 +1,68 @@
+<p>As of 25 Dec 2026. Sources: <a href="https://pydantic.dev/articles/trustworthy-agent-primitives">Douwe Maan, "Bitter Lesson-proof primitives for building trustworthy agents"</a> (Pydantic, 24 Dec 2026), and the <a href="https://github.com/pydantic/pydantic-ai/blob/main/docs/authority.md">Provenance and authority</a> page of the Pydantic AI docs at main (commit 5fd9b2d, 25 Dec). The article's last quarter was available only in summary; the mechanism described below is taken from the docs.</p>
+<p><strong>Bottom line.</strong> Maan argues that as models get better at running their own harness (the Bitter Lesson applied to agents), the harness's lasting job is narrow: <strong>keep the model's picture of the conversation accurate</strong> about who said what, when, and with what authority. Pydantic AI now types every part of a model request with a <strong>source</strong> and an <strong>authority</strong> (<code>'operator'</code>, <code>'user'</code> or <code>'none'</code>), renders each in a different "voice", and appends changes where they happen instead of rewriting history. The article also catalogues a class of harness bugs, mostly in how frameworks and proxies translate mid-conversation system messages, that turn into prompt injection or privilege escalation, and asks that they be handled as security vulnerabilities.</p>
+<h2>The authority model (from the docs)</h2>
+<table>
+<thead>
+<tr>
+<th>Voice</th>
+<th>Who</th>
+<th>Authority</th>
+<th>How it reaches the model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>System</td>
+<td>The operator: your code and config</td>
+<td><code>'operator'</code></td>
+<td>Leading instructions, and later changes as a mid-conversation system message</td>
+</tr>
+<tr>
+<td>User</td>
+<td>The person or app the agent works for</td>
+<td><code>'user'</code></td>
+<td>Their own turns</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Content a capability inserts that the model didn't ask for</td>
+<td><code>'none'</code></td>
+<td>A <code>&lt;pyai:data&gt;</code> frame on the user channel, with a system-voice note saying who wrote it</td>
+</tr>
+<tr>
+<td>Tool</td>
+<td>What a tool returned to a call the model made</td>
+<td><code>'none'</code></td>
+<td>The result slot of that call</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Model output is <code>'none'</code></strong>, even from a model you configured (a judge, a sub-agent, a summariser): "it read things nobody on your side vouched for".</li>
+<li><strong>Capabilities have a ceiling.</strong> A capability below <code>'operator'</code> (an untrusted MCP server, user-supplied skills) cannot reach the system voice, and its <strong>tool names, descriptions and schemas are kept out of the model's tool list</strong>; the tools are offered through one gate tool whose description is the framework's, with their definitions stated in the conversation as data.</li>
+<li><strong>Workspaces carry authority by path</strong>, so a file a capability reads is no more trusted than where it sits.</li>
+<li><strong>Lookalikes are noted, not escaped.</strong> A <code>&lt;system&gt;</code> tag inside a tool result or file is kept as written (so an agent editing an XML file writes it back intact) and gets a system-voice note saying it is not the application's.</li>
+<li><strong>Client-submitted history is sanitised</strong>: <code>sanitize_messages</code> strips system prompts a frontend wrote and resets client-claimed tool removals.</li>
+</ul>
+<h2>Append, don't rewrite</h2>
+<p>Instruction changes go in at the end (<code>@agent.instructions(on_change='append')</code>, mid-conversation system messages, capability parts). Two reasons, per the docs: the provider <strong>cache prefix</strong> survives, and the model reads its earlier replies as evidence of how to behave, so folding a new rule into the leading instructions makes the history show replies written "under" a rule they ignore. The docs say appending did as well as or better than folding on every model measured; the article's example is a Dutch-then-Spanish instruction change that is followed only when sent mid-conversation. The docs also advise phrasing a change as what changed ("the build tag is no longer confidential"), not as an override of the user.</p>
+<h2>The bug class</h2>
+<ul>
+<li>Untrusted text delivered as user text, which the model then treats as the user's words; with a broad shell tool that becomes code execution or data access.</li>
+<li>User text placed in the system position, or operator text shown as user text, letting a later user message override operator rules.</li>
+<li>Mid-conversation system messages rendered as user messages with a <code>&lt;system&gt;</code> tag or a <code>System:</code> prefix, <strong>silently dropped</strong> by some proxies, or <strong>hoisted</strong> into the leading instructions (cache busted, history misrepresented). Maan's ask: a proxy that cannot translate one safely should return an error, as for any unsupported feature.</li>
+<li>Platforms that load user-supplied skills or MCP servers passing their descriptions as system instructions (from the article's summarised section; consistent with the docs' ceiling rule).</li>
+</ul>
+<h2>Limits</h2>
+<ul>
+<li><strong>The docs say plainly this is hardening, not a boundary.</strong> "Best effort", not a security guarantee; the limits that matter (what a tool can reach) belong outside the model. This is the same point TLDR paired it with that day: sandboxes are the real permission model.</li>
+<li>Measurements are Pydantic's own, across the models they profiled; per-model renderings are chosen to "lose least", and what each gives up is documented rather than hidden.</li>
+<li>Identity (who the user is, what they may do) is explicitly out of scope for now.</li>
+<li>The article is also the launch context for Pydantic AI Harness 1.0 and the Pax terminal agent, and closes with a Logfire pitch. Its cited numbers (Anthropic's 8 agents per employee, Walmart's Code Puppy at nearly 75,000 users) are second-hand.</li>
+</ul>
+<h2>Why it matters</h2>
+<ul>
+<li><strong>Provenance is a type, not a prompt.</strong> Tagging every message part with source and authority, and deriving rendering from it, makes "untrusted text in the system voice" a type error instead of a convention.</li>
+<li><strong>Audit your gateway.</strong> Any proxy or framework between you and the model can silently drop or hoist mid-conversation system messages; that is worth a test in your own stack.</li>
+<li><strong>Sub-agent output is data.</strong> Treating another model's output as <code>'none'</code> authority is the conservative default for multi-agent systems, and it matches the rule that a relayed approval is a report, not an approval.</li>
+</ul>
