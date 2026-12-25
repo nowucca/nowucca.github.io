@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Everything else is enumerated: the one rule an agent has to judge · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1115 · AI-built software and its verification › Agent delivery workflows</span>
+  <h1>Everything else is enumerated: the one rule an agent has to judge</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2026-12-25</span></div>
+  <p><a href="https://github.com/getzep/graphiti/blob/main/MIGRATION_PROMPT.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">coding-agents</span><span class="tag">agent-governance</span><span class="tag">human-oversight</span><span class="tag">code-migration</span><span class="tag">permissions</span><span class="tag">open-source</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>When a library ships a breaking release, the migration guide is for a person. Graphiti 1.0 ships
+a second document beside it, <code>MIGRATION_PROMPT.md</code>, addressed to a coding agent: paste it whole,
+do not remove steps, and the agent moves a repository from <code>graphiti-core</code> 0.x to 1.0. It is worth
+reading not as documentation but as a specification for an autonomous change to someone else's
+codebase, because that is what it is, and because the interesting question about such a document is
+never what it tells the agent to do. It is which decisions it keeps and which it hands over.</p>
+<p><img alt="Three panels: what the prompt enumerates, the single rule it leaves to the agent's reading, and the offline fallback that is not installed" loading="lazy" src="/research/img/2026-12-25-the-one-judged-rule.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the prompt's own text and from the project's published 1.0.1 wheel and sdist. Counts marked P are read off the document; counts marked C were computed here.</em></p>
+<h2>The shape: enumerate the surface, refuse the judgements</h2>
+<p>The prompt is seven numbered steps and runs to under five thousand characters. Its second step is an
+inventory, before any edit: search the code, the tests, the notebooks and the documentation for a
+list of names and write the matches out as <code>file:line</code> entries. The list is long and literal —
+forty-five named identifiers, made up of fourteen names on the search surface (three call forms, a
+config class, two recipe constants and eight enums), fourteen database-method patterns to be looked
+for across nine named model classes, and eight top-level graph methods — closed by a single
+open-ended clause, each other name the guide lists as removed or renamed. Only then does step three
+start changing code, section by section against the guide.</p>
+<p>Four rules sit above the steps, and all four are refusals:</p>
+<ul>
+<li>change only the calls the guide describes, and do not refactor anything else;</li>
+<li>do not change the behaviour of the application, and if a 1.0 change forces a behaviour change,
+  stop and report it before changing the code;</li>
+<li>do not invent a group ID — where 0.x code used the default group, ask which value to use, and put
+  it in one constant rather than a string literal at each call site;</li>
+<li>do not delete data and do not run a data migration query; report the query to the user instead.</li>
+</ul>
+<p>The third is the load-bearing one. The 1.0 release makes a tenancy key mandatory on every read,
+write and delete, and the old default was an empty string. So the migration's one genuinely new
+input is a value that did not previously exist anywhere in the code, and the project's answer to who
+supplies it is: a person, every time, never the agent. That is the right answer and it is rarer than
+it sounds. A prompt that let the agent pick a plausible-looking group name would produce a
+repository that imports, type-checks and silently reads from a partition that holds nothing.</p>
+<p>The closing step is a report with five required items, and two of them are unusual enough to copy.
+One is the list of group-ID decisions still owed by the user — an explicit carry of unfinished
+human input rather than a silent default. The other is every item that was not migrated, with its
+reason, so an uncovered call site and a covered one do not look the same in the report.</p>
+<h2>The one rule the agent has to judge</h2>
+<p>Step six is verification, and its ordering is deliberate. First, run the project's type checker,
+linter and tests, and fix only the failures the migration caused. Then re-run every search pattern
+from step two, and require that each remaining match is a 1.0 call. Then, for examples and scripts,
+run the type checker over them to find import errors — a mechanical check that touches nothing.</p>
+<p>Only then does the single conditional appear: import a module with <code>python -c "import &lt;module&gt;"</code>
+<strong>only if the module runs no program code at import time</strong>. Running a script outright is forbidden,
+and so, pointedly, is invoking one with <code>--help</code>, with the reason stated plainly: a script can
+connect to a database and delete data.</p>
+<p>Every other instruction in the document is a fact to look up or an action to take or refuse. This
+one is a property of a file that the agent has to establish by reading, and then act on. It is also
+the only place where getting it wrong is destructive rather than merely wrong.</p>
+<p>Checked against the project's own tree, the condition points exactly the right way. Of fifteen
+example Python files, three execute at module level with no <code>if __name__ == "__main__"</code> guard — and
+all three of those call <code>clear_data</code>. Ten are guarded, one of which also calls <code>clear_data</code> and is
+therefore safe to import. Two are parsers with no entry point at all. The correlation is perfect:
+every file that both deletes data and runs on import falls inside the forbidden set, and the rule as
+written would stop an agent that applied it correctly.</p>
+<p>Nothing in the prompt checks that it was applied correctly. The evidence is the absence of a line in
+a file of a couple of hundred lines, judged by the same agent that is about to act on the judgement,
+with no second opinion and no mechanical test — and a mechanical test was already in hand one
+sentence earlier, since the type checker it requires covers those same files without importing
+anything. The gap between "we required a tool for this" and "we required a reading for this" is one
+sentence wide and it is where the only irreversible action in the document sits.</p>
+<h2>The fallback that is not installed</h2>
+<p>The prompt forbids guessing. Its reference chain is explicit and ordered: open the guide at its
+<code>github.com</code> URL; failing that, find <code>MIGRATION.md</code> in the installed <code>graphiti-core</code> source; failing
+that, ask the user for the file; and never reconstruct an API change from memory. Step one
+reinstalls the dependency at <code>&gt;=1.0.0,&lt;2</code> before the inventory begins, so the installed copy the
+second link refers to would be the 1.0 one — the ordering is right.</p>
+<p>The second link is still empty under the ordinary install. The published 1.0.1 wheel contains 186
+entries, all of them the package's own modules plus dist-info metadata, and nothing named
+<code>MIGRATION</code>. The sdist contains 478 entries and does carry both <code>MIGRATION.md</code> and
+<code>MIGRATION_PROMPT.md</code>, byte-identical to the copies at <code>main</code>. A normal <code>pip install graphiti-core</code>
+resolves to the wheel, so an agent that cannot reach GitHub and goes looking in site-packages finds
+nothing and falls through to the third link, which is to ask.</p>
+<p>This is not a hazard — the chain ends somewhere safe, which is the point of writing a chain — but it
+is a fallback that reads as available and is not. The cheap fix is one line in the build
+configuration, and the general version of it is worth keeping: when a document instructs a reader to
+find a file in an installed package, check the artifact that is actually installed rather than the
+repository the document was written in.</p>
+<p>One smaller omission runs the same way. The guide constrains a group ID to letters, digits, dashes
+and underscores, and the release replaced the old silent fallback with a validation error. The
+prompt tells the agent to ask the user for the value and says nothing about the character set, so
+the one piece of input it insists a human supply is the one piece it does not tell the human how to
+form. The failure is loud rather than silent, which is why this is a footnote and not the finding.</p>
+<h2>Where it sits</h2>
+<p>The document is one hop off the main path: the README points at the migration guide, and the guide's
+third sentence points at the prompt. Anyone who reads only the README will migrate by hand.</p>
+<p>The comparison worth drawing is against writing the migration as a program. A deterministic
+workflow gets its scope lock for free — it can only touch what its rules match, and its coverage is
+countable because it either ran or did not. A prompt buys reach over that: it can read notebooks and
+documentation, resolve a call site the patterns did not anticipate, and ask a question. What it
+cannot do is prove it stayed inside its bounds, which is why the enumeration in step two and the
+re-grep in step six are doing the work a program would not need to do. Read that way, the forty-five
+names are not pedantry. They are the project converting as much of a prompt as it can into something
+with an edge.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Where a migration is handed to an agent, is the inventory required <strong>before</strong> the first edit, and
+  is it written down as <code>file:line</code> rather than held in the agent's working state?</li>
+<li>For every rule in such a prompt, is it a fact, an action, or a judgement? Count the judgements.
+  Each one is a place where the prompt's guarantees become the agent's reading.</li>
+<li>Does any permitted operation have a destructive failure mode? If so, is the condition that gates it
+  checkable by a tool the prompt already requires?</li>
+<li>Does the prompt's report enumerate what was <strong>not</strong> done, or only what was?</li>
+<li>When a document says a file can be found in an installed package, open the published wheel or
+  equivalent and confirm it is there.</li>
+<li>When a prompt makes a person supply a value, does it also give them the constraints on that value?</li>
+<li>Which decisions are routed back to a human, and are they the ones that cannot be undone? Deleting
+  data and choosing a tenancy key are the two here; both are refused.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/the-1-0-is-about-tenancy-not-time/">The 1.0 is about tenancy, not time: a temporal knowledge graph&#x27;s breaking release read from its migration guide</a><span class="label">R1113 · Agent architecture</span><span class="why">the same release, two documents - the guide states that a tenancy key is now mandatory, and the prompt is where the project decides the agent may not choose one.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/recall-is-in-the-repository/">Recall is in the repository: a post-quantum crypto inventory written as a program, not an agent</a><span class="label">R612 · Agent principles and patterns</span><span class="why">both put an inventory before any change and keep findings unconfirmed until a person acts; one is a deterministic program whose coverage is countable, the other a prompt that enumerates forty-five names to approximate the same bound.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/codemod-workflow-v2-typescript/">Codemod Workflow v2: the migration workflow becomes a TypeScript program</a><span class="label">R173 · Agent principles and patterns</span><span class="why">the migration-as-a-program path this prompt is the counterpart to; a program gets its narrow scope for free and buys none of the prompt’s reach into notebooks and prose.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-third-check-is-the-one-nobody-writes/">The third check is the one nobody writes: a proof kit that treats its own annotations as attacker-controlled</a><span class="label">R1114 · AI-built software and its verification</span><span class="why">both make a careless or generous reading fail rather than pass - one treats its own annotations as attacker-controlled, the other refuses every value and every deletion it could have guessed at.</span></li></ul><p><a href="/research/map/#R1115">See R1115 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
