@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>At chance, not merely lower: the same causal problem written as rules and as a story · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1123 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>At chance, not merely lower: the same causal problem written as rules and as a story</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-04</span><span>Summarized 2026-12-25</span></div>
+  <p><a href="https://arxiv.org/abs/2612.07472" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">benchmark-design</span><span class="tag">reasoning</span><span class="tag">measurement</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p><img alt="Panels: a three-by-four accuracy table, a bar chart placing 32.46% below the majority-class baseline, the length control and fidelity bound, and the two error directions." loading="lazy" src="/research/img/2026-12-25-at-chance-not-merely-lower.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the paper's own tables. The sums, the fidelity bound and the bar placement are mine.</em></p>
+<p>A benchmark released on 4 December 2026 does something unusual: it generates counterfactual
+problems from structural causal models, solves each one by exact enumeration so the answer is
+computed rather than annotated, and then writes the <em>same</em> problem out twice — once as an explicit
+rule text, once as a short narrative. The models are scored on both. Everything else is held fixed:
+same 1,000 source problems, same three evaluators, same three repeated runs, 45,000 evaluations in
+all.</p>
+<p>Mean accuracy on the rules is 97.38%. On the narratives it is 32.46%.</p>
+<h2>The number the abstract does not carry</h2>
+<p>The abstract reports that accuracy "drops" from 97.38% to 32.46%, which reads as a large decline
+from a high base. The body of the paper says something considerably stronger, and says it plainly.</p>
+<p>The answer format is three-way — yes, no, or unknown. The label distribution is near balanced: 326
+yes, 326 no, 348 unknown. So uniform guessing scores 33.33%, and always answering the most common
+label scores 34.80%. Against those reference points, 32.46% is not a reduced score. It is
+indistinguishable from guessing, and the paper notes that narrative accuracy falls <strong>below the
+majority-class baseline in all nine evaluator-generator combinations</strong>.</p>
+<p>That sentence is in section 4.2. It is not in the abstract, and it is the difference between
+"models find narratives harder" and "models extract no usable signal from narratives at all".</p>
+<h2>Two controls, and why the result survives them</h2>
+<p>The obvious objection is length: narratives are longer than rule texts, so perhaps the models are
+simply losing track. The paper ran the control. Rules expanded to roughly narrative length score
+<strong>97.01%</strong> — 0.37 points below the compact rules, against a 64.92-point gap to the narratives. The
+length explanation is closed off by a measurement rather than an argument.</p>
+<p>The second objection is fidelity: perhaps the generated narratives do not always preserve the source
+answer, so some of the loss is a broken benchmark rather than a model failure. The paper ran that
+control too, with two annotators judging 600 narratives independently and a third resolving
+disagreements. The result is 553 valid, 35 invalid, 12 uncertain. Even on the most generous reading —
+every narrative that is not clearly valid being scored wrong purely for that reason — the ceiling on
+narrative accuracy moves to roughly 40%, still some 57 points below the rule condition. The effect
+survives its own worst case by a wide margin.</p>
+<p>Worth noting on that second control: Cohen's kappa is 0.570, which the paper calls moderate, against
+93.17% raw agreement. That pattern is the usual consequence of one category dominating a three-way
+judgment, not evidence of sloppy annotation, and the paper reports both figures rather than only the
+flattering one.</p>
+<h2>Where the errors come from</h2>
+<p>The discussion gives a mechanism, and it explains the shape of the result better than a general
+appeal to difficulty. In a rule text the mechanisms and observations are listed. In a narrative the
+model has to identify them from descriptions of events and equipment. Two failure directions follow:</p>
+<ul>
+<li>Overlook one diagnostic record, apply the structural equations correctly otherwise, and the
+  feasible state set <em>expands</em> — a determined answer now reads as indeterminate.</li>
+<li>Treat a plausible latent condition as an observed fact and the set <em>contracts</em> — a genuinely
+  Unknown problem yields a confident Yes or No.</li>
+</ul>
+<p>Errors running in both directions is why a three-way score lands near chance rather than far below
+it. The models are not systematically inverted; they are reading a different problem from the one
+the text describes.</p>
+<h2>What the result does and does not establish</h2>
+<p>The construction is the strongest part. Ground truth comes from enumeration over a known causal
+model, so there is no annotator ceiling on the labels themselves, and the rule-versus-narrative
+contrast holds the underlying problem constant in a way that paraphrase benchmarks generally cannot.
+Macro-F1 tracks accuracy within a point throughout, so nothing here is a class-imbalance artifact.
+All evaluations ran at high reasoning effort.</p>
+<p>The scope is narrower than the framing. Three evaluators were tested — Kimi k3, DeepSeek v4.1-flash
+and GLM 5.3 — and one of those is explicitly a fast tier. The narratives were written by those same
+three models, so narrative difficulty and generator behaviour are entangled by construction, even
+though the nine cells vary by under three points. And invalid outputs are scored as incorrect with
+no invalid rate reported anywhere, which leaves a gap: some unknown share of the 65-point fall could
+be formatting failure rather than reasoning failure, and the paper does not let a reader size it.</p>
+<p>For anyone writing the inputs an agent reasons over, the practical reading is narrow but firm: on
+this task, the difference between listing the mechanism and describing it was worth about
+sixty-five points, and the difference was not length.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/what-the-wrapper-was-worth/">Same model, same emails: measuring what a harness is worth, and the setting where more thinking made it worse</a><span class="label">R1092 · Agent principles and patterns</span><span class="why">both hold the model fixed and vary one condition, and both find the condition worth more than the model choice.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/fifty-points-on-one-suite/">Fifty points on one suite, six on another: four released misbehavior benchmarks read against their own table</a><span class="label">R1102 · Agent principles and patterns</span><span class="why">both read a benchmark result against the baseline it should be scored against rather than against zero.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/neuron-basis-denominators/">Forty-seven per cent have one job, not ninety: a neuron-interpretability result read at its denominators</a><span class="label">R1098 · Agent principles and patterns</span><span class="why">both are about a denominator or a reference point that the abstract leaves behind.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/every-control-is-published-and-none-is-quoted/">Every control is published and none is quoted: a robotics plugin release read against its own three-arm charts</a><span class="label">R1106 · Agent principles and patterns</span><span class="why">both concern controls that a paper published and a summary did not carry.</span></li></ul><p><a href="/research/map/#R1123">See R1123 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
