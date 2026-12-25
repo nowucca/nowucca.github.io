@@ -1,0 +1,76 @@
+<p><img alt="Panels: the stated optimisation target, the June-to-September movement, the approval rules, two unusually candid sentences, and the adoption step the article contains against the one it does not." loading="lazy" src="/research/img/2026-12-25-objective-function-for-review.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the article's own statements.</em></p>
+<p>Most engineering write-ups about reviewing machine-written code argue for a posture: more rigour,
+or less ceremony, or a particular tool. This one opens by naming what it is optimising, and the
+sentence is worth copying exactly: once coverage and depth were high, the team began optimising for
+the <strong>minimum amount of human review time that does not raise reverts or incidents</strong>.</p>
+<p>That is an objective with a named guardrail, and the guardrail is an outcome rate rather than a
+process metric. It makes the rest of the piece legible. Every layer described below exists to buy
+back human attention without moving the revert and incident numbers, and the final section tells
+you to measure exactly those two things.</p>
+<h2>What moved</h2>
+<p>Between June and September, merged pull requests to the codebase more than doubled while the share
+that had to be reverted fell by more than 40 percent. The team reports that roughly 90 percent of
+the code is model-written.</p>
+<p>Both quantities moving in the favourable direction at once is the claim the article rests on. Note
+what is not given: absolute counts for either quantity. A share falling by 40 percent while volume
+doubles is consistent with the absolute number of reverts rising, staying flat or falling, and the
+article does not say which. The direction is credible and the magnitude is not checkable from the
+outside.</p>
+<h2>The layers, and the strictness underneath a permissive headline</h2>
+<p>The process is defence in depth, roughly: checks the agent can run before a pull request exists,
+driven by a short instructions file and formatter and linter hooks; a required CI and a template
+carrying "Testing", "Risk" and "How to revert"; an automated reviewer whose rules file is tuned over
+weeks; automated security review with every thread resolved before merge; review effort matched to
+risk, with a cap on review rounds so later passes re-read only the new diff; a merge queue that
+re-runs every check against the trunk with the change applied; feature flags, internal use first and
+staged release; and finally fast detection with one-step rollback.</p>
+<p>The approval rules are the part a reader skimming for "they let the machine merge things" will get
+wrong:</p>
+<ul>
+<li>Risk tiers are set <strong>from the change, not from who wrote it</strong>.</li>
+<li>Code owners and branch protection force a human on authentication, billing, CI and release
+  workflows, and installers.</li>
+<li>A bot's approval never substitutes for a required human's.</li>
+<li>An approval covers <strong>one specific commit</strong>. If commits land that the system cannot vouch for — an
+  agent's push, or a hand-resolved merge — the approval must be given again, and approvals are
+  dismissed on new commits.</li>
+</ul>
+<p>The last of those is the most transferable idea in the piece. Treating approval as a statement about
+a particular tree rather than about a pull request closes the gap through which an approved change
+quietly becomes a different change.</p>
+<h2>Two sentences that did not have to be there</h2>
+<p>The write-up names its own missing layer: there are not yet circuit breakers that tighten approval
+automatically when the signals say they should, and noticing a bad merge still depends on the author
+and the on-call engineer alongside the revert and incident dashboards. Incident reviews ask which
+layer should have caught the issue — a question that only makes sense if the layers are written down.</p>
+<p>And it states a gap between the shipped product and its authors' own practice. The product posts
+findings rather than approvals, on the stated principle that approving a pull request is a human
+call. Their own repositories go further, letting owners decide that some low-risk changes may merge
+on automated checks alone, "and that line keeps moving". A vendor disclosing that it runs looser
+internally than the posture its product encodes is unusual, and a reader deciding how much of this
+to adopt needs it.</p>
+<h2>The adoption advice, and one step that is not in it</h2>
+<p>The closing section is concrete. The instruction worth stealing outright: <strong>turn incidents and
+reverts into an eval set, and rescore the reviewer whenever its prompts, tools or model change.</strong>
+That converts "do we trust it" from a judgement into a regression suite, and it names the three
+triggers that invalidate a previous score. Alongside it: introduce the reviewer on one repository,
+tune the rules file for a few weeks, then widen; write down risk tiers and start strict, loosening
+with evidence; and measure human time with revert and incident rates as the guardrail.</p>
+<p>One step that circulates attached to this article is not in it. Several summaries describe a shadow
+phase — running the reviewer on live changes without acting, and comparing its calls against human
+reviewers' before automating anything. That is a reasonable addition and arguably more rigorous than
+what is published, but the text contains no such step; its nearest equivalent is the softer "one
+repo, tune, then widen". Anyone adopting this from a summary should know which half came from the
+engineering team and which half came from the summariser.</p>
+<h2>Review checklist for a team adopting an automated reviewer</h2>
+<ul>
+<li>Have you written down what you are optimising and what the guardrail is, as two separate things?</li>
+<li>Are risk tiers derived from the change or from the author?</li>
+<li>Does an approval bind to a commit or to a pull request, and what happens when new commits arrive?</li>
+<li>Is there a fixed list of paths that always require a person, independent of risk scoring?</li>
+<li>Do you have an eval set built from your own reverts and incidents, and do you rescore on every
+  prompt, tool or model change?</li>
+<li>Are you measuring human review time at all, or only defect rates?</li>
+<li>When a review misses something, do you ask which layer should have caught it?</li>
+</ul>

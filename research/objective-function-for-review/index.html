@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>An objective function for code review, written down · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1126 · AI-built software and its verification › AI code review</span>
+  <h1>An objective function for code review, written down</h1>
+  <div class="entry-meta"><span>Osmani, Lunt and Wang</span><span>Published 2026-10-15</span><span>Summarized 2026-12-25</span></div>
+  <p><a href="https://claude.dev/blog/solving-code-review-at-anthropic/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">code-review</span><span class="tag">developer-workflow</span><span class="tag">measurement</span><span class="tag">gates</span><span class="tag">vendor-claims</span></div>
+</header>
+<article class="article"><p><img alt="Panels: the stated optimisation target, the June-to-September movement, the approval rules, two unusually candid sentences, and the adoption step the article contains against the one it does not." loading="lazy" src="/research/img/2026-12-25-objective-function-for-review.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the article's own statements.</em></p>
+<p>Most engineering write-ups about reviewing machine-written code argue for a posture: more rigour,
+or less ceremony, or a particular tool. This one opens by naming what it is optimising, and the
+sentence is worth copying exactly: once coverage and depth were high, the team began optimising for
+the <strong>minimum amount of human review time that does not raise reverts or incidents</strong>.</p>
+<p>That is an objective with a named guardrail, and the guardrail is an outcome rate rather than a
+process metric. It makes the rest of the piece legible. Every layer described below exists to buy
+back human attention without moving the revert and incident numbers, and the final section tells
+you to measure exactly those two things.</p>
+<h2>What moved</h2>
+<p>Between June and September, merged pull requests to the codebase more than doubled while the share
+that had to be reverted fell by more than 40 percent. The team reports that roughly 90 percent of
+the code is model-written.</p>
+<p>Both quantities moving in the favourable direction at once is the claim the article rests on. Note
+what is not given: absolute counts for either quantity. A share falling by 40 percent while volume
+doubles is consistent with the absolute number of reverts rising, staying flat or falling, and the
+article does not say which. The direction is credible and the magnitude is not checkable from the
+outside.</p>
+<h2>The layers, and the strictness underneath a permissive headline</h2>
+<p>The process is defence in depth, roughly: checks the agent can run before a pull request exists,
+driven by a short instructions file and formatter and linter hooks; a required CI and a template
+carrying "Testing", "Risk" and "How to revert"; an automated reviewer whose rules file is tuned over
+weeks; automated security review with every thread resolved before merge; review effort matched to
+risk, with a cap on review rounds so later passes re-read only the new diff; a merge queue that
+re-runs every check against the trunk with the change applied; feature flags, internal use first and
+staged release; and finally fast detection with one-step rollback.</p>
+<p>The approval rules are the part a reader skimming for "they let the machine merge things" will get
+wrong:</p>
+<ul>
+<li>Risk tiers are set <strong>from the change, not from who wrote it</strong>.</li>
+<li>Code owners and branch protection force a human on authentication, billing, CI and release
+  workflows, and installers.</li>
+<li>A bot's approval never substitutes for a required human's.</li>
+<li>An approval covers <strong>one specific commit</strong>. If commits land that the system cannot vouch for — an
+  agent's push, or a hand-resolved merge — the approval must be given again, and approvals are
+  dismissed on new commits.</li>
+</ul>
+<p>The last of those is the most transferable idea in the piece. Treating approval as a statement about
+a particular tree rather than about a pull request closes the gap through which an approved change
+quietly becomes a different change.</p>
+<h2>Two sentences that did not have to be there</h2>
+<p>The write-up names its own missing layer: there are not yet circuit breakers that tighten approval
+automatically when the signals say they should, and noticing a bad merge still depends on the author
+and the on-call engineer alongside the revert and incident dashboards. Incident reviews ask which
+layer should have caught the issue — a question that only makes sense if the layers are written down.</p>
+<p>And it states a gap between the shipped product and its authors' own practice. The product posts
+findings rather than approvals, on the stated principle that approving a pull request is a human
+call. Their own repositories go further, letting owners decide that some low-risk changes may merge
+on automated checks alone, "and that line keeps moving". A vendor disclosing that it runs looser
+internally than the posture its product encodes is unusual, and a reader deciding how much of this
+to adopt needs it.</p>
+<h2>The adoption advice, and one step that is not in it</h2>
+<p>The closing section is concrete. The instruction worth stealing outright: <strong>turn incidents and
+reverts into an eval set, and rescore the reviewer whenever its prompts, tools or model change.</strong>
+That converts "do we trust it" from a judgement into a regression suite, and it names the three
+triggers that invalidate a previous score. Alongside it: introduce the reviewer on one repository,
+tune the rules file for a few weeks, then widen; write down risk tiers and start strict, loosening
+with evidence; and measure human time with revert and incident rates as the guardrail.</p>
+<p>One step that circulates attached to this article is not in it. Several summaries describe a shadow
+phase — running the reviewer on live changes without acting, and comparing its calls against human
+reviewers' before automating anything. That is a reasonable addition and arguably more rigorous than
+what is published, but the text contains no such step; its nearest equivalent is the softer "one
+repo, tune, then widen". Anyone adopting this from a summary should know which half came from the
+engineering team and which half came from the summariser.</p>
+<h2>Review checklist for a team adopting an automated reviewer</h2>
+<ul>
+<li>Have you written down what you are optimising and what the guardrail is, as two separate things?</li>
+<li>Are risk tiers derived from the change or from the author?</li>
+<li>Does an approval bind to a commit or to a pull request, and what happens when new commits arrive?</li>
+<li>Is there a fixed list of paths that always require a person, independent of risk scoring?</li>
+<li>Do you have an eval set built from your own reverts and incidents, and do you rescore on every
+  prompt, tool or model change?</li>
+<li>Are you measuring human review time at all, or only defect rates?</li>
+<li>When a review misses something, do you ask which layer should have caught it?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/classifier-routed-review/">Claude Approvals: classifier-routed review as Anthropic&#x27;s PRs doubled every 45 days</a><span class="label">R745 · AI-built software and its verification</span><span class="why">the same team&#x27;s later account of the same system, read on the classifier-routing axis rather than the layered one.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/oxide-review-rules/">Oxide&#x27;s review rules for the LLM era: no code no human has read, and no LLM voice in review</a><span class="label">R862 · AI-built software and its verification</span><span class="why">both set out explicit rules for what a human must still read when a model writes the code.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/github-pr-artifacts-replaced-in-place/">The evidence a reviewer approved can be replaced at the same name: GitHub’s pull request artifacts</a><span class="label">R909 · AI-built software and its verification</span><span class="why">both turn on approval binding to a specific tree rather than to a pull request that can change under it.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/go-in-the-llm-era/">Go in the LLM era: casual changes tripled, their landing rate halved to 30%, and the new rule is explain every line</a><span class="label">R861 · AI-built software and its verification</span><span class="why">both report volume rising and landing or revert rates moving, in a codebase where models write most changes.</span></li></ul><p><a href="/research/map/#R1126">See R1126 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
