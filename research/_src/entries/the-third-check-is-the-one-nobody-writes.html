@@ -1,0 +1,86 @@
+<p>A research prototype from Microsoft Research and GitHub Next, released under MIT, gives coding
+agents the skills and tools to put formal verification into an ordinary codebase: the agent helps
+you turn intent into a specification, writes proofs that the code satisfies it, runs a verifier,
+and adds the check to CI. The motivating example is a shipping rule that is free at exactly $50,
+where tests at $49.99 and $50.01 both pass and the code still charges at $50.00.</p>
+<p>That framing is a good advertisement and it is not the interesting part. The interesting part is
+the gate.</p>
+<p><img alt="Three panels: the trust gate's three checks, its verdict vocabulary, and what the project says it
+does not prove" loading="lazy" src="/research/img/2026-12-25-the-third-check.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own documents. Nothing from the project is
+reproduced.</em></p>
+<h2>Three checks, and the third is the rare one</h2>
+<p>The trust gate runs in CI and checks exactly three things.</p>
+<p>First, every assumption the proof tool reports has a written reason directly above it, and every
+written reason sits on a real assumption. Both directions — an unexplained assumption fails, and so
+does an explanation attached to nothing.</p>
+<p>Second, the proof contains no shortcut that skips a step. The keywords that let a prover take a
+goal for granted are never trusted, however they are annotated.</p>
+<p>Third, <strong>the release build compiles the same code the proof tool checked.</strong></p>
+<p>The first two are hygiene that any verification workflow would eventually grow. The third closes
+the gap between what the verifier saw and what you shipped, and it is the one almost nobody writes,
+because it only matters when a build configuration, a feature flag or a conditional compilation
+path makes the verified artifact and the released artifact diverge. A proof of code you did not
+ship is a document, not a guarantee.</p>
+<h2>The verdict vocabulary tells you what it was defending against</h2>
+<p>The gate prints a line per assumption and a verdict. Beyond the expected <code>justified</code>, <code>MISSING</code>
+(an assumption with no reason) and <code>STRAY</code> (a reason attached to nothing), it carries:</p>
+<ul>
+<li><code>ASSUMPTION</code> — the code used a take-it-for-granted keyword.</li>
+<li><code>HAND-WRITTEN</code> — an implementation carries a marker that only the compiler's own code generator
+  is allowed to write.</li>
+<li><code>FORGED</code> or <code>UNREAD</code> — a generated implementation is not the compiler's own, or its expansion
+  cannot be read.</li>
+</ul>
+<p>Three of those exist because somebody could fake an exemption rather than earn one. <strong>The project
+treated its own annotations as attacker-controlled input</strong>, which is unusual: most annotation-based
+tooling assumes the annotations are written in good faith by the person the tool is helping.</p>
+<p>The C rules make the point explicitly. The document enumerates raw strings, trigraphs,
+multi-character constants and digit separators as ways a reason comment could be forged or hidden
+inside a literal; names which compilers and language dialects the lexing rules cover and says other
+dialects are not covered; observes that the two major compilers disagree about whether certain
+characters belong to identifiers or numbers; and states that when they disagree, those sites are
+reported as missing rather than resolved generously. <strong>A gate that resolves ambiguity against the
+submitter is behaving like a security control, not a linter.</strong></p>
+<p>One backend also distinguishes a third outcome from pass and fail: a separate exit code for the
+compiler refusing a target, so no contract was checked at all. Nothing-was-checked and
+everything-passed produce different exit codes. That distinction is missing from most gates, and
+it is exactly the one that lets a silently skipped check look like a green build.</p>
+<h2>What it says it does not prove</h2>
+<p>Six languages are proved in place by six different proof tools. A protocol or state machine instead
+gets a model that a checker explores, tied to the code by tests — and the document says plainly
+that a proof about the model alone does not prove the code. Everything else, Python named as the
+example, has no backend: the unit stays a trusted boundary.</p>
+<p>That last row is the design decision worth copying. An unproven unit is not omitted from the
+output; it is printed as trusted. Every property in the final report carries one of four labels —
+proven, tested, trusted, or not applicable — each with a plain-language meaning. The report's job
+is to make the shape of the evidence legible, so a reader can see which claims rest on a proof,
+which on examples, and which on an assumption nobody checked.</p>
+<p>And the document selling the method states its own limit without being asked: if the specification
+is incomplete or wrong, the code can still be wrong for some or all inputs. Getting the
+specification right is described as the user's only job. A verification tool whose first substantive
+section explains how its own output can be true and useless is being honest about where the risk
+moved rather than claiming it was eliminated.</p>
+<h2>Where the risk actually moved</h2>
+<p>This is the tradeoff to hold on to. Formal verification does not remove the possibility of being
+wrong; it relocates it from the code to the specification, and then makes the specification small
+enough to review. The kit's whole apparatus — asking plain-language questions about edge cases,
+having separate agents hunt for cases where the proof passes but the behaviour is still wrong,
+checking the spec against existing tests for being too strict or too loose — exists to attack the
+one failure mode the proof cannot catch.</p>
+<p>Which means the honest claim for a workflow like this is not "the code is correct". It is: the
+surface you have to read carefully shrank from the implementation to the rules, and here is a
+labelled account of what is proven, what is merely tested, and what is being taken on trust.</p>
+<h2>Review checklist this suggests</h2>
+<ul>
+<li>Does your verification step check that the shipped artifact is the one that was verified? If not,
+  the proof covers a build you may not be releasing.</li>
+<li>Can an annotation grant itself an exemption? Treat exemption markers as attacker-controlled, and
+  check that only the compiler can write compiler-generated markers.</li>
+<li>Does your gate have a distinct outcome for "nothing was checked", separate from pass and fail?</li>
+<li>When a gate hits an ambiguity, does it resolve for or against the submitter? Security controls
+  resolve against.</li>
+<li>Does your report print the units that were not covered, or quietly omit them? An absent unit and
+  a trusted unit look identical in a report that lists only successes.</li>
+<li>When a method relocates risk rather than removing it, has anyone written down where the risk went?</li>
+</ul>
