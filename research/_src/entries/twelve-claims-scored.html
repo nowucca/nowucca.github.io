@@ -1,0 +1,78 @@
+<p><img alt="Panels: the twelve-hypothesis scorecard, a single prompt against a team of specialist agents, seven pre-registered targets with three met, and the labelling limitation." loading="lazy" src="/research/img/2026-12-25-twelve-claims-scored.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the repository's README and its published label artifacts.</em></p>
+<p>In October 2026 a large streaming company published a design post describing how it diagnoses
+incidents: every alert, deploy, metric, log line and chat message becomes a typed fact in one
+knowledge graph, language models are held to a closed vocabulary, a correlation engine proposes
+causal chains, a flywheel learns from past incidents, and specialist agents investigate while the
+alert is still firing. As the repository under discussion puts it, a design post persuades by
+explaining and does not have to measure.</p>
+<p>This is an independent rebuild of that architecture on public data, with the claims written down
+before the results existed. It is an unusually thorough answer to a vendor design post, and the interesting part is how much of the design does not survive measurement.</p>
+<h2>What was built, and on what</h2>
+<p>One long notebook — 48 sections in eight parts — reconstructs the system end to end and runs it
+against four public corpora totalling about 1.9 billion rows: five years of a major site's on-call
+chat, production change log, alerts, code review and 414 written incident reports; a published
+root-cause dataset from a bank, a telecom operator and two e-commerce clusters, with an answer key;
+360 injected failures across three microservice applications; and a week of hourly pageviews as the
+user-impact layer. No dataset is vendored; each is fetched once on first run.</p>
+<p>Twelve claims from the design post were registered as hypotheses, with targets, splits and a
+SHA-256 fingerprint of every label, before testing.</p>
+<h2>The scorecard</h2>
+<p>Five supported, four inconclusive, two not supported, one not testable. The supported ones are the
+plumbing: one graph query returns the same changes and owners as five separate lookups at every one
+of 217 alert moments; a closed vocabulary made model output repeat itself on 9 of 10 conversations
+where free-form JSON managed none; catalogue validation refused 3,734 junk service names; ordered
+enrichment held; and the graph answers in seconds where assembling the same context by hand took a
+median of 62 minutes.</p>
+<p>The two failures are the intelligence claims. Capping dependency edges to stop popular services
+dominating showed no effect on the only hub large enough to test it. More pointedly, the flywheel —
+the claim that each cycle of learning from past incidents improves the system — produced learned
+rules that were <strong>better on seven held-out tasks and worse on eight</strong>. That is the claim a design
+post is least able to support and most likely to make.</p>
+<h2>The result worth carrying out of this</h2>
+<p>On 24 labelled test incidents, the graph's facts delivered in a <strong>single prompt</strong> named the right
+trigger 42% of the time. A team of specialist agents over the same graph reached 33%, at seventeen
+times the cost. Raw text retrieved by keyword search managed 25% — and was the only arm that cited
+evidence it had never been shown.</p>
+<p>Two things follow. The retrieval substrate, not the agent topology, is doing the work: the same
+facts in one prompt beat a multi-agent arrangement built on top of them. And grounding in typed
+facts eliminated fabricated citations outright, which the pre-registered target confirms
+independently at 0 of 48.</p>
+<h2>The targets that were missed, and printed anyway</h2>
+<p>Three of seven pre-registered targets were met: median latency, tail latency, and zero unfounded
+citations. Four were missed and are published in the same table. The trigger was identified on 47%
+of change-triggered incidents against a 60% target. On one published benchmark the rebuild scored
+0.80 against the 0.82 of a prior published method — reached, notably, with no model in the loop at
+all. On a held-out cluster of another it scored 5.1% strict against the 24.36% of published
+hand-written rules, and the README explains why rather than tuning it away: the upstream anomaly
+detectors score flat baselines in the billions, so the loudest signal is rarely the cause and no
+amount of downstream reasoning can rank what the detectors have buried. Budget per investigation
+overran as well.</p>
+<p>A rebuild that publishes four missed targets beside three met ones is making a different offer from
+the design post it is testing.</p>
+<h2>The limitation the headings soften</h2>
+<p>The README carries a section titled "What is not claimed", and one of its entries is "Human
+labels": two language models from different vendors read every incident report, and "two blind
+adjudicators" settled disagreements. The repository's published decisions file names the
+adjudicator outright — an assistant, blind to both candidates. So the ground truth on the largest
+arm is model-produced and model-adjudicated end to end.</p>
+<p>This is disclosed, not concealed, and the disclosure is more than most work of this kind offers.
+But it sits under a heading a skimmer reads as a credit list, and the phrase "blind adjudicators"
+carries an implication the artifact file does not support. The 42% / 33% / 25% comparison is
+internally consistent regardless — all three arms are scored the same way — but its absolute level
+is a measurement against labels of the same kind as the thing being measured.</p>
+<h2>Review checklist for an independent rebuild of a vendor design post</h2>
+<ul>
+<li>Were the claims, targets and label fingerprints registered before the results existed, and is the
+  registration published?</li>
+<li>Are missed targets printed beside met ones, or only the met ones?</li>
+<li>Who produced the ground truth, and does the artifact file agree with the prose about it?</li>
+<li>Does any arm win without a model at all? If so, what does that say about the model's contribution?</li>
+<li>When a benchmark score is poor, does the write-up locate the cause upstream or tune until it rises?</li>
+<li>Are scale figures measured or projected, and is the difference labelled?</li>
+<li>Is every model answer cached, with a check that a rerun makes no live calls?</li>
+</ul>
+<p>Two cautions on reuse rather than on the content. The repository states that no licence has been
+chosen, so all rights are reserved. And the scale comparison — a projection that reading the
+original telemetry stream would take about two machines like the one measured — is arithmetic from a
+sustained measurement rather than a run at the original scale, which the repository labels as such.</p>
