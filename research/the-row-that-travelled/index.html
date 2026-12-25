@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The row that travelled, and the three the table also prints · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1119 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The row that travelled, and the three the table also prints</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-08</span><span>Summarized 2026-12-25</span></div>
+  <p><a href="https://www.nianticspatial.com/blog/vega" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmark-design</span><span class="tag">robotics</span><span class="tag">embodied-ai</span><span class="tag">agent-evaluation</span><span class="tag">claim-checking</span><span class="tag">vendor-claims</span><span class="tag">computer-vision</span></div>
+</header>
+<article class="article"><p><strong>Sources:</strong> <a href="https://www.nianticspatial.com/blog/vega">Introducing Vega</a> (Niantic Spatial, 8 December 2026); <a href="https://www.nianticspatial.com/blog/flexion-humanoid-real2sim-sim2real">Closing the Sim2Real Gap for Humanoids</a> (20 July 2026), including its results tables; and the company's machine-facing <a href="https://nianticspatial.com/llms.txt">llms.txt</a>, all as they stood on 25 December 2026. Nothing installed or run.</p>
+<p><img alt="Three panels. A: the full eight-cell navigation success table, where the proposed policy scores 97.8 and 75.0, the conventional depth baseline 93.8 and 70.9, and the actually-synthetic-trained policy 70.7 and 53.8. B: the fall-rate column, where the proposed policy falls 2.1 and 9.0 per cent against the baseline's 5.4 and 11.4. C: five speed multipliers for one model, only two of which have a published table behind them." loading="lazy" src="/research/img/2026-12-25-the-row-that-travelled.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure compiled from the vendor's own published tables. No image accompanied the source.</em></p>
+<p>A geospatial-AI company has shipped a foundation model for physical environments: reconstruct a site into Gaussian splats and a metric mesh, compile a scan into a compact neural map, then locate a new camera inside it. The pitch to robotics is the interesting part — map a place cheaply, train a navigation policy in simulation built from that map, deploy the policy on the real robot, and skip the sim-to-real gap. The company publishes a pilot with a humanoid robotics firm to support it.</p>
+<p>That pilot produced one number that travelled: a navigation model trained on this data succeeded <strong>98%</strong> of the time against <strong>94%</strong> for the same model trained on synthetic data. It is a clean, modest, believable claim. The table underneath it is better than the claim, and does not say that.</p>
+<h2>What the table says</h2>
+<p>Four policies, two reconstructed office scenes, 1,024 episodes per cell — eight published cells, each decomposed into success, timeout and fall with mean goal distance, contact count and episode time beside it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>policy</th>
+<th>scene 1</th>
+<th>scene 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RGB, trained in the 3DGS reconstruction</td>
+<td><strong>97.8%</strong></td>
+<td><strong>75.0%</strong></td>
+</tr>
+<tr>
+<td>Depth, trained in a generated navigation mesh (the conventional baseline)</td>
+<td>93.8%</td>
+<td>70.9%</td>
+</tr>
+<tr>
+<td>RGB, trained in a generated mesh</td>
+<td>71.7%</td>
+<td>40.5%</td>
+</tr>
+<tr>
+<td>RGB, trained in a synthetic textured office</td>
+<td>70.7%</td>
+<td>53.8%</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>98 is 97.8 and 94 is 93.8, and 93.8 is the depth policy on a generated mesh.</strong> It is not "the same model trained on synthetic data"; the sensor modality is different and so is the training environment. The row that actually matches that description is 70.7%.</p>
+<p>What makes this worth writing down is the direction of the error. The label points at a comparison the vendor could have claimed — 97.8 against 70.7, twenty-seven points — while the numbers quoted are the four-point one. <strong>The restatement is wrong about what it compared and right about what to compare</strong>: the depth policy in a generated mesh is the conventional production approach, and beating it by four points is the result that matters. The vendor's own conclusion names exactly that comparator, in those terms: the RGB policy trained in the reconstruction is the only RGB setup that matches or exceeds the conventional one. On this occasion the publisher was more careful than the summary of it.</p>
+<p>And the second scene is the column nobody quotes. The same four policies on the other office give 75.0, 70.9, 53.8 and 40.5. <strong>The eight cells span 40.5% to 97.8%</strong>, and the figure that travelled is the top-left one.</p>
+<h2>The column that decides whether a humanoid falls</h2>
+<p>Each cell is split three ways, and the split is where the real argument is.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>policy</th>
+<th>fall, scene 1</th>
+<th>fall, scene 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RGB, trained in the 3DGS reconstruction</td>
+<td><strong>2.1%</strong></td>
+<td><strong>9.0%</strong></td>
+</tr>
+<tr>
+<td>Depth, generated mesh</td>
+<td>5.4%</td>
+<td>11.4%</td>
+</tr>
+<tr>
+<td>RGB, generated mesh</td>
+<td>6.2%</td>
+<td>19.8%</td>
+</tr>
+<tr>
+<td>RGB, synthetic textured office</td>
+<td>27.1%</td>
+<td>10.9%</td>
+</tr>
+</tbody>
+</table></div>
+<p>Against the conventional baseline the proposed policy is about four points better on success <strong>and falls roughly half as often on scene 1 and about a fifth less often on scene 2</strong>. For a legged robot that is not a secondary metric; a timeout costs a retry and a fall costs hardware. It is also the claim least likely to be contested, because it survives the comparison the vendor itself prefers. Neither the vendor's summary line nor the press restatement mentions it.</p>
+<p>The same split keeps the headline honest in the other direction. On scene 2 the best policy still falls in about one episode in eleven and times out in one in six, so a quarter of its episodes end in neither success nor a graceful stop. Success, timeout and fall sum to 100 on every row, so the published shares reconcile and the decomposition is the publisher's, not a reconstruction.</p>
+<p>One row is worth a second look for its own sake. The synthetic-trained RGB policy falls <strong>27.1%</strong> of the time on scene 1 while timing out only 2.2% — it is confident and wrong — and on scene 2 it inverts, falling 10.9% and timing out 35.3%. A single success rate for that policy (70.7 / 53.8) hides two completely different failure modes on two scenes.</p>
+<h2>Five multipliers, two tables</h2>
+<p>The model announcement is a separate document and has the same shape of problem in a milder form. It carries four speed multipliers, and the press article adds a fifth:</p>
+<ul>
+<li><strong>500×</strong> for reconstructing a city at street-level detail. No table.</li>
+<li><strong>25×</strong> against the company's own previous system — in the article only, attributed to the company. No table.</li>
+<li><strong>15×</strong> against prior state of the art on product workloads. No table.</li>
+<li><strong>16×</strong> against one named method, and <strong>11.8×</strong> against another. These two have a table.</li>
+</ul>
+<p>That table is published in full: nine rows, five large scenes, one GPU, time per scene and LPIPS against each. It reconciles — 9:23:05 over 0:35:03 is 16.1, and 6:52:47 over 0:35:03 is 11.8. But the method chosen for the headline multiplier is <strong>the slowest of the eight baselines, and also the closest on quality</strong>: LPIPS 0.205 against the model's 0.191, a gap of 0.014. Measured against the <em>fastest</em> baseline the multiplier is 1.7× — and there the quality gap is wide, 0.318 against 0.191.</p>
+<p>The honest summary is better than either framing, and the table supports it: <strong>the model's one-shot pass is the fastest row in the whole table outright, at better perceptual quality than every method compared.</strong> That is a stronger claim than "16× faster than X", it needs no comparator selection, and it is not the one quoted. The caption also discloses that two of the eight baselines were run at 100k iterations against the others' 500k, which makes those two rows uninterpretable on either axis — stated plainly, and worth carrying.</p>
+<p>Two further things the announcement does well: it says outright that no other feed-forward method completed the large-scene dataset at all because they ran out of memory, which is the limitation that explains why the comparison is against per-scene optimizers; and it calls its semantic querying "early results" rather than a capability.</p>
+<h2>The machine-facing copy</h2>
+<p>The company serves an <code>llms.txt</code> — a self-description written to be read by agents rather than people. It is well made, with the research record (five papers at CVPR, ECCV and ICCV, each linked) alongside the product claims. It is also where the hedging stops. Per-pixel semantic analysis, tracking 200+ object types and queryable 3D maps appear there as present-tense capabilities of the platform; the engineering announcement, published the same quarter, calls the semantic layer early results and puts general availability of the model itself in January 2027.</p>
+<p>One more thing belongs on the record rather than in a criticism. The announcement reports ranking first on a map-free relocalization leaderboard — a genuinely hard task, a single reference image, 0.29 m against a best competitor's 0.37 m. <strong>That benchmark was created and is hosted by the same research group</strong>, published at ECCV in 2022 and listed in the company's own research index. Four years of independent use makes it a real benchmark rather than a private one, and the company does not hide the lineage. It should still be said in the same sentence as the ranking, which it is not.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a restatement names a baseline, <strong>check that the named baseline is the row the number came from</strong>. Here the number was right and the label was wrong, which no amount of re-reading the restatement would reveal.</li>
+<li>Where a result table has more than one scene, column or split, <strong>ask which cell the quoted figure is</strong> before quoting it. Eight cells spanning 40.5 to 97.8 produce very different sentences.</li>
+<li>For any embodied or physical-world result, <strong>read the failure decomposition, not the success rate</strong>. Timeouts and falls are different costs, and a policy can trade one for the other across scenes without moving its headline.</li>
+<li>Where a document carries several speed multipliers, <strong>list them with their comparators and mark which have a table</strong>. The ones without are usually against the vendor's own previous system.</li>
+<li>When a multiplier is quoted against one named method, <strong>find that method's position on the quality axis</strong>. The biggest speed gap and the smallest quality gap are often the same comparator.</li>
+<li>Read a vendor's <code>llms.txt</code> as a claims document, <strong>and compare its tense against the engineering pages it links</strong>. It is written to be ingested and restated, and it is where roadmap becomes present tense.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/three-tables-rendered/">Three tables rendered, and the model&#x27;s own result left in a JSON file</a><span class="label">R1118 · Agent principles and patterns</span><span class="why">the same question from opposite ends - there which layer a published table measured, here which row of a published table a summary carried.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/fifty-points-on-one-suite/">Fifty points on one suite, six on another: four released misbehavior benchmarks read against their own table</a><span class="label">R1102 · Agent principles and patterns</span><span class="why">the rule this entry applies: a figure quoted from a multi-cell table has a row name, and the name is the part that goes missing.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/the-default-is-faster-than-the-limits/">The default is faster than almost every posted limit: a directed street graph read against its own speed-limit coverage</a><span class="label">R1103 · Knowledge for agents</span><span class="why">the same discipline on a mapping dataset - the headline is true of one cell, and the coverage question is answered a layer below it.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/train-on-long-rollouts-infer-with-a-short-cache/">Train on long rollouts, infer with a short cache: distilling a world model into a streaming simulator</a><span class="label">R578 · Agent architecture</span><span class="why">the generative world models this model defines itself against; the contrast it draws is between predicted plausibility and measured geometry.</span></li></ul><p><a href="/research/map/#R1119">See R1119 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
