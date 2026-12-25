@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two rules, one measured and one abandoned: a completed waiting period on self-improvement · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1130 · AI&#x27;s effect on people › AI incidents and policy response</span>
+  <h1>Two rules, one measured and one abandoned: a completed waiting period on self-improvement</h1>
+  <div class="entry-meta"><span>Anthropic</span><span>Published 2026-12-21</span><span>Summarized 2026-12-25</span></div>
+  <p><a href="https://www.anthropic.com/news/piloting-a-speed-limit" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/anthropic/">Anthropic</a></p>
+  
+  <div class="tags"><span class="tag">policy</span><span class="tag">self-improvement</span><span class="tag">frontier-models</span><span class="tag">provenance</span><span class="tag">gates</span><span class="tag">vendor-claims</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>A frontier lab has published the results of a pilot it announced three weeks earlier: a 14-day
+period during which a newly trained model could be used for safety work but not for the kinds of
+capabilities research that most accelerate the building of the next model. The pilot is over, and
+the write-up reports what happened — including a rule that could not be enforced and was dropped.</p>
+<p><img alt="Three panels: the measured reduction from about 12% to 0.3% with what it does not cover, the provenance rule that was lifted, and the four enforcement mechanisms" loading="lazy" src="/research/img/2026-12-25-two-rules-one-abandoned.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the publisher's own account of the pilot.</em></p>
+<h2>What was paused, and what was deliberately not</h2>
+<p>The policy divides work by its main goal. If the aim is to make future frontier models better at
+harder problems, or faster and cheaper to train, it is capabilities research. If the goal and
+primary effect are to prevent harm or make models behave as intended, it is safety work.</p>
+<p>Four categories were paused: searching for <strong>compute multipliers</strong> (algorithmic improvements that
+reach the same capability with less compute, which compound across generations); writing kernels or
+optimisations that <strong>speed up training</strong>; building or hardening <strong>reinforcement-learning
+environments and datasets</strong> aimed at capability; and <strong>directing another model</strong> to do any of the
+above.</p>
+<p>Three near-the-line activities were explicitly permitted, and the reasoning for each is stated:
+<strong>fixing reward hacks</strong> in existing environments, because that is central to alignment even though
+it can indirectly help capability; <strong>reviewing code</strong>, including research code, though the model was
+not allowed to propose changes intended to make future models more capable; and <strong>interpretability
+research</strong>, on the grounds that understanding a model is how you check it, even though understanding
+also helps improve it. Everything else — mathematics and science, security fixes, product work, and
+evaluating the new model itself — was allowed by default.</p>
+<p>The list is the most directly reusable part of the write-up. Anyone trying to draw this boundary in
+their own organisation will meet the same three cases, and here they are decided in public with
+reasons attached.</p>
+<h2>The number, and what it is a number about</h2>
+<p>The reported result: roughly <strong>0.3%</strong> of the new model's usage, measured by compute, went to the
+paused kinds of capabilities research during the waiting period, against about <strong>12%</strong> for the
+previous frontier model in its first fourteen days — a reduction of about 98%.</p>
+<p>The write-up immediately says what the estimate excludes: allowed work, such as scientific research,
+whose results could later be used in training. That qualifier is doing real work, and the next
+section is why.</p>
+<h2>The rule that was lifted</h2>
+<p>Mathematics and science research with the new model was permitted on condition that <strong>its results be
+kept out of training data</strong>. That condition turned out to be unenforceable, and the write-up says so
+plainly: because agents read and build on one another's results, it was difficult to trace reliably
+which outputs originated with the new model. A preliminary check at the end of the period found
+nothing in training data that should have been held back, with the caveat that it may have missed
+some and that there was no confidence it could be sustained over time. <strong>The rule was therefore
+lifted after the waiting period, along with the policy's other limits on the new model's work
+products; later models can be trained on those results.</strong></p>
+<p>So the pilot had two control surfaces. The one expressible as a usage share held, and is the one
+with a number. The one about provenance did not hold, and has no number at all. A reader taking away
+only "98% reduction" has taken away the half that worked.</p>
+<p>This is also a general result about agent-dense research environments rather than a quirk of one
+policy. Once agents routinely consume each other's outputs, <strong>per-artifact provenance is the thing
+that decides whether a content restriction is enforceable</strong>, and a restriction written without it is
+a statement of intent. The write-up's own proposed fix is instructive: rather than tracing outputs,
+set rules by <strong>where the work happens</strong>, using the existing compartment structure, so that a broad
+and simple definition applies inside training-focused compartments and research done for its own
+sake is unrestricted elsewhere. That converts a provenance problem into an access-control problem,
+which is a trade worth recognising wherever it is available.</p>
+<h2>How it was enforced, and the sentence that bounds it</h2>
+<p>Enforcement had four parts: staff attested before using the new model on a project; agents across
+the organisation read the same rules, checked their own assigned tasks against them, and told
+researchers to switch models; a small team answered over 95% of policy questions within 24 hours and
+adjudicated unclear cases; and groups of agents searched for non-compliant work, which was then
+investigated.</p>
+<p>The violations found are described as minor and unintentional, with three named shapes: a gap in the
+initial policy (whether a training-environment simulator counted), an oversight when staff moved
+agents onto the new model and carried ongoing capabilities work with them, and one researcher who
+began building an automated compute-multiplier search without realising the policy applied. The
+first produced a clarification, the second a reminder in the migration path.</p>
+<p>And the bounding sentence is in the same section: <strong>the approach was not designed to stop someone
+determined to get around the rules.</strong> It is a compliance system for cooperative participants, which
+is the right design for an internal pilot and the wrong assumption to carry into a regulatory
+argument without saying so. The write-up is careful on this point and names red-teaming the policy —
+asking its own researchers to find ways to advance capabilities without breaking the rules — as
+something it is considering rather than something it has done.</p>
+<h2>The trigger problem, stated by the people who hit it</h2>
+<p>The model was not clearly frontier-advancing when the decision had to be made. On most early
+evaluations it was no more capable overall than its predecessor, but it was slightly better at
+machine-learning research and substantially better at writing kernels. Because both feed directly
+into building models, the team erred toward restraint and started the clock; later testing supported
+that call.</p>
+<p>The honest generalisation follows: early results can be mixed, so any rule that triggers on
+"advances the frontier" needs a standard way to decide, and evaluations that resemble real research
+more closely would make the decision easier. A waiting-period requirement is only as good as its
+trigger, and the trigger is the part nobody has solved.</p>
+<h2>Review checklist for anyone designing a similar pause</h2>
+<ul>
+<li>Is your restriction expressed as a usage share, which you can measure, or as a property of
+  outputs, which needs provenance you may not have?</li>
+<li>Can you trace which artifact came from which model once agents consume each other's work? If not,
+  any content-based rule is advisory.</li>
+<li>Would an access or compartment boundary give you the same restriction with fewer judgement calls?</li>
+<li>Which near-the-line activities have you decided in advance, with reasons, rather than case by case
+  under time pressure?</li>
+<li>Does your trigger condition survive a model that is mixed on early evaluations?</li>
+<li>Have you asked anyone to look for ways to comply with the letter and defeat the purpose?</li>
+<li>When you report a reduction, does your number cover every channel the rule was meant to close?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/amodeis-pacing-laws/">Amodei&#x27;s pacing laws, and the 14-day wait Anthropic already runs</a><span class="label">R463 · AI&#x27;s effect on people</span><span class="why">one recorded the 14-day wait as a stated practice; this is the completed pilot, with the result and the rule that had to be dropped.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/pacing-metrics-loss-is-a-floor/">Kaplan on pacing metrics: pretraining loss is a floor, not a ceiling, and caps on it push labs toward RL</a><span class="label">R659 · AI&#x27;s effect on people</span><span class="why">the same publisher on how to measure capability for pacing decisions; this one is what happened when a pacing decision had to be made on mixed early evidence.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/window-cut-channel-exempt/">A disclosure window cut because the bug will not stay private</a><span class="label">R1127 · AI&#x27;s effect on people</span><span class="why">both are this publisher&#x27;s own policy documents where the headline figure covers less than the policy it describes.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/recursive-self-improvement-2026-ten-papers/">Recursive self-improvement in 2026: ten papers and what they teach</a><span class="label">R260 · Agent architecture</span><span class="why">both are about recursive self-improvement, one across ten papers and one as a thing a lab tried to slow down in its own building.</span></li></ul><p><a href="/research/map/#R1130">See R1130 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
