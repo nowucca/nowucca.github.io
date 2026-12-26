@@ -64,7 +64,7 @@ def page(cs):
     latest = max((c["added"] for c in cs), default="")
     jump = " ".join(f'<a href="#{e(c["slug"])}">{e(c["title"])}</a>' for c in cs)
     return speeches.head(SECTION_TITLE, '<link rel="stylesheet" href="/sayings/style.css">\n') + f"""<main class="wrap">
-<nav class="crumbs label"><a href="/library/">&larr; All pages</a><a href="/speeches/">Weekly pep talk</a><a href="/watch/">Watch lists</a></nav>
+<nav class="crumbs label"><a href="/library/">&larr; All pages</a><a href="/speeches/">Weekly pep talk</a><a href="/watch/">Watch lists</a><a href="/booklist/">Booklist</a></nav>
 <header class="masthead">
   <span class="label">nowucca.com · Sayings</span>
   <h1>{e(SECTION_TITLE)}</h1>
