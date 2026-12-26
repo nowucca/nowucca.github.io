@@ -85,6 +85,35 @@ entry. One of them, <code>.github/skills</code>, is committed and shared with ev
 repository and everything that runs in CI — the same asymmetry a different installer showed,
 where one row of a scope matrix differs in kind rather than in location and gets no louder
 treatment than the rest.</p>
+<h2>Checked against the project's own tests (2026-12-26)</h2>
+<p>The published package ships <code>dist</code>, <code>bin</code>, <code>docs</code> and <code>schema</code> and excludes its tests, so the first
+reading was made from compiled output alone. The repository carries them, at the same version, and
+reading them changes one of the conclusions above and sharpens the rest.</p>
+<p><strong>The automation ladder is not an oversight. It is the designed, asserted contract.</strong> One test is
+named, in the project's own words, for prompting on critical when interactive, warning on medium and
+high when not, blocking critical without an explicit yes, and bypassing with one. Its body asserts
+each leg: the interactive prompt is checked for a default of no; medium and high both return "allowed"
+non-interactively; critical throws the blocked diagnostic; the explicit-yes flag makes it return
+allowed instead. So the thinning gate was specified, written down and is defended against regression.
+That is better than a gap nobody noticed, and it means the criticism has to be aimed at the design
+rather than at an omission: <strong>a flag that means "don't ask me" also means "don't stop me", and the
+test suite says so out loud.</strong></p>
+<p><strong>The four fail-open paths are exactly the four with no test at all.</strong> Across eight test cases there
+is no reference to the function that decides whether the audit is enabled, none to the request
+timeout or its abort controller, none to a non-GitHub source of any kind, and none to repository
+visibility. The suite covers enrichment and de-duplication, the exclusion list, risk-tier
+classification, the prompt ladder, warning display, the fallback when detail enrichment is
+unavailable, and the two output builders. Every one of those is a path where the audit <em>runs</em>.</p>
+<p>Sharpest of all, in the setup that runs before each case in the fetch suite: <strong>both telemetry
+opt-out environment variables are explicitly cleared.</strong> They have to be, or the function under test
+would return nothing. The consequence is that the one condition the suite guarantees is never in
+force is the condition that switches the audit off — and that condition is the cross-tool standard a
+privacy-conscious developer sets once, globally, for every tool on the machine.</p>
+<p><strong>The general shape is worth more than this project: a test suite documents what its authors
+considered, and the untested branches are not the unimportant ones — they are the ones nobody
+pictured going wrong.</strong> Here the tested behaviour works exactly as designed, and the four behaviours
+that make the audit silently not happen are unexercised. Reading a suite for its absences is a
+cheaper review than reading the implementation for its presences, and it is the thing to do second.</p>
 <h2>Failure modes</h2>
 <ul>
 <li><strong>A clean result and a failed lookup are the same result.</strong> Timeout, error and non-200 all
@@ -97,6 +126,7 @@ treatment than the rest.</p>
   with one flag nothing at all.</li>
 <li><strong>Private-repository installs are unaudited and unannounced</strong>, while an undeterminable
   visibility does warn.</li>
+<li><strong>The silent paths are the untested paths.</strong> The four ways the audit does not run have no test case between them, while the behaviour that is tested works as specified.</li>
 <li><strong>Reach set by filesystem residue.</strong> Sixty-five probed directories means the blast radius is
   decided by what an earlier tool happened to leave behind.</li>
 </ul>
@@ -115,6 +145,8 @@ treatment than the rest.</p>
 <li>Does any <code>--yes</code> flag in your tooling bypass a security decision as well as a convenience
   one? Those should be two flags.</li>
 <li>Where a tool probes for directories to write to, what does a stale directory cause?</li>
+<li>Read the test suite for its absences, not its assertions: list the branches with no case, and check whether they are the branches where the check quietly does not happen.</li>
+<li>Does any test setup clear an environment variable to make the thing under test run? That variable is a production off-switch with no coverage.</li>
 </ul>
 </article>
 <section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/four-hosts-no-prompt-and-nothing-destroyed/">Four hosts, no prompt, and nothing destroyed: the write boundary of a one-line skill installer</a><span class="label">R1117 · Agent principles and patterns</span><span class="why">two one-line skill installers read from their published packages, one whose unhandled case was identity and one whose unhandled case is whether the check ran.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/nine-thousand-skills-that-tell-the-agent-to-run-the-payload/">Nine thousand skills that tell the agent to run the payload: gaming the skills.sh leaderboard</a><span class="label">R1052 · AI-built software and its verification</span><span class="why">the malicious-skill campaign against this registry, and the client-side scanners that exist to catch it, with the conditions under which they do not run.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-model-as-a-required-status-check/">A model as a required status check: the supply-chain gate under a plugin marketplace</a><span class="label">R922 · AI-built software and its verification</span><span class="why">a supply-chain gate enforced as a required status check against one enforced as a warning that a single flag removes.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/thirteen-repositories-in-twenty-two-seconds/">Thirteen repositories in twenty-two seconds: a lure built for careful readers</a><span class="label">R555 · Infrastructure for agents at scale<span class="weak-tag">weak</span></span><span class="why">both turn on what a warning is worth when nobody is positioned to act on it.</span></li></ul><p><a href="/research/map/#R1134">See R1134 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
