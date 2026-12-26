@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sixty-two percent of the developers, six percent of the weight · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1144 · AI&#x27;s effect on people › Work, skills and meaning</span>
+  <h1>Sixty-two percent of the developers, six percent of the weight</h1>
+  <div class="entry-meta"><span>Kevin Zheyuan Cui, Mert Demirer, Sonia Jaffe, Leon Musolff, Sida Peng and Tobias Salz</span><span>Published 2024-09-01</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://www.microsoft.com/en-us/research/publication/the-effects-of-generative-ai-on-high-skilled-work-evidence-from-three-field-experiments-with-software-developers/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/kevin-zheyuan-cui/">Kevin Zheyuan Cui</a>, <a href="/research/authors/mert-demirer/">Mert Demirer</a>, <a href="/research/authors/sonia-jaffe/">Sonia Jaffe</a>, <a href="/research/authors/leon-musolff/">Leon Musolff</a>, <a href="/research/authors/sida-peng/">Sida Peng</a>, <a href="/research/authors/tobias-salz/">Tobias Salz</a></p>
+  
+  <div class="tags"><span class="tag">developer-productivity</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">evaluation-methodology</span><span class="tag">evals</span><span class="tag">ai-impact</span><span class="tag">code-generation</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> Kevin Zheyuan Cui, Mert Demirer, Sonia Jaffe, Leon Musolff, Sida Peng and Tobias Salz,
+"The Effects of Generative AI on High Skilled Work: Evidence from Three Field Experiments with
+Software Developers", September 2024 working paper
+(<a href="https://www.microsoft.com/en-us/research/publication/the-effects-of-generative-ai-on-high-skilled-work-evidence-from-three-field-experiments-with-software-developers/">Microsoft Research publication page</a>).
+The ten-page working paper is the version used here; the later journal version was not read.</p>
+<p><img alt="Four panels: each experiment's share of sample against its share of the pooled weight; the weighted and unweighted estimates side by side; the one significant negative result; and the heterogeneity p-values under both weightings" loading="lazy" src="/research/img/2026-12-26-62-percent-6-percent.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built from the paper's own published cells; what is quoted and what is
+recomputed are distinguished on the image itself.</em></p>
+<h2>Why this paper matters and what it actually did</h2>
+<p>This is the study behind the widely repeated claim that a coding assistant raises developer
+productivity by about 26%. Its design is unusually strong: three randomised controlled trials run
+by Microsoft, Accenture and an anonymous Fortune 100 electronics manufacturer <strong>in the ordinary
+course of business</strong> — to decide whether to buy the tool, not to produce a paper — covering 4,867
+developers over periods measured in months, with the firms sharing the resulting data. Random
+assignment of access, real work, real output measures. Very little published research on this question has
+that combination.</p>
+<p>The outcome measures are pull requests (the stand-in for completed tasks), commits, builds, and the
+build success rate. The last of these is not incidental: the paper names it as its own check on
+whether the tool produces code that does not compile and whether developers catch that.</p>
+<h2>The headline is an inverse-variance average, and it nearly discards the largest experiment</h2>
+<p>The pooled figure is a precision-weighted average of the three experiment-level estimates. Working
+it out from the published cells reproduces the paper exactly — <strong>26.0787%, standard error
+10.2968</strong> — and shows what the weighting does:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>developers</th>
+<th>share of sample</th>
+<th>estimate (SE)</th>
+<th>share of pooled weight</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Microsoft</td>
+<td>1,521</td>
+<td>31.3%</td>
+<td>27.38 (12.88)</td>
+<td><strong>63.9%</strong></td>
+</tr>
+<tr>
+<td>Accenture</td>
+<td>316</td>
+<td>6.5%</td>
+<td>17.94 (18.72)</td>
+<td><strong>30.3%</strong></td>
+</tr>
+<tr>
+<td>Anonymous Company</td>
+<td>3,030</td>
+<td>62.3%</td>
+<td>54.03 (42.63)</td>
+<td><strong>5.8%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The experiment holding most of the developers has by far the noisiest estimate, so it contributes
+almost nothing. This is correct statistics — an imprecise estimate <em>should</em> get little weight — and
+it is worth knowing before describing the result as "4,867 developers across three companies". In
+effect the headline is the Microsoft experiment, adjusted a little by Accenture.</p>
+<p>Microsoft's own pull-request estimate carries t = 2.13. The pooled figure reaches t = 2.53 because
+averaging shrinks the standard error, not because any single experiment is strong.</p>
+<h2>A separate weighting choice, and the appendix that undoes the headline</h2>
+<p>Independently of the pooling, the main estimates apply <strong>period weights</strong>: each period is weighted
+by the treatment-control gap in tool adoption, because the instrument loses relevance once the
+control group gains access. The reasoning is explained, motivated and cited, and the authors
+themselves note that if treatment effects vary over calendar time — plausible, since the tool
+improved — the weighting changes which estimand is being targeted.</p>
+<p>The appendix gives the same regressions without those weights:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>weighted (headline)</th>
+<th>unweighted (appendix)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pull requests</td>
+<td>+26.08 (SE 10.3)</td>
+<td>+18.73 (SE 15.1)</td>
+</tr>
+<tr>
+<td>Commits</td>
+<td>+13.55 (SE 10.0)</td>
+<td><strong>+0.97 (SE 15.69)</strong></td>
+</tr>
+<tr>
+<td>Builds</td>
+<td>+38.38 (SE 12.55)</td>
+<td>+49.66 (SE 19.55)</td>
+</tr>
+<tr>
+<td>Build success rate</td>
+<td>−5.53 (SE 3.64)</td>
+<td>−5.39 (SE 6.21)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The appendix describes these as pointing "in the same direction", which is true of the signs. It is
+also true that the headline falls to t = 1.24 and that commits — the outcome closest to code
+actually written — fall to effectively zero. In the weighted column, commits were already not
+significant at t = 1.35.</p>
+<h2>The one significant negative result</h2>
+<p>Across twelve experiment-by-outcome cells, three carry significance markers, and <strong>one of them is
+negative: the build success rate at Accenture, −17.40% (SE 7.12), t = −2.44.</strong> That is the outcome
+the paper nominates as its own check on uncaught non-compiling code. At Microsoft the same measure
+is −1.34 and flat.</p>
+<p>The sentence covering that experiment reads that the effects there "lack statistical significance",
+while the same table marks two Accenture cells as significant. The fair reading is that the
+sentence is about pull requests and commits and is loosely scoped rather than wrong — but the
+result it passes over is the only one in the paper pointing at a cost, and the surrounding text
+says the compile check was passed. The table's notes define the estimand and the clustering and do
+not define the significance markers, so every t-statistic here was computed from the published
+coefficients and standard errors.</p>
+<h2>The heterogeneity claim, and which column it comes from</h2>
+<p>The abstract's second finding is that less experienced developers adopted more and gained more. The
+adoption half is solid: short-tenure developers adopt 9.5 percentage points more often (SE 2.2pp),
+junior developers 5.3pp (SE 2.1pp), and short-tenure developers are also more likely to still be
+using the tool a month later.</p>
+<p>The productivity half is weaker than the abstract suggests, and the paper says so: in the weighted
+main-text estimates the differences carry p = 0.21, 0.28 and 0.26 by tenure and p = 0.13, 0.77 and
+0.47 by level, and the body calls them "noisy and not statistically significant at conventional
+levels" while the abstract states the finding plainly.</p>
+<p>The twist is that the appendix's <strong>unweighted</strong> versions of the same comparisons are significant —
+p = 0.00, 0.00, 0.00 and p = 0.00, 0.03, 0.08 — with <em>negative</em> point estimates for long-tenure and
+senior developers. So the weighting that makes the headline significant makes the heterogeneity
+insignificant, and dropping it does the reverse. Nothing is hidden: both versions are printed. But
+a reader who meets only the abstract gets one claim at full strength and the other at a strength it
+does not have in the column it is drawn from.</p>
+<h2>A fourth experiment, reported and set aside</h2>
+<p>A further Accenture trial was abandoned when a layoff removed 42% of participants, leaving no
+adoption data. Conservatively imputing adoption gives −39.18% (SE 36.78) on pull requests; folding
+it in moves the pooled estimate to +21.34% (SE 9.92). Reporting an abandoned experiment with a
+negative point estimate, and showing what it does to the headline, is better practice than most
+papers manage and is worth saying plainly.</p>
+<h2>A review checklist this suggests</h2>
+<ul>
+<li>When a result pools several studies, compute each one's share of the weight and compare it with
+  its share of the sample. Inverse-variance weighting is correct and routinely surprising.</li>
+<li>Find the robustness variant in the appendix and check whether the headline survives it, not
+  merely whether the sign does. "Same direction" is a claim about signs.</li>
+<li>Identify the outcome the authors nominate as their own falsification check, then read that row
+  across every site rather than the one the prose discusses.</li>
+<li>Compute t-statistics from the published coefficients and standard errors rather than trusting
+  stars, especially where the table notes do not define them.</li>
+<li>Ask which specification an abstract's secondary claim is drawn from; the body and the appendix can
+  disagree about whether it holds.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/every-headline-has-a-different-base/">Every headline has a different base: a developer survey read against its own data pages</a><span class="label">R1116 · AI&#x27;s effect on people</span><span class="why">a widely quoted figure read against the report&#x27;s own tables, where the arithmetic is public and nobody does it.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/answers-every-objection/">The paper that answers every objection is the one nobody finishes</a><span class="label">R1143 · AI&#x27;s effect on people</span><span class="why">the measured version of a first-person account that cites this very paper.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-metric-inverted/">The metric did not weaken, it inverted</a><span class="label">R1140 · AI&#x27;s effect on people</span><span class="why">a proxy standing in for the outcome, with pull requests counted as completed tasks.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/understanding-the-code-is-the-cost-centre/">Understanding the code is the cost centre: a 1,028-person Big Code survey checked against its own figure notes</a><span class="label">R540 · AI&#x27;s effect on people</span><span class="why">developer output measured and then read against the measurement&#x27;s own notes.</span></li></ul><p><a href="/research/map/#R1144">See R1144 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
