@@ -1,0 +1,74 @@
+<p><img alt="A table of what a NetworkX-to-rustworkx conversion keeps and loses in each direction, the four lines that write a key into the caller's own graph, and the absence of any speed figure in the README" loading="lazy" src="/research/img/2026-12-26-one-function-in-none-out.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the library's converter source, migration guide, converter tests and release notes.</em></p>
+<p><code>Qiskit/rustworkx</code> is a general-purpose graph library for Python written in Rust: Apache 2.0, 1,811 stars, begun in 2019 as a faster directed-graph structure for a quantum compiler's transpiler and since grown well past that. It ships a convenience function that turns a NetworkX graph into a rustworkx one, and the usual pitch for it is a good one: you do not have to rewrite your program to make one slow graph computation fast. Convert, run the expensive algorithm, carry on.</p>
+<p>What that conversion actually does is worth setting out. The converter is twenty lines of Python; the migration guide is seventeen thousand characters; the test file is ten methods. Nothing was installed, built or executed.</p>
+<h2>The conversion is one-way by design, and the way back is not its inverse</h2>
+<p>There is no <code>rustworkx</code> → <code>networkx</code> function, and the project says why: adding one would make NetworkX a dependency of a library that deliberately does not have one. That is a defensible decision and it is stated in the function's own release note. The migration guide offers example code instead — eight lines a user is expected to copy.</p>
+<p>Those eight lines are not the inverse of the forward call, and the gap is easy to miss because the example looks complete:</p>
+<table>
+<thead>
+<tr>
+<th>Property of the input</th>
+<th>Default conversion</th>
+<th>With attribute preservation</th>
+<th>The documented way back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Directed or undirected</td>
+<td>kept</td>
+<td>kept</td>
+<td>kept</td>
+</tr>
+<tr>
+<td>Multigraph flag</td>
+<td>kept</td>
+<td>kept</td>
+<td>kept</td>
+</tr>
+<tr>
+<td>Edge attribute dictionaries</td>
+<td>kept whole</td>
+<td>kept whole</td>
+<td>collapsed into a single <code>weight</code> key</td>
+</tr>
+<tr>
+<td>Node identity</td>
+<td>becomes the payload</td>
+<td>stored under a reserved key</td>
+<td>read back from the payload</td>
+</tr>
+<tr>
+<td>Node attributes</td>
+<td><strong>dropped</strong></td>
+<td>kept</td>
+<td>not carried</td>
+</tr>
+<tr>
+<td>Nodes with no edges</td>
+<td>kept</td>
+<td>kept</td>
+<td><strong>lost</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The two that matter are the last two. The example reverse converter builds a NetworkX graph from the rustworkx edge list, so a node with no edges — the component of size one, the newly added vertex, the node whose only edge was filtered out — simply does not appear on the other side. And because it keys NetworkX nodes by the rustworkx <em>payload</em> rather than by index, two nodes carrying equal payloads become one node. NetworkX identifies a node by its object; rustworkx identifies it by an integer index and lets the payload be anything, duplicates included. A round trip through the documented example therefore silently merges them.</p>
+<p>The other one is the default. A plain call drops every node attribute. Edge attribute dictionaries survive untouched, which makes the asymmetry easy to walk past: a user who checks that their edge weights came through has checked the half that works.</p>
+<h2>The flag that writes into the graph you handed it</h2>
+<p>Turning attribute preservation on has a side effect that neither the docstring nor the release note mentions. The implementation walks the nodes, takes each one's attribute dictionary, adds a reserved key recording the original NetworkX node, and uses that dictionary as the rustworkx payload.</p>
+<p><code>graph.nodes[node]</code> returns the live attribute dictionary, not a copy. So the reserved key is written into <strong>the caller's own NetworkX graph</strong>, which from then on reports an extra attribute on every node — visible to anything that iterates nodes with data, serialises the graph, compares two graphs for equality, or writes it to disk. The same dictionary object then becomes the rustworkx payload, so after the call the two graphs share mutable state: a later change to a payload also changes the NetworkX node's attributes, and vice versa.</p>
+<p>The documentation describes the reserved key as something that appears in the <em>output</em>. The release note's worked example prints the output and shows the key there. Both descriptions are accurate about the output and silent about the input, which is the shape that makes this kind of thing survive: everyone who reads the docs is looking the right way and in the wrong place.</p>
+<p>The test file is where it would have been caught. There are ten converter tests. Nine of them loop over both settings of the flag — a genuinely good habit — but every one of those nine uses a generated graph whose nodes carry no attributes at all, so the two settings produce identical results and the loop cannot distinguish them. The tenth builds a hundred nodes with an attribute, converts with preservation on, and asserts that the output payloads carry both the attribute and the reserved key. It never looks at the input graph again. A single additional assertion — that the input's node data is unchanged after the call — would close it.</p>
+<h2>Where the speed figure is not</h2>
+<p>A library whose premise is being faster than the obvious alternative has a README with no benchmark, no ratio and no timing in it. The word "faster" appears once, in the project-history paragraph, explaining why the project was started. There is a peer-reviewed paper and a preprint, both linked from badges at the top, and that is the right home for the numbers — but it means that the figure a reader needs in order to decide whether converting is worth it is two clicks away from the page they land on, and the figures that circulate instead are whatever someone measured on their own graph.</p>
+<p>A smaller fact from the same read: the most recent release is from 30 July 2026, and the default branch was last pushed on 22 December. Five months of work sits between what a <code>pip install</code> gives you and what the documentation on the default branch describes — including, in this case, the exact source described here.</p>
+<h2>What to take from it</h2>
+<ul>
+<li>Before adopting a convenience converter between two data models, write down what each model identifies objects <em>by</em>. Here one keys nodes by object and the other by integer index, and every loss in both directions follows from that single difference.</li>
+<li>A converter with no official inverse is a one-way door. Example code in a migration guide is not an inverse; check it against the properties you actually rely on, starting with isolated nodes and duplicate values.</li>
+<li>When a function takes a container from the caller and stores part of it, check whether it stored a reference. Dictionary-valued attributes from a graph, a config loader or an ORM are almost always live.</li>
+<li>Write at least one test that asserts the <em>input</em> is unchanged after a call that was supposed to produce an output. It is one line and it catches a class of bug that output assertions cannot see.</li>
+<li>A test that loops over a flag proves nothing unless the fixture can distinguish the flag's settings. Nine tests here exercise both branches over data where both branches agree.</li>
+<li>If your project's whole value proposition is a performance property, put one honest, scoped number where a reader lands. Otherwise the number that circulates will be someone else's, measured on a graph you have never seen.</li>
+</ul>
