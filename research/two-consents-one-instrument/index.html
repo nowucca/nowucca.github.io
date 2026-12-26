@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The mask is exact and the list is a guess · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1137 · AI-built software and its verification › Agent delivery workflows</span>
+  <h1>The mask is exact and the list is a guess</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://github.com/Shubhamsaboo/awesome-llm-apps" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-skills</span><span class="tag">agent-harness</span><span class="tag">human-oversight</span><span class="tag">permissions</span><span class="tag">privacy</span><span class="tag">code-review</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>A six-skill plugin lets a coding agent record a user-interface change, edit it into a short demo,
+and post it to a pull request so reviewers can see the change without checking out the branch. It
+is careful work. The compositing is careful, the privacy masking is careful in ways most tooling
+never reaches, and the rule that nothing is posted without explicit approval is restated in every
+one of the six skill files.</p>
+<p>It has two consent points, not one, and only one of them has an instrument behind it.</p>
+<p><img alt="A five-stage pipeline from PR assessment to posting. The posting gate is unconditional and restated in all six skills; the recording gate is conditional on the agent judging by eye whether secrets are visible, and no tool backs that judgement." loading="lazy" src="/research/img/2026-12-26-two-consents-one-instrument.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the six skill files and the two plugin manifests. Nothing was
+installed, executed or recorded.</em></p>
+<h2>What it does</h2>
+<p>Five skills form the main path and a sixth replaces two of them for still images:</p>
+<ul>
+<li><strong>assess</strong> reads the pull request's changed files, title, body and optional diff, consults a
+  locally stored preference, and returns one of three actions;</li>
+<li><strong>plan</strong> writes a three-step, text-only shot list and runs a pre-capture privacy check;</li>
+<li><strong>record</strong> captures either the desktop or window natively, or drives a Chromium session over the
+  DevTools protocol, writing PNG frames plus a manifest of pointer and keyboard timing;</li>
+<li><strong>edit</strong> turns the raw recording into a declarative JSON "screenplay" — camera zooms, speedups
+  over idle waits, captions, highlights, redaction rectangles, a cover frame — and renders it;</li>
+<li><strong>share</strong> uploads the approved file and writes the pull-request markdown.</li>
+</ul>
+<p>The still-image skill captures, annotates, redacts and stitches before-and-after pairs. The whole
+thing runs locally: pure Node with system <code>ffmpeg</code>, no npm dependencies, no telemetry.</p>
+<h2>What it gets right, and some of it is genuinely rare</h2>
+<p><strong>The assessment step is specified to a standard most agent tooling never attempts.</strong> Its tool
+returns an eligibility verdict, a confidence in [0,1], the files that matched, the reasons, and a
+recommended action; and the skill then publishes an eight-row table covering every combination of
+three inputs — the stored preference, whether the change is visual, and whether the pull request
+already carries media. There is no gap for the agent to improvise into. One row is worth copying on
+its own: when the preference is "always" and the change looks visual but the only evidence is a
+keyword match with no matched files and confidence below 0.75, the action is downgraded from
+"record automatically" to "offer", because an ambiguous signal should not trigger an automatic
+action. <strong>A decision matrix that names its own weak-evidence case and treats it differently is the
+mark of someone who has watched a heuristic misfire.</strong></p>
+<p><strong>The redaction engine reasons about the rendering pipeline, not just the rectangle.</strong> Opaque masks
+are stamped onto source pixels <em>before</em> bicubic resampling, so a later zoom cannot resurrect what
+was covered, and stamped <em>again</em> onto the viewport after overlays are composited. Masks are required
+to carry at least four pixels of padding around the glyphs they cover, explicitly because 4:2:0
+chroma subsampling averages colour over 2×2 blocks and would otherwise bleed the edge of a redacted
+token into the frame. In the still-image path, rectangles are validated strictly against the decoded
+image's exact pixel dimensions: an out-of-range rectangle raises an error rather than being silently
+clipped. <strong>Very little tooling that offers "redaction" has thought about resampling, compositing
+order and chroma subsampling, and this has thought about all three.</strong></p>
+<p><strong>The typing badges distinguish three modes and explain why.</strong> A keystroke overlay can show the
+literal text, a character count, or a protected placeholder — and the guidance says secrets must use
+the protected mode and never the count mode, <em>because the count exposes the secret's length</em>. That
+is a side-channel most people would not think to close.</p>
+<p><strong>The posting gate is unambiguous and repeated.</strong> "Never upload files, create branches, push
+commits, or edit a remote pull request or merge request description or comment until the user has
+reviewed the local draft and explicitly approved sharing it." Every one of the six skills carries an
+approval clause for that step, including the automatic path, whose matrix row ends by requiring that
+the local draft be presented and approved before sharing.</p>
+<h2>The asymmetry</h2>
+<p><strong>Posting is reversible. Recording is not.</strong> A comment on a pull request can be edited or deleted,
+and the file it links can be replaced. A recording of a developer's actual display captures whatever
+was on it at that moment — other windows, notifications, a terminal, an open password manager, a
+customer record in a second tab — and once those frames exist the only remedy is to notice and
+delete them.</p>
+<p>The gates run the other way. Under the "always" preference the agent records <strong>"without waiting for
+separate plan confirmation"</strong>, and the single thing standing between that and the screen is a clause
+telling it to pause "if live secrets or PII are visible on screen". How that is established is the
+pre-capture privacy check in the planning skill, which is a bullet list: API keys, tokens, bearer
+headers, environment values, session cookies, real customer names, email addresses, account
+identifiers, personal file paths, the bookmarks bar, notifications, unrelated windows, status-bar
+clutter. <strong>It is a good list. It is also the agent looking at a screen and deciding.</strong></p>
+<p>Fifteen tool names appear across the six skills. One of them decides whether a pull request deserves
+a demo, with a confidence score and a reasons array. <strong>None of them decides whether a screen is safe
+to record.</strong> The word "detect" occurs twice in roughly 32 KB of skill text, and on both occasions it
+describes something the agent does by eye.</p>
+<p>Two details sharpen this rather than soften it:</p>
+<ul>
+<li>The browser recorder's option that forces the protected typing mode on every input <strong>defaults to
+  off</strong>, while the planning skill says secret fields must <em>always</em> use it. The mandatory rule and
+  the switch that would enforce it point in opposite directions, so enforcement falls back to the
+  agent having recognised each field.</li>
+<li>The validation step checks the screenplay's schema and its timeline alignment. <strong>Nothing checks
+  the rendered frames for anything sensitive that was never masked</strong>, so a missed region produces a
+  clean validation and a clean render.</li>
+</ul>
+<p>The result is an engine that is pixel-exact about the regions it is handed and blind to everything
+else, driven by a list of regions that is a judgement call. Both halves are true at once, and the
+second is the one that decides what actually gets covered.</p>
+<p><strong>The fair conclusion is not that this is unsafe.</strong> It is that the project has demonstrated it knows
+how to build a real instrument — the assessment tool, with a score and a matrix and a weak-evidence
+carve-out — and has built that instrument for the reversible decision. A content scan over the first
+captured frame, even a crude one for high-entropy strings and common token prefixes, would give the
+irreversible decision the same kind of footing.</p>
+<h2>A smaller mismatch</h2>
+<p>The repository is Apache-2.0. Both of the plugin's own manifests — the generic one and the
+host-specific one — declare MIT. Since the install instructions add the repository as a plugin
+marketplace and install the plugin by name, the file a user's tooling reads is the one that says
+MIT, and the file the repository's licence terms live in says something else.</p>
+<h2>Failure modes to design around</h2>
+<ul>
+<li><strong>Gating the reversible step harder than the irreversible one.</strong> List a workflow's actions, mark
+  which can be undone, and check that the strength of each gate matches.</li>
+<li><strong>A check with no instrument sitting in front of an irreversible action.</strong> Prose telling an agent
+  to look for secrets is advice; a function that returns a verdict is a gate. Only the second can
+  fail loudly.</li>
+<li><strong>A mandatory rule whose enforcing switch defaults to off.</strong> If the safe mode is opt-in, the rule
+  is a convention.</li>
+<li><strong>Validation that covers the artifact's structure and not its content.</strong> A schema-valid screenplay
+  with an unmasked token renders cleanly and passes.</li>
+<li><strong>Hand-authored coordinates as a privacy control.</strong> Every mask is a rectangle over an interval,
+  both chosen by the agent, so coverage depends on noticing every occurrence across the whole
+  timeline.</li>
+<li><strong>A manifest that disagrees with the repository's licence.</strong> The manifest is what installers read.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>For every workflow that touches the outside world, list the irreversible steps and ask what gates
+  each one, then compare with what gates the reversible ones.</li>
+<li>When a document says a check "detects" something, find the tool. If there is none, the check is
+  the model's judgement and should be described that way.</li>
+<li>Search the skill or prompt text for the enforcement switch behind every "must always" rule, and
+  check its default.</li>
+<li>For any redaction or masking feature, ask three questions: is the mask applied before resampling,
+  is it reapplied after compositing, and does it account for chroma subsampling at the edges.</li>
+<li>Ask what the validator validates. Structure and content are different checks, and a tool that
+  only does the first will report success on a leak.</li>
+<li>Where a heuristic triggers an automatic action, look for the row that handles weak evidence. If
+  there isn't one, the heuristic's worst case is its default case.</li>
+<li>Compare a plugin manifest's licence field with the repository's licence file before installing.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li>The plugin's six skill definitions, its README and both manifests: <a href="https://github.com/Shubhamsaboo/awesome-llm-apps">https://github.com/Shubhamsaboo/awesome-llm-apps</a></li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/forty-eight-rules-and-the-made-up-numbers/">Forty-eight rules for what an agent must not draw, and the one that is not about taste</a><span class="label">R1133 · Agent principles and patterns</span><span class="why">a rule set shipped as agent context whose enforcement is the model&#x27;s own judgement, with nothing marking which rules can actually be checked.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/four-gates-that-fail-open/">Three scanners and four gates that fail open: the audit path of a skill installer</a><span class="label">R1134 · AI-built software and its verification</span><span class="why">gates read at three levels of automation, and the consent that quietly disappears in the automated path.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/four-hosts-no-prompt-and-nothing-destroyed/">Four hosts, no prompt, and nothing destroyed: the write boundary of a one-line skill installer</a><span class="label">R1117 · Agent principles and patterns</span><span class="why">what an installer is careful about and what it is not, with the identity question left unasked.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-restraint-is-in-the-tests/">The restraint is in the tests: thirteen cases that keep a crypto scanner quiet</a><span class="label">R714 · AI-built software and its verification</span><span class="why">precision bounded exactly and recall left unmeasured, in a tool whose prose makes no measurement claim.</span></li></ul><p><a href="/research/map/#R1137">See R1137 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

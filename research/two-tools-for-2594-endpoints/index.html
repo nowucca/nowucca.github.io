@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two tools for 2,594 endpoints: Code Mode&#x27;s token figure, and what one approval now covers · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1138 · Agent principles and patterns › Agent interaction protocols</span>
+  <h1>Two tools for 2,594 endpoints: Code Mode&#x27;s token figure, and what one approval now covers</h1>
+  <div class="entry-meta"><span>Matt Carey</span><span>Published 2026-02-20</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://blog.cloudflare.com/code-mode-mcp/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/matt-carey/">Matt Carey</a></p>
+  
+  <div class="tags"><span class="tag">mcp</span><span class="tag">code-mode</span><span class="tag">context-engineering</span><span class="tag">tool-design</span><span class="tag">permissions</span><span class="tag">agent-governance</span></div>
+</header>
+<article class="article"><p>A 101-second YouTube Short titled "MCP Is Dying. Here's What's Replacing It" (Himanshu Arora,
+published 2026-12-09) explains Cloudflare's <strong>Code Mode</strong> MCP server: instead of one tool per API
+operation, the model writes TypeScript that runs in a V8 sandbox, so loops, parallel calls and
+filtering happen outside the model and only the result comes back. The Short is accurate about the
+mechanism. Its headline is contradicted by its own closing line ("MCP isn't disappearing"), and by
+the primary: <strong>Code Mode is delivered as an MCP server.</strong> It is a design pattern for MCP servers,
+not a replacement for the protocol.</p>
+<p>The Short does not say that its source is ten months old. Cloudflare's post, "Code Mode: give
+agents an entire API in 1,000 tokens" (Matt Carey), is dated <strong>20 February 2026</strong>. This entry is
+written from that post and from the server's own repository as it stands on 2026-12-26, which has
+moved on since.</p>
+<p><img alt="The Short's title card: an LLM above an &quot;isolated V8 sandbox&quot; running a workflow.ts that lists sites, checks each firewall in parallel and filters the unprotected ones. The card labels its own code &quot;ILLUSTRATIVE · not the real SDK&quot;." loading="lazy" src="/research/img/2026-12-26-code-mode-short-cover.png" style="max-width:100%;height:auto"/></p>
+<p><em>The Short's cover frame. Credit where due: the video labels its code sample "illustrative, not
+the real SDK", which most explainers do not.</em></p>
+<h2>The mechanism</h2>
+<p>The Cloudflare API has over 2,500 endpoints. The server exposes them through two tools, both of
+which take a single <code>code</code> string containing a JavaScript async arrow function:</p>
+<ul>
+<li><strong><code>search(code)</code></strong> runs the model's code against a <code>spec</code> object, the full Cloudflare OpenAPI
+  document with every <code>$ref</code> pre-resolved. The model filters <code>spec.paths</code> by path, tag or method
+  and gets back the handful of operations it needs. The spec never enters the context.</li>
+<li><strong><code>execute(code)</code></strong> runs the model's code with an authenticated <code>cloudflare.request()</code> client.
+  Pagination, response checks and chained calls happen in one execution.</li>
+</ul>
+<p>Both run in a <strong>Dynamic Worker isolate</strong>: no file system, no environment variables to exfiltrate,
+outbound <code>fetch</code> off by default. Authorization is OAuth 2.1, with the token downscoped at connect
+time to the permissions the user ticks. Server-side is the point of the design: the agent needs no
+sandbox of its own and the tool surface stays the same size as the API grows. Client-side Code Mode
+(the model writes code against typed SDKs and the client runs it) is the older variant; the post
+names Goose and Anthropic's Claude SDK, as "Programmatic Tool Calling", as implementing it. The
+Short's "Blocks, Goose, and Anthropic" is two adopters, Block's Goose and Anthropic, and both are
+the client-side variant, not the server-side one the video describes.</p>
+<p><img alt="Cloudflare's diagram of server-side Code Mode: the MCP server provides tool schemas to the agent, the agent gives the LLM a TypeScript API, the LLM writes code, the server runs it in a dynamic isolate sandbox and returns the result." loading="lazy" src="/research/img/2026-12-26-code-mode-server-side-diagram.png" style="max-width:100%;height:auto"/></p>
+<p><em>Diagram from Cloudflare's post (20 Feb 2026).</em></p>
+<h2>The number, and which row the Short quoted</h2>
+<p>The post's table, measured with tiktoken against a 200k-token window:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Tools</th>
+<th>Token cost</th>
+<th>Context used (200k)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raw OpenAPI spec in prompt</td>
+<td>—</td>
+<td>~2,000,000</td>
+<td>977%</td>
+</tr>
+<tr>
+<td>Native MCP (full schemas)</td>
+<td>2,594</td>
+<td>1,170,523</td>
+<td>585%</td>
+</tr>
+<tr>
+<td>Native MCP (required params only)</td>
+<td>2,594</td>
+<td>244,047</td>
+<td>122%</td>
+</tr>
+<tr>
+<td>Code Mode</td>
+<td>2</td>
+<td>1,069</td>
+<td>0.5%</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Short's "over 1 million tokens reduced to roughly 1,000" is the full-schema row, the most
+flattering comparison. The fair baseline is the third row: an ordinary MCP server that ships only
+required parameters costs 244,047 tokens. <strong>The conclusion survives the fair baseline.</strong> 244k is
+still more than the whole window, and Code Mode is about 228 times smaller. This is a headline whose
+honest version is nearly as strong.</p>
+<p>Three limits on what the figure measures:</p>
+<ol>
+<li><strong>It is the cost of the tool definitions, not of a task.</strong> Every <code>search</code> and <code>execute</code> result
+   comes back into context. The repository now caps each result at about <strong>6,000 tokens</strong>, cutting
+   long lists and strings with a <code>--- TRUNCATED ---</code> marker, and notes that without the cap a broad
+   query "can return megabytes". So a task costs about 1,000 tokens of definitions plus up to 6,000
+   per call. That is still far below 244k, but it is the number to plan with.</li>
+<li><strong>tiktoken is OpenAI's tokenizer.</strong> Other models' counts differ. The ratios hold; the absolute
+   figures are approximate for any given model.</li>
+<li><strong>No task-level result is published.</strong> The post has one worked example ("protect my origin from
+   DDoS attacks") that takes four tool calls. Its final <code>execute</code> only reads the DDoS and WAF
+   entrypoint rulesets and returns nothing, although the text says the agent can "update sensitivity
+   levels in a single execution". There is no success rate, latency or call-count comparison
+   against the 2,594-tool baseline. The repository now has a <code>bench/</code> folder for blind tests with
+   real agents against the real API, with two task files, but no results are committed. The Short's
+   "more inference, more tokens, more latency" is reasonable, but the primary does not measure it.</li>
+</ol>
+<h2>The server ten months on</h2>
+<p>A snapshot of <a href="https://github.com/cloudflare/mcp">cloudflare/mcp</a> (1,313 stars, created
+2026-01-29, last push 2026-12-24, commit <code>616f5db</code>, read 2026-12-26):</p>
+<ul>
+<li><strong>It has four tools now, not two:</strong> <code>docs</code>, <code>search</code>, <code>execute</code> and <code>whoami</code>. The README's own
+  table says three tools and about 1,100 tokens. The fixed-footprint claim holds, but the count in
+  every retelling, this Short included, is out of date.</li>
+<li><strong><code>?codemode=false</code></strong> registers one tool per API method instead, about 3,000 of them, generated
+  from the spec. It is meant for clients that already run their own code mode and call the direct
+  tools from code. So the per-operation surface still exists, for the clients that want it.</li>
+<li><strong>Refusals are explained in-band.</strong> When the API refuses a call for a missing OAuth scope, the
+  server names the scope and asks the client to re-authorize with it added.</li>
+<li><strong>One chargeable write is confirmed explicitly.</strong> If <code>execute</code> code would create a paid
+  subscription, the request is held and the user is asked to confirm it before it is sent.</li>
+<li>It also serves Cloudflare's skills through the MCP Skills extension, and records telemetry on
+  tool calls (TELEMETRY.md).</li>
+</ul>
+<h2>What collapses when 2,594 tools become one</h2>
+<p>This section is analysis, not a claim from the source. Per-tool approval is how most MCP clients
+put a human in the loop. A client can auto-approve <code>list_zones</code> and prompt on <code>delete_zone</code>, and
+MCP's tool annotations (<code>readOnlyHint</code>, <code>destructiveHint</code>) exist so it can tell them apart. Code
+Mode folds every operation into <code>execute</code>, and the repository marks <code>execute</code> <code>destructiveHint:
+true</code> and <code>readOnlyHint: false</code>, which is the honest marking for a tool that can do anything.
+The consequence is that <strong>a client gating on annotations now sees a GET and a DELETE as the same
+call.</strong> It either prompts on every execution or approves all of them. <code>search</code>, which only reads
+a local copy of the spec, is also marked <code>readOnlyHint: false</code>, so it cannot be auto-approved
+either.</p>
+<p>Cloudflare moves the boundary to two places: the OAuth scope chosen at connect time, and the
+server's own checks of each outbound request (missing-scope refusals, the subscription
+confirmation). That is a defensible design. But the reviewable unit is now a piece of model-written
+code, not a named operation. A team adopting it should decide in advance who reads that code
+before it runs, or accept that the token scope is the whole of the control.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Compare against the required-params baseline (244k), not the full-schema one (1.17M).</li>
+<li>Budget per call: about 1k of definitions plus up to about 6k per result, more with truncation
+  turned off.</li>
+<li>Grant the narrowest OAuth scope. With one <code>execute</code> tool, the scope is the permission model.</li>
+<li>Decide whether <code>execute</code> code is shown to a human before it runs, and for which scopes.</li>
+<li>Check the tool count and README of the live server, not a February description of it.</li>
+<li>Client-side Code Mode needs a sandbox in the agent. Server-side does not. Know which one you
+  are adopting.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://youtube.com/shorts/aEw4FgP8XZU">YouTube Short, Himanshu Arora, "MCP Is Dying. Here's What's Replacing It" (2026-12-09)</a></li>
+<li><a href="https://blog.cloudflare.com/code-mode-mcp/">Cloudflare, "Code Mode: give agents an entire API in 1,000 tokens" (Matt Carey, 2026-02-20)</a></li>
+<li><a href="https://github.com/cloudflare/mcp">cloudflare/mcp</a> (snapshot 2026-12-26, commit 616f5db)</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t5)"><a class="to" href="/research/claude-code-code-mode/">Claude Code Code Mode: the agent writes a script instead of calling tools one at a time</a><span class="label">R214 · Harness tips</span><span class="why">the client-side variant of the same idea inside Claude Code; this one is the server-side version, where the agent needs no sandbox and the tool surface stays fixed as the API grows.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/mcp-in-2027-code-mode-skills-events-tasks/">MCP in 2027: Code Mode, skills, events and tasks, per Philipp Schmid</a><span class="label">R358 · Agent principles and patterns</span><span class="why">Code Mode named as one of the extensions that make MCP usable at scale, against the shipped server with its token table and a fair baseline.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/fewer-wider-tools/">Fewer, wider tools: Nijholt cuts 729 agent functions to 298</a><span class="label">R427 · Agent principles and patterns</span><span class="why">two answers to tool-definition overhead: shrink and merge the schema, or replace it with code over a spec. The required-params row at 244,047 tokens is roughly where schema-shrinking stops.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/accessibility-tree-beats-computer-use/">Perplexity&#x27;s Agent API browser: accessibility-tree pages driven by model-written scripts beat vendor computer-use tools on BU Bench, at higher cost</a><span class="label">R773 · Agent principles and patterns</span><span class="why">model-written scripts driving a sandboxed tool; Perplexity publishes a task-level result, which Cloudflare&#x27;s post does not.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-switch-nothing-reads/">The switch nothing reads: an MCP tool surface whose refusals are code and whose consent is prose</a><span class="label">R1120 · Agent principles and patterns</span><span class="why">where an MCP surface puts its control: tool annotations a client can gate on, versus one `execute` tool marked destructive for every call.</span></li></ul><p><a href="/research/map/#R1138">See R1138 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
