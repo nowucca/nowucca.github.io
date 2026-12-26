@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Checked at step three: the operations an agent&#x27;s prose rules never see · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1145 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>Checked at step three: the operations an agent&#x27;s prose rules never see</h1>
+  <div class="entry-meta"><span>Addy Osmani</span><span>Published 2026-12-26</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://x.com/addyosmani/status/2136723307953262903" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/addy-osmani/">Addy Osmani</a></p>
+  
+  <div class="tags"><span class="tag">permissions</span><span class="tag">agent-governance</span><span class="tag">harness-config</span><span class="tag">human-oversight</span><span class="tag">hooks</span><span class="tag">agent-harness</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>A practitioner write-up published 26 December 2026 gives twelve tips for handing a coding
+agent larger pieces of work. Each tip installs a control: a skill that documents how the app
+starts, a second subagent that tries to disprove the first one's conclusions, a Stop hook that
+runs the tests, a natural-language rule telling the permission classifier what it may not do, a
+command that takes the pull request from branch to merge-ready. Each tip then closes with a
+"Good to know" paragraph, and in three cases that paragraph says where the control just
+installed does not reach.</p>
+<p>That is the part worth reading closely, because the three gaps are not accidents of this
+author's setup. All three are stated in the vendor's own documentation, and all three come from
+the same structural fact: a harness resolves an action through an ordered sequence of checks,
+and a control only sees the actions that reach the step it sits at.</p>
+<p><img alt="Three controls and the operations each one does not cover, set against the published decision order" loading="lazy" src="/research/img/2026-12-26-checked-at-step-three.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the article's own notes and the documentation pages it links to.</em></p>
+<h2>The order is the mechanism</h2>
+<p>The published decision order for the agent's automatic-approval mode has four steps. Explicit
+allow, ask and deny rules resolve first, immediately, with a short list of named exceptions.
+Read-only actions and file edits inside the working directory are auto-approved second, except
+for writes to protected paths and except in sessions that route edits through a server-side
+review. Everything else goes to the classifier third. If the classifier blocks, the agent is
+handed the name of the policy that matched.</p>
+<p>The natural-language rules - the <code>soft_deny</code> and <code>hard_deny</code> lists a developer writes in prose -
+are read only at step three. So they govern shell commands, network reachability, and anything
+else that falls through. They do not govern an ordinary file edit inside the project, because
+step two has already answered it.</p>
+<p>The practical consequence is the one the article states: a prose rule saying never to rewrite
+anything under a particular data directory will stop <code>rm -rf</code> on that directory and will not
+stop the agent editing a file in it. To get the edit, you need a path-scoped deny rule, which
+is evaluated at step one. The article says to write both. The two are not redundant; they cover
+different operations, and the one that reads like the stronger statement covers the narrower
+set.</p>
+<h2>Two more of the same shape</h2>
+<p>The command that prepares a pull request checks only file <strong>names</strong> for secrets - the
+documentation names <code>.env</code> as the example - not file contents. A deny rule on reading a file
+does not keep that file out of the commit, because the rule governs the read and the commit is
+a different operation. The remedy is the unglamorous one: run a status check before invoking
+the command, and look inside the files yourself.</p>
+<p>The Stop hook that refuses to let the agent finish while the tests fail has a documented
+ceiling: after eight consecutive continuations the harness overrides the next block and ends
+the turn. The detail that matters is in the next sentence of the documentation, and the article
+carries it too - the counter resets every time the agent calls a tool. So the cap bounds a
+tight loop in which nothing else happens; it does not bound the total number of times a hook
+can send the agent back round. The author's own example is a loop between a prompt that
+forbade touching a second file and a hook that demanded a passing build, which ran until the
+harness intervened.</p>
+<h2>Which half can be shared</h2>
+<p>The asymmetry that makes this hard to get right in a team is about where each rule may live.
+Path-scoped permission rules go in the repository's checked-in settings, so a teammate's
+session and a cloud session working on that repository inherit them. The prose rules are read
+only from the developer's own user-level settings or from managed organisation settings; the
+documentation says plainly that project settings are ignored for them, and gives the reason - a
+checked-in repository, or a build step that writes one, could otherwise inject its own allow
+rules into the classifier. That is a sound decision and it has a cost: the half of the pair
+that expresses intent in sentences is the half that cannot travel with the project. The
+fallback the article suggests, writing the boundary as an ordinary sentence in the repository
+or in the conversation, is the weakest of the three; the documentation notes that a boundary
+stated in conversation can be lost when context is compacted.</p>
+<h2>What the article gets right</h2>
+<p>It is worth being clear that none of this is a correction. The author states all three gaps,
+unprompted, in an article whose purpose is to sell the techniques. The twelve tips are built
+around giving the agent a way to check its own work before a human looks - teach it to start
+the application, not merely to run the tests; give it the whole ambitious version of the
+problem rather than one crash; describe the outcome and a number it can measure rather than the
+steps; have it interview you before a long run and record departures from what you agreed;
+send its conclusions to a fresh isolated subagent whose job is to disprove them by running the
+code, and show only the findings that survive. Several carry a measured illustration from a
+demo project - a CSV export taken from about 3.2 seconds to about 40 milliseconds against a
+stated target of 100 ms with unchanged output, eleven of twelve crash reports traced to two
+root causes. These are demonstrations rather than evaluations, and the article presents them as
+such.</p>
+<p>The last tip is the one that pairs with the rest: decide what you will review before the work
+is done, and ask which changes would be hardest to undo if they were wrong, what was checked,
+what was not, and what was decided along the way. The article adds the right caveat - that
+answer is still the agent's own account of its work, so repeat one of its checks yourself.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For each rule you write, find the step of the decision order it is evaluated at, and list the
+  operations that are resolved before that step. Those are the operations the rule does not see.</li>
+<li>A rule expressed in prose and a rule expressed as a path are not alternatives. Write both when
+  the thing you are protecting can be reached by both an edit and a command.</li>
+<li>For every "the agent will be stopped if" claim, find the cap and the reset condition. A cap on
+  consecutive events is not a cap on total events.</li>
+<li>Ask of any secret-scanning step whether it reads names or contents, and do not let a rule
+  governing one operation stand in for a check on another.</li>
+<li>Check which of your controls are committed to the repository and which live only on your
+  machine. The ones that do not travel are the ones a teammate or a remote session will not have.</li>
+<li>Treat a demonstration on a prepared project as evidence that a technique can work, not as a
+  measurement of how often it does.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/instructions-travel-enforcement-does-not/">Instructions travel, enforcement does not: what a cloud thread inherits from your repository</a><span class="label">R449 · Agent architecture</span><span class="why">both are about the gap between what a repository carries and what it enforces: instructions travel while hooks and permission rules do not, and here the prose rule is barred from the repository for the same reason.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/four-gates-that-fail-open/">Three scanners and four gates that fail open: the audit path of a skill installer</a><span class="label">R1134 · AI-built software and its verification</span><span class="why">a gate whose coverage is decided somewhere other than its stated scope. There the audit silently skipped four of five source kinds; here the classifier never sees an in-project edit at all, and in both cases the clean result and the unchecked result look identical.</span></li><li style="--c:var(--t5)"><a class="to" href="/research/deterministic-or-not/">Deterministic or not: a vendor guidance page that sorts every agent instruction by who enforces it</a><span class="label">R761 · Harness tips</span><span class="why">the same vendor sorting its own guidance by who enforces each line; the other entry read that sorting as published, this one reads what it implies for three controls a practitioner is told to install.</span></li><li style="--c:var(--t5)"><a class="to" href="/research/rethinking-claude-code-best-practices/">Rethinking Claude Code best practices: the five jobs that moved off your plate</a><span class="label">R139 · Harness tips</span><span class="why">an earlier reading of the same harness recorded that deny rules gate the tool call before the classifier; this one supplies the step the classifier sits at, and therefore which operations never reach it.</span></li></ul><p><a href="/research/map/#R1145">See R1145 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
