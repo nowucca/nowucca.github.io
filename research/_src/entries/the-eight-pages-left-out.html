@@ -1,0 +1,83 @@
+<p>A browser engine written from scratch, shipped as a single 26 MB executable with no Chromium
+inside, appeared on 26 December 2026 under an MIT licence. It speaks CDP and WebDriver, so
+existing Playwright, Puppeteer and Selenium scripts connect with a one-line change, and it
+carries an MCP server so a coding agent can browse with it. The numbers that travelled with it
+are striking: 29 MB of memory to crawl 933 pages against 1,011 MB for headless Chromium, and 20
+milliseconds from launch to screenshot against 144.</p>
+<p>Both figures are correct, both are the project's own, and both are more interesting once you
+read the two documents the repository links beneath them. The project publishes a benchmark
+methodology and a conformance report, and between them they do something unusual: they state the
+conditions under which their own headline numbers hold, in enough detail that a reader can see
+what the numbers do not cover.</p>
+<p><img alt="The headline figures, the eight pages excluded from one of the three workloads, and the two conformance tables with different denominators" loading="lazy" src="/research/img/2026-12-26-the-eight-pages-left-out.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's published benchmark and conformance documents.</em></p>
+<h2>Three workloads, and one of them has a gate</h2>
+<p>The speed figures come from three different workloads, and conflating them is the first mistake
+available. One is a third party's public crawl-and-automation demo, run unchanged. One is 240
+pages of the live web, recorded once and replayed offline - which the document says cannot be
+reproduced from the repository, because the recordings are other people's pages. The third is
+the project's own corpus of 40 synthetic and site-shaped test pages, and it is the one that
+produces the most spectacular ratios.</p>
+<p>Under that third table sits a bullet: 8 of the 40 pages were left out of the run, and the
+bullet names the JSON file that lists them. Reading that file, the eight are every
+single-page-application page in the corpus - React, Vue, Svelte, Angular, Next and Nuxt - plus
+one page that fetches its data and one JPEG photograph. The document gives the reason in the
+same bullet: on seven of them the picture at the load event differs from Chrome's, and one
+photo came out differently when Chrome itself repeated it.</p>
+<p>That is a correctness gate deciding the membership of a speed table. It is not concealed; it is
+disclosed in the sentence under the table, with the file named. But the consequence travels
+badly: the fastest figures are measured on the subset of a corpus where the two engines agree
+about what the page looks like, and the excluded class is the class of page that most of the
+modern web - and most of what an agent is asked to read - actually is. The project's own README
+says separately, in its list of what is not there yet, that very heavy web apps can be slow.</p>
+<h2>Two conformance tables, two denominators</h2>
+<p>The conformance report is better than most engineering teams manage. It pins its own revision,
+pins web-platform-tests and test262 by commit, names the Chrome control build and tells you to
+verify that executable's SHA-256 against a published value, discards partial runs and says
+which ones and why, and states flatly that no individual failure was retried to improve a
+score. Per-test results are published as bitmasks with instructions for recomputing the
+numerator and denominator yourself.</p>
+<p>It also carries two tables that are not comparable, and says so. The web-platform half is
+absolute: 71.01% of 21,686 testharness files, 66.63% of 27,375 reftests, 100% of the crash
+tests, 99.39% of 103,970 test262 variants. The browser-control half is conditional: the
+denominator is the set of upstream test IDs that Chrome passed, and a skip, failure or timeout
+on one of those counts as a miss. Those rows run from 90.20% to 100%. The report's opening
+paragraph says it in one sentence: these are pass rates for specific test selections, not a
+feature-support score, and they are not to be combined across suites.</p>
+<p>Two details make that warning load-bearing rather than boilerplate.</p>
+<p>The first is a single line about the reftests. They compare two renders by this browser, not
+screenshots against Chrome. A reftest asserts that two different pieces of markup produce the
+same picture; running both sides on the same engine tests internal consistency, not fidelity to
+any other engine. So 66.63% is a self-agreement rate, and an engine that is wrong in the same
+way twice passes.</p>
+<p>The second cuts the other way, in the project's favour. Scoring the control suites against
+Chrome's own passes is harder than a raw pass rate, because every test Chrome fails is removed
+from the denominator rather than quietly counted as a shared success. A project optimising for
+a good number would not have chosen it.</p>
+<h2>What this is worth taking</h2>
+<p>The useful generalisation is not about this browser. It is that a performance number and a
+correctness number are usually produced by two different documents, and the second one almost
+always defines the population the first one was measured on. Here the link is explicit and
+one file away. In most benchmark write-ups it is neither.</p>
+<p>The second is about compatibility layers. An engine that answers CDP and WebDriver will pass
+most of a client library's test suite long before its renderer matches, because those suites
+exercise the protocol - navigation, evaluation, screenshots, cookies, input - far more than
+they assert pixels. A 97% Playwright figure and a 67% reftest figure are both true of the same
+build and answer different questions. Which one matters depends entirely on whether your
+automation reads the DOM or looks at the picture.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a benchmark table reports a subset, find the exclusion list and read the ids. The reason
+  for an exclusion is often a defect in the thing being measured, and the measurement is then
+  conditional on its own absence.</li>
+<li>Separate a performance population from a correctness population explicitly. If pages are
+  dropped for rendering differently, say so in the same sentence as the ratio.</li>
+<li>For any conformance number, ask what the denominator is: the whole suite, the subset selected,
+  or the subset a reference implementation already passed. The three are different claims.</li>
+<li>Check whether a reftest-style comparison runs both sides on the same implementation. If it
+  does, it measures self-consistency and cannot measure fidelity.</li>
+<li>For a protocol-compatible reimplementation, read the protocol pass rate and the rendering pass
+  rate as separate figures, and decide which your workload depends on.</li>
+<li>Prefer projects that publish the rule for discarding and repeating runs before the first
+  number, and that name discarded runs. This one does both.</li>
+</ul>
