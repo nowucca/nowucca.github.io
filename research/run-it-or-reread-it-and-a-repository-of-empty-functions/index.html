@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Run it or reread it, and a repository of empty functions · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1154 · Agent architecture › Memory and context</span>
+  <h1>Run it or reread it, and a repository of empty functions</h1>
+  <div class="entry-meta"><span>Tang, Li, Shao and Yin</span><span>Published 2026-12-26</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://arxiv.org/abs/2612.38570" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">evaluation</span><span class="tag">benchmarks</span><span class="tag">reproducibility</span><span class="tag">cost</span><span class="tag">web-agents</span><span class="tag">ablation</span></div>
+</header>
+<article class="article"><p>As of 2026-12-26. Source: <a href="https://arxiv.org/abs/2612.38570">Memory as Program: Should Agents Run Their Experience Instead of Rereading It?</a> (arXiv:2612.38570; Tang, Li, Shao and Yin; the repository's citation block lists it as ICLR 2027), sections 4.1, 4.2, 4.4 and appendices A.4 and A.6 in full, the rest skimmed or not covered. Code: <a href="https://github.com/MemoryAsProgram/MemAP-code">MemoryAsProgram/MemAP-code</a>, its README and three source files.</p>
+<p><strong>Bottom line.</strong> The paper asks a sharp question and answers it with an unusually well-instrumented experiment: if an agent has accumulated experience, is it better to <em>reread</em> that experience in the prompt or to <em>run</em> it as a program? Its own ablation gives the cleanest answer anyone has published - the same memories, read in context, score <strong>22.7%</strong>; compiled into executable decision rules, <strong>57.9%</strong>. It reports three full repeated runs with per-domain standard deviations, and an end-to-end cost table including tokens per solved task. <strong>Then it says "Code is available at" a repository in which every function body raises <code>NotImplementedError</code>.</strong></p>
+<p><img alt="Three panels: the WebArena-Lite ablation with memory-as-context at 22.7 against full MemAP at 57.9; the cost table with a tokens-per-solved-task column; and the counts of function definitions against NotImplementedError in three files of the named repository" loading="lazy" src="/research/img/2026-12-26-run-it-or-reread-it.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the paper and the named repository. Panels A and B are quoted from the paper; panel C's counts come from the three source files themselves, and the provenance line on the image says which is which.</em></p>
+<h2>What MemAP does</h2>
+<p>The claim behind the design is worth stating precisely, because it is the part that generalises past this system: <strong>a retrieved memory placed in the context window only <em>suggests</em> an action. Whether it changes behaviour depends on how the model reads it.</strong> MemAP's response is to stop asking the model to read memory at all, and instead compile experience into programs the harness executes.</p>
+<p>Four mechanisms, all programmatic:</p>
+<ul>
+<li><strong>Structural retrieval</strong> over stored experience, rather than embedding similarity.</li>
+<li><strong>Scoring</strong>, computing action values from recorded returns.</li>
+<li><strong>Constraints</strong>, a program that rules out inadmissible actions outright.</li>
+<li><strong>Evolution</strong>, where interaction feedback updates the program's <em>state</em> - transferability weights and decision thresholds - while the program <em>definitions</em> stay fixed.</li>
+</ul>
+<p>That last split is the design's most portable idea. The learned part is a small set of numbers; the logic is written once and does not drift. Exploration under uncertain returns is handled with a UCB-style score over step-level experience, which the repository's module layout confirms (<code>exploration_memory.py</code>, "step-level experience store and UCB scoring").</p>
+<h2>The measurement, which is better than most</h2>
+<p>Evaluation is WebArena: 812 tasks across Shopping, Admin, Reddit, GitLab, Map and cross-domain, scored by <strong>the standard WebArena evaluator</strong> on final environment state, held identical across methods. Using a benchmark's own binary evaluator rather than a bespoke one is the single cheapest credibility decision a paper of this kind can make, and they made it.</p>
+<p>Headline: <strong>61.9%</strong> overall with GPT-4o, <strong>68.7%</strong> with GPT-5, against 27.7% for A-MEM, 29.4% for ASI and 35.5% for the next-best comparator under GPT-4o. The 6.8pp gain from the stronger backbone is reported as shared across all six domains rather than concentrated, with Map +15.6pp and Admin +9.4pp.</p>
+<p><strong>Three things raise this above the usual.</strong></p>
+<p><strong>Repeated runs, reported with spread.</strong> The full 812-task evaluation was run three times per backbone. Means are <strong>61.7 ± 0.1</strong> (GPT-4o) and <strong>68.4 ± 0.8</strong> (GPT-5), with per-domain deviations from 0.3 to 3.3pp. The single-run headline figures sit 0.2 and 0.3pp above those means - the better end of the spread, disclosed rather than hidden. Note that the overall deviation is far tighter than any individual domain's, which is what independent per-domain error predicts; it is not an anomaly, but it does mean the headline's precision comes from aggregation, not from any domain being stable.</p>
+<p><strong>A cost table with the right denominator.</strong> Appendix A.6 instruments every LLM call of every method on the same tasks with the same step budget:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>LLM calls</th>
+<th>Input tok</th>
+<th>Output tok</th>
+<th>SR (%)</th>
+<th>Latency (s)</th>
+<th><strong>Tokens per solved task</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ReAct</td>
+<td>7.7</td>
+<td>53.7k</td>
+<td>584</td>
+<td>11.5</td>
+<td>31.17</td>
+<td>472.0k</td>
+</tr>
+<tr>
+<td>ASI</td>
+<td>8.9</td>
+<td>92.8k</td>
+<td>841</td>
+<td>15.8</td>
+<td>29.52</td>
+<td>592.7k</td>
+</tr>
+<tr>
+<td>A-MEM</td>
+<td>9.4</td>
+<td>65.3k</td>
+<td>920</td>
+<td>30.3</td>
+<td>30.80</td>
+<td>218.5k</td>
+</tr>
+<tr>
+<td>NesyProAct</td>
+<td>20.3</td>
+<td>104.2k</td>
+<td>2,926</td>
+<td>44.2</td>
+<td>61.19</td>
+<td>242.4k</td>
+</tr>
+<tr>
+<td><strong>MemAP</strong></td>
+<td>12.2</td>
+<td>70.9k</td>
+<td>1,541</td>
+<td><strong>57.9</strong></td>
+<td>33.44</td>
+<td><strong>125.1k</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Tokens per solved task is the column that should be standard and almost never is.</strong> It inverts the usual ranking fairly: NesyProAct spends 104k input tokens and 61 seconds a task to reach 44.2%, so its real cost per success is roughly twice MemAP's. MemAP's mechanism overhead is itemised too - 2.8 parsing calls and 2.5 reflection calls, 22.1k tokens, with the remaining 6.9 calls generating candidate actions. The paper also notes that its five candidate actions come from a <em>single</em> proposer call rather than repeated sampling, which is exactly the sort of detail that would quietly inflate a competitor's call count if left unsaid.</p>
+<p><strong>One caveat the paper discloses and a reader should carry:</strong> the cost table and the ablation are on <strong>WebArena-Lite</strong>, not the full six-domain benchmark. MemAP scores 57.9% there against 61.9% on the full set, while A-MEM <em>rises</em> from 27.7% to 30.3%. The gap narrows from 34.2pp to 27.6pp. Still decisive, but the cheapest-per-success claim is measured on the harder of the two distributions for this method, not the one the headline comes from.</p>
+<h2>The ablation, and what it does and does not license</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>SR (%)</th>
+<th>Drop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MemAP (full)</td>
+<td>57.9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>w/o programmatic retrieval</td>
+<td>31.8</td>
+<td>26.1</td>
+</tr>
+<tr>
+<td>w/o programmatic scoring</td>
+<td>40.9</td>
+<td>17.0</td>
+</tr>
+<tr>
+<td>w/o programmatic constraint</td>
+<td>34.5</td>
+<td>23.4</td>
+</tr>
+<tr>
+<td>w/o programmatic evolution</td>
+<td>33.5</td>
+<td>24.4</td>
+</tr>
+<tr>
+<td>Memory as context</td>
+<td>22.7</td>
+<td>35.2</td>
+</tr>
+<tr>
+<td>No memory</td>
+<td>11.5</td>
+<td>46.4</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <strong>22.7 against 57.9</strong> row is the paper's thesis measured directly, and it is the number to remember: same accumulated experience, read in the prompt versus executed, on an identical harness and evaluator. A 35.2pp difference attributable to <em>how memory re-enters the policy</em> rather than to what is in it.</p>
+<p><strong>The four single-component rows do not support the reading their caption invites.</strong> "Each component contributes to task success" is true but weak: the four drops total 91pp against only 46.4pp of available headroom. The components are therefore heavily non-additive - you cannot say retrieval is worth 26.1pp - and the honest statement is that removing any one of them breaks the system by roughly as much as removing any other. That is itself informative: this is not a system with one load-bearing trick and three ornaments. It is also a reason to be sceptical of anyone extracting a single mechanism from it and expecting a proportional share of the gain.</p>
+<h2>The repository</h2>
+<p>The paper's abstract says code is available, and names the repository. It exists. Its README is candid about what it is:</p>
+<blockquote>
+<p>the framework only: module layout, classes, data structures and public function signatures. Function bodies raise <code>NotImplementedError</code>; prompts and internal helpers are not included.</p>
+</blockquote>
+<p>That is accurate. Three files were fetched and counted: <code>memory/memory.py</code> has 14 function definitions and 14 <code>NotImplementedError</code>s; <code>orchestrator/skill_manager.py</code>, 2 and 2; <code>memory/exploration_memory.py</code>, 10 and 10. There is no <code>LICENSE</code> file - the path returns 404 and the API reports no license - so the skeleton is not licensed for reuse either. Four stars; created 21 December, last pushed 23 December.</p>
+<p><strong>For this paper specifically, the omission is the contribution.</strong> The thesis is that compiling experience into executable decision rules beats rereading it. The decision rules and the prompts that induce them <em>are</em> the method. A module layout with empty bodies communicates the architecture - which is genuinely useful, and more than many papers publish - but it cannot reproduce a single number in any table above, and it cannot be run.</p>
+<p>None of this makes the results wrong. It means the results currently rest entirely on the authors' own runs, and no one else can check the 22.7-versus-57.9 comparison that the paper's whole argument turns on. <strong>A measurement this well-designed deserves to be reproducible, and right now the thing that would make it so is the thing that was left out.</strong></p>
+<h2>Review checklist</h2>
+<ul>
+<li>Report tokens (or dollars) <strong>per solved task</strong>, not per task. A method that spends twice as much to succeed half as often looks cheap in a per-task column.</li>
+<li>Run the full evaluation more than once and publish the spread. Three runs with per-domain standard deviations cost little and change what a reader can conclude.</li>
+<li>When the headline number and the cost table come from different benchmark subsets, say so in both places. This paper does; many do not.</li>
+<li>An ablation whose single-component drops sum past the total headroom shows non-additivity, not per-component value. Caption it that way.</li>
+<li>Separate what is learned from what is written: updating thresholds and weights while holding program definitions fixed makes the learned surface small and auditable.</li>
+<li>If a paper's contribution is a mechanism, "code is available" should mean the mechanism, not the directory structure around it. Check for <code>NotImplementedError</code> and for a LICENSE file before treating a repository as a reproduction path.</li>
+<li>Prefer a benchmark's own evaluator to a bespoke one, and hold it identical across methods. Say that you did.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/memory-without-a-model-call/">Memory without a model call: parsers, git and revocation</a><span class="label">R501 · Agent architecture</span><span class="why">memory machinery that avoids a model call, reached from the other end - here the model is removed from reading memory rather than from maintaining it.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/knowledge-graph-in-markdown-files/">A knowledge graph in Markdown files, and the two-source rule that keeps it small</a><span class="label">R380 · Knowledge for agents</span><span class="why">structured memory whose discipline is in how entries are admitted, against one whose discipline is in how they are executed.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/beacon-cross-harness-agent-memory/">Beacon: cross-harness session capture distilled into reviewed agent memory</a><span class="label">R158 · Agent architecture</span><span class="why">capturing sessions into reviewed memory is the step before the question of what to do with it.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-corpus-you-can-download-is-not-the-one-measured/">The corpus you can download is not the one measured</a><span class="label">R1152 · Agent principles and patterns</span><span class="why">a named downloadable artifact that did not produce the published numbers, beside a named artifact that cannot produce them at all.</span></li></ul><p><a href="/research/map/#R1154">See R1154 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
