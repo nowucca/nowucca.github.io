@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A score with no fixed scale: an overthinking metric read against the code that ships it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1135 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>A score with no fixed scale: an overthinking metric read against the code that ships it</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-04-20</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://github.com/ctrl-gaurav/LLMThinkBench" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">evaluation-methodology</span><span class="tag">metrics</span><span class="tag">token-cost</span><span class="tag">reproducibility</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>Accuracy alone hides a real cost: a model that answers correctly in five hundred tokens is worse,
+in production, than one that answers correctly in fifty. A small open benchmark sets out to fix
+exactly that, pairing basic arithmetic tasks with a headline metric that combines accuracy and
+token use into one number. The idea is right and the field needs it. The metric as published has a
+property that makes it unusable for the comparison it is presented as making — and the worked
+example offered to explain it cannot be produced by the formula under any parameters.</p>
+<p><img alt="Three panels: the published worked example recomputed from the published formula, the three
+different populations the one metric is normalised over, and three behaviours the formula section
+does not mention" loading="lazy" src="/research/img/2026-12-26-a-score-with-no-fixed-scale.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own README and published package, 2026-12-26.</em></p>
+<h2>The metric</h2>
+<p>The score is the harmonic mean of accuracy and a token-efficiency term, and the token-efficiency
+term is a min-max normalisation: efficiency is one minus <code>(tokens − min_tokens) / (max_tokens −
+min_tokens)</code>. The harmonic mean is a reasonable choice and the project explains why — it resists a
+model scoring well on one dimension alone.</p>
+<p>The normalisation is the problem, and it is structural rather than a bug. <strong>Min-max normalisation
+has no fixed scale.</strong> The entry with the fewest tokens always receives efficiency exactly 1.0 and
+the entry with the most always receives exactly 0.0, however verbose or terse either actually is.
+A score is therefore not a property of a model; it is a property of a model <em>relative to the set it
+happened to be scored alongside</em>.</p>
+<p>Three consequences follow directly. <strong>Nothing is comparable across runs</strong>: add one unusually
+verbose model to a comparison and every incumbent's score rises, because the ceiling moved. <strong>The
+worst entry is always pinned at zero</strong>: under the formula, a model with 98% accuracy that happens
+to use the most tokens in the set scores 0.000 overall, since the harmonic mean of anything with
+zero is zero. And <strong>the scale is unbounded in meaning</strong>: a 0.93 in one table and a 0.93 in another
+say nothing about each other.</p>
+<p>For a metric whose whole purpose is cross-model comparison on a public leaderboard, that is the
+wrong normalisation. A ratio against a fixed reference — tokens per correct answer, or tokens
+against a published floor for the task — would be comparable, reproducible and no harder to
+compute.</p>
+<h2>The worked example does not reproduce</h2>
+<p>The README offers three illustrative models to show the metric working: 98% accuracy in 500 tokens
+scoring 0.776, 94% in 100 tokens scoring 0.891, and 99% in 150 tokens scoring 0.925, with the third
+declared optimal.</p>
+<p>Taking min and max from that set of three, the formula gives 0.000, 0.969 and 0.929. The first is
+off by three quarters of the range.</p>
+<p>It is natural to assume the normalisation window came from somewhere else, so the honest check is
+to invert the harmonic mean and ask what token-efficiency each published score implies, whatever
+the window was. That gives 0.642 for the 500-token model, 0.847 for the 100-token model and 0.868
+for the 150-token model. <strong>The 100-token model is credited with lower token efficiency than the
+150-token model.</strong> Token efficiency is a decreasing function of tokens under any min and max, so
+no window reproduces the table. The numbers were not produced by the stated metric.</p>
+<p>This matters more than a typo in a README would, because the table is the only place a reader sees
+the metric behave, and what it shows — a graceful spread with the verbose model merely penalised —
+is the opposite of what the formula does, which is to zero it out.</p>
+<h2>One metric, three populations</h2>
+<p>Reading the shipped package rather than the README turns a presentational problem into a
+substantive one. The relevant file is byte-identical in the published package and on the default
+branch, so this is the current implementation and not a stale snapshot.</p>
+<p>The function's own docstring says the normalisation list is "all token counts <strong>across models</strong>".
+That is the only reading under which a leaderboard makes sense. But every call site in the package
+builds that list from one report's values, and the report is keyed by task — so what is actually
+normalised is <strong>one model's tasks against each other</strong>, inside a single run. The ranking table the
+package prints confirms it: its first two columns are headed Rank and <strong>Task</strong>.</p>
+<p>So the same number is described as a cross-model comparison, computed as a within-model
+cross-task comparison, and published as a cross-model, cross-time leaderboard. Under the
+implementation, a model's hardest task is pinned at efficiency zero and its shortest at 1.0 — which
+says nothing about overthinking and everything about the spread of task lengths in whichever suite
+was run.</p>
+<h2>Three smaller things in the same file</h2>
+<p>When fewer than two token counts are available the function <strong>returns the accuracy unchanged</strong>. A
+single-task run therefore reports a plain accuracy figure in a column headed as an efficiency
+score, with nothing saying the metric was not computed. That is the same fail-open shape as a check
+whose failure is indistinguishable from a pass.</p>
+<p>A second metric, an overthinking ratio, subtracts a <strong>hard-coded 50-token baseline</strong> before
+dividing by accuracy. The constant is a default parameter, is not exposed through the command line,
+and does not appear in the README's metric section at all. Fifty tokens is a reasonable guess for a
+one-line arithmetic answer and an arbitrary one for anything else, and the ratio is unbounded, so
+tasks with different intrinsic answer lengths cannot be compared on it either.</p>
+<p>Finally, the code calls the headline metric an efficiency score and the project page calls it an
+overthinking score; the table header uses the former, the leaderboard the latter, and a separate
+quantity is also called an overthinking ratio. Three names for two things is a small cost that
+compounds when other people cite the numbers.</p>
+<h2>What is right about it</h2>
+<p>The premise is correct and under-served: a benchmark that reports accuracy without token cost is
+measuring half the thing that matters in production, and few do better. The task suite is concrete
+and the parsing work behind it is substantial — the arithmetic answer parsers are the largest files
+in the package by a wide margin, which is the right place for the effort in a benchmark whose
+scores live or die on extraction quality. The metric is published as a formula rather than as a
+black box, which is what made every check above possible. <strong>A project that prints its formula earns
+this kind of reading; one that ships a score and no definition cannot be checked at all.</strong></p>
+<h2>Failure modes</h2>
+<ul>
+<li><strong>A relative score presented as an absolute one.</strong> Min-max normalisation makes every value
+  conditional on the comparison set, so no two tables can be read against each other.</li>
+<li><strong>The extremes are pinned by construction.</strong> Best and worst always receive 1.0 and 0.0, and a
+  harmonic mean with zero in it is zero regardless of accuracy.</li>
+<li><strong>Adding an entry changes everyone's score</strong>, which is the specific property a leaderboard cannot
+  tolerate.</li>
+<li><strong>A worked example inconsistent with its own formula</strong>, teaching readers a behaviour the metric
+  does not have.</li>
+<li><strong>A documented population that no call site uses</strong>, so the docstring, the implementation and the
+  published ranking disagree about what is being compared.</li>
+<li><strong>A silent substitution</strong> when there is too little data, reporting accuracy in an efficiency
+  column.</li>
+<li><strong>An undocumented magic constant</strong> inside the second metric.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Is any score in your benchmark normalised against the current comparison set? If so, say on the
+  page that values are not comparable across runs — or switch to a fixed reference.</li>
+<li>Can an entry's score change when a different entry is added or removed? Try it with one row.</li>
+<li>Recompute every worked example in your own documentation from your own published formula. If it
+  does not reproduce, the example is teaching the wrong behaviour.</li>
+<li>What happens at the extremes? Confirm what the best and worst entries receive by construction.</li>
+<li>Does the docstring's stated population match what the call sites pass, and what the published
+  ranking implies?</li>
+<li>What does the metric return when there is too little data, and does the output say so?</li>
+<li>Grep the metric code for numeric literals. Every one is a modelling assumption; name it in the
+  documentation or expose it.</li>
+<li>If a page claims live or real-time rankings, check the date of the most recent entry.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/every-headline-has-a-different-base/">Every headline has a different base: a developer survey read against its own data pages</a><span class="label">R1116 · AI&#x27;s effect on people</span><span class="why">both turn on what a published number is a number of, with the answer sitting one layer below where readers meet it.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/at-chance-not-merely-lower/">At chance, not merely lower: the same causal problem written as rules and as a story</a><span class="label">R1123 · Agent principles and patterns</span><span class="why">a score whose scale is never stated, against a drop whose chance baseline is stated only in the body.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/auto-ontology-compiled-semantic-layer/">Auto Ontology: a compiled semantic layer, an honest eval harness, and a 20% that isn&#x27;t there</a><span class="label">R376 · Knowledge for agents</span><span class="why">an eval harness read closely enough to find a headline number that the data does not contain.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-verdict-gate-that-a-regression-cannot-fail/">The verdict gate a regression cannot fail: shipping agent skills with published evaluations</a><span class="label">R1005 · Agent principles and patterns</span><span class="why">what a checkable published evaluation looks like, against a metric whose own worked example does not reproduce.</span></li></ul><p><a href="/research/map/#R1135">See R1135 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
