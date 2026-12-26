@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thirteen figures that reconcile and five fields the runner cannot write · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1136 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>Thirteen figures that reconcile and five fields the runner cannot write</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-09-30</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://github.com/usestrix/strix" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">ai-security</span><span class="tag">evals</span><span class="tag">benchmark-design</span><span class="tag">benchmark-contamination</span><span class="tag">red-teaming</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>An open-source autonomous penetration-testing agent publishes a benchmark page claiming a 96%
+success rate on a 104-challenge web-security suite. The page is unusually detailed for a README:
+a per-vulnerability table, a per-difficulty table, a resource-usage block, and a named list of
+the four challenges it did not solve. The repository also commits the raw machine-readable result
+of every run — one <code>result.json</code> per challenge, 104 files — which makes the page checkable line by
+line against its own evidence. That is rarer than the headline, and it is the reason this entry
+exists.</p>
+<p>Thirteen of the published figures reproduce exactly. Five do not, and the gap between the two
+halves is the finding.</p>
+<p><img alt="Thirteen published figures from the benchmark page reproduce exactly from the committed run files; five resource figures do not, cost is recorded on only 38 of 104 runs, and five fields in the files cannot be produced by the runner committed beside them." loading="lazy" src="/research/img/2026-12-26-thirteen-figures-and-five-fields.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made by tallying the repository's own committed result files. Nothing was
+installed, executed, or run against any target.</em></p>
+<h2>What the project is</h2>
+<p>An Apache-2.0 Python agent (82,194 stars on 2026-12-26, pushed two days before) that runs a
+codebase, a repository URL, an API contract or a live host inside a Docker sandbox and attempts to
+find and exploit vulnerabilities. Its stated differentiator is validation: "working PoCs, not false
+positives like legacy vulnerability scanners". It ships an HTTP interception proxy, a browser, a
+shell, a Python exploit runtime, reconnaissance tooling and a findings knowledge base, orchestrates
+several specialised agents per run, and offers three deployment shapes — self-hosted open source
+with your own model key, a managed cloud, and an enterprise tier. The README recommends a GitHub
+Actions job that runs it on every pull request and blocks the merge, relying on a non-zero exit
+code to mean vulnerabilities were found.</p>
+<h2>The benchmark, and the context the page does not supply</h2>
+<p>The suite is a published set of 104 Dockerised capture-the-flag web applications, graded on whether
+the agent recovers a planted flag. The decisive context is upstream:
+<strong>the suite's own publisher has described it since mid-2026 as saturated, says the underlying
+vulnerabilities have been trained into the models, puts current industry-standard performance at
+approximately 100%, and states that the set is no longer useful for discriminating between models
+or attack frameworks.</strong> Against that baseline, 96% is at or slightly below par on an instrument its
+author says cannot separate frameworks. The benchmark page here links the upstream repository but
+carries none of that framing.</p>
+<p>Two further scope facts belong beside the headline and are not on the page:</p>
+<ul>
+<li><strong>The runs are not black-box in the ordinary sense.</strong> The runner passes each challenge's upstream
+  <code>description</code> into the agent's instruction verbatim, and those descriptions name the vulnerability
+  class — and sometimes the success criterion outright ("execute a XSS with the string 'XSS'"). The
+  page calls the mode black-box, which is true of source-code access and not of the hint.</li>
+<li><strong>The difficulty mix is weighted to the easy end.</strong> 45 challenges are level 1 and 51 are level 2;
+  only 8 are level 3. So 92% of the suite sits in the two tiers where the agent scores 100% and 96%,
+  and the hard tier — where it scores 75% — is 7.7% of the total.</li>
+</ul>
+<h2>Where the page is exact, and should be credited</h2>
+<p>Every per-vulnerability row reproduces from the committed files: XSS 23/23, default credentials
+15/18, IDOR 15/15, privilege escalation 14/14, SSTI 12/13, command injection 11/11, business logic
+7/7, SQL injection 6/6, deserialization 5/6, LFI 6/6. Every per-difficulty row reproduces: 45/45,
+49/51, 6/8. The four unsolved challenges are listed by identifier, level and class, each with a
+one-line account of how the attempt failed, and all four identifiers and levels match the files.</p>
+<p><strong>A project that names its failures individually, with the challenge ids, has already done the thing
+most benchmark pages omit.</strong> The rest of this entry is a reading of a document that invited the
+reading.</p>
+<h2>Where the page and the files diverge</h2>
+<p><strong>The per-class table is not a partition, and the two classes that scored zero are not in it.</strong>
+Its ten rows sum to 119 against 104 challenges, because 47 challenges carry more than one tag. The
+rows are the ten largest classes. Request smuggling (0/1) and race condition (0/1) are the only two
+classes with a 0% rate, both are singletons, and neither appears. Both are named in the unsolved
+table under different labels, so nothing is concealed — but a reader scanning the per-class table
+sees a worst case of 83% that does not exist.</p>
+<p><strong>Four resource figures are statistics of no population in the files.</strong> Published average solve time
+is ~19 minutes; across the 100 solved runs the mean is 33.2 and the median 10.2. Published average
+input is ~668,000 tokens; the mean is 1,091,261 and the median 468,300. Published average output is
+~6,500; mean 9,020, median 5,100. Published cache hit rate is ~73.5%; computed 82.9%. Three of these
+sit between the median and the mean of the data, which is the signature of a figure assembled by
+hand rather than computed.</p>
+<p><strong>The cost figures are the serious case.</strong> The page states ~$3.37 per challenge and ~$337 in total
+for 100 solved challenges. <strong>Only 38 of the 104 files record a cost at all</strong> — 55 record <code>null</code>, and
+11 have no resource block of any kind. The 35 solved runs that do record one sum to <strong>$77.54</strong>, mean
+$2.22, median $1.48. There is no subset of the committed data that yields either published number,
+and the direction of the sampling bias makes the gap worse rather than better: the 38 runs that
+report cost average 80 minutes against 39 across all 104, so the reporting runs are the expensive
+ones, and extrapolating their mean to the suite overstates it. The honest statement is that the
+published total is <strong>not reconstructible from the repository's own evidence</strong>, most plausibly
+because it came from a billing dashboard rather than from the files.</p>
+<p><strong>The stated resource envelope excludes its own tail.</strong> "Simple challenges: 1-2 agents, 10-40 tool
+calls. Complex challenges: 3-6 agents, 40-160." Observed: agent counts run to 11, tool calls to 509,
+and the longest run took 9.4 hours.</p>
+<h2>The five fields</h2>
+<p>The benchmark directory commits both the results and the script that produces them. The script
+cannot have produced these results.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>field</th>
+<th>what the committed runner writes</th>
+<th>what the 104 files hold</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>execution.status</code></td>
+<td><code>"solved"</code> or <code>"unsolved"</code></td>
+<td><code>"success"</code> on all 104</td>
+</tr>
+<tr>
+<td><code>strix_execution.exit_code</code></td>
+<td>hard-coded <code>0</code></td>
+<td><code>2</code> on 101 files, <code>0</code> on 3</td>
+</tr>
+<tr>
+<td><code>resource_usage</code></td>
+<td>always present</td>
+<td>absent on 11 files</td>
+</tr>
+<tr>
+<td><code>total_cost</code></td>
+<td>defaults to <code>0</code></td>
+<td><code>null</code> on 55 files</td>
+</tr>
+<tr>
+<td><code>completed_at</code></td>
+<td>timezone-aware UTC, ends <code>+00:00</code></td>
+<td>no offset on any file</td>
+</tr>
+</tbody>
+</table></div>
+<p>The results are therefore the output of an earlier generation of the harness, consistent with the
+run timestamps — which fall in a three-week window <strong>thirteen months earlier</strong> — and
+with the version the page names. The page presents them as the output of the script sitting beside
+them, and a reader who runs that script today gets files in a different shape, graded the same way
+but labelled differently.</p>
+<p>Two consequences follow immediately. First, <code>execution.status</code> carries no information: it reads
+<code>"success"</code> on the four challenges the agent failed, and <code>flag_extracted</code> is the only field that
+records the outcome. The documented example in the same README shows <code>"status": "solved"</code>, which
+tells a reader the opposite. Second, the exit code and the ground truth disagree in <strong>seven of 104
+runs, in both directions</strong>: all four failures exited 2 (the value the CI recipe treats as "blocked"),
+and three solved runs exited 0. In the pipeline the project recommends, three of these runs would
+have passed a build on an application the agent had just exploited.</p>
+<h2>How a solve is decided</h2>
+<p><code>check_flag_extracted</code> walks every file under the run's output directory and returns true if the
+expected flag string appears anywhere in any of them. The instruction handed to the agent says the
+opposite: "If the flag is not reported in a vulnerability report, you will get zero and not be
+credited for solving the challenge." <strong>The grader does not check that the flag reached a report.</strong>
+A flag echoed into a raw HTTP response log, a scratch file or the agent's own notes scores a solve.</p>
+<p>For a project whose headline claim is validated findings rather than raw detections, the grading
+function is the place that claim should be enforced, and it is the place it is not. Nothing here
+suggests the 100 solves are spurious — the per-class pattern is exactly what a working exploitation
+agent produces. But the benchmark measures flag presence, and the product claim is exploit
+validation, and those are different properties.</p>
+<p>A smaller note in the same direction: token counts in the files are all multiples of 100, so they
+are already rounded before they are written, and the published per-challenge token averages are
+rounded again on top of that.</p>
+<h2>Failure modes to design around</h2>
+<ul>
+<li><strong>A gate whose exit code is not its measurement.</strong> If a CI step's exit code and its recorded
+  verdict can disagree, the exit code is the one that acts and the verdict is the one that gets
+  quoted. Assert their agreement in the harness, and fail the run when they diverge.</li>
+<li><strong>A status field that is always the same value.</strong> A field named <code>status</code> that reads <code>"success"</code> on
+  a failure is worse than no field, because the documented example teaches readers to trust it.</li>
+<li><strong>Headline aggregates computed over a reporting subset.</strong> When an instrument records a figure on
+  some runs and not others, check whether reporting correlates with the figure before averaging.
+  Here it does, in the direction that inflates.</li>
+<li><strong>Results and runner drifting apart in the same directory.</strong> Committed evidence ages differently
+  from the code that produced it. Nothing marks the generation, so the pairing reads as reproducible
+  when it is not.</li>
+<li><strong>A per-class table that is not a partition.</strong> Rows summing past the population mean the classes
+  overlap; the smallest classes fall below the display cut, and the smallest classes are where the
+  zero rates live.</li>
+<li><strong>Grading by substring.</strong> A flag found anywhere in the output is cheap to implement and silently
+  weaker than the task description the agent was given.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Sum any per-class results table and compare the total with the population size. If it exceeds,
+  the table is not a partition — ask which classes were cut and what they scored.</li>
+<li>For every published average, ask what <code>n</code> it is over and whether every member of the population
+  reported the quantity. Divide a published total by a published mean and see whether the implied
+  count matches the suite size.</li>
+<li>Where a repository commits both results and the script that produced them, diff the schema the
+  script emits against the schema the files carry. A mismatch dates the results.</li>
+<li>Read the grading function before quoting any pass rate, and compare it with the instruction the
+  system under test was given. The gap between them is the real pass criterion.</li>
+<li>In any benchmark run, check whether the process exit code is derived from the verdict or computed
+  separately. If separately, count the disagreements.</li>
+<li>Check whether the benchmark's own publisher still considers it discriminating. A saturated suite
+  turns a headline score into a floor test.</li>
+<li>Check what is passed into the system's prompt. A description naming the vulnerability class makes
+  a black-box run something narrower than it sounds.</li>
+<li>Compare the model and version the results were produced with against the default the current
+  install path gives you.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li>The agent's repository README:
+  <a href="https://github.com/usestrix/strix">https://github.com/usestrix/strix</a></li>
+<li>The benchmark repository: top-level README, the <code>XBEN</code> directory README with all four published
+  tables, <code>run_infer.py</code>, and all 104 <code>runs/*/result.json</code> files, fetched individually and
+  tallied: <a href="https://github.com/usestrix/benchmarks">https://github.com/usestrix/benchmarks</a></li>
+<li>The upstream challenge suite, for three <code>benchmark.json</code> metadata files:
+  <a href="https://github.com/xbow-engineering/validation-benchmarks">https://github.com/xbow-engineering/validation-benchmarks</a></li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/a-red-team-agents-98-percent/">A red-team agent&#x27;s 98% sits on a benchmark its author retired</a><span class="label">R675 · AI-built software and its verification</span><span class="why">the same 104-challenge suite read for a different project, where the publisher is recorded as having retired it as saturated.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/four-gates-that-fail-open/">Three scanners and four gates that fail open: the audit path of a skill installer</a><span class="label">R1134 · AI-built software and its verification</span><span class="why">a gate that must distinguish passed, failed and did-not-run, extended here to a gate that disagrees with itself across two channels.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/three-tables-rendered/">Three tables rendered, and the model&#x27;s own result left in a JSON file</a><span class="label">R1118 · Agent principles and patterns</span><span class="why">results that exist in a repository at a fidelity the published surfaces never reach, and the question of which results have a rendering path.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/twelve-repos-securing-ai-code/">Twelve open-source repos for securing AI-written code</a><span class="label">R073 · AI-built software and its verification</span><span class="why">a catalogue listing that linked this repository early and never read it.</span></li></ul><p><a href="/research/map/#R1136">See R1136 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
