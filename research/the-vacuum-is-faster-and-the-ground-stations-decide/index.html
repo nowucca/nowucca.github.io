@@ -72,13 +72,14 @@
 <td>~40 ms</td>
 </tr>
 <tr>
-<td><strong>Therefore not propagation</strong></td>
+<td><strong>Therefore not nadir propagation</strong></td>
 <td><strong>~33 ms</strong></td>
 </tr>
 </tbody>
 </table></div>
+<p>That free-space floor assumes a satellite directly overhead. At the low elevation angles a terminal often works at, the slant range is longer and adds a few milliseconds, so the non-propagation residual is nearer 30 ms than 33 — large enough that the conclusion below does not depend on which figure you take.</p>
 <p>Two readings follow, and both matter.</p>
-<p><strong>Against the consumer system, the argument loses.</strong> An 18 ms saving does not survive a 40 ms entry fee, and roughly 33 ms of that fee is scheduling and processing rather than distance — so it would not shrink even if the satellites were overhead.</p>
+<p><strong>Against the consumer system, the argument loses.</strong> An 18 ms saving does not survive a 40 ms entry fee, and about 30 ms of that fee is scheduling and processing rather than distance — so it would not shrink even if the satellites were overhead.</p>
 <p><strong>Against the case the argument is actually about, it wins.</strong> High-frequency trading paths do not have a consumer terminal on either end; they are purpose-built links where the propagation term is a large share of a small total and 18 ms is an enormous edge. <strong>The claim and the measurement are not in conflict; they are about different systems, and the honest version of the claim carries the qualifier.</strong></p>
 <p>(The ≈40 ms is taken as a round trip, which is the normal meaning for traceroute-derived latency, though the sentence quoting it does not say so explicitly.)</p>
 <h2>The term nobody budgets for</h2>
@@ -96,7 +97,7 @@
 <li><strong>Put a number on every term before optimising one.</strong> A correct argument about a minority term is still a correct argument and still the wrong thing to work on.</li>
 <li>When a claim about physics meets a deployed system, <strong>ask which terms the physics does not cover</strong>. Here: ground-station placement, scheduling, and a fixed reconfiguration cadence — none of which appear in the original argument at all.</li>
 <li><strong>A constellation is not a network until it has somewhere to land.</strong> For any overlay or relay design, map where traffic must exit, and treat the exit points as the capacity and latency constraint rather than the links between them.</li>
-<li><strong>Separate propagation from processing in every latency budget you publish.</strong> The ratio decides whether moving the endpoints closer will help at all. Here roughly 33 of 40 ms would not move.</li>
+<li><strong>Separate propagation from processing in every latency budget you publish.</strong> The ratio decides whether moving the endpoints closer will help at all. Here about 30 of 40 ms would not move.</li>
 <li><strong>A periodic, synchronised disturbance needs a phase-aware view.</strong> If your system has a fixed-interval control loop, plot latency against position in the interval, not only against wall-clock time.</li>
 <li><strong>To establish a cause, build the case where the suspected mechanism cannot act.</strong> If the effect survives, you have eliminated it; if it vanishes, you have found it. Much stronger than correlation with a story.</li>
 <li>When geolocating third-party infrastructure that the operator does not publish, <strong>say the data is crowdsourced every time you use it</strong>, as this paper does.</li>
