@@ -114,6 +114,7 @@ def page(title, body, desc, wide=False, active="", search=False):
         nav.append(("/research/guides/", "Field guides"))
     nav.append(("/research/authors/", "Authors"))
     nav.append(("/research/search/", "Search"))
+    nav.append(("/research/how-this-is-built/", "How it's built"))
     nav.append(("/library/", "Library"))
     links = " ".join(
         f'<a href="{h}"{" aria-current=\"page\"" if h == active else ""}>{e(t)}</a>' for h, t in nav
