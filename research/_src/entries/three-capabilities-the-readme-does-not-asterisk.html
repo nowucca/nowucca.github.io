@@ -1,0 +1,64 @@
+<p><img alt="A table comparing which capabilities the README marks as enterprise against which ones the shipped product gates, the eleven denial reasons the gate distinguishes, and the licence and telemetry clauses a self-hoster should read first" loading="lazy" src="/research/img/2026-12-26-three-capabilities-not-asterisked.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the repository's README, LICENSE-EE, NOTICE and frontend gate constants.</em></p>
+<p><code>future-agi/future-agi</code> is an open-core platform for tracing, evaluating, simulating and improving LLM and agent applications: Apache 2.0 core, 6,139 stars, Python and JavaScript, self-hostable in three shapes. Its README, its two licence files and the code that decides what a given deployment is allowed to do are taken from source. Nothing was installed, built or executed, and no account was created.</p>
+<p>The question worth asking of any open-core product is not whether the paywall exists — it always does — but whether the page describing it and the code enforcing it agree. Here they do not, and the disagreement runs in the direction that flatters the page.</p>
+<h2>The asterisk convention, and the three rows it misses</h2>
+<p>The README marks enterprise features with a trailing asterisk resolving to a footnote: needs the hosted cloud, or an Enterprise licence key on a self-hosted install. Seven places carry that marker — Error Feed, Insights, Instant eval, Epoch, Falcon AI, the vendor's own judge models and the vendor's own guardrail models — and a later licensing paragraph names the same set in prose.</p>
+<p>The product's own gate lists more. A single frontend constants file enumerates every feature that can be refused, with the text shown to a user who hits it: twelve entries, of which three are commercial screens (usage, plans, billing) and nine are capabilities. Three of those nine are described in the README with no qualification at all:</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>README asterisk</th>
+<th>Named in the licensing paragraph</th>
+<th>Gated in the product</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Error Feed, Insights, Instant eval, Epoch, Falcon AI, judge models, guardrail models</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Knowledge bases</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Prompt optimization</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Privacy and data masking</td>
+<td>not mentioned anywhere</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table>
+<p>Prompt optimization is the sharpest of the three, because the README names six search strategies for it in the same section as Epoch, and asterisks only Epoch. A reader deciding whether the open edition covers their needs would reasonably conclude that the automated agent repair is paid and the prompt search is free. The shipped gate refuses both. Data masking — redacting personal data out of gateway logs — appears nowhere in the README, so it is not under-marked so much as unmentioned, and it is the one of the three a regulated team would most want to know about before choosing the open edition.</p>
+<p>None of this is concealment. The authoritative list is in the repository, in a file anyone can read, and the gate shows it in the product the moment you touch one of those features. It is a documentation convention that drifted from the code it describes, which is the ordinary way this happens and the reason to check rather than to read.</p>
+<h2>The gate itself is the best-engineered thing here</h2>
+<p>Having found the discrepancy, the honest finding is that the mechanism on the other side of it is unusually good, and the part worth copying.</p>
+<p>It distinguishes <strong>eleven</strong> reasons a feature can be refused, each with its own wording: no key installed, key present but this feature not in it, key expired, trial ended, key failed validation, licence does not cover this version, feature excluded during the grace period, plan does not include it, access could not be resolved on this deployment, and the server does not recognise the feature at all. Most products collapse all of that into one upsell.</p>
+<p>The eleventh is the one that matters most and the one a marketing-led gate would never ship. If the deployment is running an image built without the enterprise package, the card says so and says that <strong>a licence key alone will not enable it</strong> — and sends the user to their administrator rather than to a sales page. So there are two independent axes here, which image was built and which key is installed, and the README's single sentence about needing a key collapses them. The gate does not.</p>
+<p>Three more details are worth lifting whole. Every gated feature carries a line promising that work already done is not destroyed: past runs, reports, epochs and configurations are kept and reopen when a valid licence returns. The primary button is chosen by the reason, so someone who already holds a licence is told how to change it rather than invited to buy one. And the file opens with a rule for itself: the card states facts only, with no roadmap promise and no setup steps for parts that are not present. A paywall that refuses to speculate about its own future is a rarer thing than it should be.</p>
+<h2>Two clauses to read before installing</h2>
+<p><strong>The enterprise licence contradicts itself in 850 bytes.</strong> One sentence says that without an agreement you may not use, copy, modify or distribute the enterprise code. The next says that code requires an active paid subscription to use in production. Those are different restrictions, and the code ships inside the repository you clone, so the first sentence is arguably violated by the clone itself. A reader cannot tell from the document whether evaluating the gated features on a laptop is permitted. The root notice file states only the weaker, production-scoped version. This is a common open-core drafting slip rather than anything unusual, and it is worth noticing precisely because it is common: the sentence that travels is the permissive one, and the sentence that governs is the other.</p>
+<p><strong>Telemetry is on by default, and the first payload is the one to look at.</strong> A self-hosted install sends one registration containing the email addresses and email domains of the install's owner, admin and staff accounts, followed by usage counts on a schedule. The README states this in bold, states equally plainly that no traces, prompts, completions, datasets or API keys are ever sent, gives three ways to opt out, and then volunteers the clause most projects leave to be discovered: an opted-out install still sends one registration without the addresses, and to send nothing at all you must block the host at the network. The default is aggressive for a self-hosted deployment — named humans' work addresses leaving the building before anyone has used the product — and the disclosure around it is better than almost anything comparable. Both are true, and a write-up that reports only one of them misrepresents the project.</p>
+<p>One more line deserves its place next to those: directly above the install table, the README says there is no supported way to move a standalone install's data to the distributed or Kubernetes layouts later. A one-way door, declared before the command that walks through it.</p>
+<h2>What to take from it</h2>
+<ul>
+<li>When a project marks paid features with a convention, do not trust the convention. Find the code that refuses the feature, and diff its list against the page. The gate's own constants are usually a single readable file and are authoritative by construction.</li>
+<li>A gate should distinguish <em>cannot</em> from <em>not yet paid for</em>. If the binary cannot do the thing, say so and route to whoever can rebuild it; an upsell shown to someone who cannot buy their way out is a support ticket.</li>
+<li>Enumerate your denial reasons and give each its own message. Eleven is not excessive; one is a bug.</li>
+<li>Tell a locked-out user what happens to their existing work. "Kept, and opens again with a valid licence" removes the question that otherwise stops an evaluation.</li>
+<li>In an open-core licence, say the same thing twice rather than two things once. Decide whether the restriction is on use in production or on possession, and make the notice file agree.</li>
+<li>For any default-on telemetry, read the <em>first</em> payload rather than the steady-state one. Registration and heartbeat are usually different in kind, and the identifying data is in the first.</li>
+<li>Check for the clause saying what an opt-out does not stop. Where it is absent, assume one exists.</li>
+</ul>
