@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WebGPU by default, and the table that says where · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1147 · Infrastructure for agents at scale › Developer infrastructure under agent load</span>
+  <h1>WebGPU by default, and the table that says where</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://github.com/visgl/deck.gl" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">release-notes</span><span class="tag">developer-tools</span><span class="tag">open-source</span><span class="tag">claim-checking</span><span class="tag">documentation</span><span class="tag">data-visualisation</span></div>
+</header>
+<article class="article"><p>deck.gl, the open-source layer library that kepler.gl and a good deal of browser-based
+geospatial work is built on, shipped version 10 on 25 December 2026, MIT-licensed, at just under
+fifteen thousand stars. The headline change is that a standalone canvas now renders with WebGPU
+when the browser offers an adapter, falling back to WebGL2 when it does not. The release's own
+demonstration is a wind field: 300,000 particles pushed through NOAA forecast data by a compute
+shader and drawn from the same GPU buffers, without the positions ever returning to the CPU.</p>
+<p>That last detail is the architectural point, and it is worth separating from the headline. The
+interesting part of a GPU-default is not that drawing moves to the graphics card - it was
+already there - but that the step <em>before</em> drawing can move there too, and the output can be
+consumed as a layer attribute in place. The release exposes this as a typed GPU vector that core,
+mesh and aggregation layers accept directly. It is also marked experimental, with the API
+reference section for it named "unstable", which is worth knowing before building on the thing
+the release animation shows.</p>
+<p><img alt="The release record, the layer support counts by module, and the feature table's two outright gaps" loading="lazy" src="/research/img/2026-12-26-webgpu-by-default-and-the-table.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's published support tables and the package registry record.</em></p>
+<h2>The support table is the document that matters</h2>
+<p>The project ships a WebGPU support page that says, in its own preamble, that it is conservative
+and derived from the source tree rather than from the website's badges, which may lag behind.
+Three statuses: an explicit implementation exists, some code paths work but the surface is not
+fully ported, or there is no implementation yet. That is a better instrument than most releases
+provide, and it answers the question the headline raises.</p>
+<p>Counting the public layer exports: forty have WebGPU, one is partial, six have none. And the
+split falls exactly on a module boundary. Every layer in the core layer package, the aggregation
+package, the mesh and geo packages and the widgets is ported. Every layer that lacks support is
+in the vendor-integration package - six with no implementation, one partial. The extensions
+table, by contrast, is uniform: all nine public extensions work on both backends.</p>
+<p>A support matrix whose gaps cluster in one module is a far more useful fact than a percentage.
+It tells you that the port was done by package and stopped at the boundary of the one with an
+external dependency, and it tells an application which single question to ask: do we use that
+package?</p>
+<h2>Where the default does not reach</h2>
+<p>The feature table carries two outright gaps, and both are more consequential than the layer
+counts.</p>
+<p>The first is attribute transitions. deck.gl's transitions animate an accessor's values between
+frames; on the new backend they do not run, and the values change immediately. One of the
+release-candidate fixes was, in so many words, to skip them. An application that uses transitions
+for its visual identity will look different on a browser with a WebGPU adapter and the same on
+one without, from the same build.</p>
+<p>The second is base map interleaving: no base map integration path supports it on the new backend.
+And alongside it sits the carve-out that decides what most deployments actually get. Picking on
+WebGPU is asynchronous only - the synchronous mode is rejected outright - so the Mapbox, MapLibre
+and Google Maps overlays default back to WebGL2 when they create their own device, specifically
+to preserve synchronous picking. The new default is for a standalone canvas. Both documented
+base map paths are explicitly not it.</p>
+<p>None of this is hidden. All of it is in the project's own tables, stated more plainly than the
+release note that precedes them. But "renders with WebGPU by default" and "renders with WebGPU
+in the configuration you are probably not using" are different sentences, and only the first one
+travels.</p>
+<h2>A small record discrepancy</h2>
+<p>The package registry's latest tag resolves to 10.0.0, published on 25 December. The repository's
+changelog on its default branch stops at release candidate 3, dated the 24th; there is no 10.0.0
+section. So the version an install resolves to today is the one version with no entry in the
+project's own changelog - a gap of hours or days in a release process, not a defect, but the kind
+of thing worth checking before quoting a changelog as the record of what shipped.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a library changes a default backend, find the support matrix before reading the release
+  note, and check whether the gaps cluster by module. A clustered gap is one question for your
+  application; a scattered one is an audit.</li>
+<li>Read the carve-outs for the integration paths you actually use. A default that applies to the
+  standalone case and not to the embedded case is two different upgrades.</li>
+<li>For any backend switch, list the features that silently degrade rather than fail. Animations
+  that stop animating and picking that changes from synchronous to asynchronous are both
+  compile-clean.</li>
+<li>Check whether the headline demonstration is built on a stable API. An "unstable" or underscored
+  export in the thing the release animation shows is a real constraint on copying it.</li>
+<li>Treat a changelog as a record only after confirming it covers the version you are installing.</li>
+<li>Where a support table is described as derived from the source tree rather than from
+  documentation badges, prefer it, and note that the badges exist and may disagree.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-eight-pages-left-out/">The eight pages left out, and the reftest that compares an engine with itself</a><span class="label">R1146 · Infrastructure for agents at scale</span><span class="why">two renderers in two days whose real claims live in a support or conformance table rather than the headline, and in both cases the table is described as derived from the source tree rather than from the project pages.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/adk-2-17-0-security-release/">The feature list and the security release: Google ADK for Python 2.17.0, read from its changelog</a><span class="label">R916 · Agent principles and patterns</span><span class="why">a major framework release read from its own changelog, where what the feature list advertises and what the release changed are separable only by reading the tree; here the changelog does not yet cover the shipped version at all.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/fan-out-capped-at-five/">The one-line replacement that caps your fan-out at five</a><span class="label">R863 · Infrastructure for agents at scale</span><span class="why">a library version bump whose consequence for an existing application is decided by a detail below the announcement, and which had to be checked against the project rather than the write-up.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/vs-code-sandbox-credential-shaped/">The sandbox stops being a door: four VS Code releases that make agent permissions credential-shaped</a><span class="label">R760 · Agent principles and patterns</span><span class="why">reading consecutive releases for what the defaults quietly became, rather than for what the notes say was added.</span></li></ul><p><a href="/research/map/#R1147">See R1147 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
