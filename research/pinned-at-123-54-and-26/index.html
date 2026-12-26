@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pinned at 123, 54 and 26 · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1148 · Infrastructure for agents at scale › Developer infrastructure under agent load</span>
+  <h1>Pinned at 123, 54 and 26</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-26</span></div>
+  <p><a href="https://github.com/visgl/luma.gl" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">continuous-integration</span><span class="tag">developer-tools</span><span class="tag">open-source</span><span class="tag">testing</span><span class="tag">benchmarking</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p><img alt="Three CI gates with their test counts asserted, the presentation canary that precedes them, and the benchmark suite that no gate runs" loading="lazy" src="/research/img/2026-12-26-pinned-at-123-54-and-26.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the repository's workflow files, vitest configuration, canary script and benchmark records.</em></p>
+<p><code>visgl/luma.gl</code> is the GPU toolkit underneath deck.gl and kepler.gl: a portable device API over WebGPU and WebGL 2, MIT, 2,525 stars, TypeScript. The version an install resolves to today is <code>@luma.gl/core</code> 10.0.7, published to the registry on 22 December 2026. Its continuous-integration configuration and benchmark records below are taken from source. Nothing was installed, built or executed.</p>
+<p>The interesting thing about this project is not the renderer. It is that a library whose tests cannot run at all without a working GPU pipeline has written down, in three places, exactly how many tests there are supposed to be.</p>
+<h2>The gate that cannot pass without having run</h2>
+<p>Three workflows run browser tests, and each of them ends with the same two assertions over its JUnit report: that the report's <code>testsuites</code> element carries a literal expected test count, and that the string <code>&lt;skipped</code> does not appear anywhere in it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>When</th>
+<th>Runner</th>
+<th>Adapter</th>
+<th>Tests asserted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Physics regressions</td>
+<td>every push to the default branch; pull requests whose changed paths match</td>
+<td><code>ubuntu-22.04</code></td>
+<td>SwiftShader</td>
+<td>123</td>
+</tr>
+<tr>
+<td>Material transport</td>
+<td>nightly, four shards</td>
+<td><code>ubuntu-22.04</code></td>
+<td>SwiftShader</td>
+<td>54</td>
+</tr>
+<tr>
+<td>Native endurance</td>
+<td>nightly</td>
+<td><code>macos-15</code></td>
+<td>the machine's own</td>
+<td>26</td>
+</tr>
+</tbody>
+</table></div>
+<p>A test that is deleted, renamed out of its pattern, filtered away by a configuration change, or marked skipped does not quietly shrink the suite. It fails the build, and the failure names the shortfall. The nightly material matrix goes further: its verification job runs under <code>if: !cancelled()</code>, so it executes even when the sharded test job failed, and its first step asserts that the shards' own result was <code>success</code> before it looks at any report. A cancelled shard, a timed-out shard and a shard that produced an empty report are three distinguishable outcomes, and none of them reads as a pass.</p>
+<p>This is the direct inverse of the familiar failure where a gate's clean result and its absence are byte-identical. Here the third state — <em>did not run</em> — has been made impossible to confuse with the first.</p>
+<p>The cost is on the other side and the project pays it knowingly. The 123-test physics gate names its thirteen specification files one by one on the command line rather than globbing a directory. Combined with a pinned count, that means a new test file added next to them is silently not run, and nothing fails. Both halves of the tradeoff follow from the same decision: an enumerated suite with a declared cardinality catches everything that disappears and nothing that never arrived.</p>
+<h2>The precondition: a canary that refuses a missing adapter</h2>
+<p>Before any of those tests executes, every job runs a small script that opens a 64-by-64 canvas and paints it red, once on WebGL 2 and once on WebGPU. It is the most carefully built sixty lines in the repository, and almost every decision in it exists to close a route by which the check could appear to succeed without a GPU having drawn anything.</p>
+<ul>
+<li>It serves the page from a real HTTP origin on the loopback interface, with a comment giving the reason: WebGPU requires a secure origin, and the cheap route of injecting content into a blank page cannot exercise it at all.</li>
+<li>It launches a separate browser process for each backend, because sharing one mixes the WebGL ANGLE override with WebGPU capture.</li>
+<li>It throws if the adapter request returns nothing, rather than falling back to the other backend.</li>
+<li>It asserts that <strong>all</strong> 4,096 pixels are red — exact channel values, full alpha, counted — not a sample and not a threshold.</li>
+<li>It keeps a <code>requestAnimationFrame</code> loop running while the screenshot is taken, because the compositor needs fresh frames or the presented texture is gone by capture time.</li>
+<li>It races the submission against the device-lost promise, so a lost device is an error rather than a hang, and layers three timeouts over it: fifteen seconds at the queue, twenty at the evaluation, two minutes at the workflow step.</li>
+<li>Its failure message carries the remedy, naming the display server and compositing backend a Linux runner needs.</li>
+</ul>
+<p>Each phase reports its own duration and outcome through a <code>finally</code> block, so a phase that throws still records that it was attempted and how long it took. That is the same instinct as the count assertion, one layer down: make the attempt observable, not just the success.</p>
+<p>The honest limit is one the project sets by configuration rather than hiding. On Linux the adapter is SwiftShader, a CPU rasteriser. What the canary therefore proves is that the presentation pipeline works end to end, not that any real driver does. Only the nightly macOS job touches a real adapter. For a conformance suite this is the right choice — software rasterisation is deterministic, and a reference comparison wants determinism — but it means the thing nightly catches is a regression in the library, not a regression in somebody's driver.</p>
+<h2>The half with no gate at all</h2>
+<p>Thirty-one benchmark specification files are excluded from every instrumented browser run, and the configuration says why in a comment: benchmarks answer performance questions but do not add stable correctness coverage, so they are kept out of the pull-request path and exposed as an opt-in project instead. No workflow sets the environment variable that opts in. In continuous integration, the benchmarks never run.</p>
+<p>What happens instead is that someone runs them by hand and writes the results into dated Markdown in the repository, and the provenance in those files is better than most published papers manage. A representative record carries the capture window to the second, the implementation commit, the base commit it was built on, and the published source revision of the dependency whose change prompted the run. It states what the adapter reported and, explicitly, what the adapter would not tell it: no exact GPU model, no driver version. It states that the project's own build and test jobs were not running during the capture, and in the same sentence that unrelated activity on the workstation was not isolated. It closes by saying that the results do not select a backend or change any default.</p>
+<p>And then it refuses its own headline. One row compares a CPU path against the GPU path for the same projection with four consumers: 14.7 ms for the allocating scalar implementation, 5.8 ms for the fastest measured CPU interface, 5.6 ms on the GPU. The document works out both ratios and writes that the speedup "would look like" 2.63 times against the scalar baseline versus only 1.04 against the flat one, and that a difference that small is not a robust win. It goes on to publish the regime where its own GPU path loses outright — at four thousand rows the fastest CPU path beats both measured GPU variants in all six cases — and to warn twice against inferences the table invites: fewer allocations do not guarantee lower execution time, and fewer patches do not guarantee faster execution.</p>
+<p>That is a measurement culture refusing, in its own document and against its own library, the one comparison that would have flattered it. It is also entirely manual. The correctness side of this project has three gates that cannot pass without running; the performance side has thirty-one suites, a careful prose discipline, and no assertion anywhere. Nothing in continuous integration would notice a performance regression, and nothing enforces the provenance conventions that make those records trustworthy — they hold because one person keeps writing them that way.</p>
+<p>A smaller record gap sits alongside, and it is the same one the dependent framework shows in the same month: the registry's latest tag is 10.0.7 while the changelog on the default branch stops at 10.0.0. Seven patch releases have shipped with no entry describing them.</p>
+<h2>What to take from it</h2>
+<ul>
+<li>Give every gate three outcomes, not two. If a reader cannot tell "nothing was found" from "nothing was looked for", it is not a gate. Pinning the expected test count and forbidding the skip marker converts a suite that can quietly shrink into one that cannot.</li>
+<li>Put the verification job behind <code>if: !cancelled()</code> and make its first action an assertion about the upstream job's status. A verifier that only runs after success verifies nothing about failure.</li>
+<li>When a check depends on an environment capability, write a precondition that fails loudly when the capability is absent, and make it assert the exact result rather than a plausible one. Counting every pixel costs nothing and closes the gap a threshold leaves open.</li>
+<li>An enumerated suite with a declared count catches deletions and misses additions. Know which direction you are protecting, and add a second check — a file count, a directory glob compared against the list — if you need both.</li>
+<li>Publish the ratio against the strongest baseline you measured, not the weakest. A document that computes both and says which one is honest is doing the reader's arithmetic for them in the direction that costs it something.</li>
+<li>Declare what your measurement environment would not tell you. "The adapter does not expose a driver version" and "unrelated activity was not isolated" are more useful than a clean-sounding hardware line.</li>
+<li>Exclusions from the default test run are a design, not an oversight — but each one needs a named owner. Check that every excluded group has something that runs it, and on what cadence.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-eight-pages-left-out/">The eight pages left out, and the reftest that compares an engine with itself</a><span class="label">R1146 · Infrastructure for agents at scale</span><span class="why">both read a project&#x27;s own conformance apparatus rather than its numbers: one found eight pages quietly dropped from a speed table, the other an assertion that makes such a drop a build failure.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/four-gates-that-fail-open/">Three scanners and four gates that fail open: the audit path of a skill installer</a><span class="label">R1134 · AI-built software and its verification</span><span class="why">the same question answered in opposite directions: four ways for a security gate to produce a clean-looking result without running, against three gates that cannot.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/webgpu-by-default-and-the-table/">WebGPU by default, and the table that says where</a><span class="label">R1147 · Infrastructure for agents at scale</span><span class="why">the library and the framework built on it, released within a month, sharing a record gap where the shipped version has no changelog entry; the reason the framework makes no performance claim is visible one layer down.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/routing-by-lookup-table/">Routing by lookup table: a 13-language coding benchmark picks the cheapest stack that passes</a><span class="label">R584 · Agent principles and patterns</span><span class="why">both turn on an instrument&#x27;s own account of the conditions it ran under: there a timer that stopped while the machine slept, here a benchmark record that declares what the adapter would not report and what activity was not isolated.</span></li></ul><p><a href="/research/map/#R1148">See R1148 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
