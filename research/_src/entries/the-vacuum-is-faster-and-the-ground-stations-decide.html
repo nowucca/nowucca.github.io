@@ -1,0 +1,80 @@
+<p><img alt="Three panels: measured bent-pipe latencies including the three locations with no ground station, a latency budget comparing the saving from travelling through vacuum against the cost of reaching the constellation, and the fifteen-second global reconfiguration interval." loading="lazy" src="/research/img/2026-12-26-the-vacuum-is-faster.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the paper. Measured values are the paper's own; the budget arithmetic in the middle panel is derived and marked as such on the image.</em></p>
+<p>As of 2026-12-26. Source: <a href="https://arxiv.org/abs/2310.09242">A Multifaceted Look at Starlink Performance</a> (arXiv:2310.09242, ACM Web Conference 2024) — abstract, contributions list, section 6.1 and section 6.2 read; sections 1 to 5, 7, 8 and appendices A to E not read.</p>
+<p><strong>Bottom line.</strong> There is a well-travelled argument that the fastest way to move a packet across the world is to send it up, bounce it between satellites, and bring it down on the other side, because light in silica fibre travels at about two-thirds of its speed in vacuum. <strong>The physics is correct.</strong> What follows is what happens to that argument when you put a number on every term instead of one, using the most comprehensive public measurement study of the only consumer LEO network at scale.</p>
+<p>Two things fall out. The medium saves roughly 18 ms on a transatlantic round trip, while getting onto the constellation at all costs about 40 ms — <strong>so the saving is real and is a minority of the budget it sits inside.</strong> And in the only places where the study actually observes inter-satellite routing, latency is two and a half times worse than elsewhere, for a reason that has nothing to do with the speed of light.</p>
+<h2>What was measured</h2>
+<p>The study combines 19.2M crowdsourced speed tests from 34 countries since 2021, real-time application traces (video conferencing and cloud gaming) against cellular and terrestrial fibre, traceroutes from satellite-connected probes in 21 countries, and controlled high-resolution experiments from terminals in two European countries.</p>
+<p>The last-mile figure is the one to hold onto. The <strong>bent-pipe</strong> path — terminal to satellite to ground station — measures about <strong>40 ms</strong> and is consistent worldwide inside the dense 53° shell. Ground station to point-of-presence adds about <strong>5 ms</strong>, and the authors deduce from their traceroutes that subscribers are steered to the ground station nearest the point-of-presence rather than nearest themselves.</p>
+<h2>The three exceptions, and why they are the interesting rows</h2>
+<p>Of the 21 probe countries, three are dramatically worse at roughly <strong>100 ms</strong> of bent-pipe latency: the US Virgin Islands, Réunion and the Falkland Islands. The authors correlate this with their map of ground infrastructure and find the common property — <strong>none of the three has either a ground station or a point-of-presence</strong>. Their explanation is that traffic there routes over inter-satellite links to reach a distant ground station.</p>
+<p>So the only places in this dataset where inter-satellite routing is observed are its three slowest places. <strong>That is not an argument that light is slow between satellites; it is the observation that the path still has to come down somewhere, and where it comes down dominates.</strong> A constellation is not a network until it has somewhere to land, and the landing sites are terrestrial, sparse, and not publicly disclosed — the authors had to use crowdsourced geolocation for them, and say so.</p>
+<p>This is the part the speed-of-light argument structurally cannot reach. It is an argument about one term in a sum, and the term that varies by 60 ms between countries is a different one.</p>
+<h2>The budget, with every term filled in</h2>
+<p>Treating the medium's advantage on its own, using the paper's ≈500 km altitude and the textbook refractive index of silica:</p>
+<table>
+<thead>
+<tr>
+<th>Quantity</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Light in vacuum</td>
+<td>~300,000 km/s</td>
+</tr>
+<tr>
+<td>Light in silica fibre, n ≈ 1.47</td>
+<td>~204,000 km/s</td>
+</tr>
+<tr>
+<td>6,000 km one way in fibre</td>
+<td>~29 ms</td>
+</tr>
+<tr>
+<td>6,000 km one way in vacuum</td>
+<td>~20 ms</td>
+</tr>
+<tr>
+<td><strong>Saving from the medium</strong></td>
+<td><strong>~9 ms one way, ~18 ms round trip</strong></td>
+</tr>
+<tr>
+<td>Free-space geometry of one bent-pipe round trip (~2,000 km)</td>
+<td>~6.7 ms</td>
+</tr>
+<tr>
+<td>Measured bent-pipe latency</td>
+<td>~40 ms</td>
+</tr>
+<tr>
+<td><strong>Therefore not propagation</strong></td>
+<td><strong>~33 ms</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Two readings follow, and both matter.</p>
+<p><strong>Against the consumer system, the argument loses.</strong> An 18 ms saving does not survive a 40 ms entry fee, and roughly 33 ms of that fee is scheduling and processing rather than distance — so it would not shrink even if the satellites were overhead.</p>
+<p><strong>Against the case the argument is actually about, it wins.</strong> High-frequency trading paths do not have a consumer terminal on either end; they are purpose-built links where the propagation term is a large share of a small total and 18 ms is an enormous edge. <strong>The claim and the measurement are not in conflict; they are about different systems, and the honest version of the claim carries the qualifier.</strong></p>
+<p>(The ≈40 ms is taken as a round trip, which is the normal meaning for traceroute-derived latency, though the sentence quoting it does not say so explicitly.)</p>
+<h2>The term nobody budgets for</h2>
+<p>The controlled experiments produce the finding most likely to matter to anyone building on this network. Starlink performs network reconfigurations on a <strong>globally synchronised 15-second interval</strong>, and the authors measure latency and throughput degradation at the interval boundaries, on sub-second timescales. The real-time application work sees the same artifacts: the network supports video conferencing and cloud gaming under good conditions, "however we do observe some artifacts due to the network's periodic reconfigurations".</p>
+<p><strong>A periodic, globally synchronised disturbance is a different engineering problem from a high average latency</strong>, and a worse one for anything with a deadline. An average hides it. A p99 over a long window hides it. It is visible only if you look at the distribution against a 15-second phase, which is not a thing most monitoring does by default.</p>
+<h2>How they established the cause, which is the most reusable part</h2>
+<p>The obvious explanation for periodic latency excursions on a LEO network is satellite handover. The authors ruled it out rather than argued about it.</p>
+<p>Using public orbital element data, they synchronised their measurement windows with the positions of candidate satellites and identified windows in which the terminal <strong>could be served by only one satellite</strong>. In those windows no handoff is possible — and the RTT variance at interval boundaries persisted anyway, as did the uplink and downlink throughput drops. They then showed a strong correlation between connectivity-window <em>end</em> times and interval boundaries, with no matching correlation for start times.</p>
+<p><strong>That is the shape of a real causal argument: construct the case where the suspected mechanism cannot operate, and see whether the effect survives.</strong> It is available far more often than people use it, and it is much stronger than a correlation with a plausible story attached.</p>
+<h2>Credit, and limits</h2>
+<p>The dataset — over 300 GB — is published with the analysis scripts. Ground station and point-of-presence locations are crowdsourced, and the paper says they are crowdsourced and explains why: the operator does not disclose them. The speed-test corpus comes from a third-party platform the authors do not control, which is a strength for independence and a limit on what they can verify about it.</p>
+<p>The limits worth stating: this is the deployed consumer network as it stood for a 2024 publication, and the constellation has grown substantially since. The study measures what subscribers experience, not what a purpose-built point-to-point path could achieve. And the inter-satellite observation is an inference from three locations with absent ground infrastructure — it is strong evidence about what happens when traffic must cross the constellation to find a landing site, and it is not a measurement of an optimised inter-satellite route.</p>
+<h2>Review checklist</h2>
+<ul>
+<li><strong>Put a number on every term before optimising one.</strong> A correct argument about a minority term is still a correct argument and still the wrong thing to work on.</li>
+<li>When a claim about physics meets a deployed system, <strong>ask which terms the physics does not cover</strong>. Here: ground-station placement, scheduling, and a fixed reconfiguration cadence — none of which appear in the original argument at all.</li>
+<li><strong>A constellation is not a network until it has somewhere to land.</strong> For any overlay or relay design, map where traffic must exit, and treat the exit points as the capacity and latency constraint rather than the links between them.</li>
+<li><strong>Separate propagation from processing in every latency budget you publish.</strong> The ratio decides whether moving the endpoints closer will help at all. Here roughly 33 of 40 ms would not move.</li>
+<li><strong>A periodic, synchronised disturbance needs a phase-aware view.</strong> If your system has a fixed-interval control loop, plot latency against position in the interval, not only against wall-clock time.</li>
+<li><strong>To establish a cause, build the case where the suspected mechanism cannot act.</strong> If the effect survives, you have eliminated it; if it vanishes, you have found it. Much stronger than correlation with a story.</li>
+<li>When geolocating third-party infrastructure that the operator does not publish, <strong>say the data is crowdsourced every time you use it</strong>, as this paper does.</li>
+</ul>
