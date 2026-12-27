@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One function, two front doors, and only one of them checks who you are · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1170 · Agent principles and patterns › Agent interaction protocols</span>
+  <h1>One function, two front doors, and only one of them checks who you are</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-27</span><span>Summarized 2026-12-27</span></div>
+  <p><a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs/en/docs/tutorial/mcp.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">mcp</span><span class="tag">agent-protocols</span><span class="tag">tool-design</span><span class="tag">permissions</span><span class="tag">agent-security</span><span class="tag">developer-tools</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>FastAPI 0.169.0, released 2026-12-27, adds MCP support as its single feature. One call,
+<code>app.mcp()</code>, mounts a FastMCP server on an existing FastAPI application; <code>@mcp.tool</code> makes a Python
+function callable by an agent. The tutorial's second example stacks both decorators on one function
+so the same body serves an HTTP route and an agent tool. That example is the interesting part, and
+so is the warning that follows it.</p>
+<p><img alt="Three panels: the tutorial's two-decorator pattern, the documentation warning that FastAPI dependencies do not apply to MCP tools, and the dual-annotation fix" loading="lazy" src="/research/img/2026-12-27-one-function-two-front-doors.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own documentation and tutorial source, read
+2026-12-27. The code is verbatim from <code>docs_src/mcp_/tutorial002.py</code> and <code>tutorial003.py</code>; the
+comments in panel C are mine.</em></p>
+<h2>What shipped</h2>
+<p>The release notes list exactly one feature for 0.169.0: MCP support via <code>app.mcp()</code> and FastMCP. The
+package index confirms a <code>mcp</code> extra, installed as <code>fastapi[standard,mcp]</code>. <code>app.mcp()</code> returns a
+FastMCP server mounted at <code>/mcp</code> by default, or at a path you pass. Tool schemas come from the
+function's docstring and type annotations, the same material FastAPI already uses to generate
+OpenAPI, so a correctly annotated application has most of what a tool definition needs already
+written.</p>
+<p>Clients connect over Streamable HTTP. For deployment on a public domain the docs require
+<code>FASTAPI_PUBLIC_URL</code>, because FastMCP validates the Host it is asked to serve.</p>
+<h2>The part worth reading twice</h2>
+<p>Five paragraphs after the reuse example, a warning block says two things.</p>
+<p>The first: <strong>by default, anyone who can reach the MCP server can call its tools.</strong> The second, in
+the project's own emphasis: <strong>FastAPI dependencies, including global dependencies, do not apply to
+MCP tools.</strong> The docs spell out the consequence — requiring authentication on <code>GET
+/items/{item}/stock</code> with a FastAPI dependency still leaves the <code>get_stock</code> tool open.</p>
+<p>So the pattern the tutorial recommends produces a function reachable two ways under two different
+security models, and the one you already wrote is not the one that governs the new door. Nothing
+fails, nothing warns at startup, and the route keeps passing whatever tests it had.</p>
+<p>The second half of the warning is sharper and easier to miss. A parameter declared with only
+FastAPI's <code>Depends()</code> may be exposed by FastMCP as <strong>an argument the client supplies.</strong> The docs name
+the case: a dependency that gets the current user. On the HTTP side that parameter is derived from a
+credential the framework validates; on the tool side it can become a value the caller sets. That is
+a different failure from "the tool is unauthenticated" — it is a parameter changing custody.</p>
+<p>The fix the docs give is <code>app.mcp(auth=...)</code> with a FastMCP authentication provider. It is
+documented, it works, and it is not the default.</p>
+<h2>The dependency mechanism, which is genuinely good</h2>
+<p>For dependencies rather than authentication, the third tutorial shows FastMCP's own <code>Depends</code>,
+imported as <code>MCPDepends</code>, declared on the same <code>Annotated</code> type as FastAPI's:</p>
+<pre><code class="language-python">Inventory = Annotated[
+    dict[str, int],
+    Depends(get_inventory),
+    MCPDepends(get_inventory),
+]
+</code></pre>
+<p>Both resolvers sit on one annotation. When HTTP calls the function, FastAPI resolves
+<code>Depends(get_inventory)</code>; when a tool call arrives, FastMCP resolves <code>MCPDepends(get_inventory)</code>.
+Either way the client supplies only <code>item</code>, and the dependency's return value lands in the same
+parameter. It is a neat answer to a real problem: one function, two injection systems, no branching
+in the body.</p>
+<p>It is also where the hazard lives. The second line is the thing you must remember, and omitting it
+is not an error — it produces the exposed-parameter behaviour the warning describes. Sub-dependencies
+have to resolve under both systems too, which the docs mention in one sentence and do not
+illustrate. A correct application and a dangerous one differ by one line inside a type alias.</p>
+<h2>Why this matters beyond one framework</h2>
+<p>The reuse story is the selling point: you have annotated functions, so you already have tools. That
+is true, and it is why the hazard generalises. Any framework that turns existing handlers into agent
+tools inherits the same question — <strong>does the new entry point carry the old one's authorization?</strong> —
+and the answer is usually no, because authorization in web frameworks is attached to the request
+pipeline rather than to the function.</p>
+<p>The honest reading of this release is that the documentation states the gap plainly and puts the
+remedy one argument away. The structural reading is that the default is open, the dangerous pattern
+is the one the tutorial demonstrates, and the warning is prose while the protection is code you have
+to write. Reversed defaults would cost one argument at the other end.</p>
+<h2>Sources</h2>
+<ul>
+<li>FastAPI MCP tutorial, from the project's repository source at
+  <a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs/en/docs/tutorial/mcp.md"><code>docs/en/docs/tutorial/mcp.md</code></a>
+  together with
+  <a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs_src/mcp_/tutorial002.py"><code>tutorial002.py</code></a>
+  and
+  <a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs_src/mcp_/tutorial003.py"><code>tutorial003.py</code></a>.</li>
+<li><a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs/en/docs/release-notes.md">Release notes</a>,
+  0.169.0 entry, and the <a href="https://pypi.org/pypi/fastapi/json">package index record</a> giving the
+  upload time and the <code>mcp</code> extra.</li>
+<li><code>tutorial001.py</code> was not read; the FastMCP documentation it links to for authentication providers,
+  dependency injection and server features was not read, so nothing here describes what those
+  providers actually check. Nothing was installed or run.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/fastmcp-skills-over-mcp/">FastMCP 4.2: serve agent skills from the MCP server</a><span class="label">R091 · Agent principles and patterns</span><span class="why">the same MCP server library seen from the other end - serving skills on its own there, mounted inside a web framework here and inheriting none of its authorization.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/startup-resources-stop-being-globals/">Startup resources stop being globals: scope as a parameter on dependency injection</a><span class="label">R718 · Infrastructure for agents at scale</span><span class="why">the same framework, the same dependency-injection system, and the feature that gives it a second resolver the first one does not know about.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-switch-nothing-reads/">The switch nothing reads: an MCP tool surface whose refusals are code and whose consent is prose</a><span class="label">R1120 · Agent principles and patterns</span><span class="why">refusals in code and consent in prose, now in a mainstream framework: the warning is documentation and the protection is an argument you must pass.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/http-200-is-not-a-verdict/">HTTP 200 is not a verdict: what a reverse proxy can and cannot know about an MCP tool call</a><span class="label">R1007 · Agent principles and patterns</span><span class="why">both ask what a layer can know about an MCP call it is carrying - there a reverse proxy could not see the verdict, here the HTTP pipeline cannot see the tool call at all.</span></li></ul><p><a href="/research/map/#R1170">See R1170 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

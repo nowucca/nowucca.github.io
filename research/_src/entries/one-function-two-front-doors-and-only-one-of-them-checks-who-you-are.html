@@ -1,0 +1,77 @@
+<p>FastAPI 0.169.0, released 2026-12-27, adds MCP support as its single feature. One call,
+<code>app.mcp()</code>, mounts a FastMCP server on an existing FastAPI application; <code>@mcp.tool</code> makes a Python
+function callable by an agent. The tutorial's second example stacks both decorators on one function
+so the same body serves an HTTP route and an agent tool. That example is the interesting part, and
+so is the warning that follows it.</p>
+<p><img alt="Three panels: the tutorial's two-decorator pattern, the documentation warning that FastAPI dependencies do not apply to MCP tools, and the dual-annotation fix" loading="lazy" src="/research/img/2026-12-27-one-function-two-front-doors.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own documentation and tutorial source, read
+2026-12-27. The code is verbatim from <code>docs_src/mcp_/tutorial002.py</code> and <code>tutorial003.py</code>; the
+comments in panel C are mine.</em></p>
+<h2>What shipped</h2>
+<p>The release notes list exactly one feature for 0.169.0: MCP support via <code>app.mcp()</code> and FastMCP. The
+package index confirms a <code>mcp</code> extra, installed as <code>fastapi[standard,mcp]</code>. <code>app.mcp()</code> returns a
+FastMCP server mounted at <code>/mcp</code> by default, or at a path you pass. Tool schemas come from the
+function's docstring and type annotations, the same material FastAPI already uses to generate
+OpenAPI, so a correctly annotated application has most of what a tool definition needs already
+written.</p>
+<p>Clients connect over Streamable HTTP. For deployment on a public domain the docs require
+<code>FASTAPI_PUBLIC_URL</code>, because FastMCP validates the Host it is asked to serve.</p>
+<h2>The part worth reading twice</h2>
+<p>Five paragraphs after the reuse example, a warning block says two things.</p>
+<p>The first: <strong>by default, anyone who can reach the MCP server can call its tools.</strong> The second, in
+the project's own emphasis: <strong>FastAPI dependencies, including global dependencies, do not apply to
+MCP tools.</strong> The docs spell out the consequence — requiring authentication on <code>GET
+/items/{item}/stock</code> with a FastAPI dependency still leaves the <code>get_stock</code> tool open.</p>
+<p>So the pattern the tutorial recommends produces a function reachable two ways under two different
+security models, and the one you already wrote is not the one that governs the new door. Nothing
+fails, nothing warns at startup, and the route keeps passing whatever tests it had.</p>
+<p>The second half of the warning is sharper and easier to miss. A parameter declared with only
+FastAPI's <code>Depends()</code> may be exposed by FastMCP as <strong>an argument the client supplies.</strong> The docs name
+the case: a dependency that gets the current user. On the HTTP side that parameter is derived from a
+credential the framework validates; on the tool side it can become a value the caller sets. That is
+a different failure from "the tool is unauthenticated" — it is a parameter changing custody.</p>
+<p>The fix the docs give is <code>app.mcp(auth=...)</code> with a FastMCP authentication provider. It is
+documented, it works, and it is not the default.</p>
+<h2>The dependency mechanism, which is genuinely good</h2>
+<p>For dependencies rather than authentication, the third tutorial shows FastMCP's own <code>Depends</code>,
+imported as <code>MCPDepends</code>, declared on the same <code>Annotated</code> type as FastAPI's:</p>
+<pre><code class="language-python">Inventory = Annotated[
+    dict[str, int],
+    Depends(get_inventory),
+    MCPDepends(get_inventory),
+]
+</code></pre>
+<p>Both resolvers sit on one annotation. When HTTP calls the function, FastAPI resolves
+<code>Depends(get_inventory)</code>; when a tool call arrives, FastMCP resolves <code>MCPDepends(get_inventory)</code>.
+Either way the client supplies only <code>item</code>, and the dependency's return value lands in the same
+parameter. It is a neat answer to a real problem: one function, two injection systems, no branching
+in the body.</p>
+<p>It is also where the hazard lives. The second line is the thing you must remember, and omitting it
+is not an error — it produces the exposed-parameter behaviour the warning describes. Sub-dependencies
+have to resolve under both systems too, which the docs mention in one sentence and do not
+illustrate. A correct application and a dangerous one differ by one line inside a type alias.</p>
+<h2>Why this matters beyond one framework</h2>
+<p>The reuse story is the selling point: you have annotated functions, so you already have tools. That
+is true, and it is why the hazard generalises. Any framework that turns existing handlers into agent
+tools inherits the same question — <strong>does the new entry point carry the old one's authorization?</strong> —
+and the answer is usually no, because authorization in web frameworks is attached to the request
+pipeline rather than to the function.</p>
+<p>The honest reading of this release is that the documentation states the gap plainly and puts the
+remedy one argument away. The structural reading is that the default is open, the dangerous pattern
+is the one the tutorial demonstrates, and the warning is prose while the protection is code you have
+to write. Reversed defaults would cost one argument at the other end.</p>
+<h2>Sources</h2>
+<ul>
+<li>FastAPI MCP tutorial, from the project's repository source at
+  <a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs/en/docs/tutorial/mcp.md"><code>docs/en/docs/tutorial/mcp.md</code></a>
+  together with
+  <a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs_src/mcp_/tutorial002.py"><code>tutorial002.py</code></a>
+  and
+  <a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs_src/mcp_/tutorial003.py"><code>tutorial003.py</code></a>.</li>
+<li><a href="https://raw.githubusercontent.com/fastapi/fastapi/master/docs/en/docs/release-notes.md">Release notes</a>,
+  0.169.0 entry, and the <a href="https://pypi.org/pypi/fastapi/json">package index record</a> giving the
+  upload time and the <code>mcp</code> extra.</li>
+<li><code>tutorial001.py</code> was not read; the FastMCP documentation it links to for authentication providers,
+  dependency injection and server features was not read, so nothing here describes what those
+  providers actually check. Nothing was installed or run.</li>
+</ul>
