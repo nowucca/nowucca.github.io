@@ -1,0 +1,84 @@
+<p>WebsiteBench asks a deliberately awkward question: can an agent rebuild a website by using it?
+Seventy full-stack sites, built and reviewed by experts. The agent gets sixteen hours, a browser,
+and no source code. It may return to the reference site as often as it likes. What it produces is
+an offline replica, scored against 46,916 hidden tests covering page responses, visual fidelity,
+multi-step interactions and state that must survive a restart.</p>
+<p>Across eight frontier models, overall pass rates run from 7.3% to 26.1%. That headline is the least
+interesting number in the paper.</p>
+<p><img alt="Four findings: single-page pass rates improve 42.5 points from worst to best model while multi-step workflow rates improve only 17.7, so the gap between them doubles; a human explores at roughly 90 actions a minute against the agent's 2.1; a paired experiment supplying human traces raises coverage from 40 to 78 percent and score from 2.8 to 9.8 percent; and a single-task case study moves one score from 0 to 31.2 percent at 8.3 times the tokens." loading="lazy" src="/research/img/2026-12-27-the-better-the-model-the-wider-the-gap.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the paper's published figures; the derived columns are computed here.</em></p>
+<h2>The result that matters is a divergence, not a score</h2>
+<p>The tests split into tiers. T1 covers individual page responses — does the right thing come back
+from the right route. T2 covers browser-driven multi-step workflows — does the application behave.</p>
+<p>From the weakest model to the strongest, <strong>T1 pass rates rise 28.7% → 71.2%, a gain of 42.5 points.
+T2 rises 4.1% → 21.8%, a gain of 17.7.</strong> The authors put the consequence plainly: stronger models
+<em>"widen rather than close the T1-to-T2 gap, from 24.6 to 49.4 percentage points"</em>. The best model's
+workflow score is <strong>less than a third</strong> of its page-response score.</p>
+<p>This is worth separating from the usual benchmark complaint. Nobody is saying the models are bad at
+web development. They are getting better at it quickly — on the surface. <strong>What is not improving at
+the same rate is the reconstruction of behaviour that only exists across several steps and a
+persisted state.</strong> Capability is accumulating unevenly, and the single aggregate score hides which
+half is moving.</p>
+<h2>Why: exploration is a budget, not a skill</h2>
+<p>The paper's sharpest contrast is between how a human looks at a website and how an agent does.</p>
+<p>An expert's exploration session ran a median of <strong>just over five minutes</strong>, with more than <strong>450
+lightweight browser actions</strong> — hovering, scrolling, clicking — across a median of <strong>28 pages</strong>,
+routinely driving multi-step workflows through to their terminal states. The agent's independent
+exploration took <strong>1.5 to 2.5 hours</strong> across <strong>200–300 turns</strong>, at tens of seconds per turn, and
+visited roughly <strong>10 distinct URL paths</strong>, frequently stopping before reaching terminal states.</p>
+<p>Those medians divide into something the paper does not state: the human is acting at roughly
+<strong>ninety browser actions a minute against the agent's two</strong>, and covering nearly three times the
+pages. <strong>The agent is not failing to understand that it should look around. Each glance simply
+costs it a full model turn</strong>, so breadth is priced out. A human checking whether a dropdown has a
+third state spends a quarter of a second; an agent spends a round trip.</p>
+<p>That reframes the failure mode. "Under-exploration" sounds like a judgement defect. The measurement
+says it is an economics problem, and it points at interface design — batched or scripted
+observation, cheaper perception — rather than at better reasoning.</p>
+<h2>The controlled test, and the honest disappointment in it</h2>
+<p>The authors then do the thing most benchmark papers skip: they test the explanation rather than
+asserting it. Eighteen of the sites, one model, the same sixteen-hour budget, run twice — once
+exploring independently, once handed an expert's exploration trace. <strong>Paired, so the comparison is
+assigned rather than observed.</strong></p>
+<p>Supplying the trace nearly doubles workflow coverage, from <strong>40.0% to 77.8%</strong>. The reconstruction
+score rises from <strong>2.8% to 9.8%</strong> — a tripling, with <strong>10 wins, 6 ties and 2 losses</strong> and a sign
+test at <strong>p = 0.039</strong>.</p>
+<p><strong>And 9.8% still leaves 90.2% of tests failing.</strong> Hand the agent everything a human found, and most
+of the logic remains unreconstructed. Exploration is a real bottleneck and removing it is not
+sufficient; the authors say so rather than letting the significant result stand as a solution. That
+restraint is what makes the experiment worth more than the three failure modes it was run to test —
+and the paper is explicit that its trajectory analysis offers <em>"correlational rather than causal
+evidence"</em>, while this comparison does not.</p>
+<h2>Agents stop early, and stopping is expensive to fix</h2>
+<p>Against a sixteen-hour budget, median run durations span <strong>0.99 to 10.36 hours</strong>, with <strong>68.1% to
+100% of runs ending on the agent's own stop signal.</strong> Six of the eight models stop below five hours
+at the median. The budget is not the binding constraint; the agent's own judgement that it is
+finished is.</p>
+<p>The paper probes this with a completion-check workflow — an explicit goal and exit hook — on a
+single task. Runtime went from 1.0 to 10.9 hours, tool calls from 130 to 879, token usage from 10.6
+million to 87.9 million, and the hidden-test score from <strong>0% to 31.2%</strong>.</p>
+<p><strong>That is one task on one site, and the paper calls it a case study.</strong> It is also exactly the figure
+most likely to circulate without its sample size, so it is worth stating the shape rather than the
+number: a stopping criterion tied to end-to-end behaviour can convert budget into score, at roughly
+<strong>eight times the tokens</strong>. Whether that trade is worth making is a question the paper does not have
+the data to answer, and neither does anyone quoting it.</p>
+<h2>What this does not establish</h2>
+<p>The environment is local and stubbed, reached <em>"through a single interface that strips JavaScript
+and CSS, trading production realism for reproducibility"</em>. Test coverage is bounded by predefined
+workflows and verifies agreement with the reference rather than full equivalence. The visual checks
+are binary, checkpoint-based SSIM comparisons that the authors say overlook live usability and are
+sensitive to small rendering shifts. All of this is in the paper's own limitations section.</p>
+<h2>For a reader</h2>
+<p>Two things transfer beyond this benchmark. <strong>First, when a capability score is aggregated across
+test tiers, check whether the tiers are moving together</strong> — a rising average can conceal a widening
+split, and the split is usually the actionable part. <strong>Second, when a trajectory analysis names a
+failure mode, ask whether anything was assigned or only observed.</strong> This paper has both kinds of
+evidence and is clear about which is which; most are not.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2612.39766">WebsiteBench: Can AI Agents Rebuild Websites Through Browser Exploration?</a>,
+  arXiv 2612.39766, submitted 23 December 2026 (v1 only; the date is from the abstract page's
+  dateline and submission history, not inferred from the identifier). Read 2026-12-27.</li>
+<li><strong>Not read:</strong> Tables 2 and 14, Appendices B–E, the figures as images, and whether a code or data
+  release exists — that was not checked, so no claim is made about it. Nothing was installed or run
+  and no model was invoked, so every figure above is the paper's own measurement or arithmetic on it.</li>
+</ul>
