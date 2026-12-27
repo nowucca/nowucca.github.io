@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Twenty-three dollars a second, or a hundred and thirteen · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1173 · Agent architecture › Context economics and caching</span>
+  <h1>Twenty-three dollars a second, or a hundred and thirteen</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-27</span><span>Summarized 2026-12-27</span></div>
+  <p><a href="https://raw.githubusercontent.com/NVlabs/nanolize/main/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">token-cost</span><span class="tag">measurement</span><span class="tag">multi-agent</span><span class="tag">generative-video</span><span class="tag">open-source</span><span class="tag">gpu-cost</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>NVIDIA's <code>nanolize</code> repository ships <code>nano-code2video</code>: a skill that helps a single coding agent
+write Python which builds 3D scenes, and a harness that splits building, lighting, review and
+rendering across many agent sessions and a Slurm cluster. Apache-2.0, 4,010 stars, pushed the
+morning this was read.</p>
+<p>The interesting thing is not the architecture. It is that the README publishes <strong>what each film
+cost</strong>, in a table, in dollars.</p>
+<p><img alt="A seven-row table of films with length, agent count, tokens, model cost and GPU hours as published, plus two computed columns showing dollars per second of output ranging from $23.04 to $112.97 and GPU hours per second from 0.85 to 18.28" loading="lazy" src="/research/img/2026-12-27-twenty-three-dollars-a-second.png" style="max-width:100%;height:auto"/></p>
+<p><em>Columns one to six are transcribed from the repository's README; the
+final two columns are division performed here and appear nowhere in the source.</em></p>
+<h2>The column that was missing everywhere else</h2>
+<p>A recurring absence in agent systems is the per-unit price. Projects meter themselves carefully —
+per-call ledgers, token counters, job identifiers — and then cannot say what one finished artifact
+cost, usually because the work was done on a subscription or because nobody performed the division.</p>
+<p>This project simply states it. Seven films, each with length, agent count, token count, <strong>model cost
+in dollars</strong> and GPU hours, linked to the code branch that produced it. Whatever else is arguable,
+<strong>the bill is on the table</strong>, and that is rare enough to be the headline.</p>
+<h2>What division adds</h2>
+<p>Two columns are missing, and both are one operation away.</p>
+<p><strong>Cost per second of finished film ranges from $23.04 to $112.97 — a 4.9x spread.</strong> Four of the
+seven films cluster tightly between $23 and $25 a second, which looks like a real unit economic.
+The three that do not are the two longest and most elaborate — and <em>Rally in the Rain</em>, which is the
+outlier on every axis.</p>
+<p><strong>GPU hours per second of output ranges from 0.85 to 18.28 — a 21.6x spread.</strong> That is a much wider
+spread than the dollar figure, and it tells a different story: model fees scale roughly with
+ambition, while render cost depends on what the scene happens to contain. Rain, reflections and
+volumetrics are expensive to ray-trace in a way that has nothing to do with how many agents wrote
+the code.</p>
+<p>In total: <strong>390 seconds of finished film for $22,520.48</strong>, a mean of $57.74 a second.</p>
+<p>One more division is worth doing, because it inverts an assumption. <strong>Cost per agent runs from $0.92
+to $8.77</strong>, and the film with by far the most agents — Apollo 11, at 14,271 for 232 seconds — sits
+near the cheap end at about $1.03 an agent, while <em>Rally in the Rain</em>, with 515, is the dearest at
+$8.77. More agents did not mean more money per agent; Apollo 11 is in fact the second most
+expensive film per second of output. Agent count is tracking how finely the work was subdivided,
+not how much was spent.</p>
+<h2>The row everybody is quoting is the worst one</h2>
+<p><em>Rally in the Rain</em> is the film being repeated: 515 agents, 6.28 billion tokens, $4,518.60, 731 GPU
+hours, forty seconds.</p>
+<p>Every one of those numbers is correct. It is also <strong>the most expensive second of film in the table,
+by 4.9x over the cheapest, and the worst GPU utilisation in it - 8.5x the next worst row and 21.6x the best.</strong> It is the
+row a reader should be least impressed by on value, and it circulates because its absolute
+magnitudes are the largest.</p>
+<p><strong>This is worth a habit rather than a complaint: when a single row of a published table is the one
+in circulation, compute the table's own ratios and see where that row falls.</strong> A number can be
+simultaneously accurate, representative of nothing, and the one everyone has memorised.</p>
+<h2>What the project says and what was said about it</h2>
+<p>The architecture claim holds: the README describes agents writing code to build Blender scenes,
+animate cameras and sync sound, with a harness coordinating build, comparison and render on a
+cluster. Scene construction by generated program rather than by image generation is a genuinely
+different approach, and it implies properties — inspectable intermediates, re-renderable output,
+editable scene files — that a frame-generating model does not have.</p>
+<p>But those properties are an inference, not a quotation. <strong>The words "diffusion", "pixel", "artist"
+and "editable" do not appear in the README at all</strong>, and neither does any comparison to another
+organisation's unreleased work. The implications may well be true and the technical report may state
+them; they are not attributed to the project here on the strength of a secondary summary.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://raw.githubusercontent.com/NVlabs/nanolize/main/README.md"><code>NVlabs/nanolize</code> README</a>,
+  read 2026-12-27, including the full seven-row film table transcribed above.
+  Repository metadata — 4,010 stars, 306 forks, 18 open issues, Python, Apache-2.0, created
+  2026-12-04, last pushed 2026-12-27 — from GitHub's repository search API the same day, so the
+  Published date here is a read date.</li>
+<li><strong>Not read:</strong> the linked technical report, the project and documentation pages, the per-film blog
+  posts, the seven <code>code2video-*</code> branches, and the skill and harness sources. No measurement here
+  is independent of the README's own table, and nothing was installed, built or run.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/twelve-gates-three-takes-and-a-fresh-agent-in-twenty-nine-minutes/">Twelve gates, three takes, and a fresh agent in twenty-nine minutes</a><span class="label">R1167 · Agent principles and patterns</span><span class="why">the exact counter-example one day apart: there a per-call ledger carried an estimate on every line beside an empty price column because nobody divided; here the division is published per artifact</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-half-of-the-ledger-with-no-price/">The half of the ledger with no price: measuring cyber agents in dollars where dollars exist</a><span class="label">R1040 · Agent principles and patterns</span><span class="why">both are about which half of a ledger carries a price; this one prices the whole of it and leaves only the derived ratios to the reader</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-model-eight-harnesses-four-on-the-frontier/">One model, eight harnesses: four on the frontier, four dominated</a><span class="label">R1166 · Agent principles and patterns</span><span class="why">same technique applied to a different table - take the published rows into a script and recompute, and the row being quoted turns out not to be the one the data favours</span></li><li style="--c:var(--t6)"><a class="to" href="/research/what-the-wrapper-was-worth/">Same model, same emails: measuring what a harness is worth, and the setting where more thinking made it worse</a><span class="label">R1092 · Agent principles and patterns</span><span class="why">both ask what a harness is worth in money rather than in capability, and both find the answer is not proportional to how much machinery was involved</span></li></ul><p><a href="/research/map/#R1173">See R1173 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
