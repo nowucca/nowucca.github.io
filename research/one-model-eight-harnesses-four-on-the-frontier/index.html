@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One model, eight harnesses: four on the frontier, four dominated · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1166 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>One model, eight harnesses: four on the frontier, four dominated</h1>
+  <div class="entry-meta"><span>MiniMax</span><span>Published 2026-12-08</span><span>Summarized 2026-12-27</span></div>
+  <p><a href="https://arxiv.org/abs/2612.13801" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agents</span><span class="tag">benchmarks</span><span class="tag">harness</span><span class="tag">efficiency</span><span class="tag">tokens</span><span class="tag">evaluation</span></div>
+</header>
+<article class="article"><p>Hold the model fixed and swap the scaffolding around it, and the scores barely move while the token
+bill varies nearly threefold. That is the useful result, and it is cleaner than the headline drawn
+from it.</p>
+<p>As of 2026-12-27. Source: <a href="https://arxiv.org/abs/2612.13801">MiniMax Code: Harness Engineering for Agent Efficiency</a>
+(arXiv 2612.13801v1, submitted 8 December 2026). Sections 1, 4.3, 6.1, 6.2 and 6.5 read, including Table 15 and the Figure 26
+discussion in full; sections 2, 3, 5 and the appendices <strong>not</strong> read, so nothing here rests on the
+mechanism chapters that make up most of the paper. The work is published by the vendor of one of
+the eight systems compared, which is the first thing to know about it.</p>
+<p><img alt="One model, eight harnesses: four on the frontier, four dominated" loading="lazy" src="/research/img/2026-12-27-four-on-the-frontier-four-dominated.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the paper's Table 15. Scores, token columns and confidence intervals are the
+paper's; the dominance column, the task-count conversion and the evidential-standards panel are
+this summary's.</em></p>
+<h2>The design, which is the contribution</h2>
+<p>Most public benchmarks vary the model and hold the scaffolding implicit. This inverts it: <strong>one M4
+checkpoint, frozen verifiers, 230 curated tasks spanning software engineering, terminal and
+collaborative work, computer and artifact use, cybersecurity, deep web search, tool-assisted
+reasoning and multimodal understanding, and eight coding-agent harnesses each under its native
+default configuration.</strong></p>
+<p>That isolation is worth more than any number it produces. A leaderboard sorted by solved tasks
+cannot see the axis this varies, because the thing it varies is the part leaderboards hold constant.</p>
+<h2>What the table says</h2>
+<p>Scores among the top six harnesses span <strong>1.31 points</strong> (58.18% to 56.87%). Candidate tokens per
+assigned task range from <strong>17.35M to 48.23M — a factor of 2.78.</strong> The paper's own summary is that
+its harness matches the leader's score on 57.1% fewer tokens, and that figure reproduces exactly
+from the table.</p>
+<p><strong>Working out dominance, which the paper does not tabulate, the frontier has four points, not one.</strong>
+The top scorer leads on quality at 2.8× the tokens. The vendor's own harness sits at 57.59% on
+20.68M. A fourth, <code>omp</code>, holds the frontier by 0.05 points. And <strong>standalone <code>pi</code> uses 16.1% fewer
+tokens again than the vendor's harness</strong> — the fewest of all eight — for 3.4 points less score.
+Four of the eight are strictly dominated: beaten by some other harness on both axes at once.</p>
+<p>So "the harness sets the bill" is well supported, and it is supported at least as strongly by the
+cheapest system as by the one the paper is named after. <strong>A reader who takes away a single
+comparison takes away less than the table contains.</strong></p>
+<h2>The asymmetry worth noticing</h2>
+<p>The paper is careful about quality and silent about the uncertainty in cost.</p>
+<p>Every quality difference is reported with a paired task-cluster bootstrap interval, and <strong>every one
+spans zero</strong>: −0.59 points [−3.65, +2.46] against the leader, −0.05 [−3.93, +3.76], +0.62, +0.69 and
++0.71 against the other top-tier peers, all with intervals several points wide in both directions.
+That is an honest non-inferiority result, and it is a real one: <strong>the data cannot separate the top
+six harnesses on quality in either direction.</strong> The paper says so.</p>
+<p>The token differences carry <strong>no interval in this table at all</strong>, and the caption discloses a single
+snapshot, a single run. The headline therefore pairs a difference the authors explicitly call
+unresolvable with one whose uncertainty is simply not quantified. <strong>The 2.78× spread is almost
+certainly real — it is far too large to be noise on this scale — but "almost certainly" is an
+inference the reader has to supply.</strong></p>
+<p>To scale the quality numbers: 0.59 points on 230 tasks is roughly <strong>1.4 tasks</strong>, and the whole
+1.31-point top-six spread is about <strong>three</strong>. Rankings inside that band, on one run, are not
+information.</p>
+<h2>What is being compared, precisely</h2>
+<p>Each harness runs at its <strong>native default</strong>. That is the right control for comparing products as
+shipped — it is what a user gets — and it is emphatically not a measurement of achievable
+efficiency. A default tuned for thoroughness and one tuned for token economy are different
+<strong>operating points</strong>, not different ceilings. Nothing here shows that the expensive harness could
+not be configured down, or that the cheap one could be configured up without losing its score.</p>
+<p>Two further limits the paper discloses: execution failures score zero, and one trailing in-flight
+task is excluded from the score for two of the harnesses (229/230) while the per-task token columns
+divide by all 230. Both are small, both are stated.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When comparing agent systems, fix the model and vary the scaffolding, or you cannot attribute the
+  difference. Most leaderboards hold constant exactly the variable that matters here.</li>
+<li>Read a Pareto claim by computing dominance across the whole table. A paper naming one frontier
+  point is not wrong, but the frontier usually has several, and one of them may be a system nobody
+  is promoting.</li>
+<li>Check whether the headline's two halves are evidenced to the same standard. Intervals on the
+  claim that favours nobody and none on the claim that favours the author is a pattern, even when
+  each half is individually honest.</li>
+<li>Convert percentage-point gaps into task counts before ranking anything. A one-point lead over a
+  few hundred tasks is a handful of items and a single run cannot resolve it.</li>
+<li>Ask whether a comparison of defaults is being read as a comparison of capabilities. Shipped
+  configuration is a legitimate thing to measure and a different thing from what is achievable.</li>
+<li>Track tokens per accepted unit of work, not per run. A harness that retries cheaply and one that
+  succeeds expensively look different per run and can be identical per accepted patch.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-that-decides-least/">The harness that decides least: a shell, a memory file and a meter</a><span class="label">R495 · Agent principles and patterns</span><span class="why">the two halves of the same question - one freezes the model and varies the harness, the other varies the model and hands the harness&#x27;s decisions to it.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/one-win-in-five-rows/">DeepSeek-V4.1-Flash-1214: one win in five rows, and a Pareto chart sharper than the prose around it</a><span class="label">R851 · Infrastructure for agents at scale</span><span class="why">a vendor Pareto chart read against the prose around it, the same exercise of recomputing a frontier the publisher summarised in its own favour.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/one-writer-eight-advisers/">One writer, eight advisers: a manager agent over eight coding-agent CLIs</a><span class="label">R522 · Agent architecture</span><span class="why">the same population of coding-agent CLIs, treated there as seats a manager agent drives and here as the experimental variable.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-line-is-a-request-a-failing-build-is-a-check/">A line is a request; a failing build is a check</a><span class="label">R1165 · AI-built software and its verification</span><span class="why">where a check sits relative to the agent&#x27;s loop is the design question underneath the token spread this table measures.</span></li></ul><p><a href="/research/map/#R1166">See R1166 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
