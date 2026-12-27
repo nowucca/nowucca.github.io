@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A line is a request; a failing build is a check · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1165 · AI-built software and its verification › Agent delivery workflows</span>
+  <h1>A line is a request; a failing build is a check</h1>
+  <div class="entry-meta"><span>Addy Osmani</span><span>Published 2026-12-27</span><span>Summarized 2026-12-27</span></div>
+  <p><a href="https://www.linkedin.com/in/addyosmani/" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/addy-osmani/">Addy Osmani</a></p>
+  
+  <div class="tags"><span class="tag">agents</span><span class="tag">gates</span><span class="tag">testing</span><span class="tag">documentation</span><span class="tag">workflow</span><span class="tag">practice</span></div>
+</header>
+<article class="article"><p>A short practice note on what to do the moment you catch an agent's mistake: fix the error, then
+fix the process that let it through, by moving the catch as early as it will go.</p>
+<p>As of 2026-12-27. Source: a LinkedIn post by Addy Osmani (Member of Technical Staff at Anthropic),
+no article, repository or measurement is linked, and the post is the whole
+artifact. It carries no data, so nothing below is a claim about effectiveness. The author works on
+the coding agent the advice concerns, which is worth knowing when reading it: it is a practitioner
+report from inside, not an independent evaluation.</p>
+<p><img alt="A line in the instruction file is a request; a failing build is a check" loading="lazy" src="/research/img/2026-12-27-a-line-is-a-request-a-failing-build-is-a-check.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the post. The ladder and the prompt clause are the author's; the ordering
+rationale, the worked case in panel B and the gaps in panel C are this summary's reading.</em></p>
+<h2>The loop</h2>
+<p>An agent adds an endpoint and omits the permission check. You catch it in review; it adds the check.
+The defect is fixed and nothing else is. Next week, a different endpoint, the same omission.</p>
+<p>The move is to treat the catch itself as the thing to relocate. Ask for a check that would have
+caught it earlier — here, a test that fails for any endpoint without a permission check, running in
+CI — so that next time the agent sees the failure and fixes it before a human spends attention on
+it. <strong>The error is the symptom; the absence of an earlier signal is the defect.</strong></p>
+<h2>The ladder, and why the ordering is what it is</h2>
+<p>A type or a lint rule beats a test, because the agent learns of the mistake as soon as it runs the
+checker rather than at the end of a run. For hard concurrency, the check can move earlier still — to
+the design, expressed formally before any code exists. And the line that gives the practice its
+name: <strong>a line in the instruction file is a request; a failing build is a check.</strong></p>
+<p>The ordering is by <strong>when the signal arrives</strong>, not by how strong the rule is. A test and a lint
+rule may encode the same constraint, but a lint error surfaces while the agent is still working,
+inside the loop it is already running, whereas a test failure arrives at the end and a review
+comment arrives after it has stopped. Earlier is better because it closes the loop without a human
+in it.</p>
+<p>The instruction file sits outside this ordering rather than at the bottom of it. It is not a weak
+check; it is <strong>not a check at all</strong>. It is read as prose by something that may or may not act on it,
+and no run fails when it is ignored. That distinction drives the one disposal rule the post gives:
+write to the instruction file only for what a check cannot do — project context, subjective
+decisions — and <strong>delete a line once a check covers it</strong>.</p>
+<h2>The clause that makes it work, and the case for it</h2>
+<p>The prompt template ends with a demand: show me that it fails without your fix. The post flags this
+as the part not to skip. It is right, and the reason is stronger than the post makes it.</p>
+<p><strong>A check written to catch a defect you have already fixed can pass for the wrong reason, and a
+passing check is indistinguishable from a check that cannot fail.</strong> An agent asked to add a test
+after the fix is in place has every incentive to write something green and plausible, and no
+feedback telling it the test is inert.</p>
+<p>One worked case: a graph-library conversion function was covered by ten tests. Every
+one asserted about the function's output; the defect was that the function mutated its input. Not a
+coverage gap — a structural blindness, invisible to the suite that existed no matter how many more
+output assertions were added. Seeing a check fail for the reason you wrote it is the only cheap way
+to tell a real check from a decorative one, and it costs one agent turn.</p>
+<h2>Where it is thinner than it reads</h2>
+<p><strong>There is no measurement.</strong> No defect rates, no before-and-after, nothing reproducible. The post
+does not claim otherwise, and a practice note is a legitimate thing to publish — but the advice
+should be adopted as a plausible discipline, not as a demonstrated improvement.</p>
+<p><strong>There is no stopping rule.</strong> Every caught error becomes a permanent CI check, so the suite grows
+monotonically, and nothing says when a check has earned its runtime or its maintenance. Teams that
+have run this pattern without agents know the end state: a slow suite full of regression tests for
+bugs nobody could reintroduce, each individually justified. The disposal rule runs one way only
+— instruction lines get deleted once a check covers them — and says nothing about retiring checks.</p>
+<p><strong>Not every mistake generalises.</strong> The permission-check example is ideal: a property that should
+hold across a whole class of endpoints, cheaply expressible. A one-off misreading of a requirement
+is not, and a check written for it encodes a specific past confusion as a permanent constraint. The
+post offers no test for which is which, and the question "would this have caught a <em>different</em>
+instance of the same mistake" is the one that separates them.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When you catch an agent error, ask what would have caught it before you did, and add that. Fixing
+  only the instance leaves the process unchanged.</li>
+<li>Prefer the earliest mechanism that can express the constraint: design check, then type or lint
+  rule, then test, then review. Order by when the signal arrives, not by rule strength.</li>
+<li>Never accept a new check you have not seen fail. Require the failing run before the fix is
+  reapplied; a check that has only ever been green is unverified.</li>
+<li>Before adding a check, ask whether it would catch a different instance of the same mistake. If
+  not, you are encoding one past confusion as a permanent constraint.</li>
+<li>Treat instruction-file lines as requests, not guarantees. Move anything mechanically checkable to
+  a mechanism that fails a run, and delete the line once it is covered.</li>
+<li>Give the growing check suite its own review. Budget runtime, and retire checks for defects the
+  current design makes unreachable.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/splitting-the-instruction-file/">Splitting the instruction file: which rules a binary can enforce</a><span class="label">R424 · Agent principles and patterns</span><span class="why">the same split between mechanically enforceable rules and prose that must stay prose - one classifies the rules already written, the other generates new checks from caught errors and gives the disposal rule the linter does not.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/claude-code-team-verification/">How the Claude Code team verifies agent-written code</a><span class="label">R182 · AI-built software and its verification</span><span class="why">the same author on the verification infrastructure this practice feeds; observe-mode gates and pruned rules are where a relocated check ends up.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/one-function-in-none-out/">One function in, none out</a><span class="label">R1150 · Infrastructure for agents at scale</span><span class="why">ten output assertions that could not see an input mutation, which is what a check nobody watched fail looks like from outside.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/published-2024-modified-2026-and-only-one-date-is-on-the-page/">Published 2024, modified 2026, and only one date is on the page</a><span class="label">R1164 · Knowledge for agents</span><span class="why">a line in a document is a request whether or not anyone revises it; both turn on what a reader or a model is merely asked to do rather than made to do.</span></li></ul><p><a href="/research/map/#R1165">See R1165 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
