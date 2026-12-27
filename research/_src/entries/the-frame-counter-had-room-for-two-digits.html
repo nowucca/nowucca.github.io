@@ -1,0 +1,68 @@
+<p>In 2005 Raymond Chen named the Windows XP change he was proudest of: capping the frame rate in 3D
+Pinball so it stopped consuming an entire CPU. The post is about seven hundred words. Three of its
+sentences are worth more than most performance write-ups ten times the length.</p>
+<p><img alt="Three panels: a two-digit frame-rate display against a measured rate over one million; the 120 fps cap taking CPU from 100 percent to 1 percent; and the win stated as another process's printing speed" loading="lazy" src="/research/img/2026-12-27-room-for-two-digits.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the post, read 2026-12-27. The bracketed two-digit field is an
+illustration of the post's own sentence, not a screenshot; the 100%-to-1% pair is quoted as written
+and is plainly rounded.</em></p>
+<h2>The instrument was built around a guess</h2>
+<p>Pinball was written for Windows 95 with a render loop that painted frames as fast as it could. The
+checked build could display a frames-per-second counter, and — this is the sentence —
+<strong>the authors reserved room in it for two digits.</strong></p>
+<p>That field size was a prediction. On the hardware they had, a two-digit answer was the right shape
+of answer, and sizing the display to it was reasonable. Years later, on faster processors, the real
+rate was <strong>over one million frames per second</strong>: four orders of magnitude past what the readout
+could express.</p>
+<p>So the one piece of instrumentation that existed specifically to answer this question had the wrong
+answer designed into it. Anyone who had looked at the counter in the intervening years would have
+seen a plausible-looking two-digit number and concluded nothing was wrong.</p>
+<p><strong>The transferable form: a display width, a field type, a bucket range or an axis maximum is an
+assumption about the answer, and it stops being true at a different time from the code around it.</strong>
+The family is wide — a gauge whose top bucket is <code>&gt;100ms</code> in a system that now has 9-second
+outliers, a percentage column that silently clamps, a counter that wraps, a log line truncated at
+the length the message used to be. Each is invisible in exactly the situation it was built for, and
+each fails toward <em>looks normal</em> rather than toward an error.</p>
+<p><strong>The check, and it costs one question per instrument: if this value were a thousand times larger,
+what would I see?</strong> Where the honest answer is "about the same thing", the instrument is not
+measuring, it is reassuring.</p>
+<h2>What the fix actually bought</h2>
+<p>Chen added a limiter at <strong>120 frames per second</strong>, and reports CPU usage dropping from <strong>100% to
+1%</strong>.</p>
+<p>The work being removed was entirely real — the loop genuinely rendered those frames. It simply had
+no effect, because no display could show them. <strong>Correct code, executed successfully, producing
+nothing.</strong> That is a different defect from slowness and it is invisible to the usual tools: a
+profiler shows the render path is hot and it is working as designed; a correctness test passes,
+because the output is right; a latency measurement is excellent.</p>
+<p>Note that the two ratios do not match. Frames fall by a factor of roughly eight thousand and CPU by
+a factor of a hundred. It would be easy to make an argument out of that gap, and it is not available
+here: 100% and 1% are round numbers in a reminiscence, not instrumented measurements, and the
+remaining 1% includes whatever the process costs at rest. The honest reading is that per-frame cost
+is clearly not constant across the two regimes — degenerate repaints are cheap — and the figures are
+not precise enough to say more.</p>
+<h2>The victim was outside the process</h2>
+<p>The last sentence states the benefit as somebody else's throughput: you can play Pinball while
+waiting for a document to print "without noticeably impacting printing speed."</p>
+<p>Nothing about Pinball was wrong from Pinball's point of view. It was responsive, its frame rate was
+magnificent, and every metric a team would put on a dashboard for it looked excellent. <strong>The defect
+only exists at the system level, where one program's success is another program's starvation.</strong></p>
+<p>This is the part that has aged into the present rather than out of it. A process that consumes
+everything available is well-behaved on a machine it owns and antisocial on a machine it shares, and
+sharing is now the default — containers on a node, build jobs on a runner, tabs in a browser, agents
+on a developer's laptop. <strong>A loop with no natural rate limit will expand to fill whatever it is
+given, and the cost lands on a neighbour who has no way to attribute it.</strong> The fix is almost always
+the same: pick the rate the consumer can actually use, and stop there.</p>
+<p>The framing deserves copying too. Chen does not describe the change as a 99% CPU reduction, which
+would be the impressive number. He describes it as printing not getting slower. <strong>Stating a
+performance win in terms of the work it stopped stealing is more honest than stating it as a ratio
+about yourself, and it is the version a reader can check.</strong></p>
+<h2>Sources</h2>
+<ul>
+<li>Raymond Chen, <a href="https://devblogs.microsoft.com/oldnewthing/20051201-09/?p=33133">"What one Windows XP feature am I most proud of?"</a>,
+  The Old New Thing, 1 December 2005, read 2026-12-27. The whole post was read; it is short, and
+  every figure quoted here appears in it.</li>
+<li>A separate and later account of Pinball frame rates, attributed to a different former Microsoft
+  engineer and quoting a different number on a different port, is <strong>not</strong> used here and is not the
+  same story. Nothing here comes from it.</li>
+<li>The Pinball source, the limiter's implementation and any contemporary measurement were not
+  examined; none is linked from the post.</li>
+</ul>
