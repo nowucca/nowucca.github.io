@@ -1,0 +1,126 @@
+<p>LangExtract is a Python library from Google that pulls structured records out of free
+text — a finding in a clinical note, a complaint in a review — using a handful of
+worked examples rather than a fine-tuned model. As of 2026-12-27 it carried
+39,811 stars under Apache-2.0, created in July 2025 and last pushed on 23 December
+2026, with release 1.7.3 on PyPI the day before. Release cadence is healthy: six
+versions in the last seven months, the longest gap ten weeks.</p>
+<p>Its headline property is not extraction, which many libraries do. It is <strong>source
+grounding</strong>: the claim that every extracted value is mapped back to the exact span of
+the document it came from, so a human can check it. That is the right thing to build,
+and it is the reason the library is interesting to anyone who has to defend a derived
+dataset. What follows is about what the recorded span actually certifies, which is a
+narrower thing than the README says, and about the one place where the library tells
+you precisely — a place a user of the library has no reason to open.</p>
+<p><img alt="The alignment status enum has four values; the README names none of them. Panel one
+lists what each value requires and which are on by default; panel two sets the README's
+grounding claim beside the field that can actually distinguish them; panel three shows
+the single published quantity, an entity count with no comparison behind
+it." loading="lazy" src="/research/img/2026-12-27-a-grounding-field-with-four-values.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own README, example documentation and
+resolver source; densities and ratios computed here.</em></p>
+<h2>The claim, and the field it rests on</h2>
+<p>The README's first selling point reads: <em>"Precise Source Grounding: Maps every
+extraction to its exact location in the source text, enabling visual highlighting for
+easy traceability and verification."</em> Every extraction, exact location.</p>
+<p>Further down, under the quick-start example, a blockquote qualifies it. Language models
+sometimes lift content out of the few-shot examples instead of the input document; the
+library detects this, and such extractions come back with <code>char_interval = None</code>. The
+remedy it offers is a one-line comprehension — keep only the extractions that have a
+<code>char_interval</code> — described as keeping <em>"only grounded results"</em>.</p>
+<p>So a reader walks away with a boolean: span present means grounded, span absent means
+invented. The resolver's own docstring says otherwise. Alignment is a four-valued enum,
+and the span is attached in three of those cases:</p>
+<ul>
+<li><strong><code>MATCH_EXACT</code></strong> — a perfect token-level match.</li>
+<li><strong><code>MATCH_LESSER</code></strong> — a partial exact match, where the extraction is <em>longer</em> than the
+  text it matched. Accepted by default (<code>accept_match_lesser=True</code>).</li>
+<li><strong><code>MATCH_FUZZY</code></strong> — the best overlapping window in which at least <strong>75%</strong> of the
+  extraction's tokens appear, with a minimum matched-token density of <strong>one in three</strong>
+  of the span they were found in. Enabled by default (<code>enable_fuzzy_alignment=True</code>).</li>
+<li><strong><code>MATCH_GREATER</code></strong> — declared in the enum and, across the entire repository, present
+  in exactly one file: the enum declaration itself. Nothing produces it.</li>
+</ul>
+<p>The practical consequence is small to state and large to live with. <strong>The filter the
+README offers admits every fuzzy and every lesser match at face value</strong>, because all of
+them carry a <code>char_interval</code>. An extracted phrase that matched three-quarters of its
+tokens against a window three times its own length is, to that test, indistinguishable
+from a verbatim quotation. The field that <em>can</em> separate them is <code>alignment_status</code>.
+The README mentions it zero times. So does it mention the word "fuzzy", or any of the
+<code>MATCH_*</code> names.</p>
+<h2>The same field fails in the other direction too</h2>
+<p>The <code>enable_fuzzy_alignment</code> argument carries a second sentence worth reading twice:
+extractions exceeding the matcher's internal dynamic-programming complexity bounds are
+skipped with a warning and <strong>left unaligned</strong>.</p>
+<p>So <code>char_interval = None</code> conflates two unrelated events. One is the failure the README
+describes — the model produced text that is not in the document. The other is that the
+matcher declined to search for a long extraction because the quadratic cost of doing so
+exceeded a cap. In the second case the extraction may be perfectly grounded and the
+library simply did not look. The recommended filter silently discards it alongside the
+genuine fabrications, and the longer and more specific the extracted passage, the more
+likely it is to be the kind that gets dropped.</p>
+<p>A field that is overloaded in both directions — present can mean approximate, absent can
+mean unexamined — is being asked to carry a verification guarantee it was not built to
+carry. Nothing here is hidden: the thresholds are named parameters, the statuses are
+documented, and the status is attached to every extraction. The gap is entirely
+locational. The precise account lives in the resolver's docstring; the user stands at
+the README.</p>
+<h2>What is measured, and what is only counted</h2>
+<p>The long-document path is the library's other distinguishing feature: chunk the text,
+run the chunks in parallel, then run the whole thing several times and merge, on a
+first-pass-wins basis for overlaps, adding non-overlapping entities from later passes.
+The documentation says this improves recall, in the README and again in the worked
+example.</p>
+<p>The worked example — the complete text of <em>Romeo and Juliet</em> from Project Gutenberg —
+publishes one number. <strong>4,088 entities from 147,843 characters</strong>, at three passes, with
+a per-class breakdown (41.2% character, 37.3% emotion, 21.5% relationship). Dividing the
+two gives one extracted entity every <strong>36.2 characters</strong>, roughly one every six words,
+which the documentation does not state and which is the first figure worth arguing with.</p>
+<p>What is missing is any comparison. <code>extraction_passes</code> is a parameter; running it at one
+and reporting the resulting count is a single-line experiment that would turn "improves
+recall" from an assertion into a measurement, and it is not reported. Neither is a
+grounding rate — the share of those 4,088 that came back exact, lesser, fuzzy or <code>None</code>
+— even though the status is recorded on every one of them. The words "benchmark", "F1"
+and "hallucination" do not occur in the README at all.</p>
+<p>This is instrumentation standing in for measurement, in a stricter form than usual: the
+per-item quantity is not merely recorded, it is the library's headline feature, and the
+aggregate nobody computed is precisely the number that would substantiate the headline.</p>
+<p>The claim that chunking beats a single long context is footnoted, and the footnote is the
+most interesting citation in the documentation. It points at a vendor blog post about a
+long-context model's needle-in-a-haystack behaviour, noting that multi-fact retrieval
+performance <em>can vary</em> over million-token contexts. That supports the premise — long
+contexts are an unreliable place to do this — and says nothing about whether this
+library's chunking fixes it. The sentence it is attached to concludes that the approach
+"ensures consistently high quality". The cited model is also two generations behind the
+one the example itself calls.</p>
+<h2>The honest parts, which are real</h2>
+<p>Three things cut the other way and belong in the same breath.</p>
+<p>The grounding note exists. Many extraction libraries return a string and leave
+provenance entirely to the caller; this one detects the example-leakage failure mode by
+default, names it, and hands you a filter. An imperfect verification signal shipped by
+default beats a perfect one that is opt-in.</p>
+<p>The thresholds are parameters, not constants buried in a function. <code>enable_fuzzy_alignment</code>,
+<code>fuzzy_alignment_threshold</code>, <code>accept_match_lesser</code> and <code>fuzzy_alignment_min_density</code> are
+all arguments with documented defaults, which means a team that wants exact-only
+grounding can have it today by passing two flags — and a team that reads this
+knows which two.</p>
+<p>And the README's seventh selling point is unusually candid: accuracy of any inferred
+information is contingent on the chosen model, the complexity of the task, the clarity
+of the prompt and the nature of the examples. Read strictly, that is a disclaimer that
+the library makes no accuracy claim at all — which is consistent, if deflating, with
+publishing no benchmark.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a library offers a provenance or grounding field, find out how many states it
+  has before treating it as a boolean. Ask the source, not the README.</li>
+<li>For any such field, ask what a <em>present</em> value is allowed to mean under default
+  settings, and what an <em>absent</em> value can mean besides the obvious failure.</li>
+<li>If a fuzzy matcher is in the path, find its threshold and its density floor, and
+  decide deliberately whether to keep them on.</li>
+<li>Where per-item provenance is recorded, compute the aggregate. The share of records
+  that are exactly grounded is the number that makes the feature defensible, and it is
+  usually one <code>Counter</code> away.</li>
+<li>Treat a quality claim with a parameter attached as a free experiment: run the
+  parameter at its off setting and report both.</li>
+<li>Check what a documentation footnote actually supports. Evidence for the problem is
+  routinely cited as evidence for the fix.</li>
+</ul>
