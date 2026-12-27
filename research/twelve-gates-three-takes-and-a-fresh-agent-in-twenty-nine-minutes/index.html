@@ -25,11 +25,13 @@
 and that is the reason to read this one. The art is not the interesting part; what the project
 measures and declines to claim about itself is.</p>
 <p>As of 2026-12-27. Source: <a href="https://github.com/0x0funky/agent-sprite-forge">0x0funky/agent-sprite-forge</a>
-— README and LICENSE; 8,396 stars, 792 forks, 19 open issues, Python,
-MIT, created 23 April 2026, last pushed 26 December 2026. The linked <code>docs/known-limitations.md</code>,
-<code>docs/validation-2026-10-06.md</code>, <code>THIRD_PARTY_NOTICES.md</code> and the five skill folders were <strong>not</strong>
-read. Nothing was installed, built or run, and no asset was generated, so every figure below is the
+— README and LICENSE; 8,396 stars, 792 forks and 19 open issues on 2026-12-27, Python,
+MIT, created 23 April 2026, last pushed 26 December 2026. The five skill folders were <strong>not</strong> read.
+Nothing was installed, built or run, and no asset was generated, so every figure below is the
 project's own claim about itself unless stated otherwise.</p>
+<p><strong><code>docs/known-limitations.md</code>, <code>docs/validation-2026-10-06.md</code> and <code>THIRD_PARTY_NOTICES.md</code> were
+added to the sources on 2026-12-27; see the extension at the end, which corrects one claim
+made above.</strong></p>
 <p><img alt="Twelve gates, three takes, and a fresh agent in twenty-nine minutes" loading="lazy" src="/research/img/2026-12-27-twelve-gates-three-takes-twenty-nine-minutes.png" style="max-width:100%;height:auto"/></p>
 <p><em>Figure made from the project's own README.</em></p>
 <h2>The documentation control, which is the thing worth copying</h2>
@@ -102,6 +104,46 @@ artifact rather than parked in a README is attribution that survives the copy-pa
 <li>Distinguish "the exporter round-trips" from "the target application opens it". Only the second is
   the claim a user needs.</li>
 </ul>
+<h2>Extension, 2026-12-27: what the gates do not check, and the price that does exist</h2>
+<p>Three documents left unopened above have now been read. Two of them change what is written there.</p>
+<p><img alt="Three findings from the project's limitations and validation documents: the QA gates are numeric and mark aesthetic properties notProven in every emitted envelope; a dollar figure of US$1.32 for one Claude Code session appears in the validation record; and failed request counts are published per workload with their causes." loading="lazy" src="/research/img/2026-12-27-what-the-gates-do-not-check.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own limitations and validation documents.</em></p>
+<p><strong>The gate set is numeric, and the project says so in the emitted data.</strong> The twelve named checks
+and the three-take ceiling described above are real, and <code>docs/known-limitations.md</code> adds the part
+the README does not: <em>"Numeric QA is not visual approval. No check approves anatomy, identity,
+motion quality or appeal; every QA envelope lists these under <code>notProven</code>."</em> So the gate set budgets
+the retry loop and measures geometry, spill and timing — and nothing in it asks whether the picture
+looks right. That is not a defect; it is the correct scope for an automated check. <strong>What makes it
+notable is where the limitation is recorded: as a <code>notProven</code> field in every emitted QA envelope,
+rather than as a sentence in a document.</strong> The caveat travels with the result.</p>
+<p><strong>The empty price column was slightly overstated here, and the correction matters.</strong> The original
+entry said the project meters every call and still cannot say what one artifact cost. The build
+table's cost row does read "no API cost — our own subscriptions", so that much stands. But the
+validation record states, for its cross-host run, <em>"0 Codex images, 1 Grok video, 0 paid API calls,
+and one Claude Code session (US$1.32)"</em>, and for the full pipeline run, <em>"subscription quota only,
+US$0 of API spend"</em>. <strong>Consumption is reported in units, and one host carries an actual dollar
+figure.</strong> The accurate statement is narrower than the one made above: the price is absent from the
+table a reader arrives at, not from the project.</p>
+<p><strong>The failure counts are published per workload, with causes</strong> — and this is the natural companion
+to the retry ceiling praised above without knowing it existed. Eight Grok requests
+failed because they asked for four-second clips from a provider that renders only six or ten; six
+Codex edits failed on Windows because the sandbox could not read the run folder. Both counts sit in
+a column beside the successful ones. A retry ceiling with no published failure rate is a design; a
+retry ceiling with one is a measurement.</p>
+<p>Several further disclosures are worth recording because so few projects make them. <strong>There is no CI
+at all</strong> — 3,063 Python tests and 83 JavaScript tests, every one run locally, on Windows 11 only,
+with Linux, macOS and the older Pillow and numpy floors never exercised. The sprite thresholds come
+from a single art sheet and the video thresholds from a single clip. Editor exports are verified at
+parse level, and of the Godot run the document says plainly that nobody has looked at the results in
+a scene; some Godot property names come <em>"from the Godot 4 source as remembered"</em>. A flicker stretch
+goal of 2.0 flips per frame pair was missed at 3.6, and the miss is stated. The validation run also
+notes that the code tree moved during the run as bugs were found and fixed, so it was not a clean
+single-tree exercise.</p>
+<p><code>THIRD_PARTY_NOTICES.md</code> adds nothing that changes the sections above but confirms the attribution
+finding:
+the project bundles no third-party code, and for the one optional external route it reproduces that
+project's own transitive credits, excludes a font that the upstream MIT licence does not cover, and
+requires that rendered effects be disclosed as code-drawn rather than model-generated.</p>
 </article>
 <section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/a-skill-that-ships-its-own-definition-of-verified/">A skill that ships its own definition of verified</a><span class="label">R802 · AI-built software and its verification</span><span class="why">both write the acceptance criteria down beside the capability instead of leaving verification to the caller.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-line-is-a-request-a-failing-build-is-a-check/">A line is a request; a failing build is a check</a><span class="label">R1165 · AI-built software and its verification</span><span class="why">the gate set is what relocating a caught error into an earlier automated check looks like once it has shipped.</span></li><li style="--c:var(--t5)"><a class="to" href="/research/the-skill-pack-stacking-tax/">The skill-pack stacking tax, measured</a><span class="label">R654 · Harness tips</span><span class="why">published asset budgets with no price per artifact, against a skill pack whose per-turn cost was actually measured.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-model-eight-harnesses-four-on-the-frontier/">One model, eight harnesses: four on the frontier, four dominated</a><span class="label">R1166 · Agent principles and patterns</span><span class="why">a cost ledger and a quality gate used together - there to benchmark agent systems, here to run one.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/twenty-three-dollars-a-second-or-a-hundred-and-thirteen/">Twenty-three dollars a second, or a hundred and thirteen</a><span class="label">R1173 · Agent architecture</span><span class="why">the exact counter-example one day apart: there a per-call ledger carried an estimate on every line beside an empty price column because nobody divided; here the division is published per artifact</span></li></ul><p><a href="/research/map/#R1167">See R1167 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
 </main>
