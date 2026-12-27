@@ -40,7 +40,7 @@ written.</p>
 <p>Clients connect over Streamable HTTP. For deployment on a public domain the docs require
 <code>FASTAPI_PUBLIC_URL</code>, because FastMCP validates the Host it is asked to serve.</p>
 <h2>The part worth reading twice</h2>
-<p>Five paragraphs after the reuse example, a warning block says two things.</p>
+<p>Three paragraphs and a section heading after the reuse example, a warning block says two things.</p>
 <p>The first: <strong>by default, anyone who can reach the MCP server can call its tools.</strong> The second, in
 the project's own emphasis: <strong>FastAPI dependencies, including global dependencies, do not apply to
 MCP tools.</strong> The docs spell out the consequence — requiring authentication on <code>GET
@@ -69,7 +69,7 @@ imported as <code>MCPDepends</code>, declared on the same <code>Annotated</code>
 Either way the client supplies only <code>item</code>, and the dependency's return value lands in the same
 parameter. It is a neat answer to a real problem: one function, two injection systems, no branching
 in the body.</p>
-<p>It is also where the hazard lives. The second line is the thing you must remember, and omitting it
+<p>It is also where the hazard lives. The <code>MCPDepends</code> line is the thing you must remember, and omitting it
 is not an error — it produces the exposed-parameter behaviour the warning describes. Sub-dependencies
 have to resolve under both systems too, which the docs mention in one sentence and do not
 illustrate. A correct application and a dangerous one differ by one line inside a type alias.</p>
