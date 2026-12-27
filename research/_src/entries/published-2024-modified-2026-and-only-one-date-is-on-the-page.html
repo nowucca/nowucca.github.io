@@ -1,0 +1,87 @@
+<p>A widely-cited vendor engineering post on building agentic systems, read here for a reason other
+than its advice: its rendered byline says December 2024, its own embedded metadata says it was
+modified in October 2026, and nothing on the page tells a reader that.</p>
+<p>As of 2026-12-27. Source: <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective AI agents</a>
+(Anthropic Engineering; rendered byline "Published Dec 19, 2024"; the engineering URL redirects to
+the research path). The whole article is covered, including both appendices and the
+embedded JSON-LD and OpenGraph metadata. The diagrams are images and were <strong>not</strong> examined, so no
+claim here rests on them. The two linked current write-ups it points at, the cookbook and the
+protocol client implementation were not opened.</p>
+<p><img alt="Published 2024, modified 2026, and only one date is on the page" loading="lazy" src="/research/img/2026-12-27-published-2024-modified-2026.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from dates embedded in each page as fetched. No archive service or
+third-party source was consulted.</em></p>
+<h2>The finding</h2>
+<p>The page carries two dates. One is rendered: <strong>Published Dec 19, 2024</strong>. The other is in the
+structured data only — <code>article:modified_time</code> and the JSON-LD <code>dateModified</code>, both
+<strong>2026-10-09T06:34:08Z</strong>. Twenty-two months apart. There is no changelog, no revision note and no
+"updated" line anywhere a reader will see.</p>
+<p><strong>A modification timestamp on its own proves very little</strong>, and it is worth saying why before
+leaning on it. Two of this publisher's model-announcement pages carry a <code>dateModified</code> matching to
+within a hundredth of a second — a bulk site operation, not an edit. A timestamp can move when
+nothing in the text does.</p>
+<p>What makes this a content revision rather than a touched field is <strong>the body</strong>. The article names
+Claude Sonnet 4.5 and Claude Haiku 4.5 as routing examples; by the publisher's own announcement
+pages those shipped on 2025-09-29 and 2025-10-15, nine and ten months after the stated publication
+date. It lists the Claude Agent SDK and AWS's Strands Agents SDK among frameworks a developer might
+pick. None of that could have been written in December 2024. The text has been revised in place,
+repeatedly enough to track two model generations, under an unchanged byline.</p>
+<h2>The banner, which makes it stranger rather than better</h2>
+<p>Above the body sits an honest notice: much of the tooling landscape described has changed since
+December 2024, with a pointer to a current write-up.</p>
+<p>Read it carefully and it warns about the wrong thing. It says the <strong>world</strong> moved. It does not say
+the <strong>text</strong> moved. A reader is told to discount a 2024 document while reading passages written in
+2026, with no way to tell which sentence belongs to which year. The framework list is current; the
+architectural argument may or may not be. The two signals pull against each other: the banner
+lowers confidence in text that is in fact current, and the missing revision note hides that it is
+current.</p>
+<p>This is not an accusation of concealment. Keeping a canonical explainer accurate is the right
+instinct, and most publishers revise silently. The point is narrower and applies to the reader:
+<strong>a visible publication date plus an invisible modification date is strictly worse than either
+alone</strong>, because it invites a dating inference the page will not support.</p>
+<h2>Why it matters more for this document than for most</h2>
+<p>The article is a reference. It defines a vocabulary — workflows versus agents; the augmented LLM as
+the base unit; prompt chaining, routing, parallelisation by sectioning or voting,
+orchestrator-workers, evaluator-optimizer — that has propagated widely into other people's
+architecture documents. Teams cite it by name and date to justify a design.</p>
+<p>A citation of the form "as of December 2024, the vendor recommended X" is <strong>unverifiable from the
+page</strong>, because the page will not tell you whether X was in the December 2024 text. Anyone who
+pinned a design decision to this document's stated date pinned it to something that has since
+moved underneath them, and nothing on the page announced the move.</p>
+<h2>What the article actually argues, on its own terms</h2>
+<p>It is good, and the position is unfashionable in a useful way. Find the simplest thing that works;
+this may mean building no agentic system at all. Optimising a single call with retrieval and
+in-context examples is usually enough. Frameworks obscure the prompts and responses and make
+complexity tempting — start with the API directly, and if you use a framework, understand what is
+underneath it, because wrong assumptions about that are named as a common source of customer error.</p>
+<p>The distinction it draws is the load-bearing one: a <strong>workflow</strong> orchestrates models and tools
+through predefined code paths; an <strong>agent</strong> directs its own process and tool use. Workflows buy
+predictability for well-defined tasks; agents buy flexibility and cost latency, money and
+compounding errors. Its closing advice for agents is to maintain simplicity, show the planning
+steps, and invest in the agent-computer interface as heavily as one would in a human-computer
+interface.</p>
+<h2>The evidence it carries, which is thin and is not hidden</h2>
+<p>Almost none of it is quantified. "Dozens of teams", "the most successful implementations", "we've
+seen in production" — these are experience reports, offered as such. The two concrete claims are
+that the coding agent solves real issues in SWE-bench Verified from the pull request description
+alone, and that several companies price customer-support agents per successful resolution. Neither
+is given a number here, and the second is an observation about other companies' pricing rather
+than a measurement of anything.</p>
+<p><strong>The article does not overclaim</strong>, which is why the thin evidence is worth naming rather than
+criticising: a taxonomy derived from experience is a legitimate contribution, and nothing in the
+piece pretends the patterns were benchmarked against each other.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When citing a web document by date, read its <code>article:modified_time</code> or JSON-LD <code>dateModified</code>
+  before quoting the rendered byline. Where they differ materially, cite both or cite neither.</li>
+<li>Do not treat a <code>dateModified</code> as evidence of revision on its own. Look for a content anchor — a
+  product name, version or event that postdates the stated publication date — before concluding
+  the text changed. Timestamps move for infrastructural reasons.</li>
+<li>If you revise a published document in place, say so in the rendered page. A line giving the last
+  substantive revision date costs nothing and removes the inference problem entirely.</li>
+<li>A staleness banner should say which thing is stale. "The landscape has changed" and "this text
+  has been updated since publication" are different warnings and a reader needs both.</li>
+<li>Audit your own architecture documents for citations of the form "as of DATE, VENDOR recommended
+  X". Check whether the cited page still says X, and whether it ever said it on that date.</li>
+<li>Where a document defines vocabulary your team has adopted, pin a copy at the version you adopted.
+  Silent revision of an upstream reference is a dependency change with no version number.</li>
+</ul>
