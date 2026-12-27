@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>148 billion triples, 118,662 predicates, and a kernel bug in the README · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1169 · Knowledge for agents › Retrieval over long documents</span>
+  <h1>148 billion triples, 118,662 predicates, and a kernel bug in the README</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-27</span><span>Summarized 2026-12-27</span></div>
+  <p><a href="https://github.com/ad-freiburg/qlever" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">knowledge-graphs</span><span class="tag">databases</span><span class="tag">measurement</span><span class="tag">open-source</span><span class="tag">reliability</span><span class="tag">documentation</span></div>
+</header>
+<article class="article"><p>A public SPARQL endpoint serving the whole of OpenStreetMap as RDF is a useful thing to know about.
+What makes it worth an entry is two things it says about itself that comparable projects do not: the
+exact shape of the graph it has indexed, and a kernel bug that can corrupt its data.</p>
+<p>As of 2026-12-27. Sources: <a href="https://github.com/ad-freiburg/qlever">ad-freiburg/qlever</a> — README and
+LICENSE, Apache-2.0, C++, first commit December 2014, 985 stars and <strong>513 open
+issues</strong>; and the public OSM endpoint's own Dataset Information panel. The documentation site, the
+wiki, the eight cited papers and the published evaluation pages were <strong>not</strong> read, so every
+performance claim here is the project's own and is marked as such. No query was run against the
+public endpoint from here.</p>
+<p><img alt="148 billion triples, 118,662 predicates, and a kernel bug in the README" loading="lazy" src="/research/img/2026-12-27-148-billion-triples-and-a-kernel-bug.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the endpoint's own Dataset Information panel and the project README.</em></p>
+<h2>The counts, and the ratios they imply</h2>
+<p>The endpoint publishes four numbers for its OpenStreetMap index: <strong>148,241,686,855 triples,
+38,106,080,006 subjects, 49,777,846,604 objects, and 118,662 predicates.</strong> It also names its input
+precisely — the planet PBF of 14 December 2026, converted with <code>osm2rdf</code>, plus updates to 23:00 UTC
+on 26 December. A 148-billion-triple index that is less than a day stale, on one machine.</p>
+<p>The three ratios are not printed anywhere and are the interesting part:</p>
+<ul>
+<li><strong>About 3.89 triples per subject.</strong> The average mapped entity carries roughly four facts. The
+  graph is enormously wide and extremely shallow — which is what you would expect of map data and
+  is the opposite of the dense, heavily-linked graph the phrase "knowledge graph" tends to evoke.</li>
+<li><strong>About 2.98 triples per distinct object.</strong> Values are shared roughly three ways, so the object
+  column is mostly a controlled vocabulary rather than free text.</li>
+<li><strong>One distinct predicate per 1.25 million triples.</strong> 118,662 predicates against 148 billion
+  statements. The schema is tiny and the data is vast.</li>
+</ul>
+<p>That last ratio is the one to carry. A store with this profile is overwhelmingly a problem of
+indexing a small number of relation types across a colossal number of entities, and the engine's
+reported strengths — spatial joins, autocompletion over predicates, materialised views — are all
+things that make sense under exactly that distribution. <strong>Before adopting any graph store, compute
+its predicate-to-triple ratio on your own data and check it resembles the workloads the engine was
+tuned for.</strong> Two datasets of the same triple count with ratios three orders of magnitude apart are
+not the same engineering problem.</p>
+<h2>The known issue, which is the part worth copying</h2>
+<p>The README carries a section headed "Known issue" describing a bug <strong>in Linux</strong>, not in the project:
+kernels 7.0 and 7.1 up to 7.1.8 have an arm64 defect that can cause random stalls, crashes and
+<strong>corrupt data</strong> in programs that return memory to the kernel. It is fixed in 7.1.9 and 7.2, and the
+README links the specific upstream commit.</p>
+<p>Three things about how this is handled are good practice and all three are rare.</p>
+<ol>
+<li><strong>It is in the README, not in an issue.</strong> A data-corruption hazard that depends on the host
+   kernel will never be found by someone reading release notes for the database.</li>
+<li><strong>The workaround is stated with its cost.</strong> On a kernel that may have the bug, the engine stops
+   returning freed memory to the operating system — so steady-state memory sits at peak — and logs a
+   warning. An environment variable disables it for operators who are certain of their kernel.
+   <strong>A mitigation whose side effect is "memory usage no longer falls" will be mistaken for a leak by
+   anyone who does not know it is deliberate</strong>, and saying so in advance is what makes the warning
+   useful rather than alarming.</li>
+<li><strong>It names the containerisation trap explicitly: the Docker and Podman images use the host
+   kernel.</strong> The instinct that an image pins your runtime is correct about userspace and wrong about
+   this, and a team that reasons "we run it in a container, so the host kernel is not our problem"
+   gets the corruption anyway.</li>
+</ol>
+<p>The generalisable question, for any memory-intensive service: <strong>do you know which kernel your
+production hosts actually run, and would you find out before or after the corrupt data?</strong></p>
+<h2>Context that the enthusiasm usually omits</h2>
+<ul>
+<li><strong>This is not a new project.</strong> First commit December 2014 — twelve years of development. It is
+  being circulated as a discovery, which it is, but not as a release.</li>
+<li><strong>513 open issues against 985 stars</strong> is an unusually high ratio. It is not by itself a quality
+  signal in either direction — an actively used database accumulates issues — but it is the figure a
+  team should look at before adopting, and it does not appear in any summary of the project.</li>
+<li><strong>The running server reports <code>v0.7.0-784-g08791603b</code></strong> — a tag plus 784 commits plus a hash.
+  The public demo is running a development build, not a release. For a demo that is entirely
+  reasonable; as a basis for "install it yourself and get this behaviour" it is worth knowing, since
+  the thing you install from a package is not the thing answering the demo queries.</li>
+<li>The README claims the engine outperforms other RDF stores "by a large margin on most queries" and
+  points at its own evaluation pages and a benchmark paper the same group wrote. <strong>Self-published
+  benchmarks by the engine's authors, including the benchmark itself</strong> — not a reason to disbelieve
+  them, but the comparison is not independent, and its numbers are not repeated here.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Compute the predicate-to-triple ratio of your dataset before picking a graph store. A tiny schema
+  over huge data and a rich schema over modest data are different engineering problems with the same
+  triple count.</li>
+<li>Publish the shape of your index, not just its size. Subjects, objects and distinct predicates cost
+  nothing to expose and tell a prospective user more than the headline count.</li>
+<li>State your data's provenance and freshness on the endpoint itself — input file, conversion tool,
+  and the cutoff timestamp. This one does, to the hour.</li>
+<li>Put host-environment hazards in the README. If your service can lose data because of the kernel,
+  the libc or the filesystem beneath it, that belongs where someone evaluating you will read it.</li>
+<li>When you ship a workaround, state its observable side effect. "Memory no longer returns to the OS"
+  looks exactly like a leak to whoever is paged at 3am.</li>
+<li>Check whether a container actually isolates you from the hazard you are worried about. Images pin
+  userspace, not the kernel.</li>
+<li>Separate a demo build from a released one before quoting demo behaviour as what you will get.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/agent-teams-shared-wiki-61-15-24/">Where the improvement came from: agent teams, a shared wiki, and 61/15/24</a><span class="label">R355 · Agent architecture</span><span class="why">the same query language, with the logic pushed into the data layer in both.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/rete-rdf-graph-as-one-file/">rete: an RDF graph as one file on object storage, queried by range request</a><span class="label">R346 · Knowledge for agents</span><span class="why">opposite architectural bets about where a triple store lives - one file on object storage against one indexed machine.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/cypher-over-rdf/">Cypher over RDF, and a benchmark whose competitor queries the vendor wrote</a><span class="label">R765 · Infrastructure for agents at scale</span><span class="why">a vendor-written benchmark in both cases, and the same reason not to carry its numbers as independent.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-flag-said-at-every-young-gc-then-it-was-removed/">The flag said &quot;at every young GC&quot;, then it was removed</a><span class="label">R1153 · Infrastructure for agents at scale</span><span class="why">a real hazard whose documentation location decides whether anyone ever learns it.</span></li></ul><p><a href="/research/map/#R1169">See R1169 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
