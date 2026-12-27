@@ -1,0 +1,81 @@
+<p>A skills pack for generating 2D game art is an unlikely place to find good documentation practice,
+and that is the reason to read this one. The art is not the interesting part; what the project
+measures and declines to claim about itself is.</p>
+<p>As of 2026-12-27. Source: <a href="https://github.com/0x0funky/agent-sprite-forge">0x0funky/agent-sprite-forge</a>
+— README and LICENSE; 8,396 stars, 792 forks, 19 open issues, Python,
+MIT, created 23 April 2026, last pushed 26 December 2026. The linked <code>docs/known-limitations.md</code>,
+<code>docs/validation-2026-10-06.md</code>, <code>THIRD_PARTY_NOTICES.md</code> and the five skill folders were <strong>not</strong>
+read. Nothing was installed, built or run, and no asset was generated, so every figure below is the
+project's own claim about itself unless stated otherwise.</p>
+<p><img alt="Twelve gates, three takes, and a fresh agent in twenty-nine minutes" loading="lazy" src="/research/img/2026-12-27-twelve-gates-three-takes-twenty-nine-minutes.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own README.</em></p>
+<h2>The documentation control, which is the thing worth copying</h2>
+<p>The README publishes a wall-clock and asset budget for each showcase artifact: a harbour street
+with a boss at about two hours, 136 images and 19 clips; a library battle under three; a painter
+with four maps and a four-and-a-half-minute story at four hours twenty, 112 images and 15 clips.</p>
+<p>Then a fourth line, and it is a different kind of number: <strong>a fresh agent with nothing but the
+guide produced another street and an autumn village in 29 minutes with 12 images.</strong></p>
+<p>That is a test of the documentation, not of the tool. The first three were built by the authors,
+who knew the system; the fourth was built by something that knew only what is written down. <strong>Most
+projects never run that experiment and almost none publish the result.</strong> It is one run and not a
+benchmark — no variance, no second agent, no held-out task — but the design is right, and a single
+honest instance of the right experiment is worth more than a well-powered version of the wrong one.</p>
+<p>The ordering of the build history is a second quiet signal: the first three artifacts were made
+with bespoke scripts, the tools were <em>extracted</em> from them, a fourth was then made with the tools,
+and the earlier ones rebuilt. Tools harvested from completed work rather than designed ahead of it.</p>
+<h2>The gate set, and what it does when it fails</h2>
+<p>Each generated clip passes twelve named checks — area, feet, identity, zoom, turning around, edges,
+background, extra objects, motion, end pose, colour bleed, timing — and on failure the pipeline
+retries with fix clauses <strong>up to three takes, then keeps the best usable one</strong>.</p>
+<p>Both halves matter. A named gate set makes the failure modes legible: these are the twelve ways an
+image-to-video model is known to go wrong here, written down. And the bounded retry with an
+explicit fallback means the loop has a declared cost ceiling rather than running until it succeeds
+or the budget is gone. <strong>"Three takes, then take the best" is a shipped answer to a question most
+agent pipelines leave open.</strong></p>
+<p>Spend is tracked to match: every call, paid or local, writes a ledger line carrying its estimate,
+the provider's job id and the artifact's SHA-256, with per-output <code>job.json</code> files. Caps exist
+(<code>--budget-usd</code>, <code>--max-calls</code>, per-session image and video limits) but <strong>are off by default</strong>,
+which the README states plainly.</p>
+<h2>What it says it has not checked</h2>
+<p>This is the part that earns the entry. The limits are specific, located and unflattering.</p>
+<ul>
+<li><strong>Editor imports are unverified.</strong> The exporters prove parse-level round trips and Tiled exports
+  re-render at zero-pixel difference, but nobody has opened the files in the editors themselves.
+  This appears as a callout, not a footnote.</li>
+<li><strong>The playable output was tried on one Windows PC</strong>, in Chrome and Edge. Named as one machine.</li>
+<li><strong>Numeric QA never approves anatomy or motion on its own</strong>; a human approves the master still, and
+  the README says the scripts are not the creative brain.</li>
+<li><strong>A concrete resolution limit with its arithmetic</strong>: an image-to-video clip is 720p, so a sprite
+  around 80×110 with a wide swing gets about four pixels per sprite pixel and its dark shades flip.</li>
+</ul>
+<p>And the one that is a genuine gap rather than a disclosed limit: <strong>cost is not measured at all.</strong>
+The build table's cost row reads "no API cost — our own subscriptions". Wall clock and asset counts
+are published; price per artifact does not exist. For a project whose ledger records a cost estimate
+on every single call, that is a conspicuous empty cell.</p>
+<h2>Attribution that travels with the output</h2>
+<p>Two licensing mechanisms are worth naming separately.</p>
+<p>The MIT licence is scoped explicitly to the repository's code and documentation and <strong>not</strong> to what
+users generate: generated images and video fall under the originating provider's terms, with a
+direct instruction not to trace or prompt for characters the user does not own. Separating the
+licence of a generator from the licence of its output is obvious once stated and frequently muddled.</p>
+<p>The second is better. The optional pixel-FX route depends on a separate MIT project, which in turn
+credits two further MIT projects. <strong>Every render writes a <code>CREDITS.txt</code> carrying that chain three
+projects deep, and users are told to keep it with the frames.</strong> Attribution that is emitted into the
+artifact rather than parked in a README is attribution that survives the copy-paste.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Run the fresh-agent test on your own documentation: hand an agent nothing but the written guide
+  and record what it produces and how long it takes. Publish the number, including when it is bad.</li>
+<li>Name your gate set explicitly rather than describing checks in prose. Twelve named failure modes
+  are reviewable; "we validate the output" is not.</li>
+<li>Give every retry loop a declared ceiling and a stated fallback. "Three takes, then best usable"
+  bounds the cost; "retry until it passes" does not.</li>
+<li>If you meter spend per call, publish a cost per delivered artifact. A ledger that records an
+  estimate on every call and a project that cannot price its own output is an avoidable gap.</li>
+<li>Scope your licence to the code and say separately what governs generated output. They are
+  different questions with different answers.</li>
+<li>Emit third-party credit into the artifact, not just into the repository. A chain that is three
+  projects deep will not survive being carried in a README.</li>
+<li>Distinguish "the exporter round-trips" from "the target application opens it". Only the second is
+  the claim a user needs.</li>
+</ul>
