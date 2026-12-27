@@ -1,0 +1,71 @@
+<p>Blood is a general-purpose language that compiles to native code and WebAssembly, published by
+Anomaly as <code>anomalyco/blood</code>: MIT, written in C, <strong>15,680 stars and 2,925 open issues fifteen days
+after the repository was created</strong>. It is worth reading not for the language — which is pre-alpha
+and says so — but for an unusual property of its documentation.</p>
+<p><strong>Every load-bearing marketing claim is bounded or contradicted by an engineering document in the
+same repository, and the engineering documents are the ones to believe.</strong></p>
+<p><img alt="A three-row comparison: the project's tagline about speed against its benchmark README saying speed numbers are left out until measured again; its memory-safety claim against its security document saying the ownership checker still accepts some unsafe programs; its model-checking claim against the same document saying requires and ensures are not proofs. Below, the WebAssembly size table with computed raw and gzip advantage columns." loading="lazy" src="/research/img/2026-12-27-three-claims-and-the-answer.png" style="max-width:100%;height:auto"/></p>
+<p><em>Quotations are verbatim from the named files; the two advantage
+columns are computed here and appear nowhere in the source.</em></p>
+<h2>The three pairs</h2>
+<p><strong>Speed.</strong> The tagline is "A stupidly fast language for building anything." The WebAssembly
+benchmark's own README says: <em>"Speed numbers are left out until they are measured again."</em> The
+harness exists, the reproduction commands are published, and the numbers are withheld pending
+re-measurement.</p>
+<p><strong>Memory safety.</strong> The README lists "Memory safety. Blood checks ownership at compile time, with no
+garbage collector and no lifetime parameters." The security document says the ownership checker
+<em>"is early pre-alpha and still accepts some unsafe programs"</em>, and asks for private reports if safe
+code corrupts memory.</p>
+<p><strong>Verification.</strong> The README offers model checking that "tests a condition in every reachable state
+of a finite model". The security document says <code>requires</code> and <code>ensures</code> are <em>"checked while the
+program runs. They are not proofs."</em></p>
+<p>None of this is concealment — all three corrections are published, in the repository, by the same
+authors. The point is that <strong>they are not in the document a reader arrives at.</strong> The README is what
+a link lands on; the benchmark caveats and the security page are two clicks further in.</p>
+<h2>The claim that does verify, and the column it uses</h2>
+<p>One quantitative claim survives contact with its own data. The README says Blood's benchmark module
+is "25% to 27% smaller than the Rust version after gzip compression". Recomputing from the published
+table: <strong>25.1%, 27.1% and 26.6% across the three build configurations.</strong> Exact.</p>
+<p>Two things the table shows and the sentence does not. <strong>On the default build the uncompressed
+advantage is 10.5%</strong> — less than half the headline. And the reason the gap widens is visible in the
+same row: <strong>Blood's default output compresses to 30.7% of its raw size against Rust's 37.4%.</strong> The
+advantage is substantially a compressibility advantage, which is a different property from smaller
+code, and for a module delivered over a network it is arguably the more relevant one. The claim is
+labelled "Compressed" and both columns are printed, so the selection is disclosed — it is simply not
+the number most readers will carry away.</p>
+<p>The benchmark's caveats section is the strongest part of the repository. It names one row
+(<code>regex_teddy</code>) as an asymmetric comparison between a SIMD prefilter and a scalar automaton, states
+that it measures "ecosystem reality only", and marks it <strong><code>excluded_from_wins: true</code> in the emitted
+JSON</strong> so the exclusion survives into the machine-readable output rather than living in prose. It
+also discloses that the Rust half uses three <code>unsafe</code> blocks outside the kernels while the Blood
+half uses none, and that Rust's standard library was not rebuilt for size.</p>
+<h2>The design idea worth taking</h2>
+<p>Independent of whether Blood succeeds, one mechanism generalises. Functions declare the services
+they use in the signature — <code>fn page_size() -&gt; u64 needs { std.sys.Fs }</code> — and a test substitutes
+them with <code>provide { std.sys.MemFs }</code>. The compiler resolves service calls at compile time.</p>
+<p>This is dependency injection moved from a framework into the type system, and its value is that
+<strong>the set of things a function can touch is checkable rather than conventional.</strong> A reviewer reads
+the signature instead of the body. For agent-written code that property matters more than it does
+for human-written code: the question "what can this function reach" is exactly the one that is
+expensive to answer by reading, and here it is answered by the declaration.</p>
+<h2>For a reader deciding whether to look further</h2>
+<p>The honest summary is that this is a fifteen-day-old pre-alpha with a large audience, an ownership
+checker with acknowledged gaps, unaudited cryptography that the project itself tells you to put
+behind Caddy or nginx, and 2,925 open issues. The project says all of that plainly. What is
+genuinely notable is the documentation discipline — a benchmark that withholds its headline metric,
+an exclusion flag that survives into JSON, and a security page that contradicts the feature list.</p>
+<p><strong>The transferable practice: when a project ships both a pitch and an engineering document, grep the
+engineering document for the pitch's load-bearing nouns.</strong> The gap between them is the real state of
+the project, and a project that publishes the gap is telling you something good about itself.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://raw.githubusercontent.com/anomalyco/blood/master/README.md"><code>anomalyco/blood</code> README</a>,
+  <a href="https://raw.githubusercontent.com/anomalyco/blood/master/bench/wasm/README.md"><code>bench/wasm/README.md</code></a>
+  and <a href="https://raw.githubusercontent.com/anomalyco/blood/master/.github/SECURITY.md"><code>.github/SECURITY.md</code></a>,
+  all read at <code>master</code> on 2026-12-27. Repository metadata the same day from GitHub's repository
+  search API, so the Published date here is a read date.</li>
+<li>The size table is dated 2026-12-22 in the source, comparing Blood 0.0.18 against Rust 1.100.1.</li>
+<li><strong>Not read:</strong> the guide, the examples, <code>docs/targets.md</code>, the <code>verify</code> library, the TLS and crypto
+  package documentation, the 2,925 open issues, the attached video, and the project's website.
+  Nothing was installed, built or run, and the install script was not executed.</li>
+</ul>
