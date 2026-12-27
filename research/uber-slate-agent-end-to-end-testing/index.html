@@ -21,23 +21,104 @@
   
   <div class="tags"><span class="tag">developer-infrastructure</span><span class="tag">coding-agents</span><span class="tag">testing</span><span class="tag">code-review</span><span class="tag">ci</span><span class="tag">cost</span></div>
 </header>
-<article class="article"><p><strong>Source:</strong> The Pragmatic Engineer podcast, "Uber's AI infra, from the inside" (Gergely Orosz with Uber Distinguished Engineer Uday Kiran Medisetty, 2026-10-14; <a href="https://newsletter.pragmaticengineer.com/p/ubers-ai-infra-from-the-inside">summary and transcript</a>). Clip on SLATE posted by The Pragmatic Engineer on LinkedIn, 2026-11-16.</p>
-<h2 id="the-idea-in-one-paragraph">The idea in one paragraph</h2>
-<p>Uber already had SLATE, a per-engineer staging mechanism: deploy just the services your branch changes into your own short-lived instance, and route your test account's traffic to it, while every other upstream and downstream call goes to shared staging. Uber taught its coding agents to stand up a SLATE instance and gave them the service APIs to drive it. The agent then runs a browser against both main and the branch, produces a before-and-after regression report, and attaches screenshots and video to the pull request. The same pattern exists for iOS, Android and backend APIs. The point is less the tool than the order of work: the agent proves the change works end to end before a human reviews it.</p>
-<h2 id="architecture">Architecture</h2>
-<ol><li><p><strong>Branch-scoped deploy.</strong> Only the services touched by the change are deployed into an isolated instance. Everything else stays shared, so the environment is cheap and quick to create.</p></li><li><p><strong>Identity-based routing.</strong> A test account's user ID is routed to the instance; other traffic is unaffected. Distributed tracing (Uber cites Jaeger) is what makes this routing practical across many services.</p></li><li><p><strong>Agent-driven A/B run.</strong> An agent browser exercises the same flows against main and against the branch.</p></li><li><p><strong>Evidence as an artifact.</strong> A diff-style report of behaviour, plus screenshots and video, is attached to the PR, so reviewers see what changed, not just the code.</p></li></ol>
-<h2 id="where-it-sits-in-ubers-wider-agent-stack-from-the-same-episode">Where it sits in Uber's wider agent stack (from the same episode)</h2>
-<ul><li><p><strong>Model Gateway</strong> (since 2023): one model- and harness-agnostic gateway across vendor and self-hosted models, extended with a security middleware that inspects requests and responses, per-user spend tracking, and audit logs and session traces.</p></li><li><p><strong>AIFX</strong>: a wrapper over Claude Code, Codex and OpenCode so an engineer's settings, skills and plugins move with them when they switch harness.</p></li><li><p><strong>Spend tiers</strong>: per-engineer budgets with manager sign-off to exceed them, plus a cost-coaching plugin; Uber reports roughly halving token costs over a few months.</p></li><li><p><strong>Review triage</strong>: humans still review every PR, but by then AI review has run, evidence is attached and a risk score is assigned, so reviewers can budget attention.</p></li><li><p><strong>CI pressure</strong>: CI jobs more than doubled in 12 months, prompting an internal "code red". Cheap checks (lint, build, template rules) moved into the agent's inner loop via a local validate command before a PR is opened.</p></li><li><p><strong>Measuring work, not volume</strong>: instead of PR velocity, PRs are tagged feature, bugfix, maintenance, testing or docs, and the mix is tracked.</p></li><li><p><strong>Built on old investments</strong>: the agent platform (Minion on DevPods from 2017, the MCP Gateway on existing Thrift and Protobuf registries, SLATE routing on tracing) reused a decade of developer tooling.</p></li></ul>
-<h2 id="why-it-matters">Why it matters</h2>
-<ul><li><p><strong>Verification moves left of review.</strong> As agents multiply PRs, human review becomes the bottleneck. Attaching executed evidence turns review from "does this look right" into "does this evidence match the intent".</p></li><li><p><strong>Environment is the harness.</strong> The agent's quality ceiling is set by what it can safely run. A per-change environment is a better verifier than any prompt.</p></li><li><p><strong>Reuse beats new agent infrastructure.</strong> Teams with good ephemeral environments, tracing and service registries can give agents end-to-end checking cheaply; teams without them will find this the expensive part.</p></li></ul>
-<h2 id="tradeoffs">Tradeoffs</h2>
-<ul><li><p><strong>Shared staging dependencies leak in.</strong> Only changed services are isolated; flaky or drifting shared staging can produce false regressions or hide real ones.</p></li><li><p><strong>Routing by test identity</strong> works for request-scoped flows; async jobs, queues, batch pipelines and data migrations need separate isolation.</p></li><li><p><strong>Cost and quotas.</strong> Every agent run can spin up instances; without TTLs and per-team quotas this becomes the next CI code red.</p></li><li><p><strong>Visual diffs are noisy.</strong> Before-and-after screenshots flag benign changes; reports need thresholds and an explicit list of expected differences from the change's intent.</p></li></ul>
-<h2 id="failure-modes-to-watch">Failure modes to watch</h2>
-<ul><li><p>The agent tests the flows it thinks of, not the ones the change breaks; coverage of the report must be visible.</p></li><li><p>Evidence is generated by the same agent that wrote the code, so it can be selectively favourable; reviewers should be able to rerun it.</p></li><li><p>Test accounts and seeded data drift from production shapes, so green runs overstate safety.</p></li><li><p>Agents with deploy rights to staging need scoped credentials and kill switches; an isolated instance should never be able to write to shared state it doesn't own.</p></li></ul>
-<h2 id="review-checklist-for-adopting-the-pattern">Review checklist for adopting the pattern</h2>
-<ul><li><p>Can an agent create, use and tear down a per-change environment without a human, with a TTL?</p></li><li><p>Is traffic isolation by identity, header or tenant, and what isn't covered by it (async work, data stores)?</p></li><li><p>Does the report compare against main on the same flows, and list which flows were exercised?</p></li><li><p>Is the evidence reproducible by the reviewer with one command?</p></li><li><p>Are cheap checks run in the agent's inner loop before CI?</p></li><li><p>Are environment spend and concurrency capped per team?</p></li></ul>
-<h2 id="related">Related</h2>
-<ul><li><p>R071 Uber's MCP Gateway (the tool layer the same agents use).</p></li><li><p>R001 Scaling Git at OpenAI (developer infrastructure strained by agent fan-out).</p></li><li><p>R047 Robinhood's Bazel build graph (build infrastructure for agent-scale change volume).</p></li><li><p>R099 Evaluating agents at Amazon (layered evaluation with humans in the loop).</p></li><li><p>R098 Stanford CS329A (why verifiers, not generators, set quality).</p></li></ul>
+<article class="article"><p><strong>Source:</strong> The Pragmatic Engineer podcast, "Uber's AI infra, from the inside" (Gergely Orosz with Uber Distinguished Engineer Uday Kiran Medisetty, 2026-10-14; episode summary page only (transcript not captured; the page as of 2026-11-23 and again 2026-12-27 for the extension below) at https://newsletter.pragmaticengineer.com/p/ubers-ai-infra-from-the-inside ). The podcast audio has never been listened to. Clip on SLATE posted by The Pragmatic Engineer on LinkedIn, 2026-11-16.</p>
+<h2>The idea in one paragraph</h2>
+<p>Not verified in the source (the episode summary page does not describe SLATE; this description likely comes from the clip or transcript): Uber already had SLATE, a per-engineer staging mechanism: deploy just the services your branch changes into your own short-lived instance, and route your test account's traffic to it, while every other upstream and downstream call goes to shared staging. Uber taught its coding agents to stand up a SLATE instance and gave them the service APIs to drive it. The agent then runs a browser against both main and the branch, produces a before-and-after regression report, and attaches screenshots and video to the pull request. The same pattern exists for iOS, Android and backend APIs. The point is less the tool than the order of work: the agent proves the change works end to end before a human reviews it.</p>
+<h2>Architecture</h2>
+<ol>
+<li><strong>Branch-scoped deploy.</strong> Only the services touched by the change are deployed into an isolated instance. Everything else stays shared, so the environment is cheap and quick to create.</li>
+<li><strong>Identity-based routing.</strong> A test account's user ID is routed to the instance; other traffic is unaffected. Distributed tracing (Uber cites Jaeger) is what makes this routing practical across many services.</li>
+<li><strong>Agent-driven A/B run.</strong> An agent browser exercises the same flows against main and against the branch.</li>
+<li><strong>Evidence as an artifact.</strong> A diff-style report of behaviour, plus screenshots and video, is attached to the PR, so reviewers see what changed, not just the code.</li>
+</ol>
+<h2>Where it sits in Uber's wider agent stack (from the same episode)</h2>
+<ul>
+<li><strong>Model Gateway</strong> (since 2023): one model- and harness-agnostic gateway across vendor and self-hosted models, extended with a security middleware that inspects requests and responses, per-user spend tracking, and audit logs and session traces.</li>
+<li><strong>AIFX</strong>: a wrapper over Claude Code, Codex and OpenCode so an engineer's settings, skills and plugins move with them when they switch harness.</li>
+<li><strong>Spend tiers</strong>: per-engineer budgets with manager sign-off to exceed them, plus a cost-coaching plugin; Uber reports roughly halving token costs over a few months.</li>
+<li><strong>Review triage</strong>: humans still review every PR, but by then AI review has run, evidence is attached and a risk score is assigned, so reviewers can budget attention.</li>
+<li><strong>CI pressure</strong>: CI jobs more than doubled in 12 months, prompting an internal "code red". Cheap checks (lint, build, template rules) moved into the agent's inner loop via a local validate command before a PR is opened.</li>
+<li><strong>Measuring work, not volume</strong>: instead of PR velocity, PRs are tagged feature, bugfix, maintenance, testing or docs, and the mix is tracked.</li>
+<li><strong>Built on old investments</strong>: the agent platform (Minion on DevPods from 2017, the MCP Gateway on existing Thrift and Protobuf registries, SLATE routing on tracing) reused a decade of developer tooling.</li>
+</ul>
+<h2>Why it matters</h2>
+<ul>
+<li><strong>Verification moves left of review.</strong> As agents multiply PRs, human review becomes the bottleneck. Attaching executed evidence turns review from "does this look right" into "does this evidence match the intent".</li>
+<li><strong>Environment is the harness.</strong> The agent's quality ceiling is set by what it can safely run. A per-change environment is a better verifier than any prompt.</li>
+<li><strong>Reuse beats new agent infrastructure.</strong> Teams with good ephemeral environments, tracing and service registries can give agents end-to-end checking cheaply; teams without them will find this the expensive part.</li>
+</ul>
+<h2>Tradeoffs</h2>
+<ul>
+<li><strong>Shared staging dependencies leak in.</strong> Only changed services are isolated; flaky or drifting shared staging can produce false regressions or hide real ones.</li>
+<li><strong>Routing by test identity</strong> works for request-scoped flows; async jobs, queues, batch pipelines and data migrations need separate isolation.</li>
+<li><strong>Cost and quotas.</strong> Every agent run can spin up instances; without TTLs and per-team quotas this becomes the next CI code red.</li>
+<li><strong>Visual diffs are noisy.</strong> Before-and-after screenshots flag benign changes; reports need thresholds and an explicit list of expected differences from the change's intent.</li>
+</ul>
+<h2>Failure modes to watch</h2>
+<ul>
+<li>The agent tests the flows it thinks of, not the ones the change breaks; coverage of the report must be visible.</li>
+<li>Evidence is generated by the same agent that wrote the code, so it can be selectively favourable; reviewers should be able to rerun it.</li>
+<li>Test accounts and seeded data drift from production shapes, so green runs overstate safety.</li>
+<li>Agents with deploy rights to staging need scoped credentials and kill switches; an isolated instance should never be able to write to shared state it doesn't own.</li>
+</ul>
+<h2>Review checklist for adopting the pattern</h2>
+<ul>
+<li>Can an agent create, use and tear down a per-change environment without a human, with a TTL?</li>
+<li>Is traffic isolation by identity, header or tenant, and what isn't covered by it (async work, data stores)?</li>
+<li>Does the report compare against main on the same flows, and list which flows were exercised?</li>
+<li>Is the evidence reproducible by the reviewer with one command?</li>
+<li>Are cheap checks run in the agent's inner loop before CI?</li>
+<li>Are environment spend and concurrency capped per team?</li>
+</ul>
+<h2>Extension, 2026-12-27: the intake side, and the service count</h2>
+<p>Two additions. The first is <strong>not verified on the episode page</strong> and is marked throughout; the
+second is quoted from it.</p>
+<p><img alt="A six-step pipeline from an in-app employee bug report through screenshot routing and a root-cause agent to a human approval and an agent-written PR, with the human gate highlighted; plus Uber's service count at three dates" loading="lazy" src="/research/img/2026-12-27-the-intake-side-of-the-factory.png" style="max-width:100%;height:auto"/></p>
+<p><em>Panels A and B come from the author's own written summary of this
+episode and are not verified on the episode page, which never mentions Debug Assist; panel C is
+quoted from that page, read 2026-12-27.</em></p>
+<h3>Wisdom, the pipeline that feeds Minion</h3>
+<p>The sections above read this episode from Minion outward — what happens to a change once an agent
+is writing it. <strong>Wisdom is the other end: where the work comes from.</strong> As described by the same
+Distinguished Engineer:</p>
+<ol>
+<li>An employee reports a bug from inside the beta app while dogfooding, and because it is a beta
+   build, logs and telemetry are captured with the report.</li>
+<li>The report is routed to the owning team automatically, <strong>from the screenshot</strong>.</li>
+<li><strong>Debug Assist</strong>, a managed agent, reads that context and the codebase and proposes a root cause
+   with impact, evidence and a timeline.</li>
+<li><strong>An engineer agrees with the root cause.</strong> Only then is it handed to Minion.</li>
+<li><strong>Minion</strong> opens a PR and attaches it to the Jira task, which also holds the root-cause analysis.</li>
+<li>If anyone later corrects the root cause in comments or opens a replacement PR, that is fed back
+   to improve both Debug Assist and Minion.</li>
+</ol>
+<p><strong>The position of the human gate is the part worth taking away.</strong> The engineer approves a
+<em>diagnosis</em>, not a diff. Most agent pipelines put their one human review at the pull request, which
+is the most expensive place to discover that the premise was wrong — by then there is code to argue
+with, and the cost of rejecting it is visible to everyone. Reviewing the explanation first makes
+being wrong cheap, and it means the agent's generous context window is spent on a problem statement
+a human has already endorsed.</p>
+<p>The second structural choice supports the first: <strong>the reviewed artifact and the corrected artifact
+are the same object.</strong> The root-cause analysis lives on the Jira task beside the PR, so a later
+correction has somewhere to land, and the system can tell the difference between "the diagnosis was
+wrong" and "the patch was wrong". A pipeline that discards its intermediate reasoning cannot
+distinguish those, and therefore cannot learn from either.</p>
+<p>Worth stating plainly what this does not establish. No rate, volume, accuracy or acceptance figure
+is attached to any stage — not how often engineers reject a proposed root cause, which is the single
+number that would say whether the gate is doing work or being rubber-stamped. The description is a
+design, honestly presented as one.</p>
+<h3>From the page: services stopped tracking the business</h3>
+<p>In 2015 there were <strong>two services</strong>. By 2019, <strong>thousands</strong>. In 2026 there are <strong>about the same
+number as in 2019</strong> — while the business is roughly <strong>ten times larger</strong> than it was then.</p>
+<p>The article states this and moves on, and the question it leaves is the interesting one. A service
+count that stays flat through a 10x is either a deliberate stop to fragmentation or a plateau in how
+many separate deployable things an organisation can keep in its head. <strong>Service count is usually
+reported as a growth metric; this treats it as something with a ceiling.</strong></p>
+<h3>Also on the page, and not read</h3>
+<p>The episode's timestamp map names several systems nothing is said about here: an MCP gateway, an
+Agent Skills repo, a context graph, Cortana, a PRD and ERD tool, Capri, Edge Gateway and Shepherd.
+Each is a timestamp in an audio recording that was not listened to, and the page carries no
+description of any of them.</p>
 </article>
 <section class="article"><h2>Cited in field guides</h2><div class="tags"><a class="tag guide-tag" href="/research/guides/agent-verification/">Agent verification</a></div></section><section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/uber-mcp-gateway/">Uber&#x27;s MCP Gateway: turning 10,000 services into agent tools</a><span class="label">R071 · Agent principles and patterns</span><span class="why">Two layers of Uber&#x27;s agent platform: the MCP Gateway gives agents tools, SLATE gives them a safe environment to prove a change end to end.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/scaling-git-at-openai/">Scaling Git at OpenAI (Pando)</a><span class="label">R001 · Infrastructure for agents at scale</span><span class="why">Developer infrastructure strained by agent change volume: Git hosting, build graphs, and now CI and staging (Uber&#x27;s CI &#x27;code red&#x27;).</span></li><li style="--c:var(--t2)"><a class="to" href="/research/robinhood-bazel-monorepo/">Robinhood&#x27;s Bazel bet: a fine-grained build graph for a JavaScript monorepo</a><span class="label">R047 · Infrastructure for agents at scale</span><span class="why">Developer infrastructure strained by agent change volume: Git hosting, build graphs, and now CI and staging (Uber&#x27;s CI &#x27;code red&#x27;).</span></li><li style="--c:var(--t6)"><a class="to" href="/research/sonar-state-of-code-2027/">Sonar State of Code 2027: AI code outpaces verification</a><span class="label">R105 · Agent principles and patterns</span><span class="why">Survey evidence that review is the bottleneck (R105) and one company&#x27;s answer: agent-produced evidence attached before review (R101).</span></li><li style="--c:var(--t6)"><a class="to" href="/research/uber-skills-marketplace-evals-ablation/">Uber&#x27;s skills marketplace: evals, ablation and agent-filed papercuts</a><span class="label">R246 · Agent principles and patterns</span><span class="why">the third layer of Uber&#x27;s agent platform: MCP Gateway exposes tools, SLATE tests changes, and the skills marketplace packages workflows with evals and cost tracking on top of both.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/expo-exact-agent-loop-app-framework/">Exact: Expo&#x27;s all-platform app framework built around the agent loop</a><span class="label">R248 · AI-built software and its verification</span><span class="why">two ways to let agents see what they built: SLATE spins up per-change service environments and drives a browser; Exact builds the observe-and-act driver into the UI framework itself.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/two-websocket-messages-per-user/">Two WebSocket messages per user: a synthetic-client load tester, and the bug only a human found inside it</a><span class="label">R600 · Infrastructure for agents at scale</span><span class="why">R101 has agents drive end-to-end tests of their own changes. R600 supplies the slot those agents should occupy - the highest-value defect here was found by a human exercising a real flow inside 400,000 synthetic clients, which is exactly what an automated E2E driver could do continuously.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-agent-plays-its-own-game/">The agent plays its own game: a bounded verification runtime, and the page that says what it does not protect</a><span class="label">R604 · AI-built software and its verification</span><span class="why">Uber SLATE and `game_use` answer the same question - what actuator does an agent get to check its own change end to end - and both resolve it by giving the agent a narrow, environment-owned harness rather than the general tooling a human would reach for.</span></li></ul><p><a href="/research/map/#R101">See R101 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
 </main>
