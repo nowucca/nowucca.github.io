@@ -1,0 +1,83 @@
+<p>LibrePods reimplements the proprietary protocol AirPods speak to Apple devices, so Android and
+Linux can reach features the earbuds otherwise keep for iOS. At 31,426 stars, 2,000 forks and 456
+open issues it is a large project by any measure. The engineering is the obvious story. The
+interesting one is a single sentence in its README about how the exclusivity is enforced.</p>
+<p><img alt="Three panels: the README's VendorID spoofing instruction, its six-state feature legend including a state for features that require spoofing, and its Use of AI section naming AI-generated and hand-written components" loading="lazy" src="/research/img/2026-12-27-say-you-are-apple.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's README, read 2026-12-27. The quoted sentence and
+each legend entry are verbatim; the symbols are transliterated from the README's emoji. Nothing was
+installed, built, paired or run.</em></p>
+<h2>The gate</h2>
+<blockquote>
+<p>Turns out, if you change the VendorID in DID Profile to that of Apple, you get access to several
+special features!</p>
+</blockquote>
+<p>On Linux that is one line in <code>/etc/bluetooth/main.conf</code> — <code>DeviceID = bluetooth:004C:0000:0000</code>,
+where <code>004C</code> is Apple's assigned Bluetooth company identifier. On Android it is a settings toggle
+in the app, available when the Xposed module is active.</p>
+<p>The Device ID profile is a descriptive record a Bluetooth device publishes about itself. It is not
+a credential. Nothing signs it, nothing attests it, and the field is whatever the peer says it is.
+So an entire tier of firmware behaviour — transparency-mode tuning, loud sound reduction, the
+accessibility and hearing-aid configuration surface, two-device connectivity — is gated on a
+self-declared string.</p>
+<p>The giveaway that the impersonation is complete rather than partial: when a non-Apple device takes
+over the earbuds this way, the Apple device that previously held them shows its ordinary handover
+notification, the same one it shows for a real iPhone. The other side of the protocol cannot tell.</p>
+<p><strong>The general form: a capability gate that asks the requesting party to describe itself, and
+believes the answer, is not an authorization check.</strong> It is a routing hint with consequences. The
+test takes one question — <em>who computes this value, and what would it cost them to compute a
+different one?</em> Here the cost is editing a config file. The distinction matters because the two look
+identical in code review; both read as "check the vendor, then branch".</p>
+<p>Worth being precise about what this is and is not. It is not a vulnerability report, nothing is
+broken into, and no cryptography fails — there is none to fail. It is a product boundary implemented
+as though it were a security boundary, and the gap between those two things is exactly the width of
+one unauthenticated field.</p>
+<h2>The disclosure that deserves copying</h2>
+<p>The README's feature matrix runs across Linux and Android with a <strong>six-symbol legend</strong>: implemented
+and works well; experimental; not implemented yet but planned; will not be implemented; unknown;
+and — the one that matters — <strong>needs VendorID spoofing, use at your own risk.</strong></p>
+<p>Most capability tables have two states, supported and not. This one separates <em>works</em> from <em>works
+only if you misrepresent who you are</em>, and marks each feature accordingly. A reader can see before
+installing anything which parts of the product depend on the spoof and which do not. Two of the
+six symbols are explicit admissions against interest ("will not be implemented", "use at your own
+risk"), and "unknown" is a third.</p>
+<p>That is a capability-disclosure pattern worth lifting wholesale. <strong>The useful question for any
+feature matrix is not how many states it has but whether any of them is unflattering.</strong> A legend
+made only of green ticks and blank cells is a marketing table wearing a technical costume.</p>
+<h2>Where AI was and was not used</h2>
+<p>The README carries a section headed "Use of AI" that names components rather than gesturing at a
+policy.</p>
+<p>AI-generated: head gestures, logic and UI both; the Xposed offset setup; the troubleshooter and log
+collector; <code>aacp.rs</code> and <code>att.rs</code>, translated from Kotlin to Rust; parts of the PulseAudio
+integration in <code>media_controller.rs</code>.</p>
+<p>Written by hand: the background service, the AACP and ATT Bluetooth manager classes, the entire UI
+"even the smallest components" — and, stated separately, the protocol reverse engineering itself,
+which predated the public Wireshark dissector the project now points readers at.</p>
+<p>The split is legible and consistent. <strong>AI did translation between languages and peripheral features
+whose correctness is observable from the outside; the parts that encode knowledge obtained by
+watching a protocol nobody documented were done by hand.</strong> A log collector that misbehaves is
+noticed immediately; a byte wrong in a protocol state machine produces a device that mostly works.</p>
+<p>This is the component-level provenance that is usually missing. Most projects say nothing, or say
+something at the repository level that tells a reader nothing about the file they are looking at.
+Naming the files costs a paragraph and lets a reviewer calibrate per component.</p>
+<h2>Two smaller things, both in the README</h2>
+<p>It opens with a warning that a domain using the project's name and logo is <strong>not</strong> the official site
+— it claims copyright and carries the logo while simultaneously disclaiming affiliation. The project
+responds with a trademark notice stating that the GPL grants no rights to the name, logo or
+branding. <strong>A permissive code licence and an unrestricted name are different decisions, and a
+project large enough to be impersonated eventually learns that separately.</strong></p>
+<p>And a licence debt is disclosed rather than hidden: the Android app currently uses Apple's SF Pro
+font, which the README says will be replaced with an open alternative. Stating a known
+non-compliance and its intended fix is more useful than a clean-looking notice that omits it.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://raw.githubusercontent.com/librepods-org/librepods/main/README.md"><code>librepods-org/librepods</code> README</a>,
+  read 2026-12-27. Stars, forks, open issues, language, licence, creation and push
+  dates come from GitHub's repository search API for the term <code>LibrePods</code>, read the same day, so
+  those figures carry a read date rather than a release date.</li>
+<li>The project points at <a href="https://github.com/pabloaul/apple-wireshark"><code>pabloaul/apple-wireshark</code></a>
+  for protocol detail. That repository was <strong>not read</strong>, so nothing here describes the protocol
+  below the level the README states.</li>
+<li>Not read: the Android and Linux installation documents, the <code>android/rewrite</code> branch, PR 655, the
+  issue tracker, and any release notes. No claim is made about build quality, test coverage or the
+  456 open issues beyond the count. No device was paired and no code was run.</li>
+</ul>

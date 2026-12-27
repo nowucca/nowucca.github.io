@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Say you are Apple, and the earbuds believe you · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1171 · AI-built software and its verification › Security scanning for AI-written code</span>
+  <h1>Say you are Apple, and the earbuds believe you</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-27</span><span>Summarized 2026-12-27</span></div>
+  <p><a href="https://raw.githubusercontent.com/librepods-org/librepods/main/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">security</span><span class="tag">protocol-design</span><span class="tag">reverse-engineering</span><span class="tag">permissions</span><span class="tag">ai-provenance</span><span class="tag">open-source</span><span class="tag">interoperability</span></div>
+</header>
+<article class="article"><p>LibrePods reimplements the proprietary protocol AirPods speak to Apple devices, so Android and
+Linux can reach features the earbuds otherwise keep for iOS. At 31,426 stars, 2,000 forks and 456
+open issues it is a large project by any measure. The engineering is the obvious story. The
+interesting one is a single sentence in its README about how the exclusivity is enforced.</p>
+<p><img alt="Three panels: the README's VendorID spoofing instruction, its six-state feature legend including a state for features that require spoofing, and its Use of AI section naming AI-generated and hand-written components" loading="lazy" src="/research/img/2026-12-27-say-you-are-apple.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's README, read 2026-12-27. The quoted sentence and
+each legend entry are verbatim; the symbols are transliterated from the README's emoji. Nothing was
+installed, built, paired or run.</em></p>
+<h2>The gate</h2>
+<blockquote>
+<p>Turns out, if you change the VendorID in DID Profile to that of Apple, you get access to several
+special features!</p>
+</blockquote>
+<p>On Linux that is one line in <code>/etc/bluetooth/main.conf</code> — <code>DeviceID = bluetooth:004C:0000:0000</code>,
+where <code>004C</code> is Apple's assigned Bluetooth company identifier. On Android it is a settings toggle
+in the app, available when the Xposed module is active.</p>
+<p>The Device ID profile is a descriptive record a Bluetooth device publishes about itself. It is not
+a credential. Nothing signs it, nothing attests it, and the field is whatever the peer says it is.
+So an entire tier of firmware behaviour — transparency-mode tuning, loud sound reduction, the
+accessibility and hearing-aid configuration surface, two-device connectivity — is gated on a
+self-declared string.</p>
+<p>The giveaway that the impersonation is complete rather than partial: when a non-Apple device takes
+over the earbuds this way, the Apple device that previously held them shows its ordinary handover
+notification, the same one it shows for a real iPhone. The other side of the protocol cannot tell.</p>
+<p><strong>The general form: a capability gate that asks the requesting party to describe itself, and
+believes the answer, is not an authorization check.</strong> It is a routing hint with consequences. The
+test takes one question — <em>who computes this value, and what would it cost them to compute a
+different one?</em> Here the cost is editing a config file. The distinction matters because the two look
+identical in code review; both read as "check the vendor, then branch".</p>
+<p>Worth being precise about what this is and is not. It is not a vulnerability report, nothing is
+broken into, and no cryptography fails — there is none to fail. It is a product boundary implemented
+as though it were a security boundary, and the gap between those two things is exactly the width of
+one unauthenticated field.</p>
+<h2>The disclosure that deserves copying</h2>
+<p>The README's feature matrix runs across Linux and Android with a <strong>six-symbol legend</strong>: implemented
+and works well; experimental; not implemented yet but planned; will not be implemented; unknown;
+and — the one that matters — <strong>needs VendorID spoofing, use at your own risk.</strong></p>
+<p>Most capability tables have two states, supported and not. This one separates <em>works</em> from <em>works
+only if you misrepresent who you are</em>, and marks each feature accordingly. A reader can see before
+installing anything which parts of the product depend on the spoof and which do not. Two of the
+six symbols are explicit admissions against interest ("will not be implemented", "use at your own
+risk"), and "unknown" is a third.</p>
+<p>That is a capability-disclosure pattern worth lifting wholesale. <strong>The useful question for any
+feature matrix is not how many states it has but whether any of them is unflattering.</strong> A legend
+made only of green ticks and blank cells is a marketing table wearing a technical costume.</p>
+<h2>Where AI was and was not used</h2>
+<p>The README carries a section headed "Use of AI" that names components rather than gesturing at a
+policy.</p>
+<p>AI-generated: head gestures, logic and UI both; the Xposed offset setup; the troubleshooter and log
+collector; <code>aacp.rs</code> and <code>att.rs</code>, translated from Kotlin to Rust; parts of the PulseAudio
+integration in <code>media_controller.rs</code>.</p>
+<p>Written by hand: the background service, the AACP and ATT Bluetooth manager classes, the entire UI
+"even the smallest components" — and, stated separately, the protocol reverse engineering itself,
+which predated the public Wireshark dissector the project now points readers at.</p>
+<p>The split is legible and consistent. <strong>AI did translation between languages and peripheral features
+whose correctness is observable from the outside; the parts that encode knowledge obtained by
+watching a protocol nobody documented were done by hand.</strong> A log collector that misbehaves is
+noticed immediately; a byte wrong in a protocol state machine produces a device that mostly works.</p>
+<p>This is the component-level provenance that is usually missing. Most projects say nothing, or say
+something at the repository level that tells a reader nothing about the file they are looking at.
+Naming the files costs a paragraph and lets a reviewer calibrate per component.</p>
+<h2>Two smaller things, both in the README</h2>
+<p>It opens with a warning that a domain using the project's name and logo is <strong>not</strong> the official site
+— it claims copyright and carries the logo while simultaneously disclaiming affiliation. The project
+responds with a trademark notice stating that the GPL grants no rights to the name, logo or
+branding. <strong>A permissive code licence and an unrestricted name are different decisions, and a
+project large enough to be impersonated eventually learns that separately.</strong></p>
+<p>And a licence debt is disclosed rather than hidden: the Android app currently uses Apple's SF Pro
+font, which the README says will be replaced with an open alternative. Stating a known
+non-compliance and its intended fix is more useful than a clean-looking notice that omits it.</p>
+<h2>Sources</h2>
+<ul>
+<li><a href="https://raw.githubusercontent.com/librepods-org/librepods/main/README.md"><code>librepods-org/librepods</code> README</a>,
+  read 2026-12-27. Stars, forks, open issues, language, licence, creation and push
+  dates come from GitHub's repository search API for the term <code>LibrePods</code>, read the same day, so
+  those figures carry a read date rather than a release date.</li>
+<li>The project points at <a href="https://github.com/pabloaul/apple-wireshark"><code>pabloaul/apple-wireshark</code></a>
+  for protocol detail. That repository was <strong>not read</strong>, so nothing here describes the protocol
+  below the level the README states.</li>
+<li>Not read: the Android and Linux installation documents, the <code>android/rewrite</code> branch, PR 655, the
+  issue tracker, and any release notes. No claim is made about build quality, test coverage or the
+  456 open issues beyond the count. No device was paired and no code was run.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/one-function-two-front-doors-and-only-one-of-them-checks-who-you-are/">One function, two front doors, and only one of them checks who you are</a><span class="label">R1170 · Agent principles and patterns</span><span class="why">the same custody failure a day apart - a parameter meant to describe the caller, supplied by the caller: a dependency-injected user there, a vendor identifier here.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/who-said-it-and-with-what-authority/">Who said it, and with what authority: Pydantic AI&#x27;s provenance model for the context window</a><span class="label">R1128 · Agent principles and patterns</span><span class="why">both ask who said a thing and with what authority - provenance modelled explicitly inside a context window there, a protocol that records a claim of identity and never asks for a warrant here.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-switch-nothing-reads/">The switch nothing reads: an MCP tool surface whose refusals are code and whose consent is prose</a><span class="label">R1120 · Agent principles and patterns</span><span class="why">a boundary whose enforcement and whose documentation disagree, except that here the README is the honest half and the firmware is the credulous one.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/four-spines-in-five-are-filler/">Four spines in five are filler, and the map says so: the evidence ledger inside a generated 3D library</a><span class="label">R1131 · AI&#x27;s effect on people</span><span class="why">component-level provenance in a shipped repository - a ledger of which generated spines are filler there, a list of which files an AI wrote here.</span></li></ul><p><a href="/research/map/#R1171">See R1171 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
