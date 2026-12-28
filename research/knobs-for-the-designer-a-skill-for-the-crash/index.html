@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Knobs for the designer, a skill for the crash: how a three-person Loom team rebuilt its Mac app in six weeks · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1198 · AI-built software and its verification › Agent delivery workflows</span>
+  <h1>Knobs for the designer, a skill for the crash: how a three-person Loom team rebuilt its Mac app in six weeks</h1>
+  <div class="entry-meta"><span>Claire Vo</span><span>Published 2026-12-28</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://www.chatprd.ai/how-i-ai/how-loom-rebuilt-native-mac-app-ai-native-team" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/claire-vo/">Claire Vo</a></p>
+  <p class="credits"><span class="label">Found via</span> <a href="https://www.lennysnewsletter.com/p/how-i-ai-inside-microsofts-bet-on" rel="noopener">Lenny&#x27;s Newsletter, How I AI weekly, 28 Dec</a></p>
+  <div class="tags"><span class="tag">agent-delivery</span><span class="tag">prototyping</span><span class="tag">design-engineering</span><span class="tag">agent-skills</span><span class="tag">observability</span><span class="tag">merge-conflicts</span><span class="tag">case-study</span></div>
+</header>
+<article class="article"><p>As of 28 Dec 2026. Sources: <a href="https://www.chatprd.ai/how-i-ai/how-loom-rebuilt-native-mac-app-ai-native-team">Claire Vo, "How Loom Rebuilt Its Native Mac App With a 3-Person AI-Native Team"</a> (How I AI, 28 Dec 2026, episode write-up with Zach Waugh and Rick Messer of Loom/Atlassian), with the two workflow pages from the episode: <a href="https://www.chatprd.ai/how-i-ai/workflows/ai-diagnostic-skill-datadog-logs-production-bugs">AI diagnostic skill for Datadog logs</a> and <a href="https://www.chatprd.ai/how-i-ai/workflows/ai-debug-panel-live-ui-tuning-claude">AI-generated debug panel for live UI tuning</a>. Listed in Lenny's How I AI weekly email, 28 Dec 2026. The episode video was not watched; this is the written material.</p>
+<p><strong>Bottom line.</strong> Loom's Electron app was about eight years old and a per-platform rewrite was an 18-month pitch nobody would fund. Leadership gave a designer, an engineer and a PM six weeks to prove a native Mac app was worth investing in. The engineer had a recording-capable build in "perhaps six days", and the team iterated six or seven times a day. Three practices carry over to any agent-assisted team: <strong>build tuning controls into the dev build instead of redlining mockups</strong>, <strong>turn a debugging runbook into an agent skill with explicit interpretation instructions</strong>, and <strong>keep prototype-sized PRs out of production</strong> even when an agent wrote them cheaply. The write-up is candid that the conversation "did not establish a measured reliability improvement". This is a proof point that earned investment, not a measured outcome.</p>
+<h2>What they did</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Practice</th>
+<th>Mechanism</th>
+<th>Caveat on the page</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Debug panel</td>
+<td>The engineer had Claude build a live panel (sliders and text fields mapped to variables, e.g. camera-mask blur, saturation, squircle shape) and told the designer to "twist these knobs"</td>
+<td>First handoff was a Slack screenshot and manual re-entry; a copy-values button fixed it. The panel is removed before merge</td>
+</tr>
+<tr>
+<td>Figma as reference, not truth</td>
+<td>The designer loaded Apple's macOS 26 components into Figma and pasted component links into Cursor prompts</td>
+<td>The running app, not Figma, is the source of truth</td>
+</tr>
+<tr>
+<td>Designers in PRs</td>
+<td>One-step setup (open the Xcode project, press Run) let the designer and PM open pull requests for radii, fonts and timing</td>
+<td>Design critique continued: the designer "still said no"</td>
+</tr>
+<tr>
+<td>Merge conflicts</td>
+<td>Codex resolves them; Cursor rebases branches on request; a skill strips local-only changes from PRs</td>
+<td>Not a substitute for change management (below)</td>
+</tr>
+<tr>
+<td>Diagnostic skill</td>
+<td>Input: a Loom recording link. The agent finds the recording in Datadog (CLI in the demo; MCP also possible), pulls logs around the failure and summarises the stack. Plus a daily Sentry crash report and a by-version failure triage</td>
+<td>Giving support access is "under discussion". An engineer should review a diagnosis before acting; novel failures still need a manual investigation and a skill update</td>
+</tr>
+</tbody>
+</table></div>
+<p>The interpretation step is the one the workflow page calls "the most critical". Its example prompt names the tool, the window and the signal: use the Datadog CLI to find the recording by ID, extract the logs for the five minutes before the failure, look for fatal errors or exceptions, summarise the call stack. A skill that only says "investigate this failure" either finds nothing or misreads what it finds.</p>
+<h2>The failure modes they named</h2>
+<ul>
+<li><strong>PR size.</strong> Prototype PRs ran to about 50,000 lines. A speaker-notes PR sat about 30 days and still had to be split. The rule: "Is this a prototype? Go nuts… Or is this going to production? We need to slim it down."</li>
+<li><strong>Duplication.</strong> Agents produce "ten slightly different copies" of a feature instead of finding the shared structure, and the engineer still refactors by hand.</li>
+<li><strong>Fit.</strong> The page says the approach suits experienced cross-functional teams with clear ownership of what ships.</li>
+</ul>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The debug panel is the most portable idea.</strong> It moves subjective tuning from a review loop (mockup, comment, change, rebuild) to direct manipulation in the real build, and the copy-values button turns the result into a reviewable diff. It needs a discipline the page states but does not enforce: the panel must not reach main.</li>
+<li><strong>The diagnostic skill is a runbook with a parser.</strong> Its value depends on the specificity of the fields, levels and time window. Treat its output as a draft diagnosis until it has been checked against enough real failures. The page itself makes wider rollout conditional on validating reliability.</li>
+<li><strong>The speed claim is about time to first build, not cost of ownership.</strong> Six days to a DMG and six weeks to a proof point say nothing yet about defect rates once 12,000 Atlassian people use it.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Is the debug panel behind a dev-only flag, and does CI fail if it is present in a release build?</li>
+<li>Does every diagnostic skill name its tool, time window and signal, and record which failures it has been validated on?</li>
+<li>Is there a size limit or split rule for agent-written PRs heading to production?</li>
+<li>Who searches for near-duplicate implementations that agents created in parallel?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t5)"><a class="to" href="/research/monorepo-by-feature-so-agents-copy-the-right-thing/">Reorganizing a monorepo by feature so agents copy the right thing: 55 bugs and 145 merge conflicts</a><span class="label">R493 · Harness tips</span><span class="why">both find agents copying structure instead of reusing it, with merge conflicts as the cost; one fixes it with repository shape, the other with PR-size rules and hand refactoring.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/delegate-or-collaborate/">Delegate or collaborate: designers who argued with the AI made better designs with less frustration</a><span class="label">R751 · AI&#x27;s effect on people</span><span class="why">both put the designer in direct contact with the AI-built artefact; one measures that arguing with the AI beats delegating, the other gives the designer live knobs in the real build.</span></li><li style="--c:var(--t5)"><a class="to" href="/research/overnight-personal-screen-studio/">Nineteen prompts and fifteen hours: a newsletter&#x27;s overnight build of a personal Screen Studio, and the prompt that does the verifying</a><span class="label">R1121 · Harness tips</span><span class="why">both are fast AI-assisted builds of a screen-recording app; one is a single person overnight, the other a three-person team aiming at production.</span></li></ul><p><a href="/research/map/#R1198">See R1198 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

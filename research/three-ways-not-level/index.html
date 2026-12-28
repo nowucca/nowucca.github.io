@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three ways the comparison is not level, all of them disclosed · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1197 · Knowledge for agents › Measuring agent-readiness</span>
+  <h1>Three ways the comparison is not level, all of them disclosed</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-23</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://arxiv.org/abs/2612.38225" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">evaluation-design</span><span class="tag">model-comparison</span><span class="tag">healthcare</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p>A hundred-author report from Google and a dozen clinical partners evaluates four Gemini 4
+variants against two competing frontier models across twelve medical benchmark suites — 18
+configurations, 11,359 unique tasks, 23 specialty groups — and reports that Gemini 4 leads ten
+of the twelve at peak effort. The interesting part of a vendor-run comparison is rarely the
+headline. It is what the paper tells you about the ways the comparison is not apples to apples,
+and this one tells you three.</p>
+<p><img alt="One model's API refused 0.5 to 1.1 per cent of prompts while the others refused none; the graders changed version between passes and were measured as 0.43 to 0.93 points stricter; the cost headline rests on a provisional price; and the sections that were not read" loading="lazy" src="/research/img/2026-12-28-three-ways-not-level.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the paper's abstract, introduction and model-setup sections.</em></p>
+<h2>One baseline declined prompts; the others declined none</h2>
+<p>The model-setup section reports that one competitor's API refused 0.5% to 1.1% of prompts on
+average across the audited runs, concentrated in open-ended consultations, and that every other
+evaluated model refused nothing.</p>
+<p>A refused prompt does not leave the denominator. It sits in a macro-average over 11,359 tasks
+and contributes nothing, so to the mean a refusal and a wrong answer are worth the same. At
+roughly one per cent the effect is small set against the paper's headline margins — but it is
+not zero, it runs in one direction only, and by the paper's own account it concentrates in the
+open-ended suites rather than spreading evenly. The paper publishes the rate. It does not
+publish which suites absorbed it, or what the table looks like with those items excluded, and
+either would settle how much of the gap it accounts for.</p>
+<h2>The scoring instrument changed between passes, and they measured the change</h2>
+<p>One model variant arrived after the initial evaluation pass and was scored by a later revision
+of the automated graders. Rather than leave that implicit, the authors re-ran an earlier model
+under both grader versions as a calibration run and report the difference: the newer graders
+score <strong>0.43 to 0.93 percentage points stricter</strong> on the primary macro-average. They conclude
+that comparisons favouring the late-arriving model are therefore conservative.</p>
+<p>That conclusion is sound in direction — a model graded more strictly and still ahead is ahead.
+Two things it does not cover. The twelve-suite macro-average now mixes two instruments, so the
+ranking it induces is not a single measurement of anything. And the correction runs one way: it
+guards against overstating the late model, not against understating it, and nothing published
+lets a reader convert a score from one grader version to the other. Measuring your own
+instrument's drift and printing the number is rare enough to be worth saying plainly; the
+finding here is what it leaves open, not that they did it.</p>
+<h2>The cost ratios rest on a price marked provisional</h2>
+<p>The efficiency claims are the paper's most portable numbers: the top-scoring variant at 2.6-fold
+lower estimated API cost than the baseline, and a cheaper variant matching the baseline's
+accuracy at 6.1-fold lower cost. Both are ratios against one competitor, and one side of them is
+a provisional price for a model released in December.</p>
+<p>An accuracy result survives a price change. A cost ratio does not. These are the two figures
+most likely to travel without their caveat attached, and the only ones in the paper a vendor can
+move after publication.</p>
+<h2>What the paper claims for itself</h2>
+<p>The scope language is restrained for a result of this size. The authors set out a four-rung
+evaluation ladder and place this report on rungs one to three — controlled benchmarks,
+interactive and multi-agent simulations, and partner case studies with safety audits — naming
+prospective clinician-in-the-loop trials as the next gate before deployment. Their own post-run
+audits report factual grounding errors, cross-assay miscalibration and incomplete care-plan
+steps. In their words, the findings do not prove readiness for direct patient care, and the
+models evaluated are foundational research models rather than consumer products or regulated
+devices.</p>
+<p>One structural note for anyone reading the table: of the twelve suites, seven are external
+benchmarks, four are curated by the evaluating organisation itself, and one aggregates four
+imaging datasets.</p>
+<h2>What was not read</h2>
+<p>Only the first third of the paper was available as source text — the abstract, the
+introduction, the model-setup section and the start of the benchmark description. The results
+sections, every case study and all appendices were not read. No score, no case-study figure and
+no denominator from those sections is quoted anywhere above, including the widely circulated
+whole-genome diagnostic case, whose reported runtime, tool-call count and reference-cohort size
+could not be checked against the paper's text.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-margin-that-ratchets/">The margin that ratchets: what a chain of &quot;no worse than&quot; comparisons does to a baseline</a><span class="label">R1068 · Agent principles and patterns</span><span class="why">one traces what a chain of &quot;no worse than&quot; comparisons does to a baseline; the same hazard appears a level down, where the baseline itself was scored by a different grader version.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/safe-at-the-first-answer/">Safe at the first answer, unsafe by the sixth: the four points behind a 96% safety score</a><span class="label">R1111 · AI&#x27;s effect on people</span><span class="why">both read a medical-AI safety or capability score for what the aggregate hides - there a score that holds at turn one and fails by turn six, here a mean that absorbs refusals and two instruments.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/medgemma-2-model-card-vs-announcement/">MedGemma 2: what the model card says that the announcement does not</a><span class="label">R533 · Infrastructure for agents at scale</span><span class="why">the same organisation&#x27;s earlier medical models read from their model card; this is the evaluation report rather than the card, and the restraint is in the paper&#x27;s own scope language rather than only in the documentation.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/operational-health-66-task-completion-0/">Operational health 66%, task completion 0%: reading agent traces for reasoning failures</a><span class="label">R506 · Agent principles and patterns</span><span class="why">one separates operational health from task completion in agent traces; the other separates a refusal from a wrong answer in a benchmark mean, which is the same refusal to let one number stand for two states.</span></li></ul><p><a href="/research/map/#R1197">See R1197 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

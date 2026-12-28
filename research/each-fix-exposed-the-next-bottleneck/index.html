@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Each fix exposed the next bottleneck: Meta&#x27;s Andromeda ad retrieval at a billion candidates a second per GPU server · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1199 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>Each fix exposed the next bottleneck: Meta&#x27;s Andromeda ad retrieval at a billion candidates a second per GPU server</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-28</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://blog.bytebytego.com/p/how-metas-andromeda-evaluates-more" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">inference</span><span class="tag">recommendation</span><span class="tag">mixture-of-experts</span><span class="tag">kernel-fusion</span><span class="tag">gpu</span><span class="tag">quantization</span><span class="tag">model-system-co-design</span><span class="tag">meta</span></div>
+</header>
+<article class="article"><p>As of 28 Dec 2026. Source: <a href="https://blog.bytebytego.com/p/how-metas-andromeda-evaluates-more">ByteByteGo, "How Meta's Andromeda Evaluates More Than a Billion Ads per Second"</a> (28 Dec 2026). It is a secondary explainer built on Meta's engineering post "Meta Andromeda: Powering the Next Generation of Ads Retrieval", which was not read. All figures below are Meta's as relayed by ByteByteGo.</p>
+<p><strong>Bottom line.</strong> Andromeda is the retrieval stage of Meta's ad system. It narrows tens of millions of eligible ads to a few thousand for the ranker, so any ad it misses is unrecoverable downstream. Generative ad tools multiplied the candidate pool by hundreds of millions of variants. The 2024 system scored tens of millions of ads per second per GPU, and the target became billions. The story is a clean case of <strong>model-system co-design</strong>: a cheaper model moved the bottleneck to memory traffic, kernel fusion moved it to the network, and pulling the whole pipeline onto one GPU server moved it to data layout.</p>
+<h2>The sequence of bottlenecks</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Bottleneck</th>
+<th>Fix</th>
+<th>Reported effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>A single user tower must represent many independent interests</td>
+<td>Retrieval Mixture-of-Experts: an ensemble of specialised user towers (sequential ad engagement, user cohorts, LLM-derived semantic features), with an <strong>ad-aware router</strong> doing attention-gated top-K selection of experts per ad</td>
+<td>Near-ranking-model quality with about 300x fewer inference FLOPs than the 2024 retrieval model</td>
+</tr>
+<tr>
+<td>GPU memory</td>
+<td>With less compute, scoring became memory-bandwidth bound (illustration: 128 B per ad at 10 B ads/s is about 2.56 TB/s of write plus read for one intermediate tensor)</td>
+<td>Fuse embedding lookup, user-ad interaction, scoring and supporting system ops into one kernel, so intermediates stay in registers and shared memory</td>
+<td>Over 10 B ads/s scored on one GH200</td>
+</tr>
+<tr>
+<td>Network</td>
+<td>CPU servers did index matching and top-K; candidates crossed the network to GPU servers</td>
+<td>Move targeting/index matching (with a real-time-updatable GPU index) and top-K selection onto the GPU server, returning only the shortlist</td>
+<td>About 100x less network traffic; the full production pipeline at over 1 B ads/s per GPU server</td>
+</tr>
+<tr>
+<td>Hardware headroom (Meta + NVIDIA, early 2026)</td>
+<td>Gating and index matching</td>
+<td>NVIDIA-optimised kernels, INT8 quantization, data-layout redesign between stages</td>
+<td>Gating 2.4 B to over 10 B evaluations/s (5.3x) at about 85% of peak HBM bandwidth, matching a plain dot product's time; INT8 up to 2x over FP16 "with comparable accuracy"; index matching over 100 B candidates/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Business result, as reported: Andromeda contributed to a 2.4% increase in Facebook conversions since 2025.</p>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>Each optimisation changes which resource binds.</strong> The general lesson is to re-profile after every win, because the next limit is usually the data movement the previous fix made visible. Here that was compute, then HBM, then the network, then the hand-offs between stages.</li>
+<li><strong>A rich router at dot-product cost is the headline.</strong> If a gated mixture of experts can run in the time of a dot product once it is memory-bound and fused, the usual argument for keeping retrieval models simple (two-tower dot products) weakens. It holds only for this hardware and kernel set.</li>
+<li><strong>The co-location trade is coupling.</strong> Putting targeting, scoring and top-K on one GPU server removes the network but ties index updates, model updates and hardware capacity together. The explainer does not discuss failure isolation, index-update consistency or how the real-time GPU index handles ad churn.</li>
+<li><strong>The numbers need their baselines.</strong> "300x fewer FLOPs" is against the 2024 retrieval model, not against today's ranker. "Comparable accuracy" for INT8 is unquantified in the explainer. The 2.4% conversion lift is attributed by Meta, with no counterfactual described. Read Meta's own post before quoting any of them.</li>
+</ul>
+<h2>Review checklist for a similar retrieval system</h2>
+<ul>
+<li>What is retrieval recall against the ranker's ideal set, and how is it measured offline and online?</li>
+<li>After fusion, which resource is now the binding one, profiled rather than assumed?</li>
+<li>If scoring and index live on one box, how are index updates and model rollouts made consistent?</li>
+<li>Is the quantised path's accuracy measured on retrieval recall, not just score error?</li>
+</ul>
+<h2>Figures</h2>
+<p><img alt="Retrieval MoE architecture: diverse user signals feed an ensemble of heterogeneous user experts; contextualised ad inputs feed an ad-aware router that activates the top-K experts to produce a user-ad relevance score" loading="lazy" src="/research/img/2026-12-28-bytebytego-andromeda-03.png" style="max-width:100%;height:auto"/></p>
+<p><em>ByteByteGo's diagram of the retrieval MoE. It also lists a fourth user signal, cross-surface co-engagement, which the article text does not mention.</em></p>
+<p><img alt="Before: CPU servers do index matching and top-K and ship candidates over the network to a GPU scoring server, which is network-bound. After: one GPU server does index match, fused scoring and top-K and returns only the shortlist to ranking" loading="lazy" src="/research/img/2026-12-28-bytebytego-andromeda-05.png" style="max-width:100%;height:auto"/></p>
+<p><em>ByteByteGo's before-and-after of moving the pipeline onto one GPU server.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/doubling-decode-throughput-same-weights/">Doubling decode throughput on the same weights: kernel fusion and speculation tuning</a><span class="label">R271 · Infrastructure for agents at scale</span><span class="why">both turn memory-bound inference into throughput by fusing kernels so intermediates stay on chip; one for LLM decoding, the other for ad scoring.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-cap-is-hard-the-speed-is-not/">The cap is hard, the speed is not: a bounded expert cache for a 95B MoE on one Mac</a><span class="label">R1086 · Infrastructure for agents at scale</span><span class="why">both are about the cost of routing to experts in a mixture-of-experts; one gets gating down to dot-product time on GPUs, the other bounds an expert cache on a laptop.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-average-held-and-one-answer-in-nine-changed/">The average held and one answer in nine changed: 4-bit quantization and VLM refusals</a><span class="label">R987 · Infrastructure for agents at scale</span><span class="why">one reports INT8 at comparable accuracy; the other shows what an unchanged average can hide in individual outputs.</span></li></ul><p><a href="/research/map/#R1199">See R1199 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
