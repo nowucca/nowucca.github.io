@@ -1,13 +1,35 @@
 <p><strong>Sources:</strong> <a href="https://claude.com/resources/articles/workload-authorization-grant">Workload Authorization Grant: an open standard for secure agent access</a>, Anthropic, 8 Dec 2026, and the Internet-Draft <a href="https://datatracker.ietf.org/doc/draft-carleton-workload-authz-grant/">draft-carleton-workload-authz-grant-02</a> (2 Nov 2026). Found via TLDR AI, 9 Dec 2026.</p>
-<h2 id="the-problem">The problem</h2>
+<h2>The problem</h2>
 <p>Agents that call third-party systems usually share one credential per installation, because registering every agent with every authorization server is an admin step nobody does. The draft: "In practice every agent of an installation ends up sharing one credential, at the cost of any attribution of an individual agent's actions." The article adds the consequences: agents get more access than they need, systems "can't tell which agent is calling," and "Cutting off one agent means replacing the key for all of them."</p>
-<h2 id="what-wag-is">What WAG is</h2>
+<h2>What WAG is</h2>
 <p>A profile of the RFC 7523 JWT bearer grant. The platform runs a Workload Identity Provider that signs a short-lived JWT naming one agent; the agent trades it for an access token at the target's own OAuth server.</p>
-<ul><li><p><strong>Once per platform and authorization server:</strong> an admin registers the platform's identity provider (issuer and keys). Nothing about individual agents is exchanged.</p></li><li><p><strong>Per agent:</strong> the platform creates the agent and gives it an opaque, immutable Agent Identifier (<code>sub</code>). Nothing is sent to the authorization server.</p></li><li><p><strong>Per access:</strong> the agent sends <code>grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer</code> with the WAG as <code>assertion</code> and the target as <code>resource</code> (RFC 8707). The server matches the issuer, verifies the signature and issues a token under its own policy. It must not reject an agent just because it has not seen it before.</p></li></ul>
+<ul>
+<li><strong>Once per platform and authorization server:</strong> an admin registers the platform's identity provider (issuer and keys). Nothing about individual agents is exchanged.</li>
+<li><strong>Per agent:</strong> the platform creates the agent and gives it an opaque, immutable Agent Identifier (<code>sub</code>). Nothing is sent to the authorization server.</li>
+<li><strong>Per access:</strong> the agent sends <code>grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer</code> with the WAG as <code>assertion</code> and the target as <code>resource</code> (RFC 8707). The server matches the issuer, verifies the signature and issues a token under its own policy. It must not reject an agent just because it has not seen it before.</li>
+</ul>
+<p><img alt="Workload Authorization Grant diagram from Anthropic's article" loading="lazy" src="/research/img/64a71926c0f94805c41d41f7b1c82c9a.png" style="max-width:100%;height:auto"/></p>
+<p><em>The article's diagram of per-agent credentials under WAG. Image: Anthropic.</em></p>
 <p>Profile details: JWT <code>typ</code> is <code>oauth-wag+jwt</code>; required claims <code>iss</code>, <code>sub</code>, <code>aud</code>, <code>exp</code>, <code>iat</code>, <code>jti</code>, optional <code>scope</code> and a display-only <code>nickname</code>; servers advertise <code>urn:ietf:params:oauth:grant-profile:wag</code>; no per-agent client registration, client authentication may be omitted, and no refresh tokens. How the agent gets its WAG is out of scope, though token exchange (RFC 8693) with a new <code>urn:ietf:params:oauth:token-type:wag</code> is sketched.</p>
-<h2 id="who-is-behind-it">Who is behind it</h2>
+<h2>Who is behind it</h2>
 <p>Draft authors: Paul Carleton (Anthropic, editor), Nick Steele (OpenAI), Aaron Parecki (Okta), Arndt Schwenkschuster (Defakto Security), Brian Campbell (Ping Identity). Per the article, Claude Tag (public beta) and Claude Managed Agents (private beta) issue WAGs; Datadog and PostHog accept them in their MCP servers; Defakto supports it and Okta is building support; CVS Health uses it for Managed Agents talking to internal MCP servers. There is also an experimental MCP auth extension for workload identity federation.</p>
-<h2 id="why-it-matters-for-a-staff-engineer">Why it matters for a staff engineer</h2>
+<h2>Why it matters for a staff engineer</h2>
 <p>This is the missing piece between "agents use OAuth" (R062) and per-agent accountability: one trust relationship per platform instead of one registration per agent, with each token traceable to a single agent and revocable on its own. If you run an MCP server or internal API that agents call, the work on your side is small: trust a platform's issuer, read <code>sub</code>, and apply your own scopes. The two-vendor author list (Anthropic and OpenAI) plus three identity vendors makes it more likely to stick than a single-vendor scheme.</p>
-<h2 id="caveats">Caveats</h2>
-<ul><li><p>An individual Internet-Draft with no IETF standing: "an early, exploratory individual draft" that "does not describe a shipped or committed design." The article's "open standard" overstates that.</p></li><li><p>Open issues: agent ownership, proof of possession (it is a bearer assertion), and <code>jti</code> replay handling. Security considerations are incomplete, and acting on behalf of a user is out of scope.</p></li><li><p>Adoption claims come from the vendor article.</p></li><li><p>The article's one in-body diagram is not reproduced here.</p></li></ul>
+<h2>Caveats</h2>
+<ul>
+<li>An individual Internet-Draft with no IETF standing: "an early, exploratory individual draft" that "does not describe a shipped or committed design." The article's "open standard" overstates that.</li>
+<li>Open issues: agent ownership, proof of possession (it is a bearer assertion), and <code>jti</code> replay handling. Security considerations are incomplete, and acting on behalf of a user is out of scope.</li>
+<li>Adoption claims come from the vendor article.</li>
+<li>The diagram above was captured from the article on 10 Dec 2026.</li>
+</ul>
+<h2>Second source: the Agentic Engineering Short (11 Dec 2026)</h2>
+<p><a href="https://www.youtube.com/shorts/OqIDVAPqZdI">OpenAI and Anthropic want AI agents to have their own identity</a>, Agentic Engineering (@AgenticEng) YouTube Short, 11 Dec 2026, 2:36, auto-captions. It explains WAG from the operator's side rather than the protocol's.</p>
+<ul>
+<li><strong>The motivating case.</strong> An agent sent to investigate a production incident overnight needs telemetry, source code and internal services. The engineer who launched it may be allowed to delete production resources; the agent should not inherit that. Because an agent discovers its execution path as it goes, you cannot scope it up front, and "a system prompt is not a security boundary."</li>
+<li><strong>Today's failure modes</strong>, matching the draft: shared API keys or a borrowed human credential, no way to tell which agent did something, and revoking the shared credential breaks every other agent.</li>
+<li><strong>What it adds beyond the article:</strong> it sets WAG beside Microsoft's Entra Agent ID (R169) as two answers to the same problem and expects them to converge. WAG federates trust from the agent platform's identity provider to each target's own OAuth server; Entra registers each agent as a directory identity inside one tenant. The Short does not say how they would converge, and neither source describes an interop path.</li>
+<li><strong>The closing argument:</strong> delegating your own identity is fine while an agent helps you with a task, but an agent that works for a team and keeps running after you leave needs its own identity, permissions and audit trail.</li>
+</ul>
+<p>What to discount: it calls WAG a "proposed open standard" without saying it is an individual, exploratory Internet-Draft (see Caveats), and its "Anthropic has already introduced better support" is likely a caption slip for "beta support" (Claude Tag public beta, Managed Agents private beta, per the article). Its Datadog MCP server claim matches the article.</p>
+<p><img alt="Title card of the Agentic Engineering Short: OpenAI and Anthropic want AI agents to have their own identity" loading="lazy" src="/research/img/85550244-fcc7.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The Short's title card. Image: Agentic Engineering on YouTube.</em></p>
