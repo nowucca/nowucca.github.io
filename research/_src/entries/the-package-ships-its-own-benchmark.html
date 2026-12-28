@@ -1,0 +1,99 @@
+<p>A LinkedIn post this morning announced an upgrade to a commercial pull-request reviewer: a
+whole-repo AST code graph, Tarjan cycle detection, reverse-BFS blast radius with Mermaid impact
+diagrams, hash-based suppression memory that survives force-pushes, and external CodeQL and Semgrep
+filtering. It carried self-measured figures — 237 of 237 tests passing across three runs, 23 of 23
+deterministic benchmark bugs caught with no false positives on five clean cases, 240 dogfood
+self-tests with zero bugs.</p>
+<p>The underlying package is on PyPI, Apache-2.0, and <strong>its source distribution contains the whole
+source tree, the licensing gate and the benchmark corpus itself.</strong> That is more than most
+commercial tools ship, and it is the reason every claim above can be checked from a terminal
+without installing anything. What follows is that checking.</p>
+<p><img alt="Four panels. A: the five announced features and a grep of the newest release source for each, all absent but one. B: what the source distribution actually contains, including the gate and the marketing site. C: the gating default, the control-plane endpoints and the machine fingerprint. D: two of the shipped benchmark cases, which are five-line classes with a deliberately violated invariant." loading="lazy" src="/research/img/2026-12-28-the-package-ships-its-own-benchmark.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the package's own source distribution, version 1.0.5, downloaded
+from PyPI on 28 December 2026. The two benchmark cases in panel D are quoted from the shipped
+corpus module.</em></p>
+<h2>What is in the box</h2>
+<p>Version 1.0.5, uploaded 20 December 2026, is the sixth release since 17 November. The source
+distribution is 81 files: an Apache-2.0 licence, a README, 21 test modules and about 16,300 lines
+of Python across 25 modules. The three runtime dependencies are Hypothesis, pytest and rich.</p>
+<p>The product it describes is a property-based verification gate: <code>@invariant</code> and <code>@domain</code>
+decorators over classes and functions, dynamic property fuzzing with minimal counterexample
+shrinking, a concurrency schedule explorer, sandbox patch verification, and SARIF output. The
+README publishes a capability matrix of 12 languages across 8 backend stacks with a native
+toolchain per stack and a Universal IR fallback when the compiler is absent.</p>
+<p>Also inside the Python package, under <code>site/</code>: <code>index.html</code>, <code>pricing.html</code>, <code>trust.html</code>,
+<code>playground.html</code>, <code>portal.html</code>, two web fonts, three logos, an Open Graph image, <code>robots.txt</code> and
+<code>sitemap.xml</code>. The marketing website is a subdirectory of the installed library.</p>
+<h2>The five announced features are not in the newest release</h2>
+<p>Grepping the 1.0.5 source for each term the post names: <strong>CodeGraph, Tarjan, blast, Mermaid,
+reverse_bfs and Semgrep return nothing at all.</strong> CodeQL appears once, in one module. SARIF is real
+and has its own 326-line module.</p>
+<p>Several readings are consistent with that. The work may be unreleased; it may belong to a separate
+product, and the post does name "pr-review" rather than the package; the features may exist under
+other identifiers. What can be said precisely is narrower and still worth saying: <strong>as of eight
+days before the announcement, the newest thing a reader can install contains none of the five by
+name.</strong> A post announcing shipped capability is a claim with a release behind it or it is a
+roadmap, and the published artifact is the only place to tell which.</p>
+<h2>Where the source is supposed to be, and is not</h2>
+<p>The README carries four badges and the package metadata carries five project URLs — repository,
+documentation, changelog, issue tracker, homepage. Four of the five point at a GitHub repository.
+<strong>That repository does not serve anything to an unauthenticated reader.</strong> The account exists; a
+repository search scoped to it returns zero public repositories; <code>README.md</code>, <code>SECURITY.md</code> and
+<code>pyproject.toml</code> all return 404 on <code>main</code>, <code>master</code> and <code>HEAD</code>. Six probes, one answer.</p>
+<p>This is not concealment — the full source arrives in the source distribution, which is the thing
+that matters — but it is a specific and avoidable failure. A security policy badge linking to a
+<code>SECURITY.md</code> that does not resolve is worse than no badge, because the badge is what a reader
+checks instead of looking. The one URL that is not GitHub, a Vercel deployment, is also the
+hostname the package talks to at runtime.</p>
+<h2>Gating is on by default, and off under pytest</h2>
+<p><code>is_gating_enforced()</code> returns true unless an environment variable disables it <strong>or the process is
+running under pytest</strong>, detected by the presence of <code>PYTEST_CURRENT_TEST</code>. Enforcement means a
+hosted control plane: <code>/api/v1/auth/verify</code>, <code>/api/v1/credits</code>, <code>/api/v1/runs/authorize</code> and
+<code>/api/v1/runs/finalize</code>, with HTTP 401, 402 and 403 all handled distinctly. Runs are authorized
+before they happen and finalized after. Identity includes a 16-character SHA-256 fingerprint of the
+machine's hostname and the operating-system username.</p>
+<p>Two consequences follow and neither is hypothetical. <strong>A continuous-integration gate built on this
+has a third-party web service on its critical path</strong>: when that service is down, or returns 402,
+the gate's verdict is not available. And <strong>the pass figures quoted in the post were produced in the
+mode where gating is off</strong>, because that is what running the test suite does. The figures may be
+perfectly representative; the point is that the measured configuration and the shipped default are
+not the same configuration, and nothing in the post says so.</p>
+<p>A separate module implements the commercial trial: 14 days, 500 CI runs, binding to a GitHub
+organisation and repository id, email normalisation that strips plus-aliases and gmail dots, and a
+blocklist of 18 disposable mail domains. The README is straightforward about the arrangement and
+calls the install the open-source core. What the README does not do is mark which cells of its
+12-by-5 capability matrix are gated: every cell reads "Live".</p>
+<h2>What 23 of 23 means, now that you can read the corpus</h2>
+<p>The benchmark corpus is a module in the package, and the cases are literals. They are five-line
+classes with one deliberately violated invariant: a ledger whose <code>debit</code> subtracts without checking
+the balance against a <code>self.balance &gt;= 0</code> invariant; a pool whose <code>take</code> is marked
+<code>check_concurrency=True</code>; a function returning <code>a // b</code> under <code>result &gt;= 0</code>; a Ruby method that
+debits a float fee from a balance. The clean cases are things like a function returning the length
+of a string.</p>
+<p>Catching all 23 is the correct result and it is not a difficulty measurement. <strong>It is a sanity
+suite: evidence the engine is wired up, not evidence about code anyone wrote.</strong> The same holds for
+240 dogfood self-tests with zero bugs, which measures a tool against itself.</p>
+<p>None of that is a criticism of the engine, which may well be good. It is a criticism of the
+sentence "verified proof on our own engine", where the three words doing the work are the last
+three. And the only reason any of it is checkable is that the author shipped the corpus — the
+opposite decision, a benchmark described but not distributed, is the common one and would have left
+the figure unfalsifiable.</p>
+<h2>A checklist for a published verification tool</h2>
+<ol>
+<li>Does the source distribution contain the source, or only a wheel? Here, it does.</li>
+<li>Do the repository, changelog and security-policy links resolve? Here, none of them does.</li>
+<li>Does the capability matrix mark which rows need a licence? Here, it does not.</li>
+<li>Is the gate on by default, and was the published measurement taken with it on or off?</li>
+<li>Does the tool contact a network service during a CI run, and what happens to the gate's verdict
+   when that service answers 402?</li>
+<li>Is the benchmark corpus distributed, and when you read it, what difficulty does it represent?</li>
+<li>Does the announcement's feature list appear in the newest release you can install?</li>
+</ol>
+<p>Six of the seven cost one terminal command each against a package nobody has to install.</p>
+<p><strong>Source:</strong> <a href="https://pypi.org/project/ayentra/">ayentra on PyPI</a> — version 1.0.5 source
+distribution and metadata, read 28 December 2026, together with the README, licence, source tree,
+<code>cloud.py</code>, <code>trial_guard.py</code> and <code>benchmark_suite.py</code> inside it. The declared repository at
+<code>github.com/Somay-Saini/ayentra-ai</code> returned 404 on every path tried. The package was <strong>not
+installed and no code in it was executed</strong>; everything here is read from the distributed files.
+<code>engine.py</code>, <code>repair.py</code>, <code>polyglot.py</code>, <code>studio.py</code>, <code>concurrency.py</code> and the 21 test modules were
+<strong>not read</strong> beyond the greps described.</p>
