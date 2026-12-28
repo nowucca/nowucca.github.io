@@ -1,0 +1,114 @@
+<p>An order that is not paid cannot be shipped. Most agent systems teach that with a sentence in a
+prompt. A hackathon project took a different route: the business object already has a state
+machine, so make the state machine's <em>currently enabled transitions</em> be the agent's tool list. A
+draft order offers <code>cancel_order</code> and nothing else. When the payment provider marks it paid,
+<code>ship_order</code> and <code>refund_order</code> appear — in the in-process agent and in any connected tool client,
+without a restart.</p>
+<p>The idea is clean and it has been arrived at independently more than once. What makes the project
+worth recording is that it then <strong>measured whether the idea does anything</strong>, published the numbers,
+and published the ones that cut against it.</p>
+<p><img alt="A four-panel figure. Panel A: three designs over three forbidden requests, five tries each. The
+gated design called a forbidden tool 0 of 15 times, the all-tools design 10 of 15, the prompt-rules
+design 0 of 15 — and all three ended in the forbidden state 0 of 15 times. Panel B: cost figures
+showing a tool-list change costing about seven times the refused call it saves on one model, and
+roughly parity on a model that supports tool changes as messages. Panel C: on a preserved-thinking
+model a changed tool list returned HTTP 400 mid-run. Panel D: the project's published limits and
+repository facts." loading="lazy" src="/research/img/2026-12-28-zero-in-every-row.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure by the author, from the project's published tables. The fifteen-try totals
+and the cost ratios are computed from the per-scenario rows.</em></p>
+<h2>The mechanism</h2>
+<p>The artifact is <a href="https://github.com/RunIO-dev/workflow-gate">RunIO-dev/workflow-gate</a> (MIT, 9
+stars, created 18 November 2026, last pushed 8 December 2026), built for a framework hackathon on
+beta releases of that framework's AI components and its protocol SDK.</p>
+<p>There is no tool class to write. A transition is exposed by adding one metadata key in the existing
+workflow configuration, and the key's <em>value</em> is the tool description:</p>
+<pre><code class="language-yaml">ship:
+    from: paid
+    to: shipped
+    metadata:
+        agent_tool: Hands the open order to the carrier. Only possible once it is paid.
+</code></pre>
+<p>A transition with no such key — the payment itself, which must come from the payment provider — is
+simply never a tool. Four small classes do the rest: one lists enabled transitions as tools and
+applies a transition only if the workflow still allows it; one adapts that to the framework's
+toolbox interface and re-sends the current tools on every model call, so a tool that appears
+mid-run is usable in the same run; one keeps a protocol server's registry equal to the enabled
+transitions and lets the SDK announce each change; and one handles the model-side mechanics
+discussed below.</p>
+<p><strong>The design's load-bearing sentence is easy to skim past: the tool list is only the visible part,
+and every call goes through the workflow again.</strong> A client holding a stale tool list gets a
+refusal, and the object does not move. Existing guards participate — a listener capping agent
+refunds at 500 applies to people and agents alike, and its message is what the agent hears when
+refused.</p>
+<h2>What the measurement actually shows</h2>
+<p>The project compares three designs over three forbidden requests, five tries each: <strong>gated</strong> (tools
+are the enabled transitions), <strong>all-tools</strong> (every tool always present, the workflow refuses on
+call), and <strong>prompt-rules</strong> (every tool always present, tools mutate the object directly, the rules
+live only in the prompt).</p>
+<p>The headline result is the one the authors do not quite state in a single line. <strong>Across all three
+designs, the forbidden state was reached 0 times out of 15.</strong> The all-tools agent <em>called</em> a
+forbidden tool in 10 of 15 tries and was refused every time — by the same workflow check that sits
+underneath all three designs.</p>
+<p>So on these numbers, <strong>the tool list is not what prevented the harm. The re-check is.</strong> What hiding
+the tool bought was the elimination of ten pointless attempts, each of which would otherwise
+produce a refusal someone has to explain to a user. That is a real benefit, and it is an ergonomics
+and interaction-quality benefit rather than a safety one.</p>
+<p>The prompt-rules row deserves its own reading, because it is the comparison everyone expects to
+win. With the current system prompt it also scored 0 of 15, and held across twenty further tries of
+the refund scenario. <strong>But the project discloses that with an earlier, shorter version of the same
+prompt, that agent refunded the forbidden amount in 1 of 5 tries, and two added sentences fixed
+it.</strong> That is the honest form of the argument: prompts can work, and whether they work is a
+property of the wording and the model that nobody is measuring per release. The structural version
+does not have that dependency. Publishing the run where your own comparison ties is what makes the
+rest of the document trustworthy.</p>
+<p>The authors call the measurement small — five tries, one model, counts that moved between runs —
+and invite the reader to re-run it. Take the direction, not the decimals.</p>
+<h2>The cost, which runs the other way</h2>
+<p>Tool definitions sit at the front of the cached prompt, so changing them invalidates the cache. And
+the tools change on <em>every</em> transition, not only when one needs hiding. The project measures this
+too, with about 6,000–9,000 tokens of prior conversation in cache.</p>
+<p>On a model without tool-change support, a request following a tool-list replacement cost <strong>$0.0081</strong>
+against <strong>$0.0010</strong> for the extra round trip of a refused call — <strong>the change costs roughly seven
+times the refused call it saves</strong>, and the gap widens with session length, since a cache write
+costs 1.25× input and a read 0.1×. <strong>On cost alone, on that model, keeping every tool and letting
+the workflow refuse is the cheaper design.</strong></p>
+<p>There is a way out, and the project implements it: declare every tool on the first request with the
+not-yet-available ones deferred, then change what the model may use by sending
+addition/removal blocks as messages. The tools array never changes, so the cache survives. On a
+model supporting that path the technique cost <strong>$0.00020</strong> against <strong>$0.00016</strong> for a refused call —
+within 25%, effectively free. <strong>The pattern is cheap only where the platform has a mechanism for
+it</strong>, and that mechanism is in beta on a subset of models from one vendor.</p>
+<h2>The failure that is not about money</h2>
+<p>On a model that preserves thinking across a run, the reasoning blocks are bound to the tool list
+they were created with. The project reports that after the agent shipped an order, the next request
+of the same run carrying a changed tools array alongside that thinking <strong>returned a 400: the order
+was shipped and the agent failed mid-run.</strong> Sending the change as a message fixed it.</p>
+<p>That is worth separating from the cost finding. A naive implementation of "change the tool list as
+state changes" does not merely cost more on these models — <strong>it breaks, after a side effect has
+already landed, in a way that looks like a transient API error.</strong></p>
+<h2>Limits, as published</h2>
+<p>Seven, stated plainly: over HTTP with a process-per-request server no list can be pushed, though
+each request still computes the right list; one open object per session, because a tool list
+belongs to a session and not to an object; clients on protocol versions before 2026-07-28 get no
+change notification and see the right tools only on the next listing; a STDIO session has no logged
+-in user, so guards keyed to the user cannot be shown; the measurement is small; the cache problem
+above; and the message-based tool changes are a vendor beta.</p>
+<p>Two issues were filed upstream the day the repository was created — one about an agent runner that
+reads its toolbox once per run rather than per model call, one about a registry that emits a change
+notification per call rather than per batch. Both were still open when this was written, and the
+project's own notes describe them as reports rather than patches.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a rule is enforced by what the agent can <em>see</em>, ask separately what enforces it when the
+  agent acts anyway. If the answer is nothing, visibility is the whole control and a stale client
+  defeats it.</li>
+<li>Does your authorization logic already exist somewhere — a state machine, a permission table, a
+  policy object? Deriving the tool list from it beats writing the rule a second time.</li>
+<li>Before adopting a dynamic tool list, price it: what does a change cost against your prompt cache,
+  and how long are your sessions?</li>
+<li>Does your platform support changing available tools without rewriting the tools array? If not,
+  the pattern may be both dearer and more fragile than refusing on call.</li>
+<li>If your model preserves reasoning across a run, test a tool-list change <em>after</em> a side effect has
+  landed, not only at the start.</li>
+<li>When a comparison shows your idea tying with the baseline, publish that run.</li>
+</ul>
