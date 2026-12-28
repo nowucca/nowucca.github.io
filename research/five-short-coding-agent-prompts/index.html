@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Five short coding-agent prompts, and the one whose short version hides the work · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1179 · Harness tips › Harness tips</span>
+  <h1>Five short coding-agent prompts, and the one whose short version hides the work</h1>
+  <div class="entry-meta"><span>Scott Tolinski</span><span>Published 2026-12-23</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://www.youtube.com/watch?v=9QQpiqUG7HU" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/scott-tolinski/">Scott Tolinski</a></p>
+  
+  <div class="tags"><span class="tag">prompting</span><span class="tag">coding-agents</span><span class="tag">context-engineering</span><span class="tag">agents-md</span><span class="tag">linting</span><span class="tag">teaching</span></div>
+</header>
+<article class="article"><p>Scott Tolinski (Syntax) published a 5 minute 41 second video on 23 December 2026, "The best
+AI coding prompts are stupidly short", collecting five one-line prompts from working
+developers: Steve Ruiz (tldraw), Boris Cherny (Claude Code), Tolinski himself, and two from
+Lauren Tan (Poteto). The pitch is against the 400-line "you are a world-class 10x developer"
+prompt. Each of the five works for the same reason: <strong>it names a precise target the model
+already has a concept for, so one line carries a whole procedure.</strong> Four of them are
+usable as they stand. The fifth is a one-line summary of a 4,300-character skill, and the
+part the video leaves out is the part that makes it safe.</p>
+<p><img alt="The video's cover: Steve Ruiz's post &quot;good prompt: find all of the implicit state...&quot;
+stamped LEGENDARY, with 2.3M views shown, beside the presenter." loading="lazy" src="/research/img/2026-12-28-tolinski-short-prompts-cover.jpg" style="max-width:100%;height:auto"/></p>
+<p><em>The video's cover image, from YouTube.</em></p>
+<h2>The five prompts, ready to copy</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Prompt</th>
+<th>From</th>
+<th>What it targets</th>
+<th>Add this</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>Find all of the implicit state machines in my app</code></td>
+<td>Steve Ruiz</td>
+<td>Boolean flags (<code>isLoading</code>, <code>isError</code>, <code>hasSubmitted</code>) that mutate together and allow impossible combinations</td>
+<td>Trevin Chow's follow-up: make the agent prove which invalid transitions are actually reachable, through retries and concurrency, before it changes anything</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>Knowing everything you know now, scrap this and implement the elegant solution</code></td>
+<td>Boris Cherny</td>
+<td>Code piled on code after several rounds of fixes</td>
+<td>Use it after the first version works, so the first attempt is a throwaway prototype and the tests survive the rewrite</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>Respond in ISO 24495-1:2023 plain language</code></td>
+<td>Scott Tolinski</td>
+<td>Verbose, padded agent replies</td>
+<td>Put it in <code>AGENTS.md</code> or <code>CLAUDE.md</code> once rather than asking each time</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>Make this 100x faster</code> / <code>Delete half the codebase without breaking anything</code> / <code>Turn every bug we've ever fixed into a property test</code></td>
+<td>Lauren Tan</td>
+<td>An agent stuck on incremental fixes</td>
+<td>Treat the target as a search instruction, not an acceptance bar</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>Audit all unstructured agent-facing text in this repo ... and replace as much of it as possible with executable code, types, lints, and tests. Then prove empirically what text actually earns its context window.</code></td>
+<td>Lauren Tan</td>
+<td>Bloated always-on instruction files</td>
+<td>Run the full procedure, below, not the one-line summary</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Why each one works</h2>
+<p><strong>1. Implicit state machines.</strong> Five independent booleans have 32 combinations, and
+usually only about five are meant to happen. "Clean up the state" is too vague to act on.
+"Implicit state machine" is a named pattern, so the agent knows to look for flags that
+change together and for states that break when async responses come back out of order.
+The video names the failure mode honestly: on its own the prompt can return a list of
+harmless findings. The reachability follow-up is what turns a list into a bug report, and
+it belongs in the same prompt.</p>
+<p><strong>2. Scrap and rebuild.</strong> Agents add code rather than remove it, so asking for one more
+refactor of an agent-grown component tends to produce more layers. Telling it to discard
+the implementation and rebuild from what it learned is the old advice to build one to
+throw away, made cheap. The condition the video does not state is that the rebuild needs
+something fixed to be measured against. Without tests that outlive the rewrite, "elegant"
+is judged by the same model that wrote both versions.</p>
+<p><strong>3. ISO 24495-1:2023.</strong> This is a real international standard, <em>Plain language - Part 1:
+Governing principles and guidelines</em>, published in 2023. Its four principles, as the video
+gives them: relevant (what the reader needs, nothing else), findable (structured so the
+answer is easy to spot), understandable (wording at the reader's level), and usable
+(organised so the reader can act). The trick is that a standard's identifier is a very
+compact pointer to a whole style guide the model has already read. It cuts padding without
+asking the model to drop technical detail, which "be concise" often does.</p>
+<p><strong>4. Delusional targets.</strong> "Make it faster" gets the routine fixes. "Make it 100x faster"
+rules them out, because no routine fix gets there, so the agent has to look at
+architecture, algorithms and data layout instead. The same applies to deleting half the
+codebase or turning every historic bug into a property test. The risk is that a model asked
+for an impossible number may claim it, so the result needs measuring, not believing.</p>
+<p><strong>5. Audit the instruction files.</strong> The motivating problem is real and the video gives a
+good example: a stray SvelteKit rule in a global <code>AGENTS.md</code> made Tolinski's agent default to
+SvelteKit for everything. Always-on instruction files are read on every task, so a CSS rule
+is paid for while the agent edits server code. Moving mechanically checkable rules into lint
+rules (the video's example is Stylelint's <code>color-no-hex</code>), types and tests makes them
+enforced rather than advisory and takes them out of the context window.</p>
+<h2>What the one-line version of prompt 5 leaves out</h2>
+<p>The full prompt is published as the <code>no-prose</code> skill in Lauren Tan's pstack, in the
+<a href="https://github.com/cursor/plugins/blob/main/pstack/skills/no-prose/SKILL.md">cursor/plugins</a>
+repository. The video quotes its opening sentence. The rest is a four-step procedure, and
+most of it is about not deleting the wrong thing:</p>
+<ol>
+<li><strong>Inventory and classify every claim</strong>, not every file, into three bins: restates code or
+   types, mechanically enforceable, or irreducible judgment. Record byte sizes before and after.</li>
+<li><strong>Enforce first, then delete.</strong> Remove claims an existing compiler or linter already
+   enforces. Convert the enforceable ones into types, lints whose error messages name the
+   replacement, or tests, <strong>verify each new check fails on a real violation</strong>, then delete the
+   prose so it does not sit duplicated beside the check. Never delete an operational, runtime
+   or security rule on the strength of a sketch for code you did not inspect; keep those
+   guardrails until real enforcing code exists. Move task-specific judgment out of always-on
+   root files into on-demand skills or path-scoped rules.</li>
+<li><strong>Run a blinded ablation on whatever prose survives.</strong> Pick one or two real tasks with an
+   objective rubric and probe tests. Pre-register the prune rule (the example: drop the larger
+   text set unless its median beats the smaller by at least 2 points with no probe regressions).
+   Run three fresh replicates each of full instructions, domain-only instructions, and minimal
+   root instructions with no skills. Audit transcripts for which files were actually opened and
+   for leaks between conditions. Grade blinded diffs with probe tests plus a judge model from
+   another vendor.</li>
+<li><strong>Report and prune by the rule</strong>, including every doc that was never opened, and turn each
+   recurring failure into a test, type or lint rather than new prose.</li>
+</ol>
+<p>That is the difference between this prompt and the other four. Typed as one line, "prove
+empirically what text earns its context window" invites the agent to delete instructions on
+its own judgment, which is exactly the failure step 2 forbids. <strong>The useful version is the
+skill, or a prompt that carries its two rules: a new check must be shown to fail before its
+prose is deleted, and safety and operational rules stay until something enforces them.</strong></p>
+<h2>The pattern underneath</h2>
+<p>All five prompts point at a concept the model already knows in depth (a design pattern, a
+practice, a standard, an ambitious benchmark, a refactoring discipline), so a short prompt
+retrieves a long procedure. That is a useful test for any prompt you are about to write:
+is there a name for what you want? If there is, use the name and spend your words on the
+one constraint that name does not carry, such as reachability in prompt 1 or verified
+checks in prompt 5.</p>
+<h2>Evidence and limits</h2>
+<p>The video is a curated list with no measurements; none of the five prompts is tested in
+it. The prompts' original posts on X were not read, so their exact wording is taken from
+the video and its description. The ISO standard's page was not fetched; its title and four
+principles are as commonly published and match the video's account. Prompt 5 was checked
+against the skill in the public cursor/plugins repository.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t5)"><a class="to" href="/research/pstack-rigor-playbooks-for-coding-agents/">pstack: a Cursor engineer&#x27;s rigor playbooks for coding agents</a><span class="label">R167 · Harness tips</span><span class="why">the no-prose skill quoted as prompt 5 is one of pstack’s playbooks, so the video’s one-line version and the full procedure come from the same collection</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-ambition-ceiling/">The ambition ceiling: why agent capability looks smaller than it is, and what moves to validation</a><span class="label">R516 · AI-built software and its verification</span><span class="why">the &quot;delusional&quot; prompts are a direct application of the claim that the ambition of the task sets the ceiling on what an agent shows you</span></li><li style="--c:var(--t1)"><a class="to" href="/research/what-an-instruction-file-costs/">What an instruction file costs, and the one number OpenCode gives no way to read</a><span class="label">R443 · Agent architecture</span><span class="why">the per-task cost of an always-on instruction file is the reason to move enforceable rules out of it and into lints and tests</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-rulebook-the-agents-wrote/">The rulebook the agents wrote: 2,047 to 11,733 words in four days</a><span class="label">R459 · Agent architecture</span><span class="why">a rulebook that grows several-fold in days is the case an instruction-file audit is designed for, and the audit’s rule is to replace prose with checks</span></li></ul><p><a href="/research/map/#R1179">See R1179 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
