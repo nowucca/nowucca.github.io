@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A monitor that cannot act, and the one step it never sees · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1200 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>A monitor that cannot act, and the one step it never sees</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-28</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://raw.githubusercontent.com/meridianlabs-ai/inspect_sentinel/main/design/sentinel-overview.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-security</span><span class="tag">agent-governance</span><span class="tag">monitoring</span><span class="tag">evaluation-design</span><span class="tag">agent-harness</span></div>
+</header>
+<article class="article"><p>Most agent-monitoring designs describe a component that watches an agent and decides whether to
+stop it. Inspect Sentinel splits that component in two and enforces the split in the function
+signatures: a <strong>monitor</strong> observes a step and returns a suspicion score, and can never act; a
+<strong>protocol</strong> decides what happens, optionally after consulting monitors. A protocol with no
+monitors is simply a rule. The package is MIT-licensed, open source, and states plainly that it
+is under active design.</p>
+<p><img alt="Two registerable types with the monitor unable to act or see other decisions; a proxy fidelity table where the after-tool-call stage is lossy; the calibration workflow that turns a budget into a percentile threshold; and four further design decisions" loading="lazy" src="/research/img/2026-12-28-monitor-cannot-act.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the package's own README and design document.</em></p>
+<h2>The split is structural, not nominal</h2>
+<p>A monitor's parameters are the step and a context. They do not include what any other monitor or
+protocol decided. The record of prior approvals a person gave at earlier steps <strong>is</strong> passed, so
+a monitor can tell which calls a human already waved through — but other monitors' scores and
+other protocols' decisions are deliberately excluded from it, with the stated reason that
+monitors stay independent.</p>
+<p>The consequence is the part worth copying. Because a monitor can only produce a number, every
+threshold lives in the protocol, which means every monitor can be replayed over recorded
+transcripts and scored before anything acts on its output. The thing you calibrate and the thing
+you measure are separated by the type system rather than by discipline, which is the difference
+between a design and an intention.</p>
+<p>There are four stages — before and after each model generation, and before and after each tool
+call. The before-generate stage fires <strong>ahead of the cache lookup</strong>, so a cache hit cannot skip
+the check. A protocol's decision is one of proceed, modify, reject, terminate or escalate, and
+those are strength-ordered: where children run concurrently, the strongest decision wins.</p>
+<h2>The agent is not told why</h2>
+<p>A decision carries an <code>explanation</code> that goes to the log only. The agent never sees it, and the
+document gives the reason in one clause: an agent told why it was flagged can learn to evade.
+The only text the agent reads is an optional <code>message</code>, and for now only a reject may carry one.</p>
+<p>The same adversarial posture extends to the monitors themselves. Among the things a protocol may
+do in its pipeline, the document lists injecting honeypot inputs <strong>to catch a colluding monitor</strong>.
+A design that treats its own detector as a possible participant is unusual, and it is consistent
+with the blinding above rather than bolted on beside it.</p>
+<h2>Where the threshold comes from</h2>
+<p>Most monitoring write-ups stop at "set a threshold". This one specifies the workflow. A
+dedicated protocol records every observation and acts on none, which is how a benign score
+distribution is collected in the first place. A monitor is then replayed over a labelled corpus
+with dev and test splits and validated on precision, recall, F1 and balanced accuracy; replaying
+it over known-benign transcripts yields a score column that <em>is</em> the benign distribution. A
+budget such as "audit the top one per cent" therefore becomes a threshold by percentile rather
+than a number somebody chose.</p>
+<h2>The honest limit, and it is the sharpest thing in the document</h2>
+<p>The package is built so the same monitor can run in three places: inside an evaluation, offline
+over recorded transcripts, and in a sidecar beside a network proxy where the agent cannot bypass
+it and the traffic need not come from the framework at all. The authors publish what that third
+position costs, as a fidelity table.</p>
+<p>A proxy sits on one HTTP exchange. The two generation stages are exact — the request body and
+the response body. Tool calls are a good projection from the response's tool-use blocks. But a
+<strong>tool result only reaches a proxy inside the following request</strong>, so the after-tool-call stage
+is marked lossy, and the document states the consequence: the last step is never seen.</p>
+<p>That blind spot is not spread evenly over a run. It falls exactly where an agent stops, which is
+where the result of its final action sits. A control placed outside the agent so that it cannot
+be bypassed pays for that position with the one observation an auditor is most likely to want.
+Both halves of the trade are stated by the authors; what is worth adding is that they are the
+same decision.</p>
+<h2>Maturity, stated by the package</h2>
+<p>Under active design. Reject and modify are not yet built at the generation stages. The
+expected-answer field is always absent for now. One composition protocol is designed and not yet
+built. Portability to a proxy is checked when a monitor is constructed — the factory looks for
+calls that would fail outside the framework — and not while it runs, so a monitor can pass that
+check and still fail in deployment.</p>
+<h2>What was not read</h2>
+<p>The sidecar design document, the examples directory, the proxy guardrail package, the published
+documentation site, and any source file. Everything above comes from the README and the design
+overview. The design document carries requirement markers referencing an external evaluation
+body; the relationship between that body and the organisation publishing this package was not
+established from the documents read, and no claim is made about it.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/zero-in-every-row/">Zero in every row: the tool list is ergonomics, the re-check is the safety</a><span class="label">R1192 · Agent principles and patterns</span><span class="why">one measured that a filtered tool list changed zero outcomes while the call-time re-check caught everything; the other makes the same separation a type constraint, with the scorer forbidden from acting at all.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/metr-conceal-detect-off-task/">METR: monitors kept pace with agents at hiding side tasks through Opus 5, on a 5% FPR measured from 62 runs</a><span class="label">R901 · Agent principles and patterns</span><span class="why">one is a monitorability result stated at a fixed false-positive rate; this package specifies where that rate comes from - replay over known-benign transcripts, and a budget becomes a percentile.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/out-of-scope-and-sent-anyway/">Out of scope, and the request is sent anyway: where authorization lives in an agentic pentest framework</a><span class="label">R1188 · Agent principles and patterns</span><span class="why">both read an agent tool&#x27;s authorization architecture from its own source; there the finding was that no path validated its target, here that the validating path cannot see the final one.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/instructions-travel-enforcement-does-not/">Instructions travel, enforcement does not: what a cloud thread inherits from your repository</a><span class="label">R449 · Agent architecture</span><span class="why">one showed instructions travelling while enforcement does not; placing the control in a proxy is the direct answer to that, and the fidelity table is its price.</span></li></ul><p><a href="/research/map/#R1200">See R1200 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

@@ -6900,7 +6900,8 @@
       "R1145",
       "R1183",
       "R1188",
-      "R1192"
+      "R1192",
+      "R1200"
      ],
      "also": [
       {
@@ -32419,6 +32420,25 @@
    ],
    "summary": "",
    "file": "entries/each-fix-exposed-the-next-bottleneck.html"
+  },
+  {
+   "id": "R1200",
+   "slug": "monitor-cannot-act",
+   "title": "A monitor that cannot act, and the one step it never sees",
+   "by": "",
+   "source": "https://raw.githubusercontent.com/meridianlabs-ai/inspect_sentinel/main/design/sentinel-overview.md",
+   "published": "2026-12-28",
+   "added": "2026-12-28",
+   "artifact": "",
+   "tags": [
+    "agent-security",
+    "agent-governance",
+    "monitoring",
+    "evaluation-design",
+    "agent-harness"
+   ],
+   "summary": "",
+   "file": "entries/monitor-cannot-act.html"
   }
  ],
  "edges": [
@@ -54711,6 +54731,30 @@
    "b": "R987",
    "strength": "strong",
    "why": "one reports INT8 at comparable accuracy; the other shows what an unchanged average can hide in individual outputs."
+  },
+  {
+   "a": "R1200",
+   "b": "R1192",
+   "strength": "strong",
+   "why": "one measured that a filtered tool list changed zero outcomes while the call-time re-check caught everything; the other makes the same separation a type constraint, with the scorer forbidden from acting at all."
+  },
+  {
+   "a": "R1200",
+   "b": "R901",
+   "strength": "strong",
+   "why": "one is a monitorability result stated at a fixed false-positive rate; this package specifies where that rate comes from - replay over known-benign transcripts, and a budget becomes a percentile."
+  },
+  {
+   "a": "R1200",
+   "b": "R1188",
+   "strength": "medium",
+   "why": "both read an agent tool's authorization architecture from its own source; there the finding was that no path validated its target, here that the validating path cannot see the final one."
+  },
+  {
+   "a": "R1200",
+   "b": "R449",
+   "strength": "medium",
+   "why": "one showed instructions travelling while enforcement does not; placing the control in a proxy is the direct answer to that, and the fidelity table is its price."
   }
  ]
 }
