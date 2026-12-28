@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The sandbox protects the operator, not the target · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1201 · AI infrastructure to use and watch › Agent computers and sandboxes</span>
+  <h1>The sandbox protects the operator, not the target</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-28</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://raw.githubusercontent.com/NVIDIA/NOCA/main/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agents</span><span class="tag">sandboxing</span><span class="tag">security</span><span class="tag">benchmarks</span><span class="tag">credentials</span></div>
+</header>
+<article class="article"><p>An Apache-2.0 research toolkit for computer-use agents describes its own architecture in a few
+paragraphs of README, and those paragraphs are worth more attention than the benchmark table
+above them. They say where each boundary sits and what it is for, and the answer is not the one
+the phrase "sandboxed agent" usually conveys.</p>
+<p><img alt="Four locations with what lives in each and whether it is protected from the agent; credential separation by position; the partial-credit gap across two benchmark versions; and a pass rate reported on part of its suite" loading="lazy" src="/research/img/2026-12-28-sandbox-protects-operator.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the repository's own README.</em></p>
+<h2>Two boundaries doing opposite jobs</h2>
+<p>An operator drives a command-line tool. That tool creates a sandbox, pulls and verifies a
+container image into it, and runs the agent there. The agent then reaches a <strong>separate</strong> virtual
+machine over HTTPS, and the controllers on that machine act through the target user's own
+session.</p>
+<p>So there are two boundaries and they point in opposite directions. The sandbox exists so the
+agent cannot reach the operator's machine. The target exists to be acted upon, and is
+deliberately exposed to the agent, because operating it is the entire point.</p>
+<p>"Sandboxed computer-use agent" is commonly read as "the agent cannot do damage". Here it means
+the operator's host and credentials are out of reach, while the target machine is consumable.
+That is the right design for a research harness, and it is worth stating plainly because it is a
+<strong>provisioning</strong> decision — what you are willing to hand over — rather than a safety setting
+anyone can switch on afterwards. Anyone adopting this shape should pick the target the way they
+would pick a machine to reimage, not the way they would pick one to protect.</p>
+<h2>Credential separation by position</h2>
+<p>One line in the architecture description does more work than the rest: the command-line tool
+routes the agent's model requests and keeps provider credentials out of the sandbox.</p>
+<p>That is a different kind of control from a rule. A compromised or merely confused agent can
+spend the budget, because requests pass through the router — but it cannot read the key, because
+the key was never in its address space. An instruction not to exfiltrate a credential can be
+argued with, reinterpreted or overridden by a prompt; an absence cannot. The image verification
+on sandbox creation closes the adjacent gap, which is what gets loaded into that position in the
+first place.</p>
+<p>Elsewhere the structure follows the same instinct. A planner proposes steps, executors act
+through computer, browser and terminal tools, and an assessor evaluates results against the task
+requirements, with planning and execution free to use different endpoints. Tool approvals and
+input requests are configurable so a researcher can inspect actions mid-run. A lite mode sends
+controller requests directly with no model at all, which means the controller surface can be
+exercised and tested independently of the agent that normally drives it.</p>
+<h2>Two numbers per row, and the gap is the finding</h2>
+<p>The published results table gives, for each benchmark, the share of tasks completed in full and,
+in parentheses, the share including partial credit. Two rows cover consecutive versions of the
+same benchmark family, run with the same model family.</p>
+<p>On the older version, 360 tasks: 88.1% full, 90.8% with partial credit — a gap of 2.7 points. On
+the newer version, 108 tasks: 44.4% full, 83.0% with partial credit — a gap of <strong>38.6 points</strong>,
+roughly fourteen times wider.</p>
+<p>Those describe different failure regimes. On the older suite, nearly everything that scored at
+all was finished. On the newer one, most of what earns credit is work that got close and stopped.
+A single headline rate taken from either row would describe the other badly, and the one most
+likely to travel — the 44.4% — is also the one whose complement is almost entirely near-misses
+rather than nothing. The rows also differ in size, 360 tasks against 108, so the newer figure is
+the less precise of the two.</p>
+<h2>One denominator worth restating</h2>
+<p>A third row reports a 76.4% pass rate on 678 of 812 tasks. That is 83.5% of the suite. Scoring
+the 134 unrun tasks as failures would give 63.8%.</p>
+<p>Neither number is wrong, and they answer different questions — how often it passes what it
+attempted, against how much of the suite it clears. The table gives the first and publishes the
+inputs for the second, which is the honest form and more than most results tables offer.</p>
+<p>Each row of the table names a different model and only one names two, so it is a per-benchmark
+best effort rather than a model comparison, and nothing above should be read as one.</p>
+<h2>What was not read</h2>
+<p>The command-line and agent documentation, the architecture and protocol specifications, the
+MCP-support, signed-agent, credential-storage, SSH-transport and VM-transfer documents, the
+quickstart, and any source file. Everything here comes from the README and the repository
+metadata. The repository's SECURITY.md is a standard vendor vulnerability-disclosure page and
+carries no design material; no dedicated security, sandbox or configuration document exists at
+the top level.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/five-demo-folders-and-no-scorer/">Five reproducible demos, four of them benchmark tasks, and nothing that scores the result</a><span class="label">R1095 · Agent principles and patterns</span><span class="why">the same repository read on its demos; this reads where its boundaries sit.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/six-capability-numbers-and-no-security-numbers/">Six capability numbers and no security numbers: five controls for computer-use agents</a><span class="label">R990 · Agent principles and patterns</span><span class="why">a controls proposal for computer-use agents, against a shipped toolkit&#x27;s boundaries.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/openshell/">OpenShell: kernel-enforced sandboxes and verified policy for AI agents</a><span class="label">R030 · Infrastructure for agents at scale</span><span class="why">the sandbox runtime this toolkit runs its agent inside.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/out-of-scope-and-sent-anyway/">Out of scope, and the request is sent anyway: where authorization lives in an agentic pentest framework</a><span class="label">R1188 · Agent principles and patterns</span><span class="why">both read an artifact&#x27;s authorization architecture rather than its capabilities.</span></li></ul><p><a href="/research/map/#R1201">See R1201 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
