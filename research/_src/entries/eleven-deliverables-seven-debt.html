@@ -1,0 +1,75 @@
+<p>A protocol roadmap is usually read as a list of what is coming. The Model Context Protocol's
+roadmap, last updated 2026-11-16, rewards being read the other way: deliverable by deliverable,
+asking of each one why it is on the list at all. Most of them are there because something already
+shipped and does not yet fit with something else.</p>
+<p><img alt="Eleven roadmap deliverables classified by whether they add a capability or reconcile shipped mechanisms; the maintainers' own problem statements; one shipped feature listed as a deprecation candidate; and the release and freeze dates" loading="lazy" src="/research/img/2026-12-28-eleven-deliverables-seven-debt.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the roadmap and release-cycle documents.</em></p>
+<h2>Four of eleven add a capability</h2>
+<p>Five priority areas name eleven deliverables between them. Four of those add something the
+protocol cannot currently do: server-initiated events for push delivery, Demonstrating Proof of
+Possession, agent identity and delegation, and progressive discovery so that clients learn a
+server's tools as they need them rather than ingesting the whole catalogue.</p>
+<p>The other seven exist because of decisions already made. Five reconcile mechanisms that are
+already in the specification — a composition review for the several async primitives, HTTP over
+stdio to collapse two transport pipelines into one, a redesign of the <code>tools/call</code> result shape,
+a decision about what to do with content annotations, and a contract defining what an extension
+actually binds. One extends a caching feature added in the previous revision. One replaces
+hand-maintained SDKs and quickstarts with artefacts generated from the specification.</p>
+<p>That is not a criticism. A roadmap dominated by consolidation is the healthier document; it is
+simply a much less exciting one than a feature list, and the difference matters to anyone
+deciding how much of the protocol to build on this year.</p>
+<h2>The problem statements are the most useful part</h2>
+<p>Each area opens by naming its problem rather than its feature, in unusually direct language.</p>
+<p>Messaging: the concern is three answers to "the server isn't done yet" that do not share a
+lifecycle, a cancellation model, or an error surface. Tasks, subscriptions and progress
+notifications all exist, grew up in different working groups, and the goal for this period is
+making them compose.</p>
+<p>Transport: every HTTP-native feature needs a second design for local servers or it does not work
+locally, SDKs maintain two pipelines, and protocol metadata is duplicated across HTTP headers and
+message fields that servers have to cross-validate. The proposed answer is one binding — HTTP/2
+over stdin and stdout — rather than a second parallel design.</p>
+<p>Identity: the authorization model assumes a person with a browser at consent time, and the caller
+is increasingly a workload acting for someone who is not present, or a sub-agent that should hold
+narrower authority than its parent. The page is blunt that existing servers lean on pasted API
+keys and long-lived refresh tokens.</p>
+<p>Primitives: <code>tools/call</code> can return both <code>content</code> and <code>structuredContent</code>, which the page says
+has confused server and client authors and produced diverging implementations.</p>
+<p>Anyone building against the protocol can read those four paragraphs as a list of the places where
+two reasonable implementations will disagree today.</p>
+<h2>A shipped feature listed as a possible deletion</h2>
+<p>Content annotations, which declare a piece of content's intended audience and priority, are
+already in the specification. The roadmap proposes extending them to tool results and resources —
+and then says that most implementers have not adopted them and may not be aware of their purpose,
+so if they are not useful, deprecation should be considered.</p>
+<p>Roadmaps rarely list their own shipped features as removal candidates. It is also the clearest
+signal on the page about how much of the specification is genuinely in use, which is a question
+the download totals usually quoted about this protocol cannot answer.</p>
+<h2>The dates are earlier than they look</h2>
+<p>The next specification release is targeted for 2027-03-30, and the page states plainly that this
+replaces an earlier December 2026 target. The operative deadline is not the release date: soft
+freeze falls 2.5 months earlier, on 2027-01-15, and by then an included proposal must be Final
+with its specification changes, reference implementation and conformance tests merged. Hard
+freeze is one month out, after which only critical fixes land.</p>
+<p>Two of the five areas name a Working Group that was "forming during this roadmap period" — the
+two owning agent identity and the tool result shape, which are arguably the two most consequential
+items on the page. The roadmap covers six to twelve months and says it describes objectives for
+the next update and beyond, so those are reasonably read as beyond-next-release work. The page
+does not separate them from the rest, and a reader planning around March would benefit if it did.</p>
+<h2>A review checklist for anyone depending on this protocol</h2>
+<ul>
+<li>Which of the three async mechanisms does your server use, and does your client agree with it
+  about cancellation and error reporting? That disagreement is sanctioned by the specification
+  today.</li>
+<li>Does your server return both <code>content</code> and <code>structuredContent</code>? Expect the shape to change.</li>
+<li>Do you rely on content annotations? Check whether your hosts honour them before building on
+  them further.</li>
+<li>Does your transport assume HTTP specifics that have no local equivalent, or maintain two code
+  paths? One binding is the stated direction.</li>
+<li>Is your authorization story a pasted key? The page treats that as the status quo it intends to
+  replace, not as a supported design.</li>
+</ul>
+<h2>What was not read</h2>
+<p>Every referenced proposal, the working-group pages, the release page and review agenda, the
+extension specifications for tasks, authorization and workload identity federation, the
+conformance test suite, and any implementation. This is a reading of two governance documents —
+the roadmap and the release cycle — and nothing else.</p>
