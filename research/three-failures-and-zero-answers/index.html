@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Three failures and zero answers: a 53% energy saving that is the same fact in joules · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1187 · Infrastructure for agents at scale › Local AI: models on your own hardware</span>
+  <h1>Three failures and zero answers: a 53% energy saving that is the same fact in joules</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://github.com/nexuslaboolab/ep01-rx9060xt-16gb-nvidia-dory2-cascade3-bench" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">local-models</span><span class="tag">benchmarks</span><span class="tag">evaluation</span><span class="tag">claim-checking</span><span class="tag">energy</span><span class="tag">inference</span><span class="tag">reasoning-traces</span></div>
+</header>
+<article class="article"><p>A single-GPU benchmark repository publishes a result that reads like a capability finding: a small
+open-weight model scores 1 out of 5 on a five-task suite, a "two-stage guardrail" is applied, and
+it scores 5 out of 5 while using 53.2% less energy. The repository also publishes the raw results
+JSON behind both numbers. Reading the JSON against the README changes what the result is about.</p>
+<p><img alt="Four panels: the raw run's per-task finish reasons and character counts; the two guardrail stages and which one the data supports; the energy figure recomputed as watts times wall seconds; and what the repository does and does not contain." loading="lazy" src="/research/img/2026-12-28-three-failures-and-zero-answers.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the repository's own README and results JSON.</em></p>
+<h2>The setup</h2>
+<p>The hardware is a 16 GB consumer AMD card (Radeon RX 9060 XT, <code>gfx1200</code>) on ROCm 7.2.4, driving
+<code>llama.cpp</code> with a 32,768-token context and a <code>q8_0</code> KV cache. The suite is five tasks: fix three
+specified bugs in a small Python cache class, write one safe <code>find</code> command, extract four typed
+fields as raw JSON, do a short arithmetic word problem, and write three Japanese bullet points
+under a character budget. Four of the five are graded by substring and type checks; the Python task
+is graded by executing a unit-test harness against the returned class, which is a real oracle.</p>
+<p>Decoding is pinned — temperature 0.0, seed 42 — and each task has its own <code>max_tokens</code>, between
+1,024 and 2,048. The repository is MIT-licensed for its own scripts, prompts, configs and result
+summaries, and ships the prompt file, the grader and three results files.</p>
+<h2>What "failed" means here</h2>
+<p>In the unguarded run, three tasks fail and two pass. The per-task records say why, and it is not
+what a pass rate implies.</p>
+<p>All three failures have <code>finish_reason: length</code> and <code>answer_chars: 0</code>. The model spent its entire
+budget inside the reasoning trace — 8,490, 3,048 and 3,443 characters of it — and was cut off
+before emitting any answer at all. <strong>Nothing was graded as wrong, because nothing was produced to
+grade.</strong> The two passes have <code>finish_reason: stop</code> and the two shortest reasoning traces in the
+run, 1,810 and 1,764 characters.</p>
+<p>So within this run, the single variable that separates a pass from a failure is how long the model
+thought before committing. Task difficulty does not enter: the arithmetic problem and the field
+extraction, the two tasks a reader would call easiest, are exactly the two whose traces terminated.
+A benchmark in this state is measuring termination, not capability, and the number it reports is a
+truncation rate wearing a score's clothes.</p>
+<h2>The guardrail is one flag, not two</h2>
+<p>The intervention is published as two stages: a 512-token reasoning budget passed to the inference
+server, and a strict JSON response schema attached to requests.</p>
+<p>The first stage is applied to all five tasks, and it works exactly as described — every task in
+every guarded run finishes with reason <code>stop</code>, with traces between 1,492 and 2,229 characters, and
+emits an answer.</p>
+<p>The second stage is applied to <strong>one</strong> of the five tasks, the field-extraction one, and the schema
+it supplies is that task's answer schema: the same four property names, the same four types,
+<code>required</code> on all of them and <code>additionalProperties: false</code>. The grader for that task checks the
+key set and the types. Constrained decoding against the answer's own schema removes every failure
+mode the grader tests for except the values themselves.</p>
+<p>In this data it removes nothing, because that task had already passed unguarded, and its answer is
+93 characters long in the raw run and 93 characters long in every guarded run. The stage is inert
+here and would be decisive if the task ever failed on formatting.</p>
+<p>The deeper problem is that <strong>no run isolates either stage</strong>. All six guarded configurations apply
+both flags. There is no reasoning-budget-only row and no schema-only row, so the attribution
+between them rests on reading the per-task records rather than on the experiment design. Those
+records point one way — every raw failure was a cap hit, none was a malformed answer — but one
+additional run with the budget alone would have settled it, and it costs about thirty seconds.</p>
+<h2>The energy saving is the pass rate, restated</h2>
+<p>The headline energy figure compares 31.2 kJ at 1 out of 5 against 14.6 kJ at 5 out of 5.</p>
+<p>The field behind it is named as an estimate, and it reproduces exactly: for every task in every
+configuration, the recorded joules equal the median active GPU board power multiplied by the wall
+seconds, to within a tenth of a joule, and the per-configuration total is their sum.</p>
+<p>The multiplier is almost constant. Across fifteen task records spanning passes, failures, guarded
+and unguarded runs, median board power ranges from 96 to 98 watts — a 2% spread. The GPU draws
+essentially the same power whether it is producing a correct answer or looping inside a reasoning
+trace it will never finish.</p>
+<p>Which means the joules are wall time in disguise, and wall time is tokens generated. <strong>The energy
+saving and the pass-rate recovery are one measurement reported twice.</strong> Not generating three
+truncated 1,024-to-2,048-token traces is the entire finding, and stating it in joules makes it look
+like an independent confirmation.</p>
+<p>This is worth separating from a criticism the result does not deserve. The power accounting is
+disclosed honestly — the README states up front that only GPU board power is counted, excluding
+CPU, RAM, power-supply losses and wall draw. The defect is not in the measurement; it is in
+presenting a derived quantity beside the quantity it is derived from.</p>
+<h2>What is and is not reproducible</h2>
+<p>The repository earns a good deal of its reproducibility claim. It ships the exact prompts with
+their grading criteria, the grader source, the server flags, the decoding parameters, the commit
+hashes of both <code>llama.cpp</code> builds, and raw per-task JSON for the two rounds on the 4B model and for
+a version A/B on a third model. A reader can re-run those and check them.</p>
+<p>Two gaps matter.</p>
+<p>There is <strong>no results file for the 30B model</strong> — the one the suite's headline row is about, and the
+one the announcement highlighted. Its decode speed, prefill speed, raw score,
+guarded score and verdict exist only as cells in the README table. The repository is reproducible
+for the parts that are not the draw.</p>
+<p>And the <strong>published grader is not the grader that produced the published results</strong>. For the shell
+task, the script in the repository evaluates five conditions; the stored result records six,
+including two the script does not have. One of them, a check that the target directory is quoted,
+would change the verdict on some answers. These are small differences, and that is precisely why
+they are easy to ship — but a harness whose output records criteria the harness does not contain
+cannot be re-run to the same numbers.</p>
+<h2>The grader rewards the approximate answer</h2>
+<p>The shell task asks for files modified within the last seven days. The grader requires the literal
+substring <code>-mtime -7</code>.</p>
+<p><code>-mtime -7</code> rounds to whole 24-hour periods measured from the current time; <code>find</code>'s own
+<code>-newermt "7 days ago"</code> is exact. The repository's README discloses that one configuration produced
+the <code>-newermt</code> form, graded it as a failure, and said so in the results table — an honest
+disclosure that happens to document a grader preferring the less precise of two correct answers.
+That task fails in four of the six guarded runs and is the only task that behaves like a
+discriminator; the other four either always pass under the budget or never did anything else.</p>
+<p>This is the ordinary hazard of substring grading, and it is the reason the Python task is the most
+informative of the five: it is the only one where the answer is executed against assertions rather
+than matched against a string someone expected to see.</p>
+<h2>For a reader running models on their own hardware</h2>
+<ul>
+<li>A pass rate on a local-model suite is not a capability measurement until you have checked the
+  finish reasons. Three of five "failures" here are a server flag away from passes, and the flag is
+  not about the model.</li>
+<li>Cap the reasoning budget before concluding a small model cannot do a task. On this evidence it is
+  the highest-leverage single setting in a local serving configuration, and it reduces latency,
+  energy and failure simultaneously because all three are the same variable.</li>
+<li>When an energy figure accompanies a quality figure, check whether power varied. If it did not,
+  you have one result, and the joules are a unit conversion.</li>
+<li>Prefer executed oracles to substring graders where the task admits one. The cost is a sandbox;
+  the benefit is that a better-than-expected answer stops being a failure.</li>
+<li>Publishing raw per-task JSON is what made every finding above possible, including the ones that
+  qualify the author's own headline. It is a strong default and worth copying.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/a-score-with-no-fixed-scale/">A score with no fixed scale: an overthinking metric read against the code that ships it</a><span class="label">R1135 · Agent principles and patterns</span><span class="why">the same subject from opposite ends - an overthinking metric read against the code that computes it, while here excess reasoning is measured by accident, through truncation nobody designed as an instrument</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-mean-is-above-the-ninetieth-percentile/">The mean is above the ninetieth percentile: reading a per-query energy disclosure</a><span class="label">R826 · Infrastructure for agents at scale</span><span class="why">both turn on asking what an energy number was computed from; there a mean above its own ninetieth percentile, here joules that reproduce exactly as flat watts times wall seconds</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-exponent-and-the-loss-that-moves-the-wrong-way/">One exponent, and the loss that moves the wrong way</a><span class="label">R1160 · Agent principles and patterns</span><span class="why">iso-depth scaling for looped language models, against a benchmark that varies a recurrence count on a looped architecture and finds the deepest, highest-precision configuration scoring zero</span></li><li style="--c:var(--t2)"><a class="to" href="/research/approved-ci-green-and-open-for-a-month/">Approved, CI green, and open for a month: a 3-bit KV cache on a mini-PC, and the three TODOs in its validation section</a><span class="label">R607 · Infrastructure for agents at scale</span><span class="why">the same consumer-hardware llama.cpp territory and the same question of what a published benchmark leaves unvalidated, there as TODOs in a validation section, here as a missing results file</span></li></ul><p><a href="/research/map/#R1187">See R1187 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
