@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A headline number wired to a test, and the counterexamples published beside it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1184 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>A headline number wired to a test, and the counterexamples published beside it</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-26</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://github.com/yashsinghal2004/PlanMyMeals" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">test-oracles</span><span class="tag">claim-checking</span><span class="tag">docs-as-code</span><span class="tag">durable-execution</span><span class="tag">agent-architecture</span><span class="tag">open-source</span><span class="tag">evaluation</span></div>
+</header>
+<article class="article"><p>A small meal-logging project — a Next.js front end, a FastAPI backend, a LangGraph tool-calling
+agent with a rule-based parser as its no-key fallback, SQLite behind SQLAlchemy, MIT, created
+November 2025 and pushed on 26 December 2026 — drew attention on the strength of one mechanism: how it
+stops a timed-out agent tool call from being applied twice. That mechanism is sound and is
+described below. The more unusual thing is one level up. <strong>This repository treats its own README
+figures as claims that can be wrong, wires one of them to a test, and publishes the reasons it
+still is not proof.</strong></p>
+<p><img alt='Four panels. A: the write-and-receipt mechanism and the three outcomes the bundled demo prints. B: the four places replay protection could live and why three were rejected. C: six published counterexamples and limits sitting beside the headline number. D: four kinds of evidence, one of them reading "pending: none collected".' loading="lazy" src="/research/img/2026-12-28-a-headline-number-wired-to-a-test.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the repository's README, <code>docs/RELIABILITY.md</code> and
+<code>docs/CLAIM_TRACE.md</code>, all read at <code>main</code> on 28 December 2026. The arithmetic in panel C is the
+repository's; the grouping is mine.</em></p>
+<h2>The mechanism at issue</h2>
+<p>A model called the tool that logs lunch, the row committed, then the model timed out. The client
+retried and lunch was logged twice. The fix has three parts and the third is the one that
+generalises:</p>
+<ul>
+<li>The browser client mints an <strong>action id</strong> for each new chat action and reuses it on retry. A REST
+  caller supplies <code>Idempotency-Key</code>; an MCP caller supplies <code>request_id</code>.</li>
+<li>The server looks for a stored outcome before invoking the agent or the offline parser at all.</li>
+<li>The row <strong>and a write receipt commit in one transaction</strong>, so a timeout after the commit still
+  leaves the server able to replay the result rather than guess.</li>
+</ul>
+<p>The bundled demo (<code>python -m evals.demo</code>, no key and no network, a scripted model standing in for a
+real one) prints three outcomes: a timeout after the write followed by a retry leaves one row;
+eight simultaneous sends of one action leave one row, with the losers getting 409 while the winner
+runs and the stored outcome afterwards; an abandoned action can be taken over after 120 seconds.</p>
+<h2>The design-space table is the best thing in the documentation</h2>
+<p>An engineering decision record names four places the protection could have lived and rejects three
+in one line each. The rejections are more informative than the choice:</p>
+<ul>
+<li><strong>Hash the message text</strong> — "two identical lunches are real; it would silently drop one."</li>
+<li><strong>Use the model's tool-call id</strong> — rejected because a retried turn is issued fresh ids, so the
+  identifier changes exactly when you need it not to.</li>
+<li><strong>An in-memory lock</strong> — rejected because it does not survive a restart, and the post-crash retry is
+  the case the whole design exists for.</li>
+</ul>
+<p>The first is the point worth carrying off this repository. <strong>A natural-language request has no
+intrinsic key.</strong> Deduplicating on content is the obvious move and it is wrong in a way that is
+invisible in production, because a user genuinely repeating themselves is indistinguishable from a
+client retrying. The key has to be minted at the boundary where "a new action" is a fact the UI
+knows and the text does not carry. Everything downstream is bookkeeping.</p>
+<p>The record also states where the guarantee stops, which is rarer than stating that it holds: it is
+per action id, so a REST client that omits the header or an MCP client that omits <code>request_id</code> gets
+a fresh id per call and its own retry can still duplicate. Typing the message again instead of
+pressing Retry is a new action, by design.</p>
+<h2>The claim trace</h2>
+<p>The README's headline is that on 38 synthetic scenarios the offline assistant went from 29 to 37
+completed and from 3 cases with unwanted writes to 0. Two things sit beside it.</p>
+<p>First, <code>backend/tests/test_claim_trace.py</code> <strong>recomputes each step of that claim and fails if one
+stops holding</strong>, tracing report to raw per-case results to a hash manifest to a source tarball whose
+SHA-256 is recorded in the run's own config. The number is not prose; it is an assertion in CI.</p>
+<p>Second, and more unusual, the same document carries a section headed "Counterexamples and limits"
+that argues against the number it just traced. The "before" code was an uncommitted working tree,
+so the tarball is the only copy of what was measured. The "after" result is <strong>partly fitted</strong> — the
+parser and clarification rules were written after watching those scenarios fail, so it is a
+regression result and not evidence about unseen phrasings. The author wrote both the scenarios and
+the fixes. One case still fails, named. And a counterexample the 38 cases missed is published in
+the same list: "2 rotis but don't log it" saved the rotis, fixed afterwards with a test.</p>
+<p>That last item is the tell. A suite that catches everything is usually a suite nobody has tried to
+break. Four counterexamples are published with the named regression test each one produced —
+including a Hinglish negation form the work itself introduced, and "6 pieces chicken tikka" saved
+as six servings — and the note that negation handling is a word list rather than language
+understanding, so other phrasings may still slip through.</p>
+<h2>Four kinds of evidence, never mixed</h2>
+<p>The evaluation table separates scripted-model plumbing tests, the offline rule-based assistant, a
+real tool-calling model, and <strong>independently authored scenarios or real users, whose status reads
+"pending: none collected."</strong> A pilot guide exists and the entry for it says, in bold, not run, no
+participants, no results.</p>
+<p>The real-model column is where the honesty costs something. One full run scored 35/38 with one case
+producing an unwanted write, 444,792 tokens, p50 and p95 turn latency of 13.4 and 37.3 seconds with
+the cause not investigated. The re-run after the fixes is published as a directory containing a
+report <strong>and a sibling file telling the reader not to quote it</strong>: 32 of 38 cases hit provider errors
+and fell back to the offline assistant, a rate or daily token limit is the likely cause, and because
+error types were not recorded that remains unconfirmed. Keeping a failed measurement, labelled, is
+the opposite of the usual practice and it is the reason the three model-facing prompt fixes in the
+same document are each marked "passed once" rather than fixed.</p>
+<p>There is also a short section recording that the README's own counts were previously out of step
+with the saved results — a test count described in the text that the results file had already
+superseded — and the remedy chosen was to stop stating the count rather than to restate it.</p>
+<h2>What this is not</h2>
+<p>One developer's project, one star, no independent users and a food catalogue the repository itself
+labels unverified sample data. Nothing here is a benchmark and the author does not present it as
+one. Two claims about concurrency are explicitly scoped: two app instances sharing one PostgreSQL 16
+database passed a concurrency test on 25 December 2026, with separate machines and real load
+untested.</p>
+<p>Taken as an artifact rather than a product, though, it answers a question that comes up constantly
+and is almost never answered concretely: what does it actually look like for a project to publish
+figures you can check? The answer here is four cheap things — a test that recomputes the claim, a
+counterexample list maintained against it, a failed measurement kept and labelled, and an evidence
+table with an empty row left visibly empty. None of them required a benchmark, a grader or a
+held-out set, and any repository could adopt all four this week.</p>
+<p>The sharpest single line in the documentation is an instruction to break it: delete the receipt
+lookup in one named method, run the reliability tests, and see which fail and why. A safeguard whose
+author tells you how to disable it so you can watch the oracle fire is a safeguard whose oracle has
+been checked.</p>
+<p><strong>Source:</strong> <a href="https://github.com/yashsinghal2004/PlanMyMeals">yashsinghal2004/PlanMyMeals</a> —
+<code>README.md</code>, <code>docs/RELIABILITY.md</code> and <code>docs/CLAIM_TRACE.md</code> plus
+<code>backend/evals/reports/live_after_fix/NOT_A_MODEL_RESULT.md</code>, all read at <code>main</code> on 28 December
+2026. <code>docs/ARCHITECTURE.md</code>, <code>docs/OPERATIONS.md</code>, <code>docs/MLOPS.md</code>, <code>docs/CATALOG_AUDIT.md</code>, the
+pilot guide and every run directory's raw <code>cases.jsonl</code> were <strong>not read</strong>; the figures quoted here
+come from the three documents named and not from the underlying per-case data.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/durable-execution-for-agents/">Long-horizon agents and durable execution</a><span class="label">R035 · Agent principles and patterns</span><span class="why">the pattern of idempotency keys, logged steps and a re-check before commit, against a built and measured instance of it that names where the key must be minted</span></li><li style="--c:var(--t4)"><a class="to" href="/research/the-skill-file-is-under-test/">The skill file is under test: a coding agent whose own instructions fail the build when they drift</a><span class="label">R1055 · Knowledge for agents</span><span class="why">both wire a document to the build: there a skill file that drifts from the code fails it, here a test fails when the README headline stops reproducing</span></li><li style="--c:var(--t6)"><a class="to" href="/research/twelve-gates-three-takes-and-a-fresh-agent-in-twenty-nine-minutes/">Twelve gates, three takes, and a fresh agent in twenty-nine minutes</a><span class="label">R1167 · Agent principles and patterns</span><span class="why">both publish their own limitations, and the contrast is instructive - one records a per-unit cost on every ledger line and never divides, the other derives the figure and publishes five reasons to doubt it</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-lift-of-8-89-against-a-baseline-that-ranged-from-33-to-67/">A lift of 8.89 against a baseline that ranged from 33 to 67</a><span class="label">R1155 · Agent architecture</span><span class="why">the training-gate and held-out split there is exactly the apparatus this repository states it does not have, which is why its result is labelled a regression result</span></li></ul><p><a href="/research/map/#R1184">See R1184 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
