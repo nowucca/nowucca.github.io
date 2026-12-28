@@ -1,0 +1,113 @@
+<p>A small published study compares four ways of forecasting retail demand for products with almost no
+sales history. The accuracy table has no winner — three different methods take the lowest score at
+three of four dates. The interesting result is in a different check entirely, one that most
+forecast comparisons never run.</p>
+<p><img alt="Four panels: the monotonicity check and which methods fail it; the per-date accuracy scores, their means and interval coverage; what the amortized network costs and when it pays for itself; and the limitations the study publishes about itself." loading="lazy" src="/research/img/2026-12-28-more-stock-lower-forecast.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the repository's README.</em></p>
+<h2>The problem, which is a confounding problem</h2>
+<p>A retailer's sales data cannot distinguish low demand from low availability. A product that sold
+badly might have been unwanted or might have been missing from the shelf half the day. The thing
+the business actually needs — how much demand was lost — is never recorded, and a forecast that is
+accurate about <em>sales</em> can still be useless for deciding <em>stock</em>, because the quantity it predicts
+is partly an artifact of the decision being made.</p>
+<p>The study works on a public retail dataset of fresh goods, forecasting fourteen days ahead for 200
+products at each of four dates, where each product's older history is hidden so that only three,
+seven, fourteen or twenty-eight days of sales are visible. That is the cold-start case, and it is
+where structure is most likely to pay.</p>
+<h2>Four approaches</h2>
+<p>A <strong>structured Bayesian model</strong> writes expected sales as a product of three terms: a scale for a
+typical day, an availability factor, and the demand the product would see with a full shelf. The
+availability factor is built to saturate — the first hours on the shelf sell the most — and to be
+monotone in availability by construction.</p>
+<p>An <strong>amortized</strong> version of that same model trains a neural network on simulations drawn from a
+population prior fitted to 800 long-history products. At inference it reads a short context and
+returns the model's posterior in one pass, with no new fit.</p>
+<p><strong>A gradient-boosted tree model</strong> and <strong>a pretrained time-series foundation model</strong> stand in for the
+two mainstream alternatives. Both take availability as one more input feature.</p>
+<h2>The check that produced the finding</h2>
+<p>Forecast every product twice — once under its planned availability, once under full availability —
+and look at the sign of the difference. Adding stock cannot reduce sales. This is not a statistical
+claim; it is a property of the world the forecast is supposed to describe.</p>
+<p>The structured model's lift is never negative, and that is guaranteed rather than observed: its
+availability factor can only increase in availability, so the result holds for every product
+without needing to be checked.</p>
+<p><strong>The tree model gets the sign wrong for 12.5% to 45.0% of products, depending on the date. The
+foundation model gets it wrong for 14.5% to 31.5%.</strong> Both treat availability as a feature, and
+nothing in either architecture constrains the direction of its effect, so there is no reason the
+sign should come out right and it frequently does not.</p>
+<p>The magnitudes are small — the tree model's reversals are at most 3.1%, all on products already
+above 80% availability — and that is the reassuring half. The unreassuring half is that a system
+answering "should I stock more of this" would, for a third of its catalogue, be told that more
+stock means fewer sales. <strong>The error is small in size and categorical in kind</strong>, and the two
+properties are independent: a method can be close on average and still be unusable for the
+counterfactual the business is actually asking.</p>
+<p>The two methods also differ in how strongly they respond at all. Below 80% planned availability,
+where the decision matters most, the foundation model's median lift runs 0.3% to 7.4% against the
+structured network's 15.1% to 21.6% — so it is not only occasionally wrong in sign, it is mostly
+flat.</p>
+<h2>Accuracy is the dimension that decides nothing here</h2>
+<p>Scores are CRPS, lower better, averaged over the four context lengths. The network takes 1.519,
+1.392, 1.353 and 1.406 across the four dates; the direct refit 1.534, 1.419, 1.367 and 1.415; the
+tree model 1.796, 1.402, 1.317 and 1.569; the foundation model 1.484, 1.631, 1.439 and 1.504.</p>
+<p>Three different methods are best at some date and the per-method means are within 7% of each other.
+The study says so plainly and declines to name an accuracy winner.</p>
+<p>One pattern the write-up does not draw out: <strong>the amortized network beats the refit it approximates
+at all four dates</strong>, by 0.6% to 1.9%, and its mean score is the lowest of the four. The study
+describes this as the network being as accurate as the refit. Given that amortized inference is
+usually expected to cost some accuracy against a direct fit, winning four out of four is worth
+noticing — but the margins are small, the study's own caption warns that small differences may be
+noise, and no intervals are published for these numbers, so the honest statement is that the
+network never loses rather than that it wins.</p>
+<p><strong>Coverage separates the methods much more cleanly than accuracy does.</strong> A 90% interval should
+contain about 90% of outcomes. The network's contain 88.8% to 94.1%, the foundation model's 89.8%
+to 93.1%, the refit's 85.6% to 92.6% — and the tree model's contain <strong>66.6% to 81.5%</strong>. Its
+intervals are far too narrow, which means a planner sizing a safety stock from them would be
+systematically under-covered while looking at a confident-seeming forecast. A comparison that
+reported only point accuracy would have ranked that method first at one date and said nothing about
+this.</p>
+<h2>What amortization costs</h2>
+<p>Inference for 200 new products: about 35 seconds for the refit, about half a second for the
+network. Training the network takes 9 to 10 minutes per forecast date on a laptop.</p>
+<p>The published break-even is 3,100 to 3,300 products in batches of 200. Recomputing from the two
+timings gives 15.6 to 17.4 batches, or 3,130 to 3,480 products — consistent, and worth doing
+because a break-even is the kind of figure that is usually asserted. The study also gives a
+one-at-a-time break-even of 224 to 264 products, which implies a single-product refit of roughly
+2.3 seconds; that measurement is not published, so the second figure cannot be checked the same way.</p>
+<p>The practical reading: amortization here is a throughput decision, not an accuracy one. At a few
+hundred products per date it loses on total time. The case for it is that inference becomes cheap
+enough to be interactive, and that a planner can ask counterfactual questions in a loop rather than
+batching them.</p>
+<h2>The study's own account of its limits</h2>
+<p>Five limitations are published, and two of them are unusually candid.</p>
+<p>The cold products are best sellers with their history hidden, not real launches, so the cold-start
+case is simulated rather than observed. None of the four dates is a held-out test set. The
+competing tree model was not tuned and the foundation model was not retrained, which the study says
+outright and which caps how much any comparison against them can mean. The size of the availability
+effect rests on the structured model's assumptions and <strong>cannot be scored at all</strong>, because the
+data never records demand that went unmet — the central quantity is unfalsifiable on this dataset
+by construction, and the write-up says so. And the intervals are too wide at three days of context
+and miss on stockout days, so the study declines to recommend setting a safety stock from them yet.</p>
+<p>The disclosure that does the most work is smaller and easier to miss: <strong>the accuracy verdicts do
+not hold when products are resampled instead of series.</strong> That is a statement that the study's own
+significance conclusions depend on the unit of resampling, published by the person whose results
+they are. It is the sentence a reader should carry, because it correctly deflates the accuracy
+table that most readers will look at first.</p>
+<p>The headline claim is correspondingly narrow — best <em>balance</em> across accuracy, interpretability,
+coverage and short histories, in a proof of concept on one dataset — not best.</p>
+<h2>For anyone comparing forecasters</h2>
+<ul>
+<li><strong>Run a sign check before an accuracy check.</strong> Pick the input your decisions actually move,
+  forecast under two settings of it, and look at the sign of the difference. It costs one extra
+  prediction pass and it catches a class of error no score surfaces.</li>
+<li><strong>Ask whether monotonicity is guaranteed or merely observed.</strong> A model that cannot violate it is
+  a different object from one that happens not to on this sample, and only the first transfers.</li>
+<li><strong>Report coverage next to accuracy.</strong> Here they disagree sharply: the method that wins a date on
+  score has the worst-calibrated intervals in the comparison by a wide margin.</li>
+<li><strong>A feature is not a mechanism.</strong> Passing availability, price or promotion as an input tells the
+  model nothing about which way that input should push, and a learned effect can take any sign the
+  data supports locally.</li>
+<li><strong>Check whether the quantity you care about is observable.</strong> If the dataset never records it,
+  every estimate of it is an assumption with a number attached, however good the fit is.</li>
+<li><strong>Recompute the break-even.</strong> Training time against saved inference time is two numbers and a
+  division, and it is the figure that decides whether amortization is worth doing at your volume.</li>
+</ul>
