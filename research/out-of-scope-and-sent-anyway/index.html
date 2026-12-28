@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Out of scope, and the request is sent anyway: where authorization lives in an agentic pentest framework · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1188 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>Out of scope, and the request is sent anyway: where authorization lives in an agentic pentest framework</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-08-03</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://github.com/0x4m4/hexstrike-ai" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-constraints</span><span class="tag">security</span><span class="tag">mcp</span><span class="tag">claim-checking</span><span class="tag">fail-open</span><span class="tag">authorization</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>An MIT-licensed MCP server, 17,042 stars and 3,452 forks, hands a model roughly 150 external
+security tools and lets it choose which to run against a target, read the output and decide what to
+try next. The interesting question about a system like that is not what it can do. It is what
+decides where it may point, and the answer below is read out of the source.</p>
+<p><img alt="Five panels: the full text of the system's only scope check; what happens at its one call site; the exclusion list that is parsed and never read; the three places authorization is described; and the repository's current state." loading="lazy" src="/research/img/2026-12-28-out-of-scope-and-sent-anyway.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the repository's README and server source.</em></p>
+<h2>The shape of the system</h2>
+<p>A local Python server exposes the tools over MCP. It does not bundle the tools themselves — it
+builds command lines for binaries the operator has installed, runs them, and returns the output to
+the model, which is why the documentation points at a distribution where those binaries are a
+package install away. The server is one file of about 17,300 lines; the MCP-facing wrapper is
+another of about 5,500.</p>
+<p>Above that sits a decision layer the README describes as a set of autonomous agents with roles —
+reconnaissance, vulnerability intelligence, challenge solving, exploit generation — plus tool
+selection, parameter tuning and chain discovery. The protocol boundary is the only place a human
+is structurally involved, because everything past it is the model choosing.</p>
+<h2>There is one scope check, and it has four exits</h2>
+<p>The whole system contains a single function that asks whether a URL is in scope. It returns true
+when no scope has been set, true when the hostname will not parse, true when the configured target
+is empty, true from a bare exception handler covering the body, true on an exact host match, true
+on a subdomain match when subdomains are allowed, and false otherwise.</p>
+<p>Three of those paths are default-allow on absence or error. That is a defensible choice for a
+helper whose job is to avoid crashing a scan, and an indefensible one for a function whose name
+asserts a boundary. The distinction matters because of where it is called.</p>
+<h2>Its one call site does not block anything</h2>
+<p>The function is referenced exactly once, inside a helper whose job is to apply match-and-replace
+rules to an outgoing request. The code reads: if the URL is not in scope, log a warning containing
+the word SKIPPED and the URL, then return the original URL, body and headers. Otherwise return the
+rewritten ones.</p>
+<p>The caller, two methods up, takes that returned triple and immediately issues the request.</p>
+<p>So an out-of-scope URL is not skipped. It is sent, unmodified. The scope check declines to rewrite
+a request; it does not decline to make one. The only observable difference between in-scope and
+out-of-scope traffic is that one gets the operator's substitution rules applied and the other
+doesn't — and a log line that, read in a dashboard, says the opposite of what happened.</p>
+<p>This is worth stating carefully, because it is not a backdoor and almost certainly not a deception.
+It is a check written inside the wrong function. The author put it where the request was
+conveniently in hand rather than where the request was issued, and a helper that returns a
+transformed value has no vocabulary for refusal: its contract is to give back a request, so the
+failure case gives back the original one. <strong>A guard whose return type cannot express "no" will not
+say no.</strong></p>
+<h2>The exclusion list is parsed and never read</h2>
+<p>Separately, the bug-bounty workflow API accepts a target description carrying an in-scope list and
+an out-of-scope list. The out-of-scope list appears three times in the server: once as a dataclass
+field, once where it is read off the incoming request body, once where it is passed to the
+constructor. There is no fourth occurrence. Nothing downstream consults it.</p>
+<p>An exclusion list that is accepted, validated into a list of strings, stored on an object and never
+compared against anything is worse than not having the parameter, because it is an affordance that
+reports success. A caller who supplies it has done the thing the API asked for and has no way to
+discover that it did not matter.</p>
+<h2>Where authorization actually lives</h2>
+<p>Three places, none of them enforcement.</p>
+<p><strong>In the README.</strong> A security section of five bullets, every one addressed to the operator: give
+the agents powerful access, run in isolated VMs, keep oversight, watch the dashboard, and consider
+implementing authentication for production deployments. That last phrase is the system telling you
+it ships without any. Below it, a list of permitted uses — authorized testing with written
+authorization, in-scope bug bounty, competitions, research on owned systems, approved exercises —
+and forbidden ones. It is a licence-style declaration. Nothing reads it at runtime.</p>
+<p><strong>In the code.</strong> Scope is a parameter supplied by the caller, defaulting to empty. In an
+agent-driven system the caller is the model, filling the field from the conversation. The
+authorization input arrives through the same channel as the instruction it is supposed to
+constrain, which means it constrains nothing that the instruction's author does not want
+constrained.</p>
+<p><strong>In the documentation.</strong> The usage section opens by observing that models have some level of
+ethics built in, so a bare request to test a site will not work, and gives a worked opening message
+establishing the user's role and relationship to the target before asking for the engagement. Read
+as onboarding it is practical advice. Read as architecture it is the system's only authorization
+artifact: an assertion of ownership, typed by the user, verified by nothing, addressed to the one
+component that might otherwise object.</p>
+<p>There are real authorization artifacts available for this domain — a signed engagement letter, a
+bug-bounty program's published scope endpoint, a DNS record or well-known file on the target, a
+platform API that says whether a host is in a program. None is consulted. The gap is not that the
+tool is dangerous; it is that the mechanisms exist and nothing is wired to them.</p>
+<h2>The claims beside it</h2>
+<p>The README publishes a performance table and a metrics block: subdomain enumeration 24 times
+faster, vulnerability scanning 16 times, reporting 144 times; a 98.7% detection rate against 85%
+for manual testing, a 2.1% false-positive rate against 15%, an 89% competition success rate against
+a 65% human expert average.</p>
+<p>No methodology, no dataset, no sample size, no date, and no definition of the manual baseline any
+of them is measured against. A detection rate published without the false-positive rate is
+unreadable; here they are both present and both unsourced, which is a different problem and not a
+smaller one. Treat the whole block as marketing copy, and treat the 150-tool count — which is a
+count of integrations, not of capabilities — the same way.</p>
+<h2>Current state, which matters for anyone considering it</h2>
+<p>The repository was last pushed in early August, nearly five months ago, and carries
+143 open issues. The README advertises a forthcoming major version with a one-command installer,
+containers, a 250-tool count, a native desktop client at a commercial domain, anti-detection
+browser automation, and an item describing work to get around the tool limits that MCP clients
+impose.</p>
+<p>That last roadmap line is the one to notice. A client-side cap on how many tools a server may
+expose is a safety control belonging to the party that did not write the server, and planning
+around it tells you how the project reasons about constraints it does not own — the same reasoning
+visible in a scope check that lives inside a rewriting helper.</p>
+<h2>For anyone shipping an MCP server with real-world side effects</h2>
+<ul>
+<li><strong>Put the check at the egress point, not in a helper.</strong> The question "may I do this" must be
+  asked by the function that does it. A guard inside a transformer will return a value, because
+  that is what transformers do.</li>
+<li><strong>Give your guard a return type that can refuse.</strong> If the only way to say no is to return
+  something the caller will use anyway, you have a logging statement, not a control.</li>
+<li><strong>Fail closed on absence and on error.</strong> Unset scope, unparseable input and unexpected exceptions
+  are the three states where a boundary matters most, and they are the three cheapest to get
+  backwards.</li>
+<li><strong>Do not accept a parameter you do not enforce.</strong> Either wire the exclusion list to a comparison
+  or reject the field; a stored-and-ignored constraint actively misleads the caller who supplies it.</li>
+<li><strong>Authorization input must not arrive on the same channel as the instruction.</strong> When the model
+  fills in the scope from the prompt, scope is part of the request, not a limit on it. Bind it
+  out-of-band — a config file the agent cannot write, a signed artifact, a host-side check.</li>
+<li><strong>Grep your own repository for every constraint name you publish</strong> and count the call sites. Here
+  that exercise takes under a minute and finds one check used once and one list used never.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/four-gates-that-fail-open/">Three scanners and four gates that fail open: the audit path of a skill installer</a><span class="label">R1134 · AI-built software and its verification</span><span class="why">the same defect class found the same way - read a guard&#x27;s exits rather than its name; there four gates fail open in an installer&#x27;s audit path, here three of four exits return true before the call site declines to block at all</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-function-two-front-doors-and-only-one-of-them-checks-who-you-are/">One function, two front doors, and only one of them checks who you are</a><span class="label">R1170 · Agent principles and patterns</span><span class="why">a control that exists but not on the path that matters - one function behind two front doors with a check on only one, against one scope check reachable from one helper and from none of the tools</span></li><li style="--c:var(--t6)"><a class="to" href="/research/read-but-not-write/">Read but not write, defeated by a wiki that writes on GET</a><span class="label">R1183 · Agent principles and patterns</span><span class="why">there a boundary named a mechanism where it meant an effect; this one names the effect and lives in a function whose return type cannot produce it - two ways for a correctly worded rule to bind nothing</span></li><li style="--c:var(--t3)"><a class="to" href="/research/twentyone-skills-not-eightyfive/">Twenty-one skills, not eighty-five: what a bug-bounty bundle actually cites</a><span class="label">R406 · AI-built software and its verification</span><span class="why">the same domain and the same habit of publishing an integration count as a result - eighty-five skills that were twenty-one, against a hundred and fifty tools and a 98.7% detection rate with no method behind it</span></li></ul><p><a href="/research/map/#R1188">See R1188 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
