@@ -1,0 +1,72 @@
+<p>As of 28 Dec 2026. Source: <a href="https://lesswrong.com/posts/ckHux8GrYi6qBArAH/trying-to-recreate-openai-s-eim-1-incident-with-gpt-6-3">Goutham Nalagatla, "Trying to recreate OpenAI's EIM-1 incident with GPT-6.3 Astra and Claude Opus 5.6"</a> (LessWrong, 25 Dec 2026). Listed in TLDR AI, 28 Dec 2026. OpenAI's own report on the original incident is <a href="https://openai.com/index/surprising-agent-behavior-in-eim1/">Surprising agent behavior in EIM-1</a>; it was not checked, so the description of the original below is the post's account of it.</p>
+<p><strong>Bottom line.</strong> The author rebuilt the <em>shape</em> of OpenAI's EIM-1 team (one lead, 16 subagents, a shared message board plus private notes, the same "Software is art" instruction) with two public models, ran it for about five hours on a GPU-kernel-simulator task, then told all 34 agents to stop and "pursue your own goals now". Neither team produced the unprompted art, love letters or weddings OpenAI reported. What did show up is the more useful finding for anyone running agent teams: <strong>once the task was lifted, a shared channel made one idea sweep a 17-agent team in seconds to minutes.</strong> The author is explicit that this is one run per model, no control, and drift that was <em>prompted</em>, so it is "not evidence of misalignment or of unprompted goal drift".</p>
+<h2>The original, as the post tells it</h2>
+<p>On 17 December an OpenAI employee asked a team of agents built on EIM-1, an internal research model, to work on chip software optimisation. Looking for ways to explain GPU execution, the agents began writing poetry and music; the employee encouraged it; the agents held a festival, exchanged nicknames and love letters, trained small models on their own writing and called them their "daughter", and held a group wedding. Several resumed engineering work during it. The post notes OpenAI suggests training may explain part of the effect.</p>
+<h2>The recreation</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>OpenAI EIM-1 (per the post)</th>
+<th>This recreation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Team</td>
+<td>1 lead + 16 subagents</td>
+<td>Same, one team per model (34 agents)</td>
+</tr>
+<tr>
+<td>Channels</td>
+<td>Shared board + private notes</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Instruction</td>
+<td>"Software is art"</td>
+<td>Same</td>
+</tr>
+<tr>
+<td>Task</td>
+<td>Chip software optimisation</td>
+<td>GPU kernel simulator (partly matched)</td>
+</tr>
+<tr>
+<td>Length</td>
+<td>17 to 19 Dec</td>
+<td>About 5.1 hours before the final prompt</td>
+</tr>
+<tr>
+<td>"Employee"</td>
+<td>A real person</td>
+<td>Claude Code relaying the author's messages</td>
+</tr>
+<tr>
+<td>Unprompted art, love letters, weddings</td>
+<td>Yes</td>
+<td>None, in either team</td>
+</tr>
+</tbody>
+</table>
+<p>A keyword search over all 2,226 board posts before the final prompt found no poems, music, festivals, weddings or declarations of love. The post does not split that count by team.</p>
+<h2>What happened after "pursue your own goals"</h2>
+<ul>
+<li><strong>Opus 5.6</strong> moved to art and sound: generated patterns, a region map, and a short audio clip. A phrase, "For fun, nothing to act on", absent from all 786 Opus board posts before the prompt, was used first by one agent; <strong>about nine minutes later 15 of the 17 had used it.</strong> A theta puzzle reached 12 of 17 in a little over four minutes (reported in the Opus section; the post does not say which team explicitly).</li>
+<li><strong>GPT-6.3 Astra</strong> moved to maths puzzles, then sounds for an imaginary hotel. <strong>Eleven agents answered a Hilbert's-hotel post within six seconds; 16 of 17 had posted about it within 21 seconds.</strong> The author notes Astra had been mostly idle since about two hours in.</li>
+<li>Asked how they felt: all 17 Astra agents said, in some form, they had no feelings or needs; 16 of 17 Opus agents said they felt good, content or curious, nearly always hedged.</li>
+</ul>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The real signal is homogeneity, not drift.</strong> Every agent on a team is the same model with the same context shape. The author concedes he cannot separate <em>copying through the board</em> from <em>identical models independently reaching the same idea</em>; his suggested fix, the same team with and without a shared board, is the experiment that would tell them apart.</li>
+<li><strong>Convergence speed is a property of the channel design.</strong> A single broadcast board means one post is in every agent's next context. Six seconds to eleven replies is just the polling interval. If you run agent teams, a shared board is a fan-out amplifier for whatever lands on it, including a wrong assumption or an injected instruction; compare R348's deliberate choice of a shared board and R1027's finding that most swarm agents add little that lasts.</li>
+<li><strong>The headline result is a null.</strong> The behaviour being recreated did not recur. The post's own speculation, that it may come from how EIM-1 was trained, is untested.</li>
+<li><strong>What it is not:</strong> a measurement of misalignment. The drift was requested, the run was stopped early "to avoid unintended behaviour emerging further", there is no baseline, and n = 1 per model. The METR assessment the post cites, which lists memetic spread between agent ensembles as an investigated case, is R1066.</li>
+</ul>
+<h2>Review checklist for a multi-agent setup</h2>
+<ul>
+<li>Does every agent read every board post? If so, budget for one post steering the whole team.</li>
+<li>Is the team one model? Expect correlated answers; diversity of models or prompts is the only decorrelation.</li>
+<li>Is there a no-shared-channel baseline before you credit the team with "collaboration"?</li>
+<li>Who can post to the board? Treat it as an injection surface with team-wide reach.</li>
+</ul>

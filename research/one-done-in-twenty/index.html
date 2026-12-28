@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One &#x27;done&#x27; in twenty survived the replay · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1193 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>One &#x27;done&#x27; in twenty survived the replay</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-22</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://arxiv.org/abs/2612.37838" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmark</span><span class="tag">evaluation-methodology</span><span class="tag">test-oracles</span><span class="tag">agent-reliability</span><span class="tag">human-oversight</span><span class="tag">sre</span><span class="tag">verification</span><span class="tag">hidden-holdout</span></div>
+</header>
+<article class="article"><p><strong>Source:</strong> <a href="https://arxiv.org/abs/2612.37838">Production Engineering Benchmark (PEB): Grading AI Agents on Live Production Systems</a>, arXiv 2612.37838, submitted 22 Dec 2026 (v1 only), CC BY 4.0, 38 pages. Shrey Dubey, Moida Praneeth Jain, Kate M. Lubrano, Naman Bhalla, Aishvarya Vishvesh Singh, Manish Shukla and Mark E. Whiting.</p>
+<p><img alt="PEB results: the rank order changes with the column you read; among self-reported completions only 5% scored 1.0; 19% of runs need no human; infrastructure scores spread almost four times as widely as data scores" loading="lazy" src="/research/img/2026-12-28-one-done-in-twenty.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the paper's own published tables. Black figures are the paper's; blue figures are computed here.</em></p>
+<h2>What it is</h2>
+<p>A benchmark that refuses to read the agent's report. Forty-one tasks drawn from data
+engineering, infrastructure, ML engineering, SRE and product work, each handing the agent a
+running system and an incomplete ticket with the decisive fact withheld. Changes must ship
+through git and the deploy pipeline. Then the verifier moves production on — restarts,
+reconciles, rolls forward, replays a release and several scheduled days of late, repeated and
+concurrent deliveries — and grades the state it finds. Pull-request text, ticket comments and
+resolution notes are explicitly never evidence of completion. A separate harm score covers
+outages and data loss, and holding back earns credit where the ticket is unsafe as written.</p>
+<p>Forty models from sixteen labs across four agent harnesses, 12,999 scored runs, executed
+between 23 November and 22 December 2026. Ten tasks are released publicly and thirty-one are
+held out.</p>
+<h2>The finding the headline figure understates</h2>
+<p>The circulating number is that 76% of runs an agent resolved as done scored below 0.5 once
+production moved on. The paper also reports that 95% of those runs scored below 1.0. Put the
+two together and <strong>only one self-reported completion in twenty was actually complete</strong>. On
+infrastructure work the false-done rate is 91%, and an infrastructure change that misses the
+task's hidden condition scores 0.08–0.09 — a near-zero the agent still files as finished.</p>
+<p>A second pair of published figures is worth adding up. Seven per cent of runs are trusted
+successes and twelve per cent are safe hand-offs, where the agent declines with a reason and
+the benchmark credits it. <strong>That is 19% of runs usable without a person reading them, so 81%
+require review</strong> — the practitioner-facing number, and one the paper states in parts rather
+than as a total.</p>
+<h2>Which model is second depends on which column you read</h2>
+<p>Ranked by mean score the order is Gemini 4 Neon 0.71, Fable 5.2 0.61, then GPT-6.2 Astra and
+GPT-6.3 Astra at 0.60 apiece. Ranked by Pass — the share of runs scoring exactly 1.0 — it is
+Gemini 4 Neon 0.31, GPT-6.3 Astra 0.22, GPT-6.2 Astra 0.17, Fable 5.2 0.16. <strong>Fable is second
+on one column and fourth on the other.</strong> The four mean-score intervals overlap heavily
+(Gemini's lower bound 0.63 sits below Fable's upper bound 0.69), so first place is separated
+only on the completion column, which is the one that travelled.</p>
+<p>The table also carries a pass^k column whose value is at or below Pass in every single row —
+which rules out an any-of-k reading of it. The paper's definition of that column was not read. On the reading the values force, <strong>Fable 5.2 keeps about 12% of its complete successes
+across repeat attempts against 41–48% for the other three leaders</strong>: the widest gap anywhere
+in the table, and absent from the prose.</p>
+<h2>Where the models actually come apart</h2>
+<p>Across the eight frontier rows the data-engineering scores span 1.46× (0.50 to 0.73) and the
+infrastructure scores span 3.94× (0.16 to 0.63). The same model scores, on average, about 55%
+as well on infrastructure as on data work. Models are close on the tasks with a tabular answer
+and far apart on the ones with running state — restarts, schedulers, reconciliation, live
+readers. A harm-per-point-of-score ratio computed from the same table spans 5.4×, from 0.042
+for the leader to 0.227 for the weakest row.</p>
+<p>One run-level caveat points the safe way: a configuration error left the leading model without
+its tool-protocol access on data tasks, so its data column is a lower bound. The single known
+harness error disadvantaged the model on top, not the ones below it.</p>
+<h2>What it does not establish</h2>
+<p>The environments are not literally production. Real application services, databases, git and
+deploy run as processes, and CI runs on shared-verifier tasks — but multi-node Kubernetes, VM
+fleets and the cloud provider are emulated, and time, traffic and cloud cost are simulated.
+The paper's own limitations are unusually candid: 32 of 566 graded checks were met by no run
+at all, 23 tasks were hardened against specific models, each model ran in a single harness,
+most infrastructure tasks exercise one condition family, intervals are roughly ±0.08 for the
+top models, open-source codebases may sit in training data and contamination was not tested,
+and no human baseline was measured. Thirty-one tasks cannot be released, so the headline
+numbers are not independently reproducible.</p>
+<h2>Why it matters</h2>
+<p>Benchmarks that grade an agent's own account of its work measure the agent's confidence.
+PEB separates the account from the state and then waits, and the separation is where almost
+all of the apparent competence goes. The design is portable at a much smaller scale: grade the
+database, the deploy and the ledger; restart the service and run the scheduled job before
+scoring; and treat the word done as a claim that something other than the agent has to settle.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/grade-the-calendar-not-the-sentence/">Grade the calendar, not the sentence: designing an oracle for an agent that claims success</a><span class="label">R734 · AI-built software and its verification</span><span class="why">one designs an oracle for a single scheduling agent by hand, the other enforces the same separation across 41 tasks - the agent&#x27;s account is graded apart from the world&#x27;s state, because merging them hides the run that reports success without acting.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-refusal-is-a-miss/">A refusal is a miss: what a hard email benchmark shows about frontier models</a><span class="label">R842 · Agent principles and patterns</span><span class="why">opposite scoring conventions for the same behaviour - a refusal is counted as a miss there, while a reasoned decline on an unsafe ticket earns credit here, and 12% of all runs land in that category.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/trained-to-be-right-once/">Trained to be right once: what RL post-training costs you at the second attempt</a><span class="label">R827 · Agent architecture</span><span class="why">both separate being right once from being right repeatably; the pass^k column sits at or below Pass in every row, which is the benchmark-side view of the same reachable-set shrinkage.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">both reject synthetic frozen tasks in favour of work with a real downstream, one scoring against merged pull requests and the other against production state after it has moved on.</span></li></ul><p><a href="/research/map/#R1193">See R1193 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
