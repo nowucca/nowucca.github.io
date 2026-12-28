@@ -1,0 +1,68 @@
+<p><strong>Source:</strong> <a href="https://rsi-galaxy.github.io/">RSI-Galaxy: Evolve, Scale and Internalize Harness for General Agents</a> — the authors' project page. Yingxin Li, Mingqiao Liu, Kaiyu Jiang, Yiyang Fan, Muxi Diao, Lele Yang, Chunyang Li, Xikai Liu, Xiaohui Chen, Bin Wen and Tingting Gao, KlingAI Research. The accompanying preprint is <a href="https://arxiv.org/abs/2612.41368">arXiv 2612.41368</a>; it was not read.</p>
+<p><img alt="RSI-Galaxy results: three models converge on exactly 115 of 127 MCPMark tasks; the transferred harness helps the models it was not evolved on more; three efficiency headlines are win rates rather than magnitudes" loading="lazy" src="/research/img/2026-12-28-three-models-one-ceiling.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the project page's own published tables. Black figures are the page's; blue figures are computed here.</em></p>
+<h2>What it is</h2>
+<p>A three-stage pipeline for making an agent harness better and then throwing the harness away.</p>
+<p><strong>Evolve.</strong> A harness is five replaceable policy modules — prompt, plan, tool, memory and
+compaction — sitting on a fixed main loop. For each task the system drafts a harness, runs it
+in a fresh sandbox, scores it, reads only the <em>public</em> trace to diagnose what went wrong, and
+patches the affected modules. Up to five revisions. The grader's code, tests and answers stay
+private, and only the scalar score leaves it, so the loop cannot optimise against the marker.</p>
+<p><strong>Scale.</strong> More than a thousand open-source tool services across twelve domains become more
+than ten thousand verifiable single- and multi-service tasks.</p>
+<p><strong>Internalize.</strong> The passing traces from all those evolved harnesses become supervised
+fine-tuning data for one general agent, which is then evaluated with no task-specific harness
+at all.</p>
+<h2>The result the page reports three times without noticing</h2>
+<p>A harness evolved on one backbone was frozen and moved, with zero edits, to two other model
+families. On the MCPMark Verified suite the three gains look impressively different: +5.51,
++9.45 and +10.24 points. <strong>They all land on 90.55%, which on a 127-task suite is exactly 115
+tasks.</strong> The three baselines are 108, 103 and 102 — different integers, one destination.</p>
+<p>So the per-model gain measures where the model started, not what the harness contributed, and
+the three figures cannot be compared with one another. Twelve tasks are unreached by every
+configuration tested, which is the more interesting quantity and is not discussed. Any MCPMark
+headline from this work should be read as a statement about the remaining headroom.</p>
+<h2>The transfer result is still the strongest thing here</h2>
+<p>Averaged across the three suites, the harness bought +5.55 points on the backbone it was
+evolved against, and <strong>+5.89 and +7.42 points on the two models it had never seen</strong>. A
+procedure that helps strangers more than its own parent is evidence that what it found is
+structure in the tasks rather than quirks of one model — and it costs nothing to apply, since
+no re-evolution was run.</p>
+<p>The ceiling above tempers this for one of the three suites. On the other two the transfer
+gains stand on their own.</p>
+<h2>Three efficiency headlines that are win rates</h2>
+<p>The paired comparison on matched tasks reports turns down 40.0% at the median and 40.6% at the
+mean — a genuine, distribution-wide saving. Tool calls fall 18.8% at the median but <strong>11.9% at
+the mean</strong>, and trace length 18.8% at the median but <strong>6.7% at the mean</strong>.</p>
+<p>Beside each of these the page prints a larger-looking number: "56.2% shorter", "75.6% fewer
+turns", "58.1% fewer calls". Those are the <strong>shares of tasks</strong> on which the evolved harness
+came out lower, not the amounts by which it did. A 56.2% win rate on trace length is barely
+above a coin flip, and it sits next to a 6.7% mean reduction. Turns are the real win; tokens,
+which are what the bill is made of, mostly are not, because the expensive tail does not move.</p>
+<h2>What 7,185 strategies turns out to mean</h2>
+<p>Across the corpus, 7,185 of 7,245 classified five-module recipes are distinct and 98.4% occur
+exactly once. Read alone, that says the system invents a new strategy nearly every time. Read
+with the per-module breakdown it says something narrower and more useful: within each module
+the top ten strategies cover 98.3% (tool), 80.2% (memory), 72.8% (prompt), 49.7% (compaction)
+and 47.7% (planning) of all harnesses. <strong>The diversity is combinatorial, not inventive</strong> — a
+small vocabulary per module, recombined, rarely repeating as a whole. For anyone wanting to
+copy this, that is the encouraging reading: ten or so reusable policies per module carry most
+of the value, and the tool module is close to solved at ten.</p>
+<h2>What it does not establish</h2>
+<p>The headline training-pool figure — full-score coverage rising from 52.4% to 79.5% against a
+static baseline's 47.8% — is not a matched-budget comparison. Evolution gets six harness
+versions; the static arm gets four retries. What static pass@6 would score is not reported.</p>
+<p>The internalisation comparison is made at gradient step 150, and the page itself discloses
+that the static arm peaked at step 60 and then declined, which is an unusually candid thing to
+publish about one's own baseline. Benchmark provenance is mixed: several comparison rows are
+marked as combining externally reported scores across different harnesses and settings, and
+the page says so.</p>
+<p>Finally, the suites themselves are small. MCPMark Verified is 127 tasks and SkillsBench 87, so
+a single task is 0.8% and 1.1% respectively — worth holding in mind beside gains quoted to two
+decimal places.</p>
+<h2>Why it matters</h2>
+<p>The claim worth taking from this is not the leaderboard line. It is that a harness is portable
+across model families without re-tuning, that most of its value lives in a short list of
+per-module policies, and that the efficiency it buys is concentrated in turn count rather than
+token spend. Each of those is checkable on a far smaller scale than a thousand services and
+ten thousand tasks.</p>
