@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>348 days since the last stable, in all three package registries · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1182 · Infrastructure for agents at scale › Developer infrastructure under agent load</span>
+  <h1>348 days since the last stable, in all three package registries</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-28</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://pypi.org/project/ortools/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">dependencies</span><span class="tag">release-engineering</span><span class="tag">packaging</span><span class="tag">provenance</span><span class="tag">pinning</span><span class="tag">solver</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>Two separate posts this week pointed at Google's OR-Tools as the thing to reach for when a
+routing or scheduling problem wants a solver rather than a language model. That is good
+advice and nothing below argues with it. The narrower question neither post asks is this:
+what does <code>pip install ortools</code> actually give you today?</p>
+<p><img alt="Four panels: the gap between stable PyPI releases rendered as bars, ending in a 348-day red
+bar; the same stable-and-candidate state across PyPI, NuGet and Maven Central; a wheel-tag
+comparison showing the candidate is not a superset of the stable; and the project's own
+Version.txt on two branches." loading="lazy" src="/research/img/2026-12-28-348-days-since-the-last-stable.png" style="max-width:100%;height:auto"/></p>
+<p><em>Dates and tags from the PyPI JSON API, the NuGet flat
+container, Maven Central metadata and raw.githubusercontent.com on 28 December 2026. The
+gaps, the median and the 348-day figure are computed here.</em></p>
+<h2>The answer is a build from January</h2>
+<p>The newest stable release in every channel is <code>9.15.6755</code>, uploaded to PyPI on 14 January
+2026. That is 348 days ago as this is written, against a median historical gap between stable
+releases of 113 days and a previous maximum of 209. The current gap is 1.67 times the
+previous record and is still open.</p>
+<p>This is not an abandoned project. The repository was pushed to on 27 December 2026, carries
+172 open issues, and has been a C++ codebase under Apache-2.0 since February 2015. The work
+is happening; it is the publishing that stopped.</p>
+<h2>Not a Python packaging problem</h2>
+<p>The obvious explanation for a stale wheel is a broken release job in one ecosystem. That is
+ruled out by looking at the others. NuGet's <code>Google.OrTools</code> and Maven Central's
+<code>ortools-java</code> are in exactly the same state: newest stable <code>9.15.6755</code>, newest artifact of
+any kind <code>10.0.0-rc.1</code>, published 25 and 26 November 2026. Three independent publishing
+pipelines agreeing means a single decision about when 10.0 goes final, not three failures.</p>
+<p>And because every mainstream resolver ignores pre-releases by default, <code>pip install ortools</code>,
+<code>dotnet add package Google.OrTools</code> and a plain Maven dependency all resolve to the January
+build. The candidate is published and almost nobody is installing it.</p>
+<h2>The release status is a checked-in file</h2>
+<p>The project is unusually legible about this. <code>Version.txt</code> on <code>main</code> reads
+<code>OR_TOOLS_MAJOR=10</code>, <code>OR_TOOLS_MINOR=0</code>, <code>RELEASE_CANDIDATE=YES</code>, <code>RC_VERSION=2</code>. The same
+file on the <code>stable</code> and <code>v9.15</code> branches reads major 9, minor 15, with the release-candidate
+line commented out. A clean two-branch split, with the release flag toggled by commenting one
+line, and the build system carries a distinct code path for candidate builds.</p>
+<p>Two things follow. First, this is a long <em>declared</em> pre-release rather than neglect, and the
+criticism above should be read with that in mind. Second, the tree is at <strong>rc2</strong> while the
+newest artifact anyone can install is <strong>rc1</strong> — so the latest candidate is not published
+either, in any of the three registries.</p>
+<h2>Who pays for the length of a pre-release</h2>
+<p>The interesting part is not the duration but its distribution, and it falls out of comparing
+wheel tags rather than release notes.</p>
+<p><code>9.15.6755</code> ships wheels for CPython 3.9 through 3.14, including a <code>manylinux</code> wheel for
+Linux <strong>aarch64</strong>. <code>10.0.0rc1</code> ships CPython 3.10 through <strong>3.15</strong>, adds a <code>musllinux</code> wheel
+for Alpine on x86-64, and ships <strong>no Linux aarch64 wheel at all</strong>.</p>
+<p>So the candidate is not a superset of the stable release, and two populations are pushed in
+opposite directions by the same unfinished version. Anyone on Python 3.15 can get a wheel
+only by opting into a pre-release. Anyone on Linux ARM64 — which now covers a large share of
+cloud instances and CI runners — gives up their wheel if they do. Neither group can satisfy
+itself with the default resolution, and nothing in the release metadata tells them so.</p>
+<h2>A review checklist this produces</h2>
+<ul>
+<li>For any dependency that matters, compare the newest <em>stable</em> date against the repository's
+  last push. A large divergence is not automatically wrong, but it tells you which artifact
+  your build actually gets.</li>
+<li>Check whether a pre-release exists and whether your resolver would take it. Most will not.</li>
+<li><strong>Compare the wheel or artifact matrices between the stable and the candidate, not just the
+  version numbers.</strong> A pre-release can quietly drop a platform, and a version string does not
+  carry that.</li>
+<li>Look for a checked-in release-status file. Where one exists it answers "is main shippable"
+  without reading a changelog or a tracker.</li>
+</ul>
+<h2>What was not established</h2>
+<p>Why 10.0 has not been finalised was not determined: no release note, roadmap or tracker item
+explaining the delay was located, which is not the same as there being none. Whether the
+<code>stable</code> branch has received patch commits since January was not established either; the
+branch still declares 9.15, but that says nothing about backports. What changed between 9.15
+and 10.0, and whether rc2 differs materially from rc1, were not read. The repository's own
+<code>CHANGELOG.md</code> returns 404 on <code>main</code>.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t4)"><a class="to" href="/research/a-linter-changes-hands/">A linter changes hands, and the release notes disagree with the code</a><span class="label">R671 · Knowledge for agents</span><span class="why">both read a dependency&#x27;s real state off its registry metadata rather than its release notes, and find the notes are not where the fact lives</span></li><li style="--c:var(--t2)"><a class="to" href="/research/cancellation-as-a-guarantee/">Cancellation as a guarantee: reading the JDK 28 structured-concurrency numbers</a><span class="label">R651 · Infrastructure for agents at scale</span><span class="why">what finalising a preview changes for code written against it, against a candidate that has not been finalised and the platforms stranded on either side</span></li><li style="--c:var(--t2)"><a class="to" href="/research/fan-out-capped-at-five/">The one-line replacement that caps your fan-out at five</a><span class="label">R863 · Infrastructure for agents at scale</span><span class="why">a dependency change forced on consumers who did not choose it; here the change is withheld rather than imposed, with the same effect of a decision made upstream</span></li><li style="--c:var(--t8)"><a class="to" href="/research/crimedatasets-provenance-gap/">One MIT licence over redistributed third-party data: the crimedatasets package, checked</a><span class="label">R912 · AI education</span><span class="why">a PyPI release read as the evidence, where the package metadata answers a question the project&#x27;s own prose does not</span></li></ul><p><a href="/research/map/#R1182">See R1182 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

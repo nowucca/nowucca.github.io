@@ -1,0 +1,68 @@
+<p>Two separate posts this week pointed at Google's OR-Tools as the thing to reach for when a
+routing or scheduling problem wants a solver rather than a language model. That is good
+advice and nothing below argues with it. The narrower question neither post asks is this:
+what does <code>pip install ortools</code> actually give you today?</p>
+<p><img alt="Four panels: the gap between stable PyPI releases rendered as bars, ending in a 348-day red
+bar; the same stable-and-candidate state across PyPI, NuGet and Maven Central; a wheel-tag
+comparison showing the candidate is not a superset of the stable; and the project's own
+Version.txt on two branches." loading="lazy" src="/research/img/2026-12-28-348-days-since-the-last-stable.png" style="max-width:100%;height:auto"/></p>
+<p><em>Dates and tags from the PyPI JSON API, the NuGet flat
+container, Maven Central metadata and raw.githubusercontent.com on 28 December 2026. The
+gaps, the median and the 348-day figure are computed here.</em></p>
+<h2>The answer is a build from January</h2>
+<p>The newest stable release in every channel is <code>9.15.6755</code>, uploaded to PyPI on 14 January
+2026. That is 348 days ago as this is written, against a median historical gap between stable
+releases of 113 days and a previous maximum of 209. The current gap is 1.67 times the
+previous record and is still open.</p>
+<p>This is not an abandoned project. The repository was pushed to on 27 December 2026, carries
+172 open issues, and has been a C++ codebase under Apache-2.0 since February 2015. The work
+is happening; it is the publishing that stopped.</p>
+<h2>Not a Python packaging problem</h2>
+<p>The obvious explanation for a stale wheel is a broken release job in one ecosystem. That is
+ruled out by looking at the others. NuGet's <code>Google.OrTools</code> and Maven Central's
+<code>ortools-java</code> are in exactly the same state: newest stable <code>9.15.6755</code>, newest artifact of
+any kind <code>10.0.0-rc.1</code>, published 25 and 26 November 2026. Three independent publishing
+pipelines agreeing means a single decision about when 10.0 goes final, not three failures.</p>
+<p>And because every mainstream resolver ignores pre-releases by default, <code>pip install ortools</code>,
+<code>dotnet add package Google.OrTools</code> and a plain Maven dependency all resolve to the January
+build. The candidate is published and almost nobody is installing it.</p>
+<h2>The release status is a checked-in file</h2>
+<p>The project is unusually legible about this. <code>Version.txt</code> on <code>main</code> reads
+<code>OR_TOOLS_MAJOR=10</code>, <code>OR_TOOLS_MINOR=0</code>, <code>RELEASE_CANDIDATE=YES</code>, <code>RC_VERSION=2</code>. The same
+file on the <code>stable</code> and <code>v9.15</code> branches reads major 9, minor 15, with the release-candidate
+line commented out. A clean two-branch split, with the release flag toggled by commenting one
+line, and the build system carries a distinct code path for candidate builds.</p>
+<p>Two things follow. First, this is a long <em>declared</em> pre-release rather than neglect, and the
+criticism above should be read with that in mind. Second, the tree is at <strong>rc2</strong> while the
+newest artifact anyone can install is <strong>rc1</strong> — so the latest candidate is not published
+either, in any of the three registries.</p>
+<h2>Who pays for the length of a pre-release</h2>
+<p>The interesting part is not the duration but its distribution, and it falls out of comparing
+wheel tags rather than release notes.</p>
+<p><code>9.15.6755</code> ships wheels for CPython 3.9 through 3.14, including a <code>manylinux</code> wheel for
+Linux <strong>aarch64</strong>. <code>10.0.0rc1</code> ships CPython 3.10 through <strong>3.15</strong>, adds a <code>musllinux</code> wheel
+for Alpine on x86-64, and ships <strong>no Linux aarch64 wheel at all</strong>.</p>
+<p>So the candidate is not a superset of the stable release, and two populations are pushed in
+opposite directions by the same unfinished version. Anyone on Python 3.15 can get a wheel
+only by opting into a pre-release. Anyone on Linux ARM64 — which now covers a large share of
+cloud instances and CI runners — gives up their wheel if they do. Neither group can satisfy
+itself with the default resolution, and nothing in the release metadata tells them so.</p>
+<h2>A review checklist this produces</h2>
+<ul>
+<li>For any dependency that matters, compare the newest <em>stable</em> date against the repository's
+  last push. A large divergence is not automatically wrong, but it tells you which artifact
+  your build actually gets.</li>
+<li>Check whether a pre-release exists and whether your resolver would take it. Most will not.</li>
+<li><strong>Compare the wheel or artifact matrices between the stable and the candidate, not just the
+  version numbers.</strong> A pre-release can quietly drop a platform, and a version string does not
+  carry that.</li>
+<li>Look for a checked-in release-status file. Where one exists it answers "is main shippable"
+  without reading a changelog or a tracker.</li>
+</ul>
+<h2>What was not established</h2>
+<p>Why 10.0 has not been finalised was not determined: no release note, roadmap or tracker item
+explaining the delay was located, which is not the same as there being none. Whether the
+<code>stable</code> branch has received patch commits since January was not established either; the
+branch still declares 9.15, but that says nothing about backports. What changed between 9.15
+and 10.0, and whether rc2 differs materially from rc1, were not read. The repository's own
+<code>CHANGELOG.md</code> returns 404 on <code>main</code>.</p>
