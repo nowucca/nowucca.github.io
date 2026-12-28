@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eight changes out of 178, and the last four and a half hours produced none · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1190 · Agent architecture › Self-improvement and learning loops</span>
+  <h1>Eight changes out of 178, and the last four and a half hours produced none</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-21</span><span>Summarized 2026-12-28</span></div>
+  <p><a href="https://rocm.blogs.amd.com/software-tools-optimization/hyperloom-multibranch/README.html" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">self-improvement</span><span class="tag">agent-harness</span><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">serving</span><span class="tag">gpu</span><span class="tag">evaluation</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p>An autonomous optimiser was given eight GPUs, a twelve-hour budget and one instruction: make this
+model serve faster without making it worse. It finished in eleven hours and twenty-five minutes
+with a recipe measured 65% above a default launch. The interesting part is not the 65%. It is that
+the vendor published the whole search — every test, every rejection and the reason for each — and
+the shape of that record says more about how to run this kind of search than the headline does.</p>
+<p><img alt="A four-panel figure. Panel A shows the search funnel: 190 exploration tests to 178 distinct
+changes to 33 commits to 58 merge attempts to 8 merged to 1 selected, with the rejection reasons
+broken out and the finding that 46% of integration failures were conflicts over one shared file.
+Panel B shows recorded gains compounding to 67.05% against a cold remeasurement of 64.50%. Panel C
+shows the two final candidates separated by 0.51%, below the run's own 1% decision bar. Panel D
+shows the timeline, with the last merge at minute 383.8 of a 652-minute exploration
+phase." loading="lazy" src="/research/img/2026-12-28-eight-changes-out-of-178.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure by the author, from the values published in the source. The percentage
+breakdowns and the GPU-capacity cross-check are computed.</em></p>
+<h2>What was run</h2>
+<p>The system is <a href="https://github.com/AMD-AGI/Hyperloom">Hyperloom</a> (MIT, 360 stars, 110 forks, created
+March 2026), and the run is described in
+<a href="https://rocm.blogs.amd.com/software-tools-optimization/hyperloom-multibranch/README.html">Hyperloom Multi-Branch: Parallel Search for Autonomous Inference Optimization on AMD Instinct
+GPUs</a>,
+published 21 December 2026 by nine named engineers, with testing dated 23 October 2026.</p>
+<p>The workload: Qwen3-14B-FP8 served by SGLang on one node of eight AMD Instinct MI355X accelerators,
+tensor parallelism 1, concurrency 64, 1,024 input and 1,024 output tokens. The starting point was a
+default SGLang launch, measured three times and averaged at 4,558 output tokens per second per GPU.
+The specialist agents ran a commercial frontier model. Total cost: 45.5 GPU-hours of measurement
+and under 100 US dollars of model usage.</p>
+<p>The design under test is a departure from the obvious one. A greedy chain tests a change, keeps it
+if it helps, and builds the next test on what it kept. Multi-Branch instead runs several branches
+in parallel against one shared benchmark queue, with a separate <em>integration branch</em> that
+re-measures each accepted change on top of everything merged before it. In this run 37 branches
+opened, the scheduler stopped 23 of them as they fell behind, and six supplied the eight changes
+that survived integration.</p>
+<h2>The rejections are the data</h2>
+<p>Across 190 exploration tests the branches tried 178 distinct changes. Thirty-three passed the
+decision bar and an accuracy check on their own branch. Eight survived integration. One recipe was
+selected.</p>
+<p>The published breakdown of the 157 exploration tests that produced no commit: 109 measured below
+the bar, 24 were withdrawn before starting, 13 failed, 7 failed the accuracy check, and 4 led to
+repair branches. <strong>The accuracy gate — the thing that stops a speed-up from quietly costing
+correctness — fired on seven tests, 3.7% of the total.</strong> It is real, it is enforced, and it is
+rarely the binding constraint. Measurement rejects fifteen times as much.</p>
+<p>The integration side is where the computed finding is. The 33 commits produced 58 merge attempts,
+of which 8 merged. Of the other 50: 15 measured between −6.89% and +1.00% and none cleared the bar;
+<strong>23 could not be combined at all, mostly because both sides replaced the same GEMM tuning table</strong>;
+11 had already been merged; 1 was superseded. So <strong>46% of the integration failures were collisions
+over a shared artifact rather than changes that failed to help.</strong> That is not a tuning problem, it
+is a contention problem, and it says the throughput of a parallel search of this kind is governed
+by how many independent surfaces the system has, not by how clever the proposals are. Source
+patches were the largest slice of the search — 86 changes, 22 commits, five of the eight merges.</p>
+<h2>Three design decisions worth stealing</h2>
+<p><strong>Measurement as a frozen referee.</strong> Agents propose; sandboxes measure; the decision bar and the
+accuracy check deliver verdicts that no agent can alter. The workload shape, the evaluation task,
+the benchmark script and the model's configuration and tokenizer are fixed for the session, their
+hash recorded in each test's signed manifest, and a request whose test would change any of them is
+refused before it is queued. All 286 signed test attempts in this run carried the same hash. The
+guide shows the same principle enforced at the edges: an extra environment variable whose <em>name</em>
+reads as an acceptance threshold or a credential is refused at start. <strong>The search can get smarter;
+the score cannot get easier.</strong> Most self-improvement harnesses state this as a rule. Here it is a
+refusal path with a hash behind it.</p>
+<p><strong>A bound against the root, not only against the parent.</strong> Each step is held within a noise band
+relative to its own parent — which, over a chain of steps, permits a slow drift downwards that no
+single step registers. So every candidate but the first is <em>also</em> refused if its decode speed falls
+more than a fixed 5% below the original baseline, a bound the per-step noise setting cannot relax.
+That is a cheap, general answer to compounding drift in any accept-if-better loop.</p>
+<p><strong>Remeasuring the winner.</strong> Picking the best of many noisy measurements selects for favourable
+noise, so a second measurement tends to come in lower — the optimizer's curse, which the post cites
+to the decision-analysis literature. The design answers it three ways: a gain must exceed twice the
+measured spread between sandboxes, a positive result must be confirmed on a second sandbox, and the
+final phase remeasures the leading candidates from a cold start. <strong>The published cost of that curse
+in this run: the eight recorded gains compound to 67.05%, and the cold remeasurement of the same
+recipe came in at 64.5%. Roughly 3.8% of the claimed gain was selection effect.</strong> A vendor
+publishing its own shrinkage is rare enough to note.</p>
+<h2>Reading the headline carefully</h2>
+<p>The final phase compared the integration head against the strongest unmerged branch. The
+integration head measured 7,496.94 tokens per second per GPU (+64.5%); the other candidate measured
+7,535.37 (+65.3%). <strong>The two differ by 0.51%, below the run's own 1% decision bar, and the source
+says plainly that the choice between them was a tie-break.</strong> The figure that travels is 65.3% — the
+tie-break winner, not the integration branch the whole architecture exists to build.</p>
+<p>Accuracy held: 0.944 strict match on GSM8K for one candidate and 0.942 for the other, against 0.942
+for the starting recipe, with both between 0.942 and 0.946 across the concurrency sweep. Worth
+stating precisely, because the two are <em>not</em> identical, and one of the eight merged changes
+switched the KV cache to FP8, which alters numerics.</p>
+<p>Reproduction is not a flag list. Five of the eight merged steps change SGLang source, and the
+selected branch adds a tuning table, so the recipe needs patches and tables as well as launch
+settings. Four of the five are upstream, which is the part that generalises beyond this node.</p>
+<h2>Where the budget went</h2>
+<p>The integration head reached 30.7% at minute 64.7, 49.1% at minute 105.1, and crossed 50% at minute
+158.5 — <strong>half the final gain inside the first 2.6 hours.</strong> The eighth and last merge landed at
+minute 383.8 of a 652-minute exploration phase. <strong>Nothing merged in the remaining 268 minutes, 41%
+of the phase.</strong> Measurement GPUs were busy 50.1% of the time on average; 45.5 GPU-hours against the
+91.4 the node could have supplied over the run's wall clock is 49.8%, an independent agreement.</p>
+<p>Two practical readings. The cheapest improvement available is not a better proposer but a fuller
+queue — half the hardware was idle. And a run like this should be judged on time-to-plateau rather
+than budget consumed: a twelve-hour budget bought a result that was finished in about six and a
+half, and a stopping rule keyed to merges-per-hour would have returned the same recipe for half the
+GPU-hours.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does the thing being optimised measure itself, or does the optimiser report its own score? Find
+  the refusal path that stops the second.</li>
+<li>Is every accept-if-better step bounded against the original baseline, or only against its
+  immediate parent?</li>
+<li>When a search reports a total, is that total a sum of accepted steps or a single measurement of
+  the final artifact? Ask for both and read the gap.</li>
+<li>When two candidates are within the stated noise, which one does the headline quote?</li>
+<li>What fraction of rejected combinations failed on measurement, and what fraction on conflict? They
+  call for completely different fixes.</li>
+<li>What was the marginal yield of the last third of the budget?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/doubling-decode-throughput-same-weights/">Doubling decode throughput on the same weights: kernel fusion and speculation tuning</a><span class="label">R271 · Infrastructure for agents at scale</span><span class="why">the same accelerator and the same serving framework, tuned by hand - one is what a person finds in that search space, the other what an automated search finds in twelve hours, and the merged changes overlap in kind.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-lift-of-8-89-against-a-baseline-that-ranged-from-33-to-67/">A lift of 8.89 against a baseline that ranged from 33 to 67</a><span class="label">R1155 · Agent architecture</span><span class="why">both measure a system that proposes and keeps its own changes; there the lift collapses against a moving baseline, here the baseline is frozen by hash and the shrinkage is published instead.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/littles-law-decides-how-stale-your-training-data-is/">Little&#x27;s Law decides how stale your training data is</a><span class="label">R1178 · Agent architecture</span><span class="why">Little&#x27;s law in two unrelated settings - sizing a training pipeline&#x27;s in-flight work there, and here fixing how many tests a parallel search can keep on eight measurement slots.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-model-eight-harnesses-four-on-the-frontier/">One model, eight harnesses: four on the frontier, four dominated</a><span class="label">R1166 · Agent principles and patterns</span><span class="why">which of two close numbers reaches the headline. There the cost half carried no intervals; here two candidates sit 0.51% apart under a 1% bar and the larger one travels.</span></li></ul><p><a href="/research/map/#R1190">See R1190 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
