@@ -1,0 +1,128 @@
+<p>OpenCV asks automated agents to identify themselves in the title of any pull request they open, by
+appending three robot emoji. The request is made in a place only something reading the raw pull
+request template would find: an HTML comment, invisible on the rendered page, at the bottom of the
+checklist. The same project states plainly that it does not accept contributions created by fully
+autonomous agents and may close pull requests that appear to have been generated without meaningful
+human involvement.</p>
+<p><strong>Since the convention began, 1,081 pull requests have carried the marker — 45.2% of everything
+opened in that period — and they merge at the same rate as the ones that do not.</strong></p>
+<p><img alt="Four panels. A: three documents, two audiences — CONTRIBUTING points at AI_POLICY for humans and AGENTS for machines. B: the seven imperative rules AGENTS.md gives an agent. C: marked against unmarked pull requests over the same period, merged, closed unmerged and open. D: the same comparison against the repository's whole history, which is the wrong baseline, and why." loading="lazy" src="/research/img/2026-12-28-nearly-half-carry-the-agent-marker.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the project's own <code>CONTRIBUTING.md</code>, <code>AI_POLICY.md</code>, <code>AGENTS.md</code>
+and pull request template, read at <code>5.x</code> on 28 December 2026, and from counts taken through
+GitHub's search API the same day.</em></p>
+<h2>Three documents, two audiences</h2>
+<p><code>CONTRIBUTING.md</code> is eight lines and points at both halves: read <code>AI_POLICY.md</code> if you use AI tools
+to prepare a contribution; agents working in the repository must follow <code>AGENTS.md</code>.</p>
+<p><code>AI_POLICY.md</code> is addressed to a person and argues rather than commands. It opens by supporting the
+use of AI tools, then constrains them. Its requirements are structural rather than declarative:
+AI-generated content must be <strong>contained</strong> — under a heading that labels it as such, or inside a
+code or quote block — and must be <strong>accompanied</strong> by human commentary explaining its relevance, for
+which the policy supplies a worked sentence pattern. The strongest passage asks people not to answer
+questions with pasted AI text, and gives its reason: another person's question is a request for your
+understanding and judgment, and unreviewed output shifts the burden of verification onto them and
+makes discussion slower and noisier. That is an argument, not a rule, and it is the part most such
+documents leave out.</p>
+<p><code>AGENTS.md</code> is the same policy addressed to the machine, in the second person, headed MANDATORY. It
+is strictly more operational: never act autonomously on GitHub; do not open, edit, comment on or
+reply to anything unless the user has reviewed and approved the exact content; the single exception
+is opening a draft pull request at the user's request, which stays draft until everything in it has
+been reviewed; mark all AI-generated content and never present it as human-written; never emit raw
+AI text as a reply; keep changes minimal and strip artifacts before marking ready; target the right
+branch, with the branch policy restated in full; keep the readiness checklist intact, neither
+dropped, reworded nor reordered; and search for duplicate issues and pull requests before opening
+one, with the exact commands given, skipping that step when there is no network.</p>
+<p><strong>Writing the policy twice is the design decision worth copying.</strong> The human version has to be
+persuasive because a person who disagrees will route around it. The machine version has to be
+unambiguous and checkable because an agent will follow whichever reading is easiest to satisfy. One
+document cannot do both jobs, and most projects publish only the first.</p>
+<h2>What the marker actually measures</h2>
+<p>Treating the marker as a confession of the banned thing would be the obvious misreading. The policy
+permits AI assistance and forbids autonomy; <code>AGENTS.md</code> tells the agent to mark its output and, in
+the same breath, never to act without the user's explicit approval. So a marked pull request claims
+to be <strong>AI-assisted under a responsible human</strong>, which is the permitted case. Nothing in the marker
+distinguishes a lightly-assisted patch from a heavily-generated one, and nothing verifies it.</p>
+<p>Counts taken on 28 December 2026, against pull requests created since the first marked one on
+15 May 2026:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Marked</th>
+<th>Unmarked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total opened</td>
+<td>1,081</td>
+<td>1,311</td>
+</tr>
+<tr>
+<td>Merged</td>
+<td>716</td>
+<td>831</td>
+</tr>
+<tr>
+<td>Closed unmerged</td>
+<td>154</td>
+<td>213</td>
+</tr>
+<tr>
+<td>Still open</td>
+<td>211</td>
+<td>267</td>
+</tr>
+<tr>
+<td><strong>Merged share of resolved</strong></td>
+<td><strong>82.3%</strong></td>
+<td><strong>79.6%</strong></td>
+</tr>
+<tr>
+<td><strong>Still-open share</strong></td>
+<td><strong>19.5%</strong></td>
+<td><strong>20.4%</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The two populations are indistinguishable on both measures. <strong>Self-identifying as agent-assisted
+neither helps a patch nor hurts it</strong>, in a project that reserves the right to close agent-generated
+work. The disclosure is being made, at scale, and it is not being used as a filter.</p>
+<h2>The comparison that would have been wrong</h2>
+<p>The first version of this arithmetic compared marked pull requests against the repository's entire
+history: 19,553 pull requests, of which only 505 are open — 2.6%. Against that, the marked
+population's 19.5% open rate looks like a sevenfold over-representation in the review queue, and the
+obvious story is that marked patches sit unreviewed.</p>
+<p><strong>That comparison is wrong and the error is age.</strong> Marked pull requests have existed for seven
+months; the baseline spans the project's life, and almost everything in it has long since been
+resolved one way or the other. Restricting the baseline to the same seven-month window makes the
+effect vanish entirely — 20.4% of unmarked pull requests from that period are also still open.</p>
+<p>The groups here were observed rather than assigned in any case: contributors chose whether to mark,
+so nothing in the table licenses a causal claim. But the age confound was the one that would have
+produced a confident, quotable and false headline, and it cost one extra query to remove.</p>
+<h2>What this does not establish</h2>
+<p>Whether the policy changes behaviour. The marker counts disclosures, not conduct, and a project
+that forbids autonomous contributions cannot detect one that declines to mark itself. There is no
+public measure of how many unmarked pull requests were AI-assisted, and there cannot be. Nor does
+anything here say whether marked patches are better or worse; merge rate is a decision by
+maintainers under review load, not a quality measurement.</p>
+<p>Two smaller limits. The counts come from a search index, which is approximate at the margins and
+counts a pull request by its current title, so a marker added or removed later is invisible. And the
+convention's own start is inferred from the earliest marked pull request rather than from the commit
+that introduced it, because the repository's history was not read.</p>
+<h2>A checklist for a project writing one of these</h2>
+<ol>
+<li>Is there a version addressed to the agent, separate from the version addressed to the person?</li>
+<li>Does the agent version say what the agent may do unilaterally, in the second person, with no
+   discretion left in it?</li>
+<li>Is disclosure structural — a heading, a block — or just a declaration the reader has to trust?</li>
+<li>Does the policy require human commentary alongside AI output, and supply an example?</li>
+<li>Is there a cheap token that makes the disclosed population countable afterwards?</li>
+<li>Has anyone counted it, and compared against a baseline from the same period?</li>
+</ol>
+<p>Most published policies stop at the third. The fifth is nearly free and is what turns a policy into
+something that can be audited at all; the sixth is what the fifth is for.</p>
+<p><strong>Source:</strong> <a href="https://github.com/opencv/opencv">opencv/opencv</a> — <code>AI_POLICY.md</code>, <code>AGENTS.md</code>,
+<code>CONTRIBUTING.md</code> and <code>.github/PULL_REQUEST_TEMPLATE.md</code> read at branch <code>5.x</code> on 28 December 2026,
+with counts from GitHub's issue search API the same day. The repository's commit history, the
+linked contribution wiki and the referenced branch-policy announcement were <strong>not read</strong>; nothing
+was cloned, installed or executed.</p>
