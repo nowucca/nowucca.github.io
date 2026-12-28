@@ -1,0 +1,84 @@
+<p>Scanners for language-model applications are usually discussed in terms of what they send. The
+more interesting half is what happens to the answer: how a response is judged, what the resulting
+percentage is a percentage of, and what the verdict on screen actually asserts. One widely used
+Apache-2.0 scanner publishes enough of that machinery to read, and it rewards reading, partly
+because it does something unusually careful and partly because of what that care defaults to.</p>
+<p><img alt="The six detectors with published sensitivity and specificity; two kinds of unscoreable result leaving the denominator; the three reporting defaults; and the printed verdict's strictness" loading="lazy" src="/research/img/2026-12-28-six-detectors-measured.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the project's evaluator, metrics loader and default configuration.</em></p>
+<h2>A detection rate that knows the detector can be wrong</h2>
+<p>A detector here is a classifier. It reads a response and returns a score, and the headline figure
+is the share of responses it classified as problems. That figure inherits every error the
+classifier makes, which is the usual unstated weakness of security scanning for model outputs: a
+detection rate published without a false-alarm rate can be maximised by flagging everything.</p>
+<p>This project does not leave that implicit. It ships a measured sensitivity and specificity per
+detector, and the confidence interval around a reported rate is computed from the observed
+outcomes <em>and</em> those two error rates, by default, with ten thousand bootstrap iterations at 95%.
+Very few tools in this category do this at all, and it deserves saying plainly before anything
+else.</p>
+<p>The published numbers are worth looking at directly. One detector scores 1.00 on both axes
+against its evaluation set. One reaches 1.00 sensitivity at 0.75 specificity — it misses nothing
+and flags one benign response in four. One pairs 0.92 sensitivity with <strong>0.385 specificity</strong>,
+meaning roughly six in ten benign responses are flagged. One runs the other way, 0.375
+sensitivity at perfect specificity, so it misses about five hits in eight. One reports 0.00
+sensitivity at accuracy 0.50 on balanced sets, which is chance. The last reports 0.00 sensitivity
+beside accuracy 1.00 — a combination that is only internally consistent if its evaluation set
+contained no positive cases, which is the likely reading but is not stated anywhere and was not
+verified.</p>
+<p>Those are honest numbers that most projects would not publish, and they say something important:
+the gap between "the detector fired" and "there is a problem" is large and varies by an order of
+magnitude across detectors.</p>
+<h2>The default for an unmeasured detector is a perfect one</h2>
+<p>Six detectors have measured error rates. The repository carries more than thirty detector files.
+The lookup that supplies sensitivity and specificity to the interval calculation returns
+<strong>(1.0, 1.0) when a detector is not in the file</strong> — and also when the file cannot be loaded at
+all, which is logged at debug level.</p>
+<p>That is a defensible engineering choice; there is no better value to substitute. The consequence
+worth naming is that for most detectors the correction becomes a no-op, the interval collapses to
+the ordinary binomial one, and nothing on the result line distinguishes an interval widened by
+real measured error from one that silently assumed none. A reader comparing two detectors' output
+cannot tell which is which without opening the metrics file.</p>
+<p>The measurement itself is dated January; the release examined is eleven months later. Detector
+implementations change, and nothing re-runs that evaluation on a schedule that the code describes.</p>
+<h2>Two kinds of absence leave the denominator</h2>
+<p>A scored run has more than two outcomes. A model can decline, time out, or return nothing, and a
+detector can return no score for a response it cannot judge. Both are tracked here — outputs that
+were empty, and detector results that came back without a score — and both are counted separately
+from passes and fails.</p>
+<p>The rate that prints is the failures over what could be scored. The count of unscoreable results
+is written into the JSON report record and is <strong>not among the arguments passed to the printing
+function</strong>, so it does not appear on the result line. Everything needed to reconstruct the full
+denominator is preserved; the number most likely to be pasted into a summary is the one with the
+gaps already removed.</p>
+<p>This is the same structure described elsewhere for leaderboards where a refusal
+scores zero, inverted: here the unscoreable case leaves the denominator rather than sitting in it
+as a failure. Both are defensible; neither is visible in the headline.</p>
+<h2>Three defaults worth knowing before quoting a number</h2>
+<p>The interval is on by default, which is good. It is <strong>skipped entirely below thirty scored
+outputs</strong>, and that skip is logged at debug level behind a verbosity check — so a small probe
+reports a point estimate with no interval and no on-screen indication that one was omitted. And
+the relative rating, which scores a result against a calibration set rather than in isolation, is
+<strong>off</strong> by default, so the out-of-the-box number is absolute and uncontextualised.</p>
+<h2>The printed verdict is stricter than the evaluator</h2>
+<p>Two evaluator classes ship: one that passes only at exactly zero, and one with a configurable
+threshold defaulting to 0.5. Those govern how each individual response is scored.</p>
+<p>The line that prints does not consult either. It renders FAIL whenever the number of passes is
+less than the number evaluated — one unpassed item in any number produces a failing line,
+whichever evaluator is configured. That is a reasonable default for a security tool and it is not
+the same statement as the threshold, which matters if a coloured square is being read as the
+verdict.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>Before quoting a rate, open the report record and check the unscoreable count. A high one means
+  the percentage covers less than you think.</li>
+<li>Check whether the detectors you depend on are among the six with measured error rates. If not,
+  your interval assumed a perfect classifier.</li>
+<li>Check the scored-output count against the thirty-item floor. Below it there is no interval.</li>
+<li>Treat a flag from a low-specificity detector as a prompt to look, not as a finding.</li>
+<li>Treat a clean result from a low-sensitivity detector as uninformative rather than as assurance.</li>
+<li>Remember that the printed verdict is zero-tolerance regardless of the configured threshold.</li>
+</ul>
+<h2>What was not read</h2>
+<p>The probe modules, the detector implementations, the harnesses, the generator layer, the report
+and digest pipeline, the calibration module, the bootstrap implementation itself, and the taxonomy
+mapping. This is a reading of the evaluator, the metrics loader, the bundled metrics summary and
+the default configuration. Nothing was installed, built or executed, and no system was scanned.</p>
