@@ -1,0 +1,76 @@
+<p>Most agent tool interfaces are a list of things an agent may do. The interesting question is what
+the interface does about the fact that the agent cannot tell whether what it did was right. An
+open-source parametric CAD application publishes a 154 KB document describing its agent interface,
+and three of its decisions are worth taking out of the CAD setting entirely.</p>
+<p><img alt="Twenty-six tools in front of a searched command catalog; an expectation supplied as an argument of the mutation; the server naming what its own screenshots cannot show; and per-step regression reporting" loading="lazy" src="/research/img/2026-12-29-expectation-travels-with-call.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the project's protocol document.</em></p>
+<h2>A fixed tool surface in front of a catalog that is searched</h2>
+<p>Twenty-six tools are exposed. Three of them exist only to find a command — list, describe, search
+— and four to run one, singly, in a batch, or as a script. The application's actual command
+space sits behind those and is looked up at call time rather than enumerated into the agent's
+context.</p>
+<p>Installed plugins appear as tools named for the plugin and its entry, <strong>read afresh at each
+listing</strong>, so a plugin installed after a session began shows up at the next one. A plugin's own
+description reaches the agent inside explicit markers, which is the right way to pass third-party
+text to a model: delimited, attributed, and visibly not the host's own words.</p>
+<p>This is progressive discovery working in a shipped product. The protocol's own roadmap lists the
+same idea as a deliverable, owned by a working group that was still forming when the roadmap was
+written. Worth noting for anyone sizing their own tool surface: the pattern is available today
+without waiting for a specification, and it costs three tools.</p>
+<h2>The check is an argument of the mutation</h2>
+<p>The sharpest idea here is small. On the batch and execute tools, an agent may supply an
+<code>expect</code> — the volume, body count or bounding box it believes a stage should produce — <strong>before
+the stage runs</strong>. The server builds, then measures the result the same way its measurement tool
+would, with a default tolerance of 0.2% on volume and 0.05 mm on each bounding-box coordinate.</p>
+<p>On a mismatch the tool result is flagged as an error, with the mismatch text as its first content
+block so the model cannot miss it, and the reply as the second. The design is kept as built, and
+undoably: the agent decides whether to undo, edit the offending feature, or carry on. A malformed
+expectation is refused before anything runs at all.</p>
+<p>The usual shape is act, then call a measurement tool, then compare by hand — three round trips
+and a comparison the model performs on itself. Here the comparison is performed by the thing that
+did the work, against a number the agent committed to in advance. That ordering matters: an
+expectation stated before the result is visible is a prediction, and an expectation formed after
+seeing the result is a rationalisation.</p>
+<p>The document states the design principle outright, and it is the part that generalises furthest:
+volume and body count say nothing about <em>which</em> engine built the design, which is precisely the
+point — the check holds whatever builds it. That is an oracle rather than an assertion about
+internals, and it is the difference between a test that survives a rewrite and one that does not.</p>
+<h2>The server says what its own pictures cannot show</h2>
+<p>When a command adds a solid, or moves or resizes one in a design that already holds others, the
+reply carries a hint. The hint says that pictures cannot show whether parts overlap, and names the
+exact interference check to run on the bodies concerned — the whole design, once there are more
+than eight.</p>
+<p>A tool that renders screenshots on request is telling the agent not to treat a screenshot as
+evidence of fit. It is unusual for an interface to publish the limits of its own most persuasive
+output, and the hint is deliberately cheap: it is read off figures the server already has, and
+nothing is intersected until the agent asks for the exact check. A heuristic that points at the
+expensive check, rather than standing in for it.</p>
+<p>The check's results carry one more good idea. Each overlap is labelled either unintended, or
+intended <strong>with a stated reason</strong> — combined by a named feature, thread engagement, or declared
+by the agent through a pairs list that takes a reason string. Every analyser eventually grows a
+suppression mechanism, and most of them accept a bare suppression. Requiring a reason is the
+difference between a known-good list and a list of things somebody got tired of seeing.</p>
+<h2>Two smaller decisions from the same instinct</h2>
+<p>Step mode reports, per command, which bodies were added, removed and changed, and which figures
+moved. Its problems list names a body that no longer encloses a volume, one that can no longer be
+measured, and — the useful one — a feature that <strong>fails now and did not before</strong>, which is
+regression detection attached to a parameter change rather than to a test run.</p>
+<p>Compaction replaces long lists with counts. The detail that makes it trustworthy is that the
+count of folded warning lines is present <em>only</em> when lines were actually folded, so a reader can
+tell that compaction happened instead of inferring it from a suspiciously short reply.</p>
+<h2>A review checklist for an agent-facing tool</h2>
+<ul>
+<li>Can the caller state what it expects before the mutation, and does your interface check it?</li>
+<li>Is that expectation phrased in terms an independent implementation would also satisfy, or in
+  terms of your internals?</li>
+<li>On a failed expectation, is the work preserved and reversible, or thrown away?</li>
+<li>Does any output of yours look more conclusive than it is, and does the reply say so?</li>
+<li>Does your cheap heuristic name the expensive check, or quietly substitute for it?</li>
+<li>Does a suppression require a reason?</li>
+<li>When you compact a reply, can the reader tell that you did?</li>
+</ul>
+<h2>What was not read</h2>
+<p>The application, its source, the command catalog itself, the plugin and in-app chat documentation,
+and roughly half of the protocol document — the workflow patterns, camera recipes, troubleshooting
+and worked sessions. This is a reading of a published interface description, not of an
+implementation, and it is no claim that the behaviour matches the document.</p>
