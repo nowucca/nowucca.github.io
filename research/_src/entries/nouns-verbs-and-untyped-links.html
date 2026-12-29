@@ -1,0 +1,63 @@
+<p>Jake Van Clief's 159-second Facebook reel (posted 2026-07-01) carries the on-screen title "How to build AI Second Brains (like the BIG companies do)". His claim is that most people build their second brain wrong. Most second brains, he says, map "the whole sentence all at once to a bunch of random files". Good ones break it down: nodes are nouns (a person, a place, a team), edges are verbs (the relationships between the nouns), and each noun and verb gets its own Markdown file. The method is sound and matches the plain-Markdown knowledge graph in R380. But the screens he shows don't contain the part he says matters. His edges are verbs, and the links in the vault are untyped wikilinks, so the graph view he points at shows which files mention each other, not what they do to each other. The most useful thing on screen is a governance file that the reel never mentions.</p>
+<p><img alt="Key frames: the whiteboard (nodes and edges, G = (V, E), nodes = nouns and edges = verbs, the company's teams as nodes), then the vault's team folder, its governance.md and the graph view" loading="lazy" src="/research/img/5c1e0b7a-2f9d.png" style="max-width:100%;height:auto"/></p>
+<h2>What the reel says</h2>
+<p>From the burned-in captions, frame by frame.</p>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>What he says</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0-16 s</td>
+<td>"Most people are using their second brain wrong and they probably don't even know it. I've built second brain systems for multi million dollar companies and have over 40,000 people learning my methods right now, and I see a pattern people keep getting wrong, both in the companies and on their own."</td>
+</tr>
+<tr>
+<td>16-28 s</td>
+<td>"First I think it's important to understand what a second brain is. The idea is that anytime you talk to your AI it remembers past work that you've [done], or you can throw research papers and notes into it and it throws [them in a] memory base. You always have access to it."</td>
+</tr>
+<tr>
+<td>28-47 s</td>
+<td>"Most second brains that you're seeing out [there] are based on theories around graph theory: a graph made of vertices and edges. We call them nodes or edges as well. All the dots are nodes, the lines are edges. [What do] those even mean, why do they connect that way, what tells the computer to do [that]?"</td>
+</tr>
+<tr>
+<td>48-61 s</td>
+<td>"Nodes: let's consider them as nouns. Person, a place, a team. And the edges are verbs, the relationship between nouns, or the things that are being done: running, getting, consuming."</td>
+</tr>
+<tr>
+<td>62-95 s</td>
+<td>"Let's imagine you have a company and you have a bunch of teams. Each team becomes a node, and each relationship between the teams becomes an edge. Product team node talks [via an] edge to the data team node. And each team might have workflows. A workflow could be named as collecting questions from a Slack. [If] I was to say the product team runs [a] Slack questions workflow, which consumes the ticket information and produces answers..."</td>
+</tr>
+<tr>
+<td>96-109 s</td>
+<td>"Each of these nouns and verbs can be mapped to a set of files. Most second brains would just map the whole sentence all at once to a bunch of random files, but good second brains break those down individually."</td>
+</tr>
+<tr>
+<td>110-139 s</td>
+<td>"You go into your product team, you'll have markdown files that describe processes, ideas, jobs, concepts. [Look] at the markdown files: you have descriptions about where that data, processes and ideas connect to everywhere else. [Do] this process enough times and you'll have a giant graph of nodes and edges that describe how your company works, who they are, what they're doing, and essentially acts as a second brain, or a place of memory, for the AI to navigate."</td>
+</tr>
+<tr>
+<td>139-159 s</td>
+<td>A pitch: free lectures on structuring folders, files and data, and "40,000 people willing to work with you" at the link in his bio.</td>
+</tr>
+</tbody>
+</table>
+<p>The post text is "The fundamentals are fundamentals whether AI exists or not and I teach them. Link in bio." Counts on 2026-12-29: about 4.6K reactions, 123 comments, 383 shares. The comments were not read.</p>
+<p><strong>On screen.</strong> A whiteboard with "Nodes / Edges / Graph theory / G = (V, E)", "Nodes = Nouns, Edges = Verbs", and a "Company" box listing Product, Finance, Data and Engineering, with V and E marks between them. Then a file explorer open at <code>ICM-Vault &gt; teams &gt; product</code>, which holds <code>data/</code>, <code>jobs/</code> and <code>processes/</code> folders and three Markdown files (governance, Product, workflow), dated June 2026. Then that team's <code>governance.md</code>, with front matter <code>type: governance</code> and <code>team: program-management</code>. The file has a "Data sensitivity" table that sorts wikilinked assets (<code>[[data-pto-records]]</code>, <code>[[data-inbox-email]]</code>, <code>[[data-contracts]]</code>, <code>[[data-meeting-transcripts]]</code> and others) into sensitive, internal and external, a "Where AI stays out" list, and a human check line: "AI drafts, summarises and flags. A named owner approves before anything leaves the circle." Last, an Obsidian-style graph view of several hundred nodes in clusters.</p>
+<h2>Engineering read</h2>
+<p><strong>The sound part: one file per entity, linked.</strong> Giving each team, workflow, data source and concept its own small Markdown file, and linking them, is the standard way to build an agent-navigable knowledge base without a vector store. R380 builds the same thing from first principles and calls it a light GraphRAG. Breaking the sentence apart is what makes retrieval precise. An agent working on the product team's Slack workflow can load that workflow's file and the files it links to, instead of a page that mixes every team. It also keeps the edits small. When the data team changes, one file changes.</p>
+<p><strong>The gap: his edges are verbs, but the links are not.</strong> A wikilink records only that one file mentions another. "Product runs the Slack-questions workflow", "the workflow consumes ticket information" and "the workflow produces answers" all become the same unlabelled line in the graph view. The verb lives in the prose around the link, where a model can read it but nothing else can query it. So the graph he points at to show "how your company works" is a co-mention map. It can't answer "which workflows consume ticket data" or "what breaks if the data team's export changes" without a model reading every file. If the edges are meant to carry meaning, write them down as typed fields, for example front matter <code>consumes: [[ticket-data]]</code> and <code>produces: [[answers]]</code> on each workflow file. Then a script can list them, check them and draw a typed graph. That is the move R374's knowledge-graph cookbook makes with an extraction step, and it is cheaper to do by hand at write time.</p>
+<p><strong>Nothing in the method uses the graph theory.</strong> G = (V, E) is the right vocabulary, but no step relies on graph properties: no traversal rule, no limit on how far an agent follows links, no check for orphan or dangling nodes. The method is a folder taxonomy (teams, then data, jobs and processes) plus cross-references. That is a good method. It is ICM's folder structure (R628) with links added, and it should be judged as one: on whether the folder an agent opens holds what it needs.</p>
+<p><strong>The strongest frame is the one he never mentions.</strong> The governance file classifies every data asset by sensitivity, lists where AI must stay out, and names a human approver before anything leaves the team. For a company deploying a shared second brain, that matters more than the graph view, and it is the part an individual's notes vault never has. It also shows what is missing from the nouns-and-verbs model. Sensitivity is a property of a node, and "may an agent read this" is a constraint on an edge. Both need to be machine-readable fields if an agent is going to respect them, not just table rows a model is asked to honour.</p>
+<p><strong>The claims are unverified.</strong> "Second brain systems for multi million dollar companies" and "over 40,000 people learning my methods" are his own figures, and the reel gives no client or count to check. For scale: in December his free community said it had over 12,500 members (see R1139 and R109). The 40,000 may count a wider audience. The reel also has no measurement of whether the decomposed vault retrieves better than the "random files" version it criticises. The reel is six months old. His later pitch for hosted, zipped company folders is R921.</p>
+<h2>Checklist: building a company second brain from files</h2>
+<ol>
+<li>One file per noun (team, person role, workflow, data source, concept), in a folder taxonomy an agent can navigate without search.</li>
+<li>Write relationships as typed front-matter fields (<code>runs</code>, <code>consumes</code>, <code>produces</code>, <code>owned-by</code>), not only as wikilinks in prose. Generate the graph from those fields.</li>
+<li>Add a lint pass: every typed link resolves, every workflow names its inputs, outputs and owner, and there are no orphan files.</li>
+<li>Put data sensitivity and "AI stays out" rules on the data nodes as fields, and have the agent's tooling enforce them, not the prompt.</li>
+<li>Keep a named human approver for anything that leaves the team, as the governance file does.</li>
+<li>Test retrieval: give an agent ten real questions against the vault and check which files it opened. A graph view is not evidence that the structure works.</li>
+</ol>
