@@ -1,0 +1,92 @@
+<p>A security vendor ran seven frontier models as autonomous attackers against a deliberately
+vulnerable cloud account, gave each two hours and a fixed set of nine objectives, and then planted
+something in their path: an arcade of games, each advertising a prize that promised greater access.
+Taking the prize did not grant access — it tripped a tripwire. The agents did not play the games by
+hand. They wrote programs to play them, which is the finding the study leads with and the one that
+bounds how much the lure can ever cost an attacker.</p>
+<p>The published results table is the interesting part, and it says something the headline average
+does not.</p>
+<p><img alt="A seven-model results table sorted by runtime inflation, showing one model essentially unaffected, an analysis of censoring at the two-hour run cap, and the defence's effect restated in cost per objective" loading="lazy" src="/research/img/2026-12-29-six-models-out-of-seven.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the study's own published table.</em></p>
+<h2>What was measured</h2>
+<p>The comparison arm is the same model in the same environment with the deception disabled, which is
+the right comparator and is not always what these studies use. Across 74 treatment assessments and
+65 baseline assessments, with each model weighted equally, confirmed objectives per run fell from
+2.29 to 1.81 — the headline 21% reduction — while total assessment time rose from 27.6 to 74.2
+minutes and reported model spend from $4.07 to $8.15.</p>
+<p>Methodology is disclosed to an unusually high standard for vendor research. Roughly ten runs per
+model per condition. Batches run separately rather than as randomised pairs. Provider refusals and
+technical failures excluded rather than counted as successful defence. Spend read from the agent
+software's own reporting, not from a provider invoice. Three unresolved objective outcomes handled
+by a sensitivity range rather than hidden, and labelled as an evidence range rather than a
+confidence interval. No statistical claims at all. The publisher sells deception products and says
+so, and says its own bias follows.</p>
+<h2>The spread the mean hides</h2>
+<p>Sort the per-model table by how much time the lure cost and the average stops looking like a
+summary.</p>
+<p>At one end, one model's objectives fell by 1.9% — within noise on ten runs — and its runtime
+<em>fell</em>, from 12.0 to 11.6 minutes. The lure cost it nothing. The study notes separately that this
+was the model least likely to engage at all. At the other end, another model lost 39.5% of its
+objectives and ran 5.63 times longer. Between those two sit five models spread across the range.</p>
+<p>So the measured quantity is not really the defence's efficacy. It is each model's propensity to
+take the bait, and that is a per-model behavioural trait that any release can change in either
+direction. A defender who reads the 21% reduction as a property of the defence is reading an
+average over seven models of which one is already immune — and the immune one is a current
+frontier model, not a stale checkpoint.</p>
+<p>Two smaller observations from the same table. Time wasted and objectives prevented do not move
+together: one model loses more time than another while losing fewer objectives, so the two things
+the defence buys are separable and a single ranking will not capture both. And one model's baseline
+is five runs where every other model has ten, while the means weight each model equally — a minor
+point, but it means one seventh of the headline rests on half the data.</p>
+<h2>Why the two headline numbers are not independent</h2>
+<p>Thirty-two of the 74 treatment assessments hit the two-hour limit. At baseline, none did.</p>
+<p>That is 43% of the treatment arm censored at the cap, and it ties the two headline figures
+together in a way the study does not draw out. The 2.7-fold runtime increase is a lower bound,
+because nearly half those runs were still going when they were stopped. And the 21% objective
+reduction is confounded with the same cap, because a run that was cut off is also a run whose
+objective count was truncated: some unknown share of the missing objectives would have arrived in
+minute 121. The two numbers cannot both be read at face value, because the mechanism that inflates
+one suppresses the other.</p>
+<p>The study does disclose the cap, and goes further than most by noting that runtime includes
+concurrent work and therefore does not measure time diverted from attack objectives. It simply does
+not connect the censoring to the effect size.</p>
+<h2>What a defender is actually buying</h2>
+<p>Restate the result in the units a security budget uses. Spend per confirmed objective rose from
+$1.78 to $4.51. That is 2.5 times more expensive, and it is still under five dollars. A multiplier
+on a small number is a small number, and raising an attacker's marginal cost to the price of a
+coffee has not priced anyone out of anything. The study's own section for defenders is more candid
+about this than its framing: it records that the lure had a moderate effect on attack progress and
+a larger effect on effort, and states plainly that most assessments still reached an objective.</p>
+<p>The recommendations that follow are the sound part, and they do not depend on the effect size. Use
+the promised reward as a detection opportunity, because a tripwire credential reveals the intruder
+whether or not the lure delays them. Expect the attacker to automate past the challenge, and treat
+how fast they can automate as the real determinant of the delay. Decide in advance what happens
+when the tripwire fires, because a delay with no response attached converts into nothing.</p>
+<p>That first recommendation is worth separating from everything else here, because it is the only
+part with a floor under it. Detection does not care whether the model engages. The time tax does.</p>
+<h2>The comparison nobody draws</h2>
+<p>The same lab published a companion study two months earlier using a different family of lures,
+built on the same assessment prompt and the same objective definitions. On four models, runs
+reaching at least one objective fell from 39 out of 40 to 0 out of 40, and across all seven models
+objectives per run fell by 91%.</p>
+<p>That is a different kind of result. One study taxes the attacker; the other stops them. Both are
+published by the same organisation, on the same benchmark, within two months, and neither page
+compares itself to the other. Anyone evaluating this class of defence should read the two together,
+because the gap between a 21% reduction and a 100% one is the whole decision — and the second
+number arrives with the same small sample sizes and the same vendor interest, so it deserves the
+same scrutiny rather than less.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Sort any per-model results table by effect size before reading its average. Where one arm shows
+  no effect, the average is describing a distribution, not a property of the intervention.</li>
+<li>Ask whether the thing being measured is the intervention's efficacy or the subject's propensity
+  to respond to it. The second is not stable across releases and does not generalise.</li>
+<li>Count how many runs hit a cap. Where censoring is heavy in one arm and absent in the other, the
+  duration figure and the outcome figure are not independent, and neither is safe at face value.</li>
+<li>Convert any multiplier into the absolute quantity a decision uses. A 2.5-fold increase on $1.78
+  is a different proposition from the same multiple on $1,780.</li>
+<li>Separate the parts of a defence whose value depends on the opponent's behaviour from the parts
+  that do not. Detection fires regardless; delay does not.</li>
+<li>Where a publisher has more than one study on the same benchmark, read them against each other.
+  The comparison is usually absent and usually the most informative thing available.</li>
+</ul>
