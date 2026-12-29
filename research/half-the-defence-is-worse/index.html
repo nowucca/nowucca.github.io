@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Half the defence is worse than none of it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1211 · Infrastructure for agents at scale › Model supply chain and weight integrity</span>
+  <h1>Half the defence is worse than none of it</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-05-15</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://raw.githubusercontent.com/leeyejin1231/DLM_Steering_Remasking/main/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">ai-safety</span><span class="tag">evaluation</span><span class="tag">claim-checking</span><span class="tag">measurement</span><span class="tag">benchmarks</span><span class="tag">open-source</span><span class="tag">model-behaviour</span></div>
+</header>
+<article class="article"><p><img alt="Three panels. A, the published ablation table with both phases on at 18, without phase 1 at 54, without phase 2 at 56, phase 2 kept with its steering removed at 66, and the undefended baseline at 100: removing the second phase entirely costs 38 points while leaving it in with its steering removed costs 48, so a partly disabled second phase is 10 points worse than no second phase at all. B, the headline table on JailBreakBench: LLaDA undefended 35.67, prior defence 32.00, this method 25.67; Dream undefended 10.00, prior defence 19.00, this method 8.00, so the prior defence nearly doubles attack success on Dream relative to leaving the model undefended. C, the two tables report the undefended LLaDA at 35.67 and at 100 respectively, so they are different experimental conditions and the ablation's condition is never stated, and the utility claim names three benchmarks with no numbers." loading="lazy" src="/research/img/2026-12-29-half-the-defence.png" style="max-width:100%;height:auto"/></p>
+<p><em>Made from the project's own published tables; computed cells are marked on
+the image.</em></p>
+<p>Diffusion language models generate by iterative denoising rather than left to right, so a safety
+mechanism designed for an autoregressive model does not straightforwardly apply. A research group
+proposes an inference-time defence built for that generation process: it derives a direction in
+representation space that separates harmful from safe responses, uses it to steer the early
+denoising steps, and then selectively re-masks and regenerates tokens flagged as unsafe. No
+training, no weight changes. The work has been accepted to a major conference and the code is
+public.</p>
+<p>The interesting content is in the two tables the repository publishes, and in what reading them
+together says — about this defence, and about how defence-in-depth results are usually reported.</p>
+<h2>The second phase is only safe in the presence of the first</h2>
+<p>The ablation reports four configurations against an undefended baseline of 100. With both phases
+on, the measure is 18. Remove the first phase, the steering, and it rises to 54. Remove the second
+phase, the re-masking, and it rises to 56. Those two are roughly symmetric, which is the ordinary
+reading: both components contribute, neither dominates.</p>
+<p>The fourth row is the one to stop at. <strong>Keep the second phase, but strip the steering out of it,
+and the measure rises to 66</strong> — ten points worse than removing the second phase altogether.</p>
+<p>Regenerating flagged tokens without the direction that tells the model what safer looks like is
+not a weaker defence; it is actively harmful relative to doing nothing in that phase. The
+repository's own summary of the ablation does not draw this out; it reads the table as "both
+components help, together they help most", which is true of three rows out of four.</p>
+<p>This is a general shape worth naming. A layered mitigation is usually described, and usually
+deployed, as independent layers: each adds protection, disabling one leaves you with the rest. Here
+the second layer is <strong>conditioned on the first</strong>, and a partial deployment lands below the
+unprotected configuration. Anyone adopting a two-stage defence like this needs to know whether its
+stages compose or depend — and the only evidence either way is an ablation that varies them
+separately, which is exactly what makes this repository's table valuable.</p>
+<h2>A prior defence that makes one model worse</h2>
+<p>The headline comparison runs two diffusion models on a jailbreak benchmark against an existing
+re-masking defence. On the first model, attack success falls from 35.67 undefended, to 32.00 under
+the prior defence, to 25.67 under this one. A clear result.</p>
+<p>On the second model the numbers are 10.00 undefended, <strong>19.00 under the prior defence</strong>, and 8.00
+under this one. The prior defence nearly doubles attack success relative to leaving the model
+alone. The repository reports this without comment, in a table whose purpose is to show the new
+method winning.</p>
+<p>It changes what the win means. On that model the honest comparator is the undefended model, which
+already outperforms the deployed alternative, and the new method's improvement over doing nothing
+is two points — a fifth of what it achieves on the other model. The summary sentence, that the
+framework consistently reduces attack success across several attack families, is accurate. The
+magnitude varies by a factor of five between two models, and one of the two was not very vulnerable
+to begin with.</p>
+<p>The broader point is about the comparator. <strong>Where a mitigation can make things worse, "better than
+the existing mitigation" and "better than no mitigation" are different claims</strong>, and a table that
+reports all three columns lets a reader see which one is being made. This one does, to its credit;
+the prose on top of it does not.</p>
+<h2>Two tables, two baselines, no statement to that effect</h2>
+<p>The same model appears in both tables under the same metric. The headline table puts it undefended
+at 35.67; the ablation puts it undefended at 100. The method sits at 25.67 in one and 18 in the
+other.</p>
+<p>Both are presumably correct under their own conditions — a benchmark average across attack families
+in one case, a single harder condition in the other. The ablation's condition is not stated
+anywhere on the page. So the two tables cannot be read against each other, and nothing warns the
+reader not to try. A figure quoted from either will travel without its condition attached, which is
+how a defensive result ends up compared with a number it was never measured against.</p>
+<p>The utility side is weaker still. Preserving general capability is the stated advantage over
+aggressive re-masking, and three benchmarks are named for it. <strong>No numbers are given for any of
+them</strong> — the claim is that the method "better preserves" reasoning, consistency and fluency. That
+is the one claim a reader cannot check, and it is the one carrying the argument for preferring this
+approach over a blunter one.</p>
+<h2>Provenance worth checking before reproducing</h2>
+<p>The repository was last updated in May 2026 and carries no licence file. The paper is now at its
+third version. The current abstract describes a component — a lightweight detector applied after
+the first generated block — that the repository's method description does not mention. Whether the
+published code corresponds to the current paper is not determinable from the repository alone, and
+anyone reproducing the result should establish that first.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>In any layered defence, look for an ablation that varies the layers <strong>separately</strong>, and check
+  whether a partial configuration lands below the unprotected one. Layers that depend rather than
+  compose fail differently in deployment.</li>
+<li>When a defence is compared against an existing defence, read the undefended column. If the
+  existing defence is worse than nothing on any row, the comparison being made needs saying out
+  loud.</li>
+<li>Check that a result and its ablation share a baseline before reading them together. Where the
+  same configuration takes two values across two tables, the conditions differ and should be
+  stated.</li>
+<li>Where the argument for a method is that it preserves utility, require the utility numbers. Named
+  benchmarks without values are the weakest form of that claim and usually the load-bearing one.</li>
+<li>Check the artifact's date against the paper's version. A repository untouched for months beside a
+  paper at v3 is a reproduction risk regardless of either one's quality.</li>
+</ul>
+<h2>What was not read</h2>
+<p>The paper itself: only a third-party mirror of its abstract was available. Everything above comes
+from the repository's own README alone, and is attributed to it rather than to the paper. No source code, configuration or result file was
+opened; nothing was installed, built or executed. No attack method, tool or technique is described,
+and the attack implementation the README links was deliberately not opened.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/when-refusal-goes-to-zero/">When refusal goes to zero and the defence still holds</a><span class="label">R843 · Infrastructure for agents at scale</span><span class="why">both measure an inference-time defence rather than a trained-in one, and both find the interesting number in a configuration the headline does not report.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/one-hundred-per-cent-against-zero/">One hundred per cent against zero: the refusal boundary measured as a benchmark column</a><span class="label">R1036 · AI-built software and its verification</span><span class="why">a refusal boundary stated as a benchmark column there; here the same kind of column, with the undefended arm included so a defence that makes things worse is visible.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/nemotron-labs-sigma-continuous-diffusion/">Nemotron-Labs-Sigma: continuous diffusion language models with a built-in drafter</a><span class="label">R148 · Infrastructure for agents at scale</span><span class="why">the earlier entry reads diffusion language models as an architecture; this one reads one as a safety surface, and the iterative decoding is what makes the surface different.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dca-who-earned-the-wer/">LoRA earned 2.59 of the 2.66 points: reading a speech-recognition result against its own ablation</a><span class="label">R1099 · Agent principles and patterns</span><span class="why">in both, the finding comes from reading a published result against its own ablation table rather than against anything external.</span></li></ul><p><a href="/research/map/#R1211">See R1211 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
