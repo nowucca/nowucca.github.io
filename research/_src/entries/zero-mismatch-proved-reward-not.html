@@ -1,0 +1,88 @@
+<p><strong>Source.</strong> The verl project blog, "verl-omni × RL-Kernel: Zero Train-Rollout Mismatch on MiniMax
+H3", 25 December 2026, by the RL-Kernel team — a 57 KB engineering write-up covering a LoRA
+FlowGRPO run on an audio-video diffusion model across eight H100s and eight B200s.</p>
+<p><img alt="Four panels: every published route to a 0.54 reward sorted fastest first; the five conditions a
+zero-mismatch claim has to meet, each matched to what this write-up supplies; the step-time parity
+decomposed into the pass it saves and the two it costs; and the document's own conclusion about its
+gain." loading="lazy" src="/research/img/2026-12-29-zero-mismatch-proved-reward-not.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the write-up's published tables.</em></p>
+<h2>The defect, restated for a modality where it is worse</h2>
+<p>In reinforcement-learning post-training, one engine generates rollouts and a second scores them to
+compute the loss. Both hold identical weights and neither computes identical numbers, because
+floating-point addition is not associative and the two stacks fuse operations, compile, and split
+matrix work across devices in different orders. An earlier entry established the general
+shape of this problem and set out what a claim to have eliminated it would have to prove.</p>
+<p>What this write-up adds is a harder instance. The policy is a diffusion sampler, so the quantity
+being compared is not a token log probability but a velocity field and a transition mean at every
+stochastic denoising step, across two modalities. The authors report that even when both attention
+calls matched exactly, the two implementations of the same model differed by 3.5–3.6% in video
+velocity and 1.2–1.3% in audio — while the averaged log-probability gap that practitioners actually
+watch sat around 1e-5. <strong>An averaged scalar over a high-dimensional field is a weak detector of
+disagreement in that field</strong>, and the two numbers here differ by several orders of magnitude in
+apparent severity.</p>
+<p>The component check beneath that is the more portable one: scoring the same sample in a batch
+rather than alone changed the result in 33 of 144 cases on the stock path, and in 0 of 144 with a
+fixed reduction order. Batch-dependent arithmetic is not an exotic failure; it is the default.</p>
+<h2>The consistency claim is properly evidenced</h2>
+<p>Scored against the five conditions an earlier entry set out — a comparability gate, fixed-input
+repeatability, cross-engine parity on the same operator input, online comparison of selected log
+probabilities under one weight version, and per-step archiving of the execution route — this
+write-up supplies all five, and panel B pairs each with the specific evidence offered.</p>
+<p>Two deserve singling out. The comparability gate is implemented as a negative test: a deliberately
+corrupted adapter shard on one rank is refused on every rank, which is the only kind of evidence
+that distinguishes a gate that works from a gate that is merely present. And the archiving
+condition is met by recording which arithmetic mode actually executed, rather than which one the
+configuration requested — the distinction an earlier entry identified as the one most often
+skipped.</p>
+<p>The consistency result itself is 0 differing digests out of 192 per step across 100 steps, plus 96
+more inside the training pass, on both GPU types. Taken together this is better evidenced than the
+project's own earlier text-model write-up, and the claim should be read as established.</p>
+<h2>The reward claim is a different claim, and it is narrower</h2>
+<p>A zero-mismatch proof says the two engines agree. It does not say that making them agree changes
+what the model learns. The write-up tests that separately, and the honest reading of its own tables
+is the one in panel A.</p>
+<p>Six configurations have a published route to a validation reward of 0.54. The figure that travelled
+— 0.54 reached at 6.3 hours, against 8.3 for a control — is the third-fastest of the six. Both runs
+at the clip threshold the recipe actually ships beat it: 4.5 hours with the deterministic
+implementation and 5.0 hours without it. The 6.3-hour run was conducted at a clip two orders of
+magnitude tighter, which the authors state they selected "because it exposes the mismatch, not
+because it trains faster".</p>
+<p>At the shipped default, the two implementations finish at 0.563 and 0.564 with the recomputation
+pass enabled, and the write-up records no clear reward advantage there. Skipping recomputation at
+the default clip leaves the stock path 0.020 behind across three seeds, which the authors describe
+as indistinguishable from noise. The dramatic stall at 0.484 with roughly half of all samples
+discarded is real, reproduced across three seeds, and occurs only under the stress-test threshold.</p>
+<p>None of this is concealed. The limitations section states plainly that where the recomputation pass
+is already being paid for, three seeds give no reason to expect a higher reward. <strong>The finding is
+that the stress-test number is the one that travels, and that it arrives detached from the
+condition that produced it.</strong></p>
+<h2>The step-time parity is a net of three movements</h2>
+<p>Panel C decomposes the headline. End to end the deterministic path runs at 0.97× the stock step
+time on one GPU type and 1.03× on the other — genuine parity. Underneath, the recomputation pass
+falls to 0.62× because it is split across replicas, while the actor update rises to 1.20× and peak
+memory per device rises by about 13 GiB, since colocating one shared model keeps both shards
+resident.</p>
+<p>The caveat worth carrying is one of scope rather than arithmetic. Those step times were measured at
+256 × 384, the training shape. An isolated rollout call at 768p — the resolution the model exists
+to produce — runs 1.15× and 1.23× slower. A parity figure established at one shape does not
+transfer to another when the components it nets together scale differently.</p>
+<p>One further cross-check the write-up offers against itself: all four of the 100-step consistency
+runs finished with a lower training reward than they started with, and the authors say so and
+reserve the learning comparison for held-out prompts. A consistency experiment is not a learning
+experiment, and this one declines to be read as both.</p>
+<h2>A review checklist for a determinism claim</h2>
+<ul>
+<li>Does the agreement metric live in the same space as the quantity you care about, or is it an
+  average over it?</li>
+<li>Is there a negative test — does the gate refuse something it should refuse?</li>
+<li>Does the run record which code path executed, or only which one was configured?</li>
+<li>Is the performance comparison measured at the shape you deploy, or at the shape you train?</li>
+<li>If the benefit appears only at a non-default setting, is that setting named every time the
+  benefit is?</li>
+<li>Does the claim distinguish reproducibility from improvement, and does the summary preserve the
+  distinction?</li>
+</ul>
+<h2>Scope</h2>
+<p>Two four-GPU nodes at one resolution, LoRA only with the base weights frozen, one model, three
+seeds on the comparison that matters. The write-up says all of this. No run was reproduced, no figure in it was inspected, and the sections on kernel selection, the parallel-layout
+sweep and the quick-start reproduction steps were read only in outline.</p>
