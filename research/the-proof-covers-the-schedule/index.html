@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The proof covers the schedule, not the memory saving · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1215 · AI-built software and its verification › Formal methods for AI-written code</span>
+  <h1>The proof covers the schedule, not the memory saving</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-27</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://raw.githubusercontent.com/David-Berghaus/fastloop/main/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">formal-verification</span><span class="tag">lean</span><span class="tag">inference</span><span class="tag">caching</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p>Looped language models reuse one block several times per token, trading parameters for depth.
+The cost is latency: the standard schedule finishes every loop for a token before starting the
+next. FastLoop, an Apache-2.0 inference library released alongside a paper submitted on
+2026-12-27, removes that serialisation and ships a Lean 4 proof that doing so changes nothing.
+The proof is real and unusually well presented. What it covers is narrower than the pairing of
+claims suggests, and the narrowing is exactly where the memory saving lives.</p>
+<p><img alt="Three presets of a looped-model inference library, the scope of its machine-checked exactness theorem, and the published speed table with the column that would price its approximations missing" loading="lazy" src="/research/img/2026-12-29-the-proof-covers-the-schedule.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the project's README and its Lean proof documentation.</em></p>
+<h2>The mechanism</h2>
+<p>Rather than running all four loops for one token and then starting the next, the library runs
+the loops of consecutive tokens on a single wavefront pass: the oldest token is at loop four and
+commits, while the newest is at loop one and produces a draft of the next token. Drafts are
+revised as their predecessors advance, and a token is emitted only once its prediction is final.
+Position-indexed Gumbel noise couples draft and final sampling so the schedule does not perturb
+the sampled sequence.</p>
+<p>That last detail is what separates this from speculative decoding, and it is worth being precise
+about because the shorthand goes the other way. There is no accept-or-reject gamble and no
+acceptance rate to tune: the drafting is an implementation device inside a procedure that is
+proved to emit the same continuation.</p>
+<p>Two further changes are approximations, and the project says so. The fast preset keeps per-loop
+key-value entries only for recent tokens, in ring buffers, and runs a single loop over the
+prompt body before reading the final prompt segment at full depth.</p>
+<h2>Three presets, and what the defaults say</h2>
+<p>The library exposes <code>sequential</code> (the original schedule, full-depth prompt, original per-loop
+cache), <code>exact</code> (the wavefront, full-depth prompt, original per-loop cache), and <code>fast</code> (the
+wavefront plus the cache window and the one-loop prompt pass). Only the first two reproduce the
+original model's outputs.</p>
+<p>The per-model defaults are the interesting part. Dory1.0-4B and Huginn-0125 default to <code>fast</code>.
+Both Ouro checkpoints default to <code>exact</code>. A per-model default is a disclosure: it records a
+judgement that the approximations are acceptable for two of the three model families and not for
+the third, and it records it in configuration rather than in prose.</p>
+<h2>What the theorem holds fixed</h2>
+<p>The Lean development proves that the parallel decoder emits the same continuation as the
+sequential decoder <em>under the paper's windowed cache rule</em> — and the window and the reduced
+prompt depth are configuration parameters of both sides of that equality. The formalisation's
+configuration carries the window R and the two depths explicitly, and both decoders are
+evaluated under them.</p>
+<p>So the theorem prices the parallelisation. It does not compare a windowed decoder with a
+full-cache one, which is the comparison that would tell you what the memory saving costs in
+output quality. The paper is straightforward about this, calling the two cache shortcuts
+approximations and saying they are evaluated on downstream tasks instead. The risk is not
+misrepresentation by the authors; it is that two claims of different kinds — a theorem and an
+empirical evaluation — arrive in the same sentence as the speed number, and a reader merges them
+into a proven free lunch.</p>
+<p>On its own terms the proof is about as checkable as this kind of artifact gets. The build
+instructions pin Lean 4.19.0 and a Mathlib commit by hash along with transitive dependencies;
+the documented verification step is a search for <code>sorry</code> and <code>admit</code> that must find nothing; the
+axiom dependencies of all three top-level theorems are listed and are the three standard ones.
+Distributional exactness is proved as well as pathwise: for a finite vocabulary with a total
+tie-breaking order, temperature and top-p, the emitted sequence has the ordinary autoregressive
+law, with pairwise score ties shown to have probability zero.</p>
+<p>And the formalisation improved on the paper. It proves a smaller sufficient ring capacity —
+R + W − 2 when W ≥ 2, and R when W = 1 — against the R + W the paper conjectured. That is the
+strongest argument for the exercise in the whole artifact, and it is rarer than the exactness
+result itself: the proof did not merely confirm the algorithm, it tightened a constant the
+authors had been conservative about.</p>
+<h2>The column that is missing</h2>
+<p>The benchmark table reproduced in the repository gives decode tokens per second for Dory1.0-4B
+in bf16: 51 against 112 on an A100-80GB at a 1K prompt, 45 against 95 at 32K, 33 against 75 at
+128K, 21.8 against 48.0 on an RTX 3090 at 64K, and 4.4 against 8.8 on a MacBook Air M3. Peak GPU
+memory at 64K on the 3090 is 12.9 GB against 25.2 GB.</p>
+<p>Those are <code>sequential</code> against <code>fast</code>. A column for <code>exact</code> — the wavefront with the original
+cache, run on its own — is not there. The shipped benchmark command already warms each preset
+and reports median decode tokens per second, recurrent passes per token and time to first token,
+so the measurement is a flag away. Without it, how much of the roughly twofold speed and the
+roughly twofold memory reduction is bought by the proved schedule and how much by the two
+approximations cannot be read off anything published.</p>
+<p>That is the review ask, and it is small: one row per hardware configuration, from a tool the
+project already ships.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a performance claim arrives next to a correctness proof, read what the proof's hypotheses
+  fix. An approximation named in the hypothesis is not covered by the conclusion.</li>
+<li>Ask whether the fast path and the proved path are the same path. Here they differ by two
+  documented approximations, and the fast path is the default for two model families.</li>
+<li>Treat per-model defaults as results. A default that differs across models is an empirical
+  finding the project chose to express as configuration.</li>
+<li>For any speedup table, check whether the intermediate configuration is measured. If a project
+  ships three modes and publishes two columns, the missing column is usually the one that
+  attributes the gain.</li>
+<li>Where a proof is published, check for the cheap integrity signals: no <code>sorry</code>, listed axiom
+  dependencies, pinned toolchain and library commits. All three are present here.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-adaptive-compute-feature-that-ships-switched-off/">The adaptive-compute feature that ships switched off: measuring a looped model card against the advice to deploy it</a><span class="label">R589 · Infrastructure for agents at scale</span><span class="why">a shipped default that encodes a judgement the prose does not state, here a per-model choice between an approximating preset and an exact one</span></li><li style="--c:var(--t3)"><a class="to" href="/research/certificate-an-auditor-can-recheck/">A certificate an auditor can re-check, and the &quot;if&quot; in front of it</a><span class="label">R403 · AI-built software and its verification</span><span class="why">a checkable certificate and the conditional in front of it, which in both cases is where the interesting work actually sits</span></li><li style="--c:var(--t6)"><a class="to" href="/research/one-exponent-and-the-loss-that-moves-the-wrong-way/">One exponent, and the loss that moves the wrong way</a><span class="label">R1160 · Agent principles and patterns</span><span class="why">looped transformers from the training side, whose parameter-and-loop law is what makes this serving problem worth solving</span></li><li style="--c:var(--t1)"><a class="to" href="/research/preference-write-back-looped-models/">Preference write-back: a looped model learning from its own deeper passes</a><span class="label">R385 · Agent architecture<span class="weak-tag">weak</span></span><span class="why">the same architecture on a different axis, a looped model learning from its own deeper passes rather than scheduling them</span></li></ul><p><a href="/research/map/#R1215">See R1215 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
