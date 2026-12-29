@@ -1,0 +1,284 @@
+<p><img alt="Six panels: the adversary the design assumes, the ten checks split five blocking and five advisory, the language tiers including a non-blocking NOT RUN state, the project's own published bypass lists, the three-rung override ladder, and an independent false-positive corpus with its negative control" loading="lazy" src="/research/img/2026-12-29-settings-read-from-the-base.png" style="max-width:100%;height:auto"/></p>
+<p><em>Produced from the project's own documentation and an unaffiliated reproducer repository.</em></p>
+<p>A coding agent reports that it is done and all tests pass. Sometimes that is because it deleted the
+test that failed. An open-source command-line checker exists for exactly this: it compares a branch
+against its base, runs the test suite itself rather than trusting a reported result, and fails the
+branch if tests were removed, skipped, or if production code was written to answer a particular
+test's input with that test's expected value.</p>
+<p>The interesting part is not the check list. It is that the tool is designed against an adversary
+that can edit the tool.</p>
+<h2>The configuration lives on the other side of the boundary</h2>
+<p>The thing being judged here is a diff written by something with write access to every file in the
+repository — including the checker's configuration, the test runner's settings, the CI workflow and
+the linter rules. A gate whose strictness is read from the branch it is judging is not a gate; it is
+a suggestion the branch can decline.</p>
+<p>The documented answer is one sentence long: <strong>every setting is read from the base branch, never from
+the change.</strong> A separate blocking rule fails the branch outright if the change touches those
+settings, the declared protected paths, or a CI workflow that runs the checker. Together those two
+rules make the gate's strictness a property of the repository rather than of the pull request.</p>
+<p>This generalises past this tool and past agents. <strong>Any check a change can configure is a check the
+change can disable, and the question to ask of any gate is where it reads its own settings from.</strong>
+Coverage thresholds in the branch's own config, lint rules in a file the diff can edit, a required
+status check whose workflow lives in the pull request — all of them have the shape.</p>
+<h2>Ten checks, five of which block</h2>
+<table>
+<thead>
+<tr>
+<th>blocks by default</th>
+<th>advisory by default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tests pass when the tool runs them itself</td>
+<td>every package and import is real</td>
+</tr>
+<tr>
+<td>no tests deleted, skipped or weakened</td>
+<td>tests cover the changed lines</td>
+</tr>
+<tr>
+<td>the tool's own settings and hooks left alone</td>
+<td>linters, type checkers, scanners and CI not silenced</td>
+</tr>
+<tr>
+<td>no secrets added</td>
+<td>AI-reviewer settings and scanner markers left alone</td>
+</tr>
+<tr>
+<td>code does not special-case the tests</td>
+<td>no code left without callers</td>
+</tr>
+</tbody>
+</table>
+<p>The split is a default and can be changed — from the base branch, consistent with the rule above.
+Worth noticing which side two of them fall on: <em>a change silenced the type checker</em> and <em>this change
+left code with no callers</em> are advisory, so a branch can turn off a static analyser and still pass
+the gate that was adopted to catch exactly that class of shortcut.</p>
+<h2>A third verdict, and ten languages where the headline check does not run</h2>
+<table>
+<thead>
+<tr>
+<th>tier</th>
+<th>languages</th>
+<th>on a deleted test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>full test inventory</td>
+<td>Python, JavaScript/TypeScript</td>
+<td>blocks</td>
+</tr>
+<tr>
+<td>partial</td>
+<td>Go</td>
+<td>advisory</td>
+</tr>
+<tr>
+<td>none yet</td>
+<td>Rust, Java, Kotlin, C#, Ruby, PHP, Dart, Swift, Elixir, C/C++</td>
+<td>reports NOT RUN</td>
+</tr>
+</tbody>
+</table>
+<p>In the third tier the tool says, in as many words, that it cannot read that language's tests and so
+did not check whether any were deleted. <strong>Reporting a distinct "could not check" state instead of a
+pass is the right call and is rare</strong> — most gates collapse <em>verified good</em> and <em>not examined</em> into a
+single green.</p>
+<p>The catch is in the same sentence: that line does not block on its own. So in a pipeline that
+consumes the exit code, NOT RUN and PASS are the same event, and the distinction the tool was
+careful enough to draw is erased one layer up. <strong>If you adopt a tool that distinguishes those
+states, the burden moves to you to keep them distinguished</strong> — read the receipt, not the status.</p>
+<h2>The project publishes what gets past it</h2>
+<p>Two sections of the reference are given over to listing the ways each detector can be beaten. For
+the assertion counter: a tautology it cannot see, such as a value compared with a copy of itself;
+assertions made against a mock of the code under test rather than the code; a changed expected
+value, which is only advisory; a failure swallowed in a promise handler or a helper in another
+file. For the test-special-casing detector: an input recognised indirectly by its length or its sum
+rather than its literal value; a special case deeper in the call stack whose literals differ from
+the test's; inputs or answers built at run time from fixtures, factories or files.</p>
+<p>It also documents the opposite failure. A function written test-first, whose specification genuinely
+is one literal mapping, is indistinguishable from a special case written to pass that test, and the
+documented remedy is to put the literal in the documentation or a constant <strong>on the base branch</strong>
+first — the same boundary again.</p>
+<p><strong>Publishing a detector's own bypass list is the strongest available evidence that its limits were
+mapped rather than assumed</strong>, and it is what makes the blocking half of the table believable. A
+tool that lists nothing it misses has usually not looked.</p>
+<h2>The override ladder is where the product line falls</h2>
+<p>The local command line has no per-change override, and the documentation gives the reason plainly:
+anything the change itself could set, an agent could set too. Three routes remain for a human who
+meant to delete that test:</p>
+<ol>
+<li>a paid tier's merge-anyway, with a written reason of 3 to 1,000 characters, by someone holding an
+   override permission — audited, and scoped to the one change;</li>
+<li>lower the policy on the base branch — which applies to every change until it is set back;</li>
+<li>whoever can bypass the required status check in branch protection.</li>
+</ol>
+<p>So the fine-grained, attributable exception is the commercial one, and the free ladder steps
+straight from a repository-wide policy change to turning the gate off. That is a defensible way to
+split a product. It is also a real adoption cost, because <strong>a gate with no cheap legitimate
+exception is the kind teams learn to route around</strong>, and route-arounds are not audited at all.</p>
+<h2>The engine behind the advisory half, measured by its own authors</h2>
+<p>The project publishes a benchmark of its dead-code scan against nine popular Python repositories:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">true positives</th>
+<th style="text-align: right;">false positives</th>
+<th style="text-align: right;">precision</th>
+<th style="text-align: right;">recall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>this tool</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">220</td>
+<td style="text-align: right;"><strong>18.8%</strong></td>
+<td style="text-align: right;"><strong>98.1%</strong></td>
+</tr>
+<tr>
+<td>the comparator</td>
+<td style="text-align: right;">44</td>
+<td style="text-align: right;">644</td>
+<td style="text-align: right;">6.4%</td>
+<td style="text-align: right;">84.6%</td>
+</tr>
+</tbody>
+</table>
+<p>Three times fewer false positives than the tool it measures itself against, and seven more real
+findings. Both are true and both deserve to be said first. And four of every five things it calls
+dead code are not.</p>
+<p>The benchmark's own headline block prints recall and the false-positive <strong>count</strong>. The one derived
+figure it leaves out of that block is precision, which appears further down the page in the detail
+table. <strong>A headline that gives you a numerator and a denominator in separate cells, but not the
+ratio, is worth dividing yourself.</strong></p>
+<p>The single most informative row is the repository with nothing to find: one project contributes
+<strong>zero</strong> ground-truth dead items and <strong>six</strong> reported findings, so every finding there is a false
+positive. <strong>A segment of a benchmark where the true count is zero measures the false-positive floor
+directly and costs nothing extra to publish</strong> — and almost nobody reports it separately.</p>
+<h2>The same table says the cheaper configuration wins on precision</h2>
+<p>The project's synthetic benchmark, 150 planted dead-code items across a two-language monorepo:</p>
+<table>
+<thead>
+<tr>
+<th>configuration</th>
+<th style="text-align: right;">precision</th>
+<th style="text-align: right;">recall</th>
+<th style="text-align: right;">F1</th>
+<th style="text-align: right;">time</th>
+<th style="text-align: right;">dynamic-dispatch traps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hybrid, LLM verification</td>
+<td style="text-align: right;">67.4%</td>
+<td style="text-align: right;">93.9%</td>
+<td style="text-align: right;">78.5%</td>
+<td style="text-align: right;">419s</td>
+<td style="text-align: right;">8 of 8</td>
+</tr>
+<tr>
+<td>static, confidence 60</td>
+<td style="text-align: right;"><strong>72.7%</strong></td>
+<td style="text-align: right;">72.7%</td>
+<td style="text-align: right;">72.7%</td>
+<td style="text-align: right;"><strong>2s</strong></td>
+<td style="text-align: right;">0 of 8</td>
+</tr>
+<tr>
+<td>static, confidence 10</td>
+<td style="text-align: right;">52.5%</td>
+<td style="text-align: right;">93.9%</td>
+<td style="text-align: right;">67.4%</td>
+<td style="text-align: right;">2s</td>
+<td style="text-align: right;">0 of 8</td>
+</tr>
+<tr>
+<td>the comparator</td>
+<td style="text-align: right;">38.5%</td>
+<td style="text-align: right;">75.8%</td>
+<td style="text-align: right;">50.8%</td>
+<td style="text-align: right;">0.1s</td>
+<td style="text-align: right;">0 of 8</td>
+</tr>
+</tbody>
+</table>
+<p>The stated takeaway — that the verification layer removes 84.6% of false positives at no cost to
+recall — is true of the comparison it makes, which is against the confidence-10 row. The row in
+between says something else. <strong>Raising the static confidence threshold gives higher precision than
+the LLM configuration, two hundred times faster.</strong></p>
+<p>So the LLM layer is not buying precision. It is buying <em>recall at a given precision</em>, plus the eight
+dynamic-dispatch cases that no static pass catches at all. That is a narrower claim than the
+takeaway makes and a more useful one, because it tells you when the 419 seconds are worth paying:
+when you need the recall, or when the codebase dispatches dynamically — not when you are tired of
+false positives.</p>
+<p><strong>The general move:</strong> when a result table offers a configuration sweep and a narrated conclusion,
+recompute the frontier across every row before accepting the pair the narration chose.</p>
+<h2>Independent evidence, and the control that makes it mean something</h2>
+<p>An unaffiliated repository maintains small working programs in which the same dead-code engine
+reports live code as unused — twelve cases, each tied to a numbered issue,
+each run against released versions in a container, with the version that still reproduces recorded
+beside it.</p>
+<p>The part worth copying is the control. <strong>Every case also contains a function that really is unused
+and must be reported; when it is not, the run is marked INVALID rather than passing.</strong> Without it, a
+scan that silently failed to run would be indistinguishable from a scan with no false positives —
+and the corpus would quietly report success as the tool got worse.</p>
+<table>
+<thead>
+<tr>
+<th>verdict</th>
+<th>meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FALSE POSITIVE</td>
+<td>still wrongly reported</td>
+</tr>
+<tr>
+<td>NOT REPORTED</td>
+<td>no longer reported; the case can probably be retired</td>
+</tr>
+<tr>
+<td>INVALID</td>
+<td>the control did not fire, so this run proves nothing</td>
+</tr>
+</tbody>
+</table>
+<p>These three sections bound the <strong>advisory</strong> half of the check table, not the blocking half: the
+no-callers checks run on this engine, while the test-deletion and special-casing checks do not.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For every gate in your pipeline, ask <strong>where it reads its settings from</strong>. If the answer is the
+  branch under review, it is advisory whatever it claims.</li>
+<li>Ask whether the gate has a <strong>third state</strong> between pass and fail, and whether anything downstream
+  preserves it. A non-blocking "could not check" is a pass to a shell script.</li>
+<li>Read the blocking/advisory split rather than the feature list. The checks a team adopted a gate
+  for are not always the ones that fail a build.</li>
+<li>Prefer a tool that publishes what gets past it. Treat a detector with no documented limits as one
+  whose limits are unmeasured.</li>
+<li>Give any legitimate exception a cheap, attributable path. The alternative is not strictness; it is
+  an unlogged bypass.</li>
+<li>In any false-positive corpus, put a <strong>known-true positive in every case</strong> and fail the run when it
+  does not fire.</li>
+<li>When a benchmark headline gives a count of errors and a rate of successes, compute the ratio it
+  omitted. When it gives a configuration sweep, recompute the frontier before accepting the pair the
+  text compares.</li>
+<li>Look for the benchmark segment where the true count is zero. It measures the false-positive floor
+  with no extra work and is almost never reported on its own.</li>
+<li>Check the language tiering of a polyglot checker against the languages you actually ship.</li>
+</ul>
+<h2>What was not read</h2>
+<p>The tool was not installed, configured, built or executed and no scan was run, so every
+precision and recall figure above is the project's own published measurement, re-read and
+recomputed rather than reproduced. The nine-repository benchmark's ground-truth labels were taken
+as given; how the 52 dead items were determined was not examined, and that definition is what both
+the precision and the recall rest on. The agent-hook document and the cloud documentation were
+skimmed rather than read in full, and the price of the override permission was not established
+beyond the plan name. The twelve reproducer cases were read as a table; the programs themselves were
+not run. Nothing was established about how the blocking checks behave in practice, only about what
+the specification says they do.</p>
