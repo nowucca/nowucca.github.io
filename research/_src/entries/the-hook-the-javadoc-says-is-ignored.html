@@ -1,0 +1,88 @@
+<p>Java's record classes are routinely recommended for data you serialize, on the grounds that
+deserialization runs the canonical constructor and therefore runs whatever validation you
+wrote there. That is true, and it is the right recommendation. What is less widely known is
+that the summary sentence in <code>java.io.Serializable</code>'s own documentation misstates which
+escape hatches survive — and it misstates the one that matters most for the problem the
+recommendation creates.</p>
+<p><img alt="Java record serialization from the OpenJDK sources: the two deserialization paths, what is actually ignored for a record, and the single code path that is both the integrity gate and the schema-evolution trap" loading="lazy" src="/research/img/2026-12-29-the-hook-the-javadoc-says-is-ignored.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the OpenJDK sources and the JDK's record-serialization test suite.</em></p>
+<h2>The mechanism, and it is genuinely better</h2>
+<p>For an ordinary class implementing <code>Serializable</code>, deserialization does not call your
+constructor. The runtime allocates the instance and writes the stream's values straight into
+the fields. A constructor that rejects a quantity of zero is simply not in the path, so a
+stream carrying zero — written by an older version of the class, or assembled by hand —
+produces an object your code believes cannot exist.</p>
+<p>For a record, <code>ObjectInputStream</code> takes a different branch entirely. It reads the field
+values, then invokes the canonical constructor through a method handle. Every check in that
+constructor applies to deserialized data for free, with no second copy of the validation to
+keep in sync. A checked rejection surfaces as an <code>InvalidObjectException</code> carrying the
+original exception as its cause.</p>
+<p>One detail that does not appear in the usual summary: that wrapping applies to exceptions,
+not to errors. The JDK's own test asserts that a canonical constructor throwing
+<code>AssertionError</code>, <code>OutOfMemoryError</code> or <code>StackOverflowError</code> propagates unwrapped. A team
+that validates with the <code>assert</code> keyword therefore gets a failure mode outside the
+serialization exception contract — and one that disappears entirely when assertions are off,
+which is the default.</p>
+<h2>What is actually ignored, and the sentence that gets it wrong</h2>
+<p>The specification text is quoted verbatim inside the compiler's own source, in the check that
+implements it. The ignored set is <code>writeObject</code>, <code>readObject</code>, <code>readObjectNoData</code>,
+<code>writeExternal</code>, <code>readExternal</code>, and any <code>serialPersistentFields</code> declaration. The honoured
+set is <code>writeReplace</code> <strong>and <code>readResolve</code></strong>.</p>
+<p>The javadoc on <code>java.io.Serializable</code> compresses this into a single sentence saying that the
+special handling methods, with <code>writeReplace</code> excepted, are ignored for record types. That
+places <code>readResolve</code> on the wrong side of the line. Three independent places in the same
+codebase contradict it: the specification section that very sentence links to, which names
+<code>readResolve</code> as a supported replacement hook; the compiler, whose record check
+shape-validates a <code>readResolve</code> declaration rather than warning that it is ineffectual; and
+the record test suite, which asserts that a record's <code>readResolve</code> returning null yields null
+after a round trip, and exercises records as serial proxies for ordinary classes.</p>
+<p>This is not pedantry about a doc comment. <code>readResolve</code> is the only remaining hook on a
+record, and it runs <em>after</em> construction. It is the natural place to normalise or substitute
+a deserialized value without making the canonical constructor the sole gate — which is
+precisely the manoeuvre the next section says you will need.</p>
+<h2>One invocation, two consequences</h2>
+<p>A minimal stream that names a record class and declares zero fields deserializes
+successfully. The test suite enumerates it across every component type: absent values arrive
+at the canonical constructor as <code>false</code>, <code>0</code>, <code>'\u0000'</code>, <code>0L</code>, <code>0.0</code>, or <code>null</code>.</p>
+<p>That is the same path as a stream written before a component existed. So the two properties
+people discuss separately are one mechanism seen from two sides:</p>
+<ul>
+<li><strong>the integrity gate</strong> — a tampered or hand-assembled stream cannot produce an object the
+  constructor would reject, because the constructor runs;</li>
+<li><strong>the evolution trap</strong> — adding a component whose default value the constructor rejects
+  makes every previously written stream unreadable, because the constructor runs.</li>
+</ul>
+<p>You cannot keep one and drop the other by configuration. They are the same invocation. The
+only lever is <em>where</em> you put the strictness: a permissive canonical constructor plus a
+<code>readResolve</code> that upgrades defaults keeps old streams readable while still refusing bad
+data — which is exactly the design the misleading sentence talks you out of.</p>
+<h2>The identifier that is write-only</h2>
+<p>A record's <code>serialVersionUID</code> is zero unless declared. A declared value is still written into
+the stream; the test suite confirms it appears in the bytes. But matching is waived on read,
+and the suite proves it by deserializing five record classes against five arbitrary stream
+identifiers, all of which succeed. The field is write-only metadata. A team that declares one
+believing it gates compatibility gets no gate, and no diagnostic: the compiler's source
+carries an unimplemented note observing that no warning is raised for exactly this case.</p>
+<p>The waiver is also one-directional, which is the part worth writing on a wall. Migrating a
+plain class to a record works — the JDK ships a harness that serializes with a one-field
+class and deserializes into a thirteen-component record. Migrating a record <em>back</em> to a plain
+class does not come free: the plain class is subject to matching, so it must declare whatever
+the record wrote, which is zero if the record declared nothing. The identifier a record does
+not need becomes load-bearing the moment the type stops being a record.</p>
+<p>All of the ineffectual-declaration cases above are <code>-Xlint:serial</code> warnings, and that lint
+category is not enabled by default. A record carrying a <code>readObject</code> method compiles clean
+and the method is dead code.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does the canonical constructor reject any value that is also a Java default for its type?
+  If so, every stream written before that component existed is now unreadable.</li>
+<li>Is validation written with <code>assert</code>? Then it is absent in production and, when present,
+  escapes <code>InvalidObjectException</code>.</li>
+<li>Is a <code>serialVersionUID</code> declared on a record under the belief that it gates compatibility?
+  It does not.</li>
+<li>Is a record ever converted back to an ordinary class? Declare the identifier the record was
+  writing, which is zero by default.</li>
+<li>Is there a <code>readObject</code>, <code>writeObject</code> or <code>serialPersistentFields</code> declaration on a record?
+  It is dead code, and the warning that would tell you is off unless you asked for it.</li>
+<li>Build with <code>-Xlint:serial</code>.</li>
+</ul>
