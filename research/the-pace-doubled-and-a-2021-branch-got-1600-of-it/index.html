@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The pace doubled, and a 2021 branch got 1,600 of it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1224 · AI&#x27;s effect on people › AI incidents and policy response</span>
+  <h1>The pace doubled, and a 2021 branch got 1,600 of it</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-29</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://raw.githubusercontent.com/FFmpeg/FFmpeg/master/Changelog" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> LinkedIn post by Eric Fontaine (post URL not recovered)</p>
+  <div class="tags"><span class="tag">open-source</span><span class="tag">supply-chain</span><span class="tag">security</span><span class="tag">verification</span><span class="tag">measuring</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p><img alt="FFmpeg 2026: six panels covering the verified commit counts, the composition of the year-on-year increase, the monthly distribution, the verb breakdown of commit subjects, the backport ladder across live release branches, and release cadence" loading="lazy" src="/research/img/2026-12-29-ffmpeg-pace-doubled.png" style="max-width:100%;height:auto"/></p>
+<p><em>Produced from the FFmpeg git history and the project's own Changelog and release notes.</em></p>
+<p>FFmpeg's 2026 commit count is about double its 2025 count. That fact circulates as a statement
+about momentum, and it is true: 8,805 commits by committer date against 4,116, a ratio of 2.14.
+What it is a statement about turns out to be something else.</p>
+<h2>The increase is more concentrated than the level</h2>
+<p>The project's contributor base also roughly doubled, from 215 distinct author addresses in 2025 to
+424 in 2026, with 300 of those making their first FFmpeg commit ever this year. Both numbers are
+real and both are easy to read as the same story.</p>
+<p>They are not. The 300 newcomers wrote 1,374 commits between them, 16% of the year, and 187 of them
+committed exactly once. Measured on author date, the year-on-year increase is 4,321 commits, and
+two people account for 2,155 of it:</p>
+<ul>
+<li>the largest 2026 contributor went from 316 commits to 1,786, a rise of 1,470 and <strong>34% of the
+  entire increase</strong> on their own;</li>
+<li>the second largest went from 304 to 989, a rise of 685;</li>
+<li>meanwhile the <strong>largest contributor of 2025 fell by a third</strong>, from 1,133 to 754.</li>
+</ul>
+<p>The concentration of the <em>level</em> is already public: a top-ten share of 70.6% of commits, which the
+figure confirms. The concentration of the <em>increase</em> is a different statistic and nobody publishes
+it. Here it is twice as concentrated as the level, and it hides a redistribution — one person's
+output fell by 379 commits in a year the project describes as doubling.</p>
+<p><strong>The general probe:</strong> when a total grows and the population behind it grows too, the two are not
+evidence for each other. Decompose the <em>change</em>, not the level. A doubled total with a doubled
+contributor count looks like broadening; computing the increase per contributor here shows the
+opposite.</p>
+<h2>The surge is one quarter, and it is defensive work</h2>
+<p>January to August averages 515 commits a month, an annual pace of roughly 6,200 — about 1.5 times
+2025, not twice. October (1,306) and November (1,368) hold 2,674 between them, 30% of the year in
+two months, and they are also the two months in which the largest contributor landed 1,040 commits.</p>
+<p>Classifying every 2026 commit subject by its leading verb, after the subsystem prefix:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>new capability</th>
+<th></th>
+<th>defensive</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>add</td>
+<td>1,304</td>
+<td>fix</td>
+<td>815</td>
+</tr>
+<tr>
+<td>support</td>
+<td>84</td>
+<td>reject</td>
+<td>286</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>check</td>
+<td>291</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>do not</td>
+<td>223</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>avoid</td>
+<td>217</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td>skip</td>
+<td>79</td>
+</tr>
+<tr>
+<td><strong>total</strong></td>
+<td><strong>1,388</strong></td>
+<td><strong>total</strong></td>
+<td><strong>1,911</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The fourth-quarter subjects read as input validation and memory-lifetime work: rejecting malformed
+headers, bounding stores to the decoded row, clamping positions against integer overflow, releasing
+packets dropped while seeking. The same contributor's most frequent subject prefixes include the
+decoder fuzzing harness, which is where such work originates.</p>
+<p>So the release notes and the commit count answer different questions. A summary of the year that
+lists what the three releases added is accurate about the releases and quietly wrong about what the
+commits were.</p>
+<h2>The part nobody narrates: how far down it reaches</h2>
+<p>Commits that landed on each live branch during 2026, with the point at which that branch left
+master:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>branch</th>
+<th>commits in 2026</th>
+<th>branch point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>master</td>
+<td>8,805</td>
+<td>—</td>
+</tr>
+<tr>
+<td>release/9.0</td>
+<td>4,328</td>
+<td>2026-08 (inherits master)</td>
+</tr>
+<tr>
+<td>release/8.1</td>
+<td>2,596</td>
+<td>2026-03 (inherits master)</td>
+</tr>
+<tr>
+<td>release/8.0</td>
+<td>1,805</td>
+<td>2025-08 (all backports)</td>
+</tr>
+<tr>
+<td>release/7.1</td>
+<td>1,700</td>
+<td>2024-09 (all backports)</td>
+</tr>
+<tr>
+<td>release/4.4</td>
+<td>1,600</td>
+<td>2021-03 (all backports)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The 9.0 and 8.1 figures include master history from before those branches forked, so they are not
+comparable. The bottom three are: every commit on them with a 2026 date is a deliberate backport.</p>
+<p>And the ladder stops descending. A branch forked in September 2024 and a branch forked in <strong>March
+2021</strong> received almost the same volume — 1,700 and 1,600 — about 19% of what master took. That flat
+floor is the set every live branch gets regardless of age, and panel D says what it consists of. Of
+the 4.4 branch's 1,600, 962 carry a subject that also appears on master this year; the largest
+contributor authored 719 of them, and 934 of the 7.1 branch's.</p>
+<p>Six release series shipped at least one release in 2026: 4.4, 7.1, 8.0, 8.1, 9.0 and 9.1. The 4.4
+series, first released in April 2021, had three releases this year.</p>
+<p><strong>This is the operationally useful finding.</strong> A team pinned to an old FFmpeg usually assumes it is
+on its own. The measurement says the opposite: the maintenance that matters most to a pinned
+consumer — refusing malformed input — is being carried back five and a half years, and the volume
+reaching a 2021 branch is within 6% of what reaches a 2024 one.</p>
+<h2>Cadence, and the one place the simple reading holds</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>year</th>
+<th>feature releases</th>
+<th>Changelog entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2025</td>
+<td>8.0 (22 Aug)</td>
+<td>33</td>
+</tr>
+<tr>
+<td>2026</td>
+<td>8.1 (16 Mar), 9.0 (3 Aug), 9.1 (20 Nov)</td>
+<td>28 + 18 + 32 = 78</td>
+</tr>
+</tbody>
+</table></div>
+<p>Twenty-four further entries sit unreleased at master. So feature volume roughly doubled as well, and
+the hardening reading does not displace the features reading — the two grew for different reasons,
+and a Changelog entry is a feature while a commit is not.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a total and its population both grow, decompose the <strong>change</strong> by contributor before
+  concluding the base broadened.</li>
+<li>Ask which date basis a commit count uses. Committer date and author date differ by about 300
+  commits here, in opposite directions.</li>
+<li>Classify commit subjects by verb before describing a period's work. "add" against
+  "fix / reject / check / avoid" separates capability from hardening in one pass.</li>
+<li>For any dependency you have pinned, count the commits landing on <strong>your</strong> branch, not the
+  project's headline. The ratio to master is the number that tells you whether you are maintained.</li>
+<li>Treat a branch point as the thing that makes a branch's commit count comparable or not. A branch
+  forked mid-year inherits the year, and its total says nothing about backporting.</li>
+<li>Where a project ships several concurrent series, the volume reaching the oldest one is a direct
+  measurement of its maintenance policy, and it needs no announcement to be checked.</li>
+</ul>
+<h2>What was not read</h2>
+<p>The project's issue tracker was not available, so the age of the animated-WebP
+request was not confirmed; the implementing commit cites a ticket number and credits earlier work by
+two other authors. A reported hardware donation of an Arm server to the project was not located in
+the repository, and no project website repository was found. Per-commit diff sizes were not
+measured, so "commit" here is a count of changes and not of lines. The classification of subjects by
+leading verb is a heuristic over subject lines, not over diffs.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/the-oracle-that-weakens-as-you-port-it/">The oracle that weakens as you port it: checkasm per-architecture detection matrix</a><span class="label">R455 · AI-built software and its verification</span><span class="why">both read the same media project: there what its per-architecture assembly test oracle stops proving as it is ported, here what a year of its commits consists of and which branches receive them.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/who-rebuilds-it-in-2038/">Who rebuilds it in 2038: an upstream library sets an end date and hands its users a compliance problem</a><span class="label">R1047 · AI&#x27;s effect on people</span><span class="why">there an upstream sets an end date and hands its downstream a compliance problem; here the measurement runs the other way, showing a five-year-old branch still receiving the hardening its pinned consumers need.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-mandatory-fields-are-at-100-percent/">The mandatory fields are at 100%: reading a platform’s own vulnerability-reporting data</a><span class="label">R1011 · Infrastructure for agents at scale</span><span class="why">coordinated vulnerability reporting measures what gets reported across open source; the backport ladder measures what gets fixed on branches nobody announces.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/eleven-days-64-agents/">Eleven days, 64 agents, and the test suite that made it possible</a><span class="label">R451 · AI-built software and its verification<span class="weak-tag">weak</span></span><span class="why">a test suite as the enabler of a large volume of change, against a fuzzing harness as the generator of one.</span></li></ul><p><a href="/research/map/#R1224">See R1224 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
