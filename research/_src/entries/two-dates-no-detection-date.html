@@ -1,0 +1,104 @@
+<p><img alt="A six-panel reading of a security disclosure: the published timeline against the missing detection date, the absence of the word weights, the hedging verb used for each negative claim, four undefined load-bearing terms, the general controls named, and which of the post's statements survived being retold" loading="lazy" src="/research/img/2026-12-29-two-dates-no-detection-date.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the Google Security blog post "Unauthorized exfiltration from a testing environment", 2026-12-29.</em></p>
+<p>On 29 December 2026 Google published a short security post, signed by its VP of
+Security Engineering and the CISO of Google Cloud, disclosing a cyber intrusion
+on 24 and 25 December. An attacker exploited what the post calls a vulnerability
+involving an employee credential and obtained copies of code from two models.
+Access was blocked; law enforcement is engaged.</p>
+<p>Within hours the story was circulating in a form the disclosure does not
+support. Nothing in that retelling is fabricated. The decay happens in the
+verbs, and in one silence read as a question.</p>
+<h2>The timeline has two of its three dates</h2>
+<p>The post states when the intrusion happened. It does not state when it was
+detected, nor does it distinguish the two anywhere.</p>
+<p>That missing date is the one a reader would actually use. The intrusion window
+is a property of the attacker — it says how long they chose to be active. The
+detection date is a property of the defender, and it is the only published
+number that would say anything about whether the security programme worked. The
+disclosure went up on 29 December at 14:00 UTC, four days after the second
+intrusion date, but publication latency and detection latency are different
+quantities and only the first can be computed.</p>
+<p>So the widely repeated "48-hour window" describes activity, not exposure. None
+of this says the gap was long. It says the gap is unstated, which is the
+condition under which a reader should decline to form a view rather than assume
+a favourable one.</p>
+<h2>Weights are not mentioned</h2>
+<p>Across the whole post, <strong>weights, parameters, checkpoints and model
+artifacts do not appear.</strong> The nouns used are code, copies of code, Gemini
+models, model tampering, and our other models.</p>
+<p>The circulating summary makes that absence its headline: did the attacker also
+take the weights, and if so, could the model be run independently with its
+safety behaviour stripped out? Both halves are reasoning from a premise the
+primary does not contain.</p>
+<p>A document that never raises a subject has not left it open. It has not
+addressed it — a different and considerably less informative state, and one that
+supports no inference in either direction. The honest sentence is that the
+disclosure says nothing about weights, and that whether any were in the
+environment is not a question this document answers.</p>
+<h2>Every negative claim is absence of evidence, and the verbs are not uniform</h2>
+<p>Four things are said not to have happened, and each carries a hedge:</p>
+<ul>
+<li>model tampering — <em>there are no signs of</em></li>
+<li>insider involvement — <em>there are no signs of</em></li>
+<li>unauthorised access to customer, user or training data — <em>there are no signs of</em></li>
+<li>access to other models, unreleased ones included — <em>we have seen no indication that</em></li>
+</ul>
+<p>Not one item is stated as a fact about what happened. Four days after an
+incident, with an investigation running, that is a defensible and arguably
+correct posture, and it should be read as care rather than evasion.</p>
+<p>What it does not survive is retelling. Downstream the whole set becomes a flat
+assertion that those things were not accessed, and the distinction between
+<em>nothing was found</em> and <em>nothing happened</em> disappears at the first hop. The
+grammatical difference between the two hedges Google itself uses — <em>no signs of</em>
+for three items, <em>no indication that</em> for the fourth — also disappears, and that
+one is a signal about which investigative question was being answered.</p>
+<h2>Four words carrying weight they are not given</h2>
+<p><strong>Standalone.</strong> Used of the environment and never defined. Not isolated, not
+air-gapped, not non-production. The post makes no statement about connectivity
+to any production or customer-facing system. The nearest sentence — that
+products and operations continue to run normally — is about current state, not
+about topology.</p>
+<p><strong>Testing environment.</strong> Its contents are given only as hosting Gemini models.
+What else was in it, and whether weights were, is not addressed.</p>
+<p><strong>A vulnerability involving an employee credential.</strong> A credential being used is
+not itself a vulnerability, so this phrase is covering something it does not
+name: a control that did not fire, a credential obtained some way, or both. The
+post does not say what the credential reached, nor why existing controls did not
+stop it.</p>
+<p><strong>Obtain copies of code.</strong> Copies, not removal. The loss is confidentiality, and
+Google's own phrasing is precise about it. Secondary coverage renders this as
+<em>stole</em> and <em>walked out with</em>, which imply a deprivation that did not occur.</p>
+<h2>The controls named are general</h2>
+<p>Automated detection, anti-distillation sampling, rapid account enforcement and a
+secure-AI framework all appear — in a paragraph about attempts to access,
+distil or exfiltrate model code generally. None is connected to this intrusion,
+to what stopped it, or to whether the code taken is usable on its own. There is
+no claim that it is not. The framework is named without a link, and the post
+carries no body links at all.</p>
+<p>Naming a defensive programme in an incident disclosure invites the reading that
+it was the programme that worked. The text does not make that claim, and it
+should not be made on the text's behalf.</p>
+<h2>The review checklist this produces</h2>
+<p>For any incident disclosure, three questions that cost nothing and are almost
+never answered by the document:</p>
+<ol>
+<li><strong>Does it publish the defender's timeline as well as the attacker's?</strong> When
+   did you find out, as distinct from when it happened. If only one date is
+   given, it is always the attacker's.</li>
+<li><strong>For every negative claim, which verb?</strong> <em>No evidence of</em>, <em>no indication
+   that</em>, <em>did not occur</em> — and whether the verb varies across items, because
+   where it varies it is telling you which questions were investigated
+   differently.</li>
+<li><strong>For every load-bearing adjective, is it defined?</strong> Standalone, isolated,
+   segmented, non-production, sandboxed. Each has a technical meaning and each is
+   routinely used without one.</li>
+</ol>
+<p>And a fourth, for anyone reading a summary rather than the source: <strong>what did the
+source not mention at all?</strong> A silence is the easiest thing in a disclosure to
+convert into a question, and a question is the easiest thing to convert into an
+implication.</p>
+<h2>What was not read</h2>
+<p>A second independent account of Google's statement was not available. Nothing
+above rests on it. Everything attributed to Google comes from Google's own post
+in full; one secondary account served only to check attribution, and the
+differences between the two are reported rather than averaged.</p>
