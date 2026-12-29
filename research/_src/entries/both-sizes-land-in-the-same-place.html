@@ -1,0 +1,72 @@
+<p><img alt="Five panels reading a self-supervised memory-agent project against its own published numbers: three metrics that disagree about the winner, a model-size gap that shrinks when single runs are replaced by repeated evaluations, an explicitly uncontrolled baseline comparison, a backbone family whose training loop collapses, and what the training corpus actually contains." loading="lazy" src="/research/img/2026-12-29-both-sizes-land-in-the-same-place.png" style="max-width:100%;height:auto"/></p>
+<p><em>Drawn from the project repository's own results tables, stability figures and data-package documentation. The size-gap correction, the metric disagreement and the margin-against-spread comparison are computed from numbers the repository publishes in separate sections.</em></p>
+<p>Training an agent to manage long-term memory normally needs annotated question-answer pairs: something has to
+tell the system whether a memory it wrote was worth writing. <strong>Memory Self-Play</strong> removes that requirement by
+giving one model three roles against itself. A <em>writer</em> maintains a token-budgeted memory bank as sessions
+arrive, adding, updating and deleting entries. A <em>proposer</em> reads the raw conversation and generates a question
+together with a reference answer and the turn identifiers that support it, passing through verification for
+evidential support, answer uniqueness and consistency. A <em>solver</em> searches the memory bank and answers from
+retrieved entries alone. All three train jointly with reinforcement learning, and each is rewarded by its effect
+on the others: the writer for edits that improve downstream answers, the solver for correctness, and the proposer
+for questions the solver answers more reliably from some memory banks than from others. The training signal comes
+entirely from dialogue; benchmark annotations are used only for validation and test.</p>
+<p>The project is well documented in exactly the places where this kind of work is usually thin. It publishes a
+split contract as executable code, checksums for its data artifacts, a repeated-evaluation stability figure, an
+ablation covering every component, and a diagnostics section describing a backbone on which the method fails
+outright. Several of the readings below depend on figures the authors chose to publish and that few comparable
+projects do.</p>
+<h2>Three metrics, three different winners</h2>
+<p>The comparison table reports token-level F1, BLEU-1 and an LLM-judge accuracy. The method takes the top F1 and
+BLEU-1 by roughly four points over the strongest trained baseline — and <strong>loses the judged metric to that same
+baseline by about 2.9 points</strong>. The repository states this plainly, describing its own result as second-highest
+on the judge.</p>
+<p>That split is worth sitting with, because the two metrics it wins are both n-gram overlap against a single
+reference answer and the one it loses asks whether the answer is correct. On a memory task, where an agent might
+state the same recalled fact in words the reference does not use, overlap and correctness can diverge for
+uninteresting reasons. The published numbers do not settle which effect is operating; what they do establish is
+that the headline ordering depends on which of three published columns a reader looks at.</p>
+<h2>The model-size claim is understated by its own headline</h2>
+<p>The project's most quotable result is that a four-billion-parameter backbone nearly catches an eight-billion one
+after training: 53.15 against 54.75 F1, a gap of 1.60 points. Those are single runs. The same repository
+separately publishes repeated evaluation of those fixed checkpoints over three seeds: <strong>53.52 ± 0.75 and
+53.93 ± 0.99</strong>.</p>
+<p>Each headline figure sits inside one standard deviation of its own re-evaluation mean — the larger model about
+0.8 of a deviation high, the smaller about 0.5 low — and replacing both with those means shrinks the gap from
+1.60 to <strong>0.41</strong>. The claim is therefore stronger than the number that carries it. Read forward, the two sizes
+converge on effectively the same score, which suggests the training signal has a ceiling of its own rather than
+supplying a lift that scales with the backbone. That is a more useful statement for anyone sizing a deployment
+than the original gap, and it is also a reason to treat the eight-billion variant's apparent lead as unproven.</p>
+<h2>The baseline comparison is not controlled, and the project says so before anyone else can</h2>
+<p>The competing methods in that table are quoted from another paper that used a different base model and a
+seven-conversation test split, where this work reports a six-conversation, 973-question held-out split. Base
+model, split and scoring pipeline all differ, and the repository labels the table indicative rather than
+controlled.</p>
+<p>That disclosure is worth more than the ranking it qualifies. The margin over the strongest baseline is 2.55
+points — the same magnitude as the method's own seed-to-seed spread, measured on a different split. Nothing here
+is wrong; the honest summary is that the method is competitive with the best published trained approach, not
+that it is ahead of it.</p>
+<h2>One backbone family does not survive the loop</h2>
+<p>On a three-billion-parameter Llama backbone, invalid writer outputs rise from three per cent to <strong>one hundred per
+cent within eight training steps</strong>. A larger KL coefficient, a lower learning rate and a halved writer loss
+weight prevent the collapse — and the stabilised run reaches 9.92 F1, against roughly 53 for the Qwen backbones.</p>
+<p>The stabilisation stops the failure without recovering the capability, which is the more interesting half. A
+training loop in which one role can drift into producing nothing parseable has a stability property that is
+separate from its accuracy, and a method reported across several backbones inside one model family is not yet a
+method with known generality. The appendix that reports this is the part of the work a practitioner should read
+first.</p>
+<h2>What the training corpus is</h2>
+<p>Two real benchmark conversations and twenty-five more generated with the same pipeline that produced the
+benchmark, filtered to 304 training endpoint rows across twenty-six of them; 973 scored test questions on six
+held-out conversations. The central claim — no annotated question-answer pairs anywhere in training — holds. But
+the in-distribution headline trains on dialogue made by the same generator as the dialogue it is tested on, so
+the result that actually carries the claim is the out-of-distribution one: a model trained on any single source
+of raw dialogue improves on three further memory benchmarks it never saw during training.</p>
+<p>One practical note for anyone considering building on it. The code is under a permissive licence; the data
+package that makes the headline reproducible is non-commercial; and the repository states that exact reruns also
+require checkpoints, staged source and resolved configurations that live outside it.</p>
+<h2>What to take from it</h2>
+<p>The reusable moves here are all cheap. When a project publishes both single-run figures and a repeated-evaluation
+spread, recompute the gaps you care about from the latter — it can make a claim stronger as easily as weaker.
+When a comparison reports several metrics, check whether they agree about the ordering before quoting one. And
+when a method is reported across backbones, ask whether the backbones span more than one model family, because
+the failure mode that matters may be a stability property rather than an accuracy one.</p>
