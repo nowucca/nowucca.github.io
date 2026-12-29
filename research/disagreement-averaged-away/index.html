@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Both orders are judged, then the disagreement is averaged away · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1208 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Both orders are judged, then the disagreement is averaged away</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-29</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://raw.githubusercontent.com/lm-sys/FastChat/main/fastchat/llm_judge/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">llm-as-judge</span><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">claim-checking</span><span class="tag">bias</span></div>
+</header>
+<article class="article"><p><strong>Source.</strong> <code>fastchat/llm_judge</code> — the reference LLM-as-judge harness published alongside the
+MT-Bench and Chatbot Arena work, read at <code>main</code> on 29 December 2026: its README, the judging
+utilities, the judgment generator and the scoring script. Apache-2.0, 39,554 stars, created March
+2023.</p>
+<p><img alt="Four panels: the two scoring modes and which of them swaps answer order; the pairwise code that
+judges both orders and records a flip as a tie; the win-rate formula that merges genuine ties with
+position flips; and three smaller asymmetries in the same two
+scripts." loading="lazy" src="/research/img/2026-12-29-disagreement-averaged-away.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the harness's README and source.</em></p>
+<h2>The advice and the harness are the same thing</h2>
+<p>The standard practitioner advice about using a model as a judge is to run every pair in both
+orders, and to treat a flipped verdict as a tie rather than a win. It is good advice. It is also,
+verbatim, what this harness has done since 2023.</p>
+<p>The pairwise path calls the judge twice — once with the answers in each order — normalises the two
+verdicts back onto the models, and stores both. At scoring time a row is counted as a tie if the
+judge said tie, <strong>or if the two orderings disagreed</strong>. Nobody adopting that rule is improving on
+the reference implementation; they are rediscovering its default.</p>
+<p>Two consequences follow, and they point in opposite directions.</p>
+<h2>The protection is on the path that is not recommended</h2>
+<p>The harness offers three modes. Two are pairwise and both swap. The third grades a single answer on
+a one-to-ten scale, and the README recommends <strong>that</strong> one as the default for MT-Bench.</p>
+<p>A single-answer grade has no second ordering, because there is no pair. The position check cannot
+run there, and nothing in the single-answer path substitutes for it — the score is parsed out of
+the judge's reply and averaged per model, per turn. So the benchmark number most often quoted from
+this harness comes from the one mode where the known bias is neither measured nor mitigated.</p>
+<p>This is not hidden and it is not irrational: single-answer grading is cheaper, scales to one model
+at a time, and avoids the quadratic cost of all-pairs comparison. But a reader who knows the
+project examined position bias may reasonably assume the headline number is protected from it, and
+it is not.</p>
+<h2>The measurement is taken on every pair and then discarded</h2>
+<p>The sharper point is in the scoring arithmetic. Each model's reported figure is
+<code>(wins + 0.5 × ties) / (wins + losses + ties)</code>.</p>
+<p>The tie column holds two different events. One is a genuine draw: the judge called it a tie both
+ways. The other is a flip: the judge named a different winner depending on order. Nothing
+downstream distinguishes them, because the row that records win, loss or tie never carries the
+reason.</p>
+<p>So a model whose every victory reverses under swap scores exactly 0.500 — indistinguishable from a
+model that genuinely drew every comparison. <strong>The harness performs a position-sensitivity
+measurement on every single pairwise comparison, writes both verdicts to the judgment file, and
+then throws the distinction away at the moment it computes the number anyone reads.</strong> The quantity
+that would tell a reader how stable the judgment was is not merely unreported; it is computed and
+dropped.</p>
+<p>Recovering it is a few lines over the same file: count rows where <code>g1_winner != g2_winner</code> and
+neither is a tie, and report that as a rate beside the win rate. The data is already on disk.</p>
+<h2>Three smaller asymmetries in the same two scripts</h2>
+<p>The two modes filter different things and neither reports what it dropped. Single-answer grading
+discards rows whose score failed to parse, using a sentinel value, before taking the mean.
+Pairwise discards rows where <strong>either</strong> ordering returned an error. Both are reasonable; both
+change the denominator silently.</p>
+<p>In the hybrid path that derives a pairwise winner from two single-answer grades, a difference of
+0.1 or less on the ten-point scale is declared a tie. That threshold is a module-level constant
+and does not appear in any output.</p>
+<p>Judgments are requested at temperature zero. That is the right choice, and it has an underrated
+consequence for interpretation: when a verdict flips under swap, sampling noise is not available
+as an explanation. The order is the cause.</p>
+<h2>A review checklist for a judge harness</h2>
+<ul>
+<li>Does the mode you actually run perform the bias check, or only the mode you do not?</li>
+<li>When two orderings disagree, is that recorded as a distinct outcome or merged into a tie?</li>
+<li>Is the disagreement rate reported anywhere, given that computing it costs nothing extra?</li>
+<li>Can a reader tell how many rows were dropped for parse or API failure, and from which arm?</li>
+<li>Are the thresholds that decide a tie visible in the output, or only in the source?</li>
+<li>Is the judge sampled deterministically, so that a flip has only one explanation?</li>
+</ul>
+<h2>Scope</h2>
+<p>Four files read at <code>main</code>: the README, the shared judging utilities, the judgment generator and the
+scoring script. Nothing was executed, no judgment data was inspected, the prompt templates were not
+read in full, and the agreement-computation utilities the README refers to were not opened. The
+magnitudes of position bias reported in the accompanying research were not read, and no figure
+from it is quoted.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/judge-never-re-tuned-in-production/">The judge that has never been re-tuned in production: Netflix&#x27;s LLM-judge lifecycle, and what 0.3% bought</a><span class="label">R563 · Agent principles and patterns</span><span class="why">one entry finds a production judge never re-tuned, this one finds a reference judge whose stability check is computed and then discarded.</span></li><li style="--c:var(--t4)"><a class="to" href="/research/scoring-the-context-you-gave-the-agent/">Scoring the context you gave the agent, with a judge nobody double-checked</a><span class="label">R674 · Knowledge for agents</span><span class="why">both are about a judge nobody checks - there the absence of a second opinion, here a second opinion taken and thrown away.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-empty-chair-at-the-scoring-table/">The empty chair at the scoring table: a minimal-pair test for evaluations that grade the wrong thing</a><span class="label">R998 · AI&#x27;s effect on people</span><span class="why">a minimal-pair test asks whether an evaluation grades the right thing; swapping answer order is the cheapest minimal pair there is.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-graders-got-milder-at-ten-at-night/">The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job</a><span class="label">R1058 · Agent principles and patterns</span><span class="why">both measure the grader rather than the graded, and both find variation the published score absorbs.</span></li></ul><p><a href="/research/map/#R1208">See R1208 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
