@@ -1,0 +1,74 @@
+<p>Figures of the form <em>N per cent of the web is now AI-generated</em> travel further than almost any
+other number in this field, and they are usually quoted without two pieces of information that
+change what they mean: what unit the share is taken over, and which of the detector's classes
+were added together to produce it. Both are recoverable here, because the research group behind
+one widely used detector publishes its per-month measurements as a file rather than only as a
+chart.</p>
+<p><img alt="Three readings computed from a published web-measurement series: a false-positive floor of about two parts in a thousand measured on pre-2022 crawls, a headline that merges the ambiguous class with the positive one, and an eleven-point gap between the share of tokens and the share of documents" loading="lazy" src="/research/img/2026-12-29-a-share-of-text-is-not-a-share-of-pages.png" style="max-width:100%;height:auto"/></p>
+<p><em>Computed from the study's released per-month results.</em></p>
+<h2>The artifact</h2>
+<p><code>pangramlabs/WildAI</code> is the code and released results for <em>How Much Is an AI Token Worth?
+Scaling Laws for Wild AI-Generated Web Text</em> (arXiv 2609.40295), released CC BY-NC-SA 4.0. Its
+subject is a training question — what an AI-generated token in a web crawl is worth relative to
+a human one, measured by training an 844-model grid on controlled mixtures. Underneath that sits
+a measurement apparatus, and the measurement is the part of general interest: 5,000 documents
+sampled per crawl month from FineWeb and later from random Common Crawl WARCs, labelled through
+the detector's public interface, with document counts, token counts and shares released for
+every month from January 2021 to August 2026.</p>
+<p>The labelling contract matters, and it is documented in the repository's typed models of the
+API. A document receives one of three labels — Human, Mixed or AI — and the response also
+carries three fractions of the text, classified AI, AI-assisted and human, plus per-window
+labels with offsets and word counts. Long documents are labelled on a prefix, and the number of
+characters actually submitted is recorded per document.</p>
+<h2>Three readings, all computed from the released numbers</h2>
+<p><strong>A false-positive floor, measured rather than claimed.</strong> The series begins in January 2021,
+before large-language-model text existed on the web at any scale. Across the fifteen months to
+June 2022 — 75,000 sampled documents — the detector labels 59 of them AI and 54 Mixed. That is
+0.079 per cent and 0.072 per cent, or 0.151 per cent of documents and 0.198 per cent of tokens
+combined. Some of those may be genuine early machine text rather than errors, so the figure is
+an upper bound on the instrument's false-positive rate over this corpus. Either way it is about
+two parts in a thousand, which is low, and it reframes the usual argument: the interesting
+question about a high reading is rarely whether the detector is wrong.</p>
+<p><strong>The headline adds the ambiguous class to the positive one.</strong> The published web share is of
+documents labelled AI <em>or Mixed</em>. In the most recent month that is 36.52 per cent against 31.11
+per cent for AI alone — the merge adds 5.41 points, or 17 per cent in relative terms. The
+proportion it contributes is not stable: Mixed accounts for 79 per cent of the headline in mid
+2021, 40 per cent in mid 2023, 23 per cent in mid 2025 and 15 per cent in August 2026. So the
+merged series is most dominated by its ambiguous class exactly where the quantity is smallest,
+which is the end a growth multiple is anchored on. The separate assisted fraction is returned by
+the same interface, so reporting the two apart is available and was not taken.</p>
+<p><strong>The share is of tokens, and the page share is eleven points lower.</strong> In the same month, 36.52
+per cent of tokens are AI or Mixed but only 25.06 per cent of documents are. The gap is length:
+an AI-labelled document averages 1,058 tokens against 629 for a human-labelled one, a factor of
+1.68. A token share therefore runs ahead of a page share by construction, and the two are not
+interchangeable — <em>a third of the text</em> and <em>a quarter of the pages</em> describe the same
+measurement.</p>
+<h2>Why the unit decides comparability</h2>
+<p>The length amplification is a property of the corpus, not of the detector. On material that is
+short and roughly uniform in length — comments, reviews, chat messages, support tickets — a
+document is likely to be a single classification window, so the token share and the document
+share converge. That has a consequence worth stating plainly: a share-of-text figure measured on
+short texts is not comparable with one measured on web pages even when the same detector
+produced both, because one of them carries a length multiplier the other cannot. Any comparison
+between a venue's AI share and a web-wide AI share needs both measured the same way, and the
+published web series is in tokens over documents averaging several hundred words.</p>
+<h2>What this does not establish</h2>
+<p>The study's own accuracy evaluation was not read, nor its preselection stage, nor the filter
+audit it releases alongside these numbers; the floor above is derived from the early months of
+the series rather than taken from a reported error rate. The series is a sample of 5,000
+documents per month with published 95 per cent intervals on the AI share, which are not narrow
+in the early years. And the detector's own interface reports a humanisation score per window,
+which implies the vendor models evasion explicitly — none of these figures say anything about
+how text written to defeat the detector is counted.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a share of AI content is quoted, ask whether it is a share of text or a share of items,
+  and whether the two were ever reported together.</li>
+<li>Ask which classes were summed. A three-class labeller summed to two classes is a decision, and
+  the decision should be visible beside the number.</li>
+<li>Check the contribution of the ambiguous class <em>over time</em> before quoting a growth multiple;
+  where it dominates the early end, the multiple is mostly about that class.</li>
+<li>Before comparing two detector readings, compare the length distributions of what was measured.</li>
+<li>Look for a pre-exposure window in any long series. It is the cheapest available estimate of a
+  detector's floor, and it costs nothing because the data are already published.</li>
+</ul>
