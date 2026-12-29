@@ -1,0 +1,75 @@
+<p><img alt="Four panels reading a self-hostable agent workspace's Kubernetes management documentation: three outbound channels with three separate switches, a trial licence under which none of the switches work and the enforcement is refusal to start, a strong set of supply-chain and egress controls underneath, and an enrolment-approval property that changed at a specific server version." loading="lazy" src="/research/img/2026-12-29-turn-off-the-agent.png" style="max-width:100%;height:auto"/></p>
+<p><em>Drawn from the project's own management documentation. The three-channel reading and the trial-versus-paid comparison are assembled from statements the documentation makes in separate sections.</em></p>
+<p>A self-hostable agent workspace — the kind an organisation runs in its own cluster precisely so that
+conversations, files and credentials stay inside it — ships a management agent that is installed by default and
+connects outward to the vendor. The project documents that behaviour in unusual detail: thirty-two thousand
+characters covering when the connection happens, every field that crosses the boundary, exactly which settings
+turn each part off, and what the vendor can and cannot do inside the cluster. Most products in this category
+document none of it. Reading it carefully is worth doing anyway, because the interesting findings are in the
+seams between its sections rather than in any one of them.</p>
+<h2>Three channels, and the obvious switch stops two</h2>
+<p>The install opens three kinds of outbound connection, and nothing ever calls in.</p>
+<p>A <strong>management agent</strong> sends a heartbeat every minute carrying versions, chart versions, container image
+digests, workload replica counts, the last applied database migration and the upgrade state. The <strong>server
+itself</strong> enrols hourly and later checks hourly whether its licence has been renewed, sending the licence token,
+the install's name and address and a random install identifier. And the <strong>agent runtime library</strong> that actually
+executes the workspace's bots sends its own event stream to a third hostname: process start, run requested, run
+started, ended or failed, and which agent framework a bot uses.</p>
+<p>Turning the management agent off with the documented chart value stops the first two. It does <strong>not</strong> stop the
+third, and neither does pressing Disconnect in the admin screen — the documentation says so in as many words.
+The runtime's events need a separate environment variable that appears in a different section of the page.</p>
+<p>That matters because of what those events carry. No conversation content, no prompts, no names: the project is
+specific and credible about this. But each event carries the identifier embedded in the licence key, so the
+vendor can attribute the stream to a customer. An administrator who sets the control they were shown, watches
+the fleet connection go quiet and concludes the install is now silent has in fact stopped two channels of three.</p>
+<h2>On a trial licence, none of the switches work</h2>
+<p>A paid licence keeps every choice on the page. A trial keeps none, and the enforcement is not a policy statement
+but a startup check: fifteen chart values and five server environment variables are pinned to required values,
+and changing any one of them makes either the package manager refuse to install or the server refuse to start,
+naming the setting and the value it needs. The admin screen replaces Stop and Disconnect with a label saying
+reporting is required.</p>
+<p>A trial also sends three categories a paid licence does not: daily usage counts, token counts broken down by
+organisation identifier, provider and model, and health metrics. On a paid licence those arrive only if the
+operator separately installs the upgrade agent. And conversion is not immediate — a trial that becomes paid
+keeps reporting until the server next restarts, which the admin screen states.</p>
+<p><strong>The shape of that is worth naming.</strong> The evaluation period is when an organisation is deciding whether to
+trust a system, and it is also when an evaluator is most likely to point it at real mail, real repositories and
+real tickets. It is the one period in which the organisation has no control over what the software reports. The
+terms of the trial are the consent, and the documentation says plainly that nobody approves anything.</p>
+<p>Three ways out, and each is degraded in a different way. Blocking the vendor at the network does not stop a
+trial — the install runs and keeps retrying, so the operator gets no signal and the vendor sees an absence
+rather than a refusal. Pausing the agent release can take the product down, because servers that restart will
+not come back until it is unpaused. And a trial deployed outside the orchestrator has no agent at all and never
+connects, which means whether a trial reports depends on how it was deployed rather than on its licence.</p>
+<h2>The engineering underneath is strong, and that is the point</h2>
+<p>It would be easy to read the above as carelessness, and the rest of the document says otherwise. The heartbeat's
+fields are a closed schema and the service rejects a heartbeat carrying any field outside it. Commands from the
+vendor are signed, name the specific install, expire, and run once, with executed identifiers retained for a
+week. The desired upgrade state is signed field by field, binds the release manifest by hash so the signature
+stays small, and carries a monotonic counter the agent will not accept a decrease in. Charts are
+signature-verified before an upgrade and again on every pull; unsigned charts are refused. The agent will never
+move to an older release — going back requires a signed rollback. Before any schema-changing upgrade it verifies
+that the backup configuration names the database actually in use, takes a verified backup, and if that check
+fails changes nothing and stops for a human. The metrics collector drops anything off its allowlist and strips
+labels that could identify a person, organisation or tenant, and reads no logs or traces. The agent's private
+key never leaves the cluster, it never reads secrets in the product's namespace, and a support bundle it is
+asked to produce is written to a volume and never uploaded.</p>
+<p>That is a better-than-average egress and supply-chain design. <strong>The gap is not in the mechanism; it is that the
+mechanism's controls are switched off for exactly one licence tier.</strong> Naming that distinction precisely is more
+useful than either praising the design or objecting to the telemetry, because an organisation evaluating this
+needs to know that what it is testing is not what it would run.</p>
+<h2>One property that changed at a version boundary</h2>
+<p>On recent server versions, connecting an install requires an administrator of the licensing organisation to
+approve it once at the vendor's page, using a code that expires after a day. On version 1.2.16 and earlier there
+is no code and no approval step: a valid team licence is accepted immediately and the install connects. The
+documentation states both behaviours and which versions they apply to.</p>
+<p>An estate assembled over time can therefore hold installs on both sides of that line, and nothing in a running
+system distinguishes them except the version number. For anyone auditing what is enrolled, that version is the
+question to ask first.</p>
+<h2>What to take from it</h2>
+<p>Three transferable checks. When a product documents an off switch, count the outbound destinations before
+believing the switch covers them — one switch per hostname is the thing to verify, not one switch per product.
+When a control is conditioned on a licence tier, ask which tier the evaluation runs under, because the answer is
+usually the restricted one. And when a vendor's documentation is this good, read it for the seams rather than
+for the claims: every statement here is accurate, and the findings all live in the relationship between
+statements made several sections apart.</p>
