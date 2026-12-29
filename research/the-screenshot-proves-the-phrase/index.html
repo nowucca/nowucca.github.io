@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The screenshot proves the phrase is there, not that it supports the claim · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1228 · AI&#x27;s effect on people › Human verification of AI output</span>
+  <h1>The screenshot proves the phrase is there, not that it supports the claim</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-21</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://github.com/dvelton/eyeball" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">verification</span><span class="tag">agent-skills</span><span class="tag">provenance</span><span class="tag">claim-checking</span><span class="tag">test-oracles</span></div>
+</header>
+<article class="article"><p><img alt="Six panels: the skill's five-step workflow, a two-column split of what the search decides versus what the model still decides, the not-found path that notes rather than blocks, the limits the project publishes, the host article's six skills of which four have no content, and the permissions sentence worth keeping" loading="lazy" src="/research/img/2026-12-29-the-screenshot-proves-the-phrase.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the skill's own instruction file and README, and from the vendor article that linked it, 2026-12-29.</em></p>
+<p>A vendor article rounds up agent skills its own staff use, and one of the six
+links a working repository. That one is worth reading on its own, because it
+takes a real run at the hardest problem in this area — how a reader checks
+whether a model's citation of a document is real — and the way it falls short is
+more instructive than the way it succeeds.</p>
+<h2>The mechanism</h2>
+<p>The skill analyses a document and produces a Word file in which every factual
+assertion sits above a screenshot of the source, with the cited text highlighted.</p>
+<p>The workflow is five steps and the order is load-bearing. Extract the source's
+full text and read it before writing anything. Write the analysis citing section
+and page numbers taken from that text. For each claim emit <em>anchors</em> — verbatim
+phrases from the source. Search the rendered source for each anchor, screenshot
+the match, highlight it. Interleave analysis and screenshots in the delivered
+document.</p>
+<p>Step four is the good idea. <strong>The model cannot satisfy it by writing a convincing
+quotation.</strong> The anchor string either occurs in the rendered page or it does not,
+and that question is settled by a search rather than by a model. A fabricated
+citation fails mechanically. The repository's own framing of why screenshots
+rather than quoted text is exactly right: quoted text is cheap to fabricate and a
+rendered region with its surrounding context is not.</p>
+<p>This is the move that matters — taking a judgement off the model and handing it
+to something decidable — and the skill makes it cleanly.</p>
+<h2>What the search decides, and what it does not</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>decided by the search</th>
+<th>still decided by the model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the phrase occurs in the source</td>
+<td>the phrase is the <em>right</em> phrase</td>
+</tr>
+<tr>
+<td>it occurs on the cited page</td>
+<td>it <em>supports</em> the assertion beside it</td>
+</tr>
+<tr>
+<td>the screenshot shows that region</td>
+<td>the assertion is a fair reading</td>
+</tr>
+</tbody>
+</table></div>
+<p>The anchor and the claim are produced by the same model in the same pass.
+<strong>Existence is verified; relevance is asserted.</strong> A reader presented with a
+highlighted screenshot beneath a sentence has been shown that the quoted words
+exist somewhere on that page — which is a real guarantee, and is not the thing
+they were worried about.</p>
+<p>The skill file knows this, and that is its most impressive feature. Its longest
+section is about choosing anchors, with worked wrong-and-right pairs: a generic
+topic label that matches throughout a contract is wrong; the specific language
+that carries the claim, plus a section number for precision, is right. Its
+closing self-check asks whether each anchor <em>directly supports</em> the claim rather
+than merely relating to the same topic, and whether, when a screenshot does not
+match the analysis, the analysis or the anchor is the thing that is wrong.</p>
+<p>Every one of those is a question only a person — or the same model, asked again —
+can answer. The tool's automated half cannot reach them, and the instruction file
+responds by writing them down for a human. That is the honest design, and it
+means the artifact is a <em>presentation</em> mechanism for verification rather than a
+verification mechanism.</p>
+<h2>The not-found path notes rather than stops</h2>
+<p>When an anchor is not found, the output document records that it was not found —
+and is still produced and delivered.</p>
+<p>So the single event that would flag a possibly fabricated citation arrives as a
+line inside a finished Word file, in the same document as everything that did
+verify, with nothing refusing to build. Surfacing <em>could not verify</em> instead of
+silently passing is right and is rarer than it should be. Acting on it is left
+entirely to whoever opens the file, and a note in a delivered deliverable is the
+weakest place in the pipeline to put a signal of that importance.</p>
+<p>The equivalent question for anyone adopting this: is there a configuration in
+which a missing anchor stops the build? Nothing in the published documentation offers one.</p>
+<h2>The limits the project publishes itself</h2>
+<p>Matching is plain string search, and unusual encoding, ligatures or non-standard
+characters can miss. Web pages are rendered to PDF before searching, so the page
+numbers in the citation may differ from the ones a reader sees in a browser.
+Dense multi-column layouts and small text produce less readable screenshots. Word
+sources need Word or LibreOffice installed; PDFs and web pages do not.</p>
+<p>Publishing that list is the strongest available evidence that the limits were
+mapped rather than assumed, and it should count in the project's favour. The
+page-number caveat is the sharpest of them, and it is a quiet one: in the web
+case the citation points at a rendering that the reader of the original document
+never sees, so a reader who goes to check page eleven in their browser is
+checking a different page eleven.</p>
+<h2>The article it arrived in</h2>
+<p>Six skills are described. <strong>Two have content you can read: one repository, and
+one published inline as the article's own teaching example. The other four — the
+actual staff workflows the piece is about — are described with no file, no link
+and no code.</strong></p>
+<p>So the skills you can inspect are not the skills the headline is about.</p>
+<p>And the headline says these are used every day. The body contains no survey, no
+telemetry, no period, no frequency and no count of anything. Five people, four
+workflows, a reading time and a required tool version are the only numbers in it.
+<em>Every day</em> is a characterisation, not a measurement, and nothing published
+distinguishes a daily habit from a thing someone built once.</p>
+<p>The build-your-own half is genuinely concrete by contrast — three locations for a
+skill file, the two frontmatter fields, a reload command, slash invocation, and
+how to share a folder with a team — and it is the part of the article that would
+survive being tested.</p>
+<h2>One line worth keeping</h2>
+<p>Instructions do not grant or restrict permissions; use the permission settings in
+your tools to limit what a skill can do.</p>
+<p>That is a plain statement, from the vendor shipping the format, that a skill file
+is not a security boundary. It is the most load-bearing sentence on the page, and
+it is not in the headline.</p>
+<h2>Review checklist</h2>
+<p>For any artifact that claims to let you verify a model's use of a source:</p>
+<ol>
+<li><strong>What exactly does the automated step decide?</strong> Separate existence from
+   relevance. Most citation tooling proves the first and is read as proving the
+   second.</li>
+<li><strong>Who chose the evidence?</strong> If the same model produced both the claim and the
+   thing offered as proof of it, the proof is downstream of the claim.</li>
+<li><strong>What happens when verification fails — a note, a warning, or a stop?</strong> A
+   failure recorded inside the deliverable is the weakest of the three.</li>
+<li><strong>Does the citation point at the artefact the reader will open?</strong> Page numbers
+   from a re-rendering are not page numbers in the original.</li>
+<li><strong>Are the limits published?</strong> A tool with no documented failure list has an
+   unmeasured one, not an empty one.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The tool script, the setup scripts, the sample output image, the repository's
+history, and the sibling article the piece links on building skills. Nothing
+above rests on any of them. Nothing was cloned, installed, built or executed, no
+dependency was fetched and no document was processed; the skill file and its README
+were taken as text.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t7)"><a class="to" href="/research/every-rule-cites-its-timestamp/">Every proposed rule cites the second of video that produced it</a><span class="label">R815 · AI&#x27;s effect on people</span><span class="why">the same design instinct - every claim carries a pointer back into the source that produced it - and the same unanswered half, whether the pointer supports the claim or merely sits near it</span></li><li style="--c:var(--t3)"><a class="to" href="/research/two-verification-instruments/">Two verification instruments, each blind to what the other finds</a><span class="label">R889 · AI-built software and its verification</span><span class="why">two instruments each blind to what the other finds, which is the same split between a search that decides existence and a reader who must decide relevance</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-proof-is-checkable/">The proof is checkable and the argument is not public</a><span class="label">R848 · AI&#x27;s effect on people</span><span class="why">a verification artifact whose checkable half and whose arguable half were separated and named, which is the distinction at work in the other</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-merge-gate-whose-settings-the-change-cannot-read/">A merge gate whose settings the change is not allowed to read</a><span class="label">R1225 · AI-built software and its verification</span><span class="why">a check that reports could-not-verify rather than silently passing and then does not block on it, one in a merge gate and one in a citation tool</span></li></ul><p><a href="/research/map/#R1228">See R1228 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
