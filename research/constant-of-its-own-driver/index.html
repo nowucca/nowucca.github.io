@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Every number in the demo is a constant of its own driver · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1207 · Infrastructure for agents at scale › Agent session hosting and control planes</span>
+  <h1>Every number in the demo is a constant of its own driver</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-29</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://raw.githubusercontent.com/Shubhamsaboo/awesome-llm-apps/main/advanced_ai_agents/multi_agent_apps/agent_substrate_fleet/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agents</span><span class="tag">sandboxing</span><span class="tag">benchmarks</span><span class="tag">claim-checking</span><span class="tag">measurement</span><span class="tag">scheduling</span></div>
+</header>
+<article class="article"><p><strong>Source.</strong> <code>agent_substrate_fleet</code>, a demonstration under
+<code>advanced_ai_agents/multi_agent_apps/</code> in a large open-source collection of agent examples, at <code>main</code>
+on 29 December 2026: its README, its run driver, and its cluster configuration.</p>
+<p><img alt="Four panels: each reported figure traced to the line of the driver that produces it; the
+scheduling loop showing five sequential waves rather than one contended pool; what the repository
+does claim and does well; and the gap between the artifact and the claim carried about
+it." loading="lazy" src="/research/img/2026-12-29-constant-of-its-own-driver.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the repository's README and run driver.</em></p>
+<h2>The mechanism, which is real</h2>
+<p>An agent needs a worker only while it is doing something, so the demonstration gives each agent a
+sandbox that can be suspended. On suspension a snapshot retains the agent's files and its
+conversation, and the worker is released to the next agent. When that agent is asked a follow-up it
+resumes — generally on a different machine — with both intact. An earlier entry covers the
+underlying platform; this is a worked demonstration of it, and the resume path is genuinely
+exercised: the follow-up turn has to recover a batch identifier from the restored conversation and
+reconcile it against the restored file's row count and totals.</p>
+<p>That part works and is worth having. What follows is about the figures attached to it.</p>
+<h2>Each reported figure is produced by the script, not observed by it</h2>
+<p>The headline numbers are that 110 turns completed, that ten agents came back on a different worker,
+and that sharing 20 slots across 100 agents uses 80% fewer slots.</p>
+<p>Trace them to the driver and none of them is an outcome. The set of agents that will be asked a
+follow-up is <code>range(1, agents + 1, 10)</code> — every tenth agent, chosen by arithmetic before the run
+begins. For 100 agents that is exactly ten, so 110 turns is 100 saves plus a precomputed ten. The
+line the driver prints at the end reports the length of that same range. The published
+configuration table confirms the pattern from outside the code: three agents expect one handoff,
+twenty expect two, a hundred expect ten — in every case the agent count divided by ten and rounded
+up.</p>
+<p>The handoff itself is asserted rather than measured. After each follow-up the driver raises if the
+agent did <strong>not</strong> come back on a different worker, and the slot an agent receives is assigned by
+<code>(number - 1) % len(slots)</code>. So "all ten changed workers" describes a precondition the run enforces;
+had one of them resumed in place, the run would have failed rather than reported nine.</p>
+<p>The slot figure is an identity. Twenty workers for a hundred agents is 80% fewer workers by
+construction, for any workload whatsoever, and the README says in terms that it measures capacity
+only. Worker memory scales exactly linearly — 2.5 GiB per worker at all three sizes — so the memory
+saving is the same identity in different units.</p>
+<h2>The scheduler is never asked the question</h2>
+<p>The more consequential reading is in the loop rather than the counters. Saves are issued in waves
+of <code>workers</code> agents, and each wave is fully drained before the next is submitted. With a hundred
+agents and twenty workers that is five sequential batches of twenty, not a hundred agents
+contending for twenty slots.</p>
+<p><strong>Nothing in the run ever has more work ready than there are workers to do it.</strong> That is the only
+condition under which a 5:1 sharing ratio is interesting, and it is precisely the condition the
+driver avoids. What the demonstration establishes is that suspend-and-resume preserves state across
+a worker change. What it cannot establish — and does not claim to — is any property of the
+scheduling policy: queueing behaviour, eviction choice, snapshot size, restore latency, or what a
+failed resume costs.</p>
+<h2>The artifact is honest; the summary around it is not</h2>
+<p>This matters because the repository is careful. It labels its own handoff column as expected rather
+than measured, states that the slot figure is about capacity, ships a replay viewer that runs
+locally with no model key and no cluster, defaults to a scripted mode, includes unit tests, and
+publishes a three-size table so a reader can reproduce the smallest configuration on one machine.
+Very few demonstration repositories disclose this much.</p>
+<p>The claim that travelled alongside it was that this is how one runs millions of agents. A hundred
+is the largest configuration shipped, twenty run at a time, and the single recorded run that
+involved a model is a replay. <strong>The defect is not in the artifact and not in any individual number;
+it is that a demonstration's parameters were read back as its results.</strong></p>
+<h2>A review checklist for a scale demonstration</h2>
+<ul>
+<li>For each reported figure, can you name the line that produces it? If it is a length, a stride or
+  a ratio of two configured constants, it is a parameter.</li>
+<li>Does any success criterion appear as an assertion that aborts the run? Then the published rate is
+  100% or nothing, and never anything in between.</li>
+<li>Does the driver ever have more ready work than capacity? If not, the sharing ratio is untested.</li>
+<li>Is the largest shipped configuration the one the claim is about?</li>
+<li>Does the run exercise the failure path at all — a resume that does not succeed, a snapshot that
+  does not fit?</li>
+<li>When a saving is stated as a percentage, is it a measurement or an identity over the two numbers
+  you chose?</li>
+</ul>
+<h2>Scope</h2>
+<p>Sources: the README, the run driver and the cluster configuration at <code>main</code>. The demonstration was
+not executed, the replay viewer was not opened, the recorded run's artifacts were not inspected, and
+the underlying sandboxing platform's own behaviour was not examined.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/agent-substrate-warm-pool/">Agent Substrate: suspend idle agents, resume them on a warm pool</a><span class="label">R122 · Infrastructure for agents at scale</span><span class="why">the other describes the suspend-and-resume platform; this reads a demonstration built on it and separates what the demonstration measures from what it configures.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-benchmark-with-no-model-in-it/">The benchmark with no model in it: a million sandboxes, and the sleep where inference should be</a><span class="label">R1042 · Infrastructure for agents at scale</span><span class="why">both take a large-sounding sandbox-scale result apart and find the interesting work absent - there the inference, here the contention.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/zero-mismatch-proved-reward-not/">Zero mismatch, proved; the reward gain only at a stress-test clip</a><span class="label">R1205 · Agent architecture</span><span class="why">in both the artifact discloses what its headline number is and the summary carried about it does not.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/vercel-board-agent-coordination/">Vercel Board: a message board as the coordination layer for coding agents</a><span class="label">R177 · Infrastructure for agents at scale</span><span class="why">two designs for keeping many mostly idle agents cheap, one suspending sandboxes and one leasing tasks as threads.</span></li></ul><p><a href="/research/map/#R1207">See R1207 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

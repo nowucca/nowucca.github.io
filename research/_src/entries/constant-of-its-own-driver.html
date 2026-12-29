@@ -1,0 +1,73 @@
+<p><strong>Source.</strong> <code>agent_substrate_fleet</code>, a demonstration under
+<code>advanced_ai_agents/multi_agent_apps/</code> in a large open-source collection of agent examples, at <code>main</code>
+on 29 December 2026: its README, its run driver, and its cluster configuration.</p>
+<p><img alt="Four panels: each reported figure traced to the line of the driver that produces it; the
+scheduling loop showing five sequential waves rather than one contended pool; what the repository
+does claim and does well; and the gap between the artifact and the claim carried about
+it." loading="lazy" src="/research/img/2026-12-29-constant-of-its-own-driver.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the repository's README and run driver.</em></p>
+<h2>The mechanism, which is real</h2>
+<p>An agent needs a worker only while it is doing something, so the demonstration gives each agent a
+sandbox that can be suspended. On suspension a snapshot retains the agent's files and its
+conversation, and the worker is released to the next agent. When that agent is asked a follow-up it
+resumes — generally on a different machine — with both intact. An earlier entry covers the
+underlying platform; this is a worked demonstration of it, and the resume path is genuinely
+exercised: the follow-up turn has to recover a batch identifier from the restored conversation and
+reconcile it against the restored file's row count and totals.</p>
+<p>That part works and is worth having. What follows is about the figures attached to it.</p>
+<h2>Each reported figure is produced by the script, not observed by it</h2>
+<p>The headline numbers are that 110 turns completed, that ten agents came back on a different worker,
+and that sharing 20 slots across 100 agents uses 80% fewer slots.</p>
+<p>Trace them to the driver and none of them is an outcome. The set of agents that will be asked a
+follow-up is <code>range(1, agents + 1, 10)</code> — every tenth agent, chosen by arithmetic before the run
+begins. For 100 agents that is exactly ten, so 110 turns is 100 saves plus a precomputed ten. The
+line the driver prints at the end reports the length of that same range. The published
+configuration table confirms the pattern from outside the code: three agents expect one handoff,
+twenty expect two, a hundred expect ten — in every case the agent count divided by ten and rounded
+up.</p>
+<p>The handoff itself is asserted rather than measured. After each follow-up the driver raises if the
+agent did <strong>not</strong> come back on a different worker, and the slot an agent receives is assigned by
+<code>(number - 1) % len(slots)</code>. So "all ten changed workers" describes a precondition the run enforces;
+had one of them resumed in place, the run would have failed rather than reported nine.</p>
+<p>The slot figure is an identity. Twenty workers for a hundred agents is 80% fewer workers by
+construction, for any workload whatsoever, and the README says in terms that it measures capacity
+only. Worker memory scales exactly linearly — 2.5 GiB per worker at all three sizes — so the memory
+saving is the same identity in different units.</p>
+<h2>The scheduler is never asked the question</h2>
+<p>The more consequential reading is in the loop rather than the counters. Saves are issued in waves
+of <code>workers</code> agents, and each wave is fully drained before the next is submitted. With a hundred
+agents and twenty workers that is five sequential batches of twenty, not a hundred agents
+contending for twenty slots.</p>
+<p><strong>Nothing in the run ever has more work ready than there are workers to do it.</strong> That is the only
+condition under which a 5:1 sharing ratio is interesting, and it is precisely the condition the
+driver avoids. What the demonstration establishes is that suspend-and-resume preserves state across
+a worker change. What it cannot establish — and does not claim to — is any property of the
+scheduling policy: queueing behaviour, eviction choice, snapshot size, restore latency, or what a
+failed resume costs.</p>
+<h2>The artifact is honest; the summary around it is not</h2>
+<p>This matters because the repository is careful. It labels its own handoff column as expected rather
+than measured, states that the slot figure is about capacity, ships a replay viewer that runs
+locally with no model key and no cluster, defaults to a scripted mode, includes unit tests, and
+publishes a three-size table so a reader can reproduce the smallest configuration on one machine.
+Very few demonstration repositories disclose this much.</p>
+<p>The claim that travelled alongside it was that this is how one runs millions of agents. A hundred
+is the largest configuration shipped, twenty run at a time, and the single recorded run that
+involved a model is a replay. <strong>The defect is not in the artifact and not in any individual number;
+it is that a demonstration's parameters were read back as its results.</strong></p>
+<h2>A review checklist for a scale demonstration</h2>
+<ul>
+<li>For each reported figure, can you name the line that produces it? If it is a length, a stride or
+  a ratio of two configured constants, it is a parameter.</li>
+<li>Does any success criterion appear as an assertion that aborts the run? Then the published rate is
+  100% or nothing, and never anything in between.</li>
+<li>Does the driver ever have more ready work than capacity? If not, the sharing ratio is untested.</li>
+<li>Is the largest shipped configuration the one the claim is about?</li>
+<li>Does the run exercise the failure path at all — a resume that does not succeed, a snapshot that
+  does not fit?</li>
+<li>When a saving is stated as a percentage, is it a measurement or an identity over the two numbers
+  you chose?</li>
+</ul>
+<h2>Scope</h2>
+<p>Sources: the README, the run driver and the cluster configuration at <code>main</code>. The demonstration was
+not executed, the replay viewer was not opened, the recorded run's artifacts were not inspected, and
+the underlying sandboxing platform's own behaviour was not examined.</p>
