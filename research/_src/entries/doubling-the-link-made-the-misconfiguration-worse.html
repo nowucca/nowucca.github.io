@@ -1,0 +1,107 @@
+<p>A training framework shipped activation offloading: park the tensors autograd is holding for the
+backward pass in pinned host memory while they sit idle, and bring them back just before backward
+reads them. You pay bandwidth on the CPU-GPU link instead of FLOPs, and if the copies hide behind
+compute the memory is almost free. The engineering post describing it, published 2026-12-17, is
+unusually complete — timings, hook ordering, a pinned-buffer pool, numerics, and a benchmark table
+that compares the new policy against four alternatives.</p>
+<p>Buried in it is a bandwidth subsection that deserves to be read as bandwidth rather than as the
+percentages it is reported in. Doing that reverses which of the two machines is hurt more by the
+same mistake.</p>
+<p><img alt="A table of published NUMA and offload bandwidth figures for two GPU server generations, the same figures converted to absolute bandwidth, and two arithmetic readings of the published benchmark table" loading="lazy" src="/research/img/2026-12-29-doubling-the-link.png" style="max-width:100%;height:auto"/></p>
+<p><em>From the engineering post's own published figures.</em></p>
+<h2>The mechanism, briefly</h2>
+<p>Offloading works through saved-tensor hooks. When autograd stashes a tensor during forward, a copy
+is queued on a dedicated offload stream; when the next transformer block's forward returns, the
+GPU copies are dropped. In backward, a reload trigger fires one block ahead, so the copies overlap
+a backward pass that runs roughly twice as long as the corresponding forward. The copies run on the
+GPU's copy engines rather than its SMs, as flat byte-range transfers to a pinned host buffer, so
+they take no compute away — they cost link bandwidth and a little HBM bandwidth.</p>
+<p>Two things make that correct rather than merely fast. All waits are GPU-side events between
+streams, so the launching CPU never blocks and stays ahead of the device. And there is one stream
+per direction, because the link is full duplex, so one microbatch's offloads can proceed while
+another's reloads do.</p>
+<p>Offloading is configured as part of the recomputation policy, which is the right place for it: for
+every region the policy keeps, the choice is GPU or CPU, and anything recomputed is never stashed
+and so never offloaded. A short exclusion list is worth noting — parameters are never offloaded
+(the module holds them anyway, and under sharded data parallelism the copy would race with
+resharding), nor are storages shared with the model part's input, nor storages under 1 MiB.</p>
+<h2>The bandwidth, read as bandwidth</h2>
+<p>On both server generations each host CPU is attached to two GPUs over a direct link. Pinned memory
+lands on whichever node the allocating thread happened to be running on, so without explicit
+binding a rank's host buffer can sit on the wrong CPU. The post measures the penalty with 1 GiB
+pinned copies on idle hosts, the same script on both machines, and reports it as a loss: about 40%
+on the older generation, about 90% on the newer.</p>
+<p>Elsewhere it publishes the rates those offloads actually achieve during training: roughly 180 GB/s
+per GPU on the older part without pipeline parallelism and roughly 370 GB/s on the newer, falling
+to roughly 85 and 210 GB/s under pipeline parallelism, where one microbatch's offloads share the
+link with another's reloads. The newer generation roughly doubles every local case.</p>
+<p>Apply each machine's own ratio to its own rate and the picture changes. The older part's remote
+case leaves about 108 GB/s; the newer part's leaves about 37 GB/s. <strong>The faster machine, bound
+wrongly, is roughly a third as fast as the slower machine bound wrongly</strong> — not merely failing to
+realise its advantage, but absolutely slower at the one operation the upgrade was bought for. Under
+pipeline parallelism the comparison is about 51 against 21 GB/s, the same direction.</p>
+<p>That composition is this reading's step, not the authors': the ratios come from an idle-host
+microbenchmark and the rates from training runs, and the two need not combine exactly. But the
+direction does not depend on the exact figures, because it follows from the structure of the
+reporting. A penalty expressed as a percentage of a bigger number is a bigger penalty, and the
+percentage here is larger on the bigger number.</p>
+<p>The operational consequence is specific. A team whose pinned memory was never bound, and which
+never noticed because a 40% haircut on an already-fast link still hid behind compute, does not
+discover the problem on upgrade — it discovers a regression. The fix in the post is one line of
+process placement, applied before anything allocates pinned memory, which is the detail that
+matters: binding after the first pinned allocation is too late.</p>
+<h2>Two readings the benchmark table invites</h2>
+<p><strong>The runner-up policy fits by two gigabytes.</strong> At 16K tokens per GPU the post compares the new
+recipe against four recomputation-only policies on a 276.6 GiB part. The recipe peaks at 228.3 GiB.
+The best alternative peaks at 270.8 GiB as the framework counts it, which the post notes is
+274.5 GiB as the driver sees it — a margin of 2.1 GiB, or 0.8% from failure. It is reported as
+fitting, and it does; it is not a configuration anyone would ship. The third and fourth policies
+leave 21.6 GiB and are 6.5-6.7% slower.</p>
+<p><strong>The memory-for-throughput trade is not linear, and only the marginal rate is useful.</strong> On the
+smaller dense model the post gives three points: offloading block inputs and the attention regions
+frees 8.4 GiB at no measurable cost; adding one more tensor per block frees about 15.2 GiB and
+costs 8.9% throughput; offloading everything the save regions retain frees 22.1 GiB and costs 29%.
+Divide the increments. The first 8.4 GiB are free. The next 6.8 GiB cost 8.9%, or 0.76 GiB per
+point of throughput. The next 6.9 GiB cost a further 20.1%, or 0.34 GiB per point. The marginal
+rate halves at each step, which is exactly what should happen once the copies stop fitting behind
+the available compute — and it is the number to plan with, not the total.</p>
+<p>A third reading settles why recomputing more cannot substitute. Block-level recomputation always
+has to stash each block's input, because that is where the backward replay starts. On the large
+model that is 62 layers of about 512 MiB, roughly 31 GiB, immovable under any recomputation policy.
+At 32K tokens per GPU no recomputation-only policy fits on either machine, including full
+recomputation, and offloading is the only thing that can move that floor. So offloading's value
+there is binary rather than fractional: it is not a few per cent, it is whether the job runs.</p>
+<h2>What the post is careful about, and what a reader should not import</h2>
+<p>The single-GPU numbers come from a simulated 64-GPU job: the full per-GPU computation without real
+communication, while the offload copies still cross the real link. The post says so, and it does
+not attribute to offloading the separate fourfold speedup it references, which was measured on 64
+real GPUs with real communication and with offloading only one of several optimisations. Those are
+different measurements and the post keeps them apart; a summary that places them next to each other
+will not.</p>
+<p>Two honest disclosures are worth crediting. An early prototype on an older part lost about 25% of
+throughput because a few-kilobyte metadata copy queued behind a full activation reload on a shared
+copy engine — a latency-sensitive small transfer stuck behind a bulk one. The fix relies on an
+ordering guarantee in autograd rather than on explicit sequencing, and the post notes that the
+newer copy engines did not serialise those copies in its own measurements, so the ordering is
+defensive rather than load-bearing there. Separately, offloading is bitwise identical to not
+offloading across several model families, but the optional FP8 activation storage does change
+numerics, is chosen per region, and the evidence for it is described as small-scale tests in which
+feed-forward regions tracked the baseline closely and attention regions were less forgiving. The
+41% throughput gain reported for FP8 storage is on a third hardware generation and a different
+model, and should not be carried over to the two machines the rest of the post measures.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a penalty is reported as a percentage, convert it to the underlying unit before comparing
+  across configurations. A larger percentage of a larger number can be absolutely worse even where
+  the system is nominally faster.</li>
+<li>Ask what a hardware upgrade does to your existing misconfigurations, not only to your correct
+  ones. Headroom that was hiding a defect can shrink as the component it hid behind gets faster.</li>
+<li>Placement instructions that must run before the first allocation are a class of their own. Check
+  whether the binding happens before anything allocates, not merely somewhere during startup.</li>
+<li>For any benchmark table, compute each row's margin against the real limit. A policy that fits by
+  under a per cent is a data point, not an option.</li>
+<li>For any memory-for-speed curve, divide the increments rather than the totals. The marginal rate
+  is what a capacity plan needs.</li>
+<li>Where a document reports both an isolated measurement and a headline end-to-end result, check
+  which one each claim belongs to before quoting either.</li>
+</ul>

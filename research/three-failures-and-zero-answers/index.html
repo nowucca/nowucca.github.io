@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Three failures and zero answers: a 53% energy saving that is the same fact in joules · Research</title>
+<title>Four failures and zero answers: a 53% energy saving that is the same fact in joules · Research</title>
 <meta name="description" content="">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <link rel="stylesheet" href="/library/style.css">
@@ -14,7 +14,7 @@
 <nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
 <header class="masthead">
   <span class="label">R1187 · Infrastructure for agents at scale › Local AI: models on your own hardware</span>
-  <h1>Three failures and zero answers: a 53% energy saving that is the same fact in joules</h1>
+  <h1>Four failures and zero answers: a 53% energy saving that is the same fact in joules</h1>
   <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2026-12-28</span></div>
   <p><a href="https://github.com/nexuslaboolab/ep01-rx9060xt-16gb-nvidia-dory2-cascade3-bench" rel="noopener">Read the original</a></p>
   
@@ -38,8 +38,11 @@ is graded by executing a unit-test harness against the returned class, which is 
 1,024 and 2,048. The repository is MIT-licensed for its own scripts, prompts, configs and result
 summaries, and ships the prompt file, the grader and three results files.</p>
 <h2>What "failed" means here</h2>
-<p>In the unguarded run, three tasks fail and two pass. The per-task records say why, and it is not
-what a pass rate implies.</p>
+<p>In the unguarded run at the officially recommended temperature of 1.0 (2 of 5, 25.7 kJ, in the
+second results file), three tasks fail and two pass. The per-task records say why, and it is not
+what a pass rate implies. The run behind the headline's 31.2 kJ is a different one, the first-round
+raw run, which scores 1 of 5: there four tasks fail, every one with <code>finish_reason: length</code> and
+<code>answer_chars: 0</code>, and only the field extraction passes.</p>
 <p>All three failures have <code>finish_reason: length</code> and <code>answer_chars: 0</code>. The model spent its entire
 budget inside the reasoning trace — 8,490, 3,048 and 3,443 characters of it — and was cut off
 before emitting any answer at all. <strong>Nothing was graded as wrong, because nothing was produced to
@@ -64,7 +67,7 @@ mode the grader tests for except the values themselves.</p>
 <p>In this data it removes nothing, because that task had already passed unguarded, and its answer is
 93 characters long in the raw run and 93 characters long in every guarded run. The stage is inert
 here and would be decisive if the task ever failed on formatting.</p>
-<p>The deeper problem is that <strong>no run isolates either stage</strong>. All six guarded configurations apply
+<p>The deeper problem is that <strong>no run isolates either stage</strong>. All five guarded configurations apply
 both flags. There is no reasoning-budget-only row and no schema-only row, so the attribution
 between them rests on reading the per-task records rather than on the experiment design. Those
 records point one way — every raw failure was a cap hit, none was a malformed answer — but one
@@ -109,8 +112,8 @@ substring <code>-mtime -7</code>.</p>
 <code>-newermt "7 days ago"</code> is exact. The repository's README discloses that one configuration produced
 the <code>-newermt</code> form, graded it as a failure, and said so in the results table — an honest
 disclosure that happens to document a grader preferring the less precise of two correct answers.
-That task fails in four of the six guarded runs and is the only task that behaves like a
-discriminator; the other four either always pass under the budget or never did anything else.</p>
+That task fails in three of the five guarded runs, the most of any task; the Python task fails in
+two, and the other three pass in every guarded run.</p>
 <p>This is the ordinary hazard of substring grading, and it is the reason the Python task is the most
 informative of the five: it is the only one where the answer is executed against assertions rather
 than matched against a string someone expected to see.</p>
