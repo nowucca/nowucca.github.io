@@ -1,0 +1,62 @@
+<p><img alt="Five panels reading a looped-vision-model paper against its own tables: the one-pass ConvNet already beating the best looped Transformer, every looped configuration sitting behind a shipped ConvNeXt V2 on FLOPs, the pass count saturating after one step and dipping at five, the generation result reading as layout tolerance rather than convolution over attention, and a public repository whose notice says its code is not to be shared." loading="lazy" src="/research/img/2026-12-29-the-unlooped-baseline.png" style="max-width:100%;height:auto"/></p>
+<p><em>Drawn from Tables 3, 6 and 8 of the paper, its project page and the repository's own notices. The Pareto comparisons, the marginal pass costs and the parameter-for-accuracy price are computed; nothing was cloned or executed.</em></p>
+<p>A group at Johns Hopkins has published a careful study of <strong>looped vision models</strong> — networks that learn a small set
+of blocks and apply each of them several times, so that effective depth stops being tied to parameter count. The
+paper (arXiv 2612.37755, 22 December 2026) asks whether looped vision needs self-attention and answers no: at
+matched parameters, their looped ConvNeXt beats the looped Vision Transformers they train, in supervised
+recognition, in DINO self-supervision and in class-conditional image generation. The headline is that
+ConvNeXt V2-Tiny's eighteen blocks become ten learned blocks reused to the same unfolded depth, 28.64M parameters
+down to 11.87M at an unchanged 4.46 GFLOPs per image.</p>
+<p>The work is unusually well instrumented. Separate models are trained for every pass count rather than one model
+evaluated at several depths; parameter counts within each comparison pair differ by under six per cent; the
+generation half runs the comparison twice, on two different spatial layouts, with the same seed and data order
+inside each pair; and when a run diverged the paper says so and says what was changed to restart it. Several of
+the costs below are reported by the authors themselves.</p>
+<h2>Reading the comparison on the axis the title does not name</h2>
+<p>The title says <em>parameter-matched</em>, and that qualifier carries the whole result. Read the same tables on accuracy
+at a <strong>compute</strong> budget rather than at a parameter budget and the ordering reverses: all thirteen looped
+configurations in the paper's own appendix table are beaten on accuracy by a ConvNeXt V2 that was already
+published and that uses fewer FLOPs. ConvNeXt V2-Tiny on its own — 28.64M parameters, 4.46 GFLOPs, 83.0% — beats
+nine of them. The paper does not claim otherwise, and for two of its four matched pairs it states the cost plainly:
+8.0 and 3.3 times the FLOPs buy 0.17 and 0.19 points. What the recomputation adds is the price of the headline at
+identical compute: 58.6 per cent fewer parameters than Tiny, both models at 4.46 GFLOPs, costs 2.05 points of
+top-1 accuracy. Looping here buys parameter count with compute, never the other way round.</p>
+<h2>The comparison is decided before any looping happens</h2>
+<p>The appendix sweep trains six models at an identical 11.87M parameters, LC-U1 through LC-U6, differing only in how
+many times each block is applied. LC-U1 applies each block once — nothing is looped — and reaches <strong>79.62% at
+2.58 GFLOPs</strong>. The paper's strongest looped Vision Transformer reaches <strong>79.50% at 10.11 GFLOPs</strong>, nearly four times
+the compute. The convolutional side wins before its central mechanism is switched on.</p>
+<p>Looping is in fact worth considerably more to the Transformer: six passes lift ViT-5 by 4.15 points where they lift
+the ConvNet by 1.93. The Transformer gains more than twice as much and still finishes below the ConvNet's starting
+point. That is a sharper statement of the paper's thesis than the parameter-matched framing, and it belongs to the
+convolutional prior rather than to the loop.</p>
+<h2>The loop saturates after a single extra pass, and the series is not monotonic</h2>
+<p>Each additional pass costs a constant 2.39 GFLOPs. Going from one pass to two buys 1.39 points — <strong>72 per cent of
+the entire 1.93-point gain</strong>. The remaining four passes buy 0.54 between them, and one of them is negative: five
+passes score 81.46%, below the 81.53% of four. The write-up compares four passes against six and reports the
+0.02-point difference as evidence that four is enough; the five-pass dip sits between those two rows in the same
+table and goes unmentioned. The conclusion is unaffected and the honest reading is still <em>stop at four</em>, but a
+non-monotonic series is a fact about the training noise floor that a reader choosing a pass count would want.</p>
+<h2>In generation, the result is layout tolerance rather than convolution over attention</h2>
+<p>The generation half is the most interesting part and the one most easily misread. On a single flat grid, where
+both denoisers are expensive and directly comparable, the Transformer leads all four published comparisons,
+narrowly — the paper's own caption says so. Move the loop to a coarse grid in an hourglass layout and the cost of
+both models falls by roughly a factor of four, at which point the convolutional model <strong>improves</strong> (unguided FID
+22.34 to 18.93) while the Transformer <strong>degrades</strong> (21.86 to 24.85). The gap the headline reports is a measurement
+of that asymmetry, not of the backbone. Worth noting too that the quoted 3.80-against-4.67 pair is not matched:
+3.80 is the convolutional model at three blocks, 4.67 the Transformer at six. Like for like the numbers are 3.80
+to 4.91 and 3.82 to 4.67, so the conclusion survives intact.</p>
+<h2>The released code says it is not released</h2>
+<p>The repository is public, carries 41 stars and 3 forks, and its README opens with a clone-and-install block and
+links downloadable weights. Two directories below the root, a notice file states that the authors' own code, the
+weights and the figures have no licence yet, that this is an early copy for use inside the lab, and that none of it
+should be shared outside it. The root README says nothing about licensing and the hosting platform detects none.
+A reader who follows the install instructions ends up with material the authors have asked not to be circulated —
+almost certainly a placement accident rather than a position, but one that only a reader who went looking would
+find.</p>
+<h2>What to take from it</h2>
+<p>Three things transfer beyond vision backbones. A comparison qualified on one axis should be recomputed on the axis
+the reader actually budgets, because a frontier can reverse completely without anybody being wrong. A sweep's
+reported endpoints should be checked against its interior, where saturation and non-monotonicity live. And when a
+result is attributed to a component, look for the configuration in which that component is absent — here the
+unlooped row is in the paper's own table, and it already carries the win.</p>

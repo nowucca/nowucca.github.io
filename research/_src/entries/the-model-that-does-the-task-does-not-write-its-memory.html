@@ -1,0 +1,62 @@
+<p>As of 29 Dec 2026. Source: <a href="https://supermemory.ai/learner-1/">Prasanna AP and Dhravya Shah, "Introducing Learner-1: Pushing the Memory Pareto Frontier"</a> (Supermemory, 22 Dec 2026). Listed in TLDR AI, 29 Dec 2026. Benchmark harness: <a href="https://github.com/supermemoryai/memorybench">supermemoryai/memorybench</a> (linked, not inspected).</p>
+<p><strong>Bottom line.</strong> Learner-1 is a model trained only to <em>write</em> an agent's memory. The task model never writes its own notes. Learner-1 takes the new source, the existing memories and optional organisation or namespace context, and emits typed operations on the memory store: new, update (the old version is kept), extend, derive (several memories consolidated into one inferred memory) and forget-after-a-date. This is "dreaming", the consolidation pass OpenAI and Anthropic have both written about (R147, R532), moved into a cheaper specialist. The headline <strong>94.3% at $0.028 per task is on an internal benchmark</strong> (262 questions about ten people, fourteen months of chats and emails, Claude Sonnet 5.6 answering from each system's notes). Opus 5.6 as the memory writer scores 98.5% at $0.099 on the same chart, so the claim is a Pareto point, not a top score. Public-benchmark numbers are in an appendix, and the comparison systems' scores are their own published results, not re-runs.</p>
+<h2>Design</h2>
+<ul>
+<li><strong>Inputs and outputs.</strong> Source <em>x</em>, memories <em>M</em>, context <em>c</em> in; operations on <em>M</em> out. The page also separates "learnings" (how a tool or system behaves) and "computed reasoning" (instructions that can be put back into an agent's prompt).</li>
+<li><strong>Reasoning as a state machine</strong> (states such as SOURCE, KNOWN, WORKING, PATTERN, WRITE, DERIVE, LEAVE). Reasoning length scales with output, about 120 + 50 words per memory written. Over 291 traces it correlates 0.91 with memories written and 0.59 with source length.</li>
+<li><strong>Training.</strong> SFT on (source, memory-state) to reasoning plus operations, then RL with GRPO, with both length and standard-deviation normalisation of advantages dropped and the importance ratio clipped. Sources needing derives or inferred memories are oversampled. The reward is <strong>density-aware</strong>: it credits supported content per memory written and penalises unsupported memories twice, with no length penalty. Data: "hundreds of millions of tokens" from 47 categories, built on Supermemory's own post-training platform.</li>
+<li><strong>Availability.</strong> Hosted in Supermemory Cloud only. No weights, licence, base model or parameter count are stated.</li>
+</ul>
+<h2>Numbers, by how much to trust them</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Basis</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>94.3% at $0.028/task (vs Opus 5.6 98.5% at $0.099, Gemini 4 Neon 96.6% at $0.065)</td>
+<td><strong>Internal</strong> benchmark, 262 questions; the cost includes writing the memory</td>
+</tr>
+<tr>
+<td>LongMemEval-S 94.0% (Mem0 v3 93.4, Honcho 90.4, Zep 71.2, full context 60.2)</td>
+<td>Public, 500 questions; Sonnet 5.5 answers after one search; others' published scores</td>
+</tr>
+<tr>
+<td>LoCoMo 93.0% (Mem0 v3 91.6, Honcho 89.9, full context 72.9)</td>
+<td>Public, 1,540 questions</td>
+</tr>
+<tr>
+<td>DolphinBench 83.0%, 498 of 600 (Mem0 70.7)</td>
+<td>600 tests over three simulated users</td>
+</tr>
+<tr>
+<td>ATM-Bench 0.768 (ATM-RAG 0.510, Mem0 0.435)</td>
+<td>1,013 questions over 11,034 emails, photos and videos</td>
+</tr>
+<tr>
+<td>BEAM 0.753 at 100K tokens, falling to 0.705 at 10M (Zep/Graphiti 0.561 at 10M)</td>
+<td><strong>Supermemory's scores exclude questions it judged to have faulty rubrics; the others keep their published scores.</strong> The post-exclusion count is not given</td>
+</tr>
+<tr>
+<td>Production: share of updates 6% to 24%, inferred memories 3% to 31%, forget-dated 0.3% to 18%</td>
+<td>A month live, "hundreds of thousands of memories" a day; shows changed behaviour, not quality</td>
+</tr>
+</tbody>
+</table>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>Separating the writer from the doer is the durable idea.</strong> It lets a cheap model consolidate memory on every turn while an expensive model works the task. It also sidesteps self-attribution bias, which the page cites: a model is up to 5x likelier to accept a bad patch in its own thread.</li>
+<li><strong>The reward is the interesting engineering.</strong> Rewarding supported content per memory, and penalising unsupported memories twice, targets the real failure of memory writers: confident notes the source does not back.</li>
+<li><strong>Read the BEAM row carefully.</strong> Scoring yourself on a cleaned subset while competitors keep scores on the full set is not a like-for-like comparison, whatever the rubric bugs were.</li>
+<li><strong>Update-keeps-the-old-version and forget-after-date are the operations that matter in production</strong> (R966, R997). The jump in forget-dated memories from 0.3% to 18% is the change most likely to bite. Ask how a forget is audited and reversed.</li>
+</ul>
+<h2>Review checklist before adopting a separate memory writer</h2>
+<ul>
+<li>On your own data, what share of written memories are unsupported by their source?</li>
+<li>Can every derived or inferred memory be traced to the sources it consolidated, and does revoking a source revoke the derivation?</li>
+<li>Who can undo a forget, and is the forgotten memory retained for audit?</li>
+<li>Are benchmark comparisons re-run on the same harness, or taken from each vendor's own reports?</li>
+</ul>

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The loop is AWS&#x27;s, the tools stay yours: Bedrock Managed Agents for OpenAI runs the Codex harness as a service · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1221 · Infrastructure for agents at scale › Agent session hosting and control planes</span>
+  <h1>The loop is AWS&#x27;s, the tools stay yours: Bedrock Managed Agents for OpenAI runs the Codex harness as a service</h1>
+  <div class="entry-meta"><span>Fahad Ahmed and Henry Ipince</span><span>Published 2026-12-28</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview" rel="noopener">Read the original</a></p>
+  <p class="credits"><span class="label">Authors</span> <a href="/research/authors/fahad-ahmed/">Fahad Ahmed</a>, <a href="/research/authors/henry-ipince/">Henry Ipince</a></p>
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-29" rel="noopener">TLDR AI 2026-12-29</a></p>
+  <div class="tags"><span class="tag">managed-agents</span><span class="tag">agent-hosting</span><span class="tag">codex</span><span class="tag">aws</span><span class="tag">bedrock</span><span class="tag">iam</span><span class="tag">data-retention</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p>As of 29 Dec 2026. Sources: <a href="https://aws.amazon.com/blogs/machine-learning/introducing-amazon-bedrock-managed-agents-for-openai-preview">Fahad Ahmed and Henry Ipince, "Introducing Amazon Bedrock Managed Agents for OpenAI (preview)"</a> (AWS Machine Learning Blog, 28 Dec 2026), and the companion workshop repository <a href="https://github.com/openai-on-aws/bedrock-managed-agents">openai-on-aws/bedrock-managed-agents</a> (README, API cheatsheet and skill read at commit f3c99c6). Listed in TLDR AI, 29 Dec 2026. About the last fifth of the blog post (environment-specific flows and pricing details) was read only in summary.</p>
+<p><strong>Bottom line.</strong> BMA, in preview, runs "the Codex harness, the agent loop behind OpenAI's Codex products" as a managed Bedrock service. <strong>The agent loop, session state and context compaction live in AWS. The commands and tools run on compute you control</strong>, reached by an exec server that dials out to Bedrock over a SigV4-signed connection, so no inbound ports are needed. It is the brain-and-hands split of Anthropic's Managed Agents (R532) offered for OpenAI models inside an AWS account, with IAM roles as the only credential.</p>
+<h2>The model</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Object</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent</td>
+<td>Reusable config: model (an inference profile, e.g. <code>global.openai.gpt-5.6-luna</code>), instructions, tools, IAM role, optional <code>multi_agent</code></td>
+</tr>
+<tr>
+<td>Session</td>
+<td>Stored conversation that snapshots the agent config at creation; durable, resumable "even days later", several clients can share one</td>
+</tr>
+<tr>
+<td>Turn</td>
+<td>The work for one message</td>
+</tr>
+<tr>
+<td>Items / events</td>
+<td>Durable record, and a live stream (open the stream <em>before</em> sending, or you miss events)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Execution environment per session: <code>none</code> (model plus remote tools only), <code>self_hosted</code> (you run <code>codex exec-server</code>), or <code>aws_bedrock_agentcore</code> (the exec server runs in an AgentCore runtime). Remote MCP tools go through AgentCore Gateway. Local MCP tools run only over STDIO and are limited to an <code>allowed_tools</code> list. Skills (folders with <code>SKILL.md</code>) need an execution environment.</p>
+<h2>Controls</h2>
+<ul>
+<li><strong>Identity.</strong> Callers must use IAM role credentials: "IAM users and the root user are refused." A separate tagged session role, passed as <code>role_arn</code>, is what BMA assumes to call the model. With AgentCore it also needs <code>InvokeAgentRuntime</code> and <code>StopRuntimeSession</code>.</li>
+<li><strong>Data.</strong> Items and events are stored in the session's Region until the session is deleted, encrypted with an AWS-owned key or your KMS key. <strong>Agents and sessions are "never deleted automatically"</strong>, so retention is your job.</li>
+<li><strong>Audit.</strong> CloudTrail logs the API calls. Sending events and reading session data are <em>data events</em>, which need an advanced selector and are billed.</li>
+<li><strong>Memory.</strong> "Context doesn't carry over between sessions." There is compaction within a session and no long-term memory.</li>
+</ul>
+<h2>Preview facts from the repository</h2>
+<ul>
+<li>Regions: us-east-1 (default), us-west-2, us-east-2.</li>
+<li>REST base <code>https://bedrock.&lt;region&gt;.amazonaws.com/openai/v1</code>, via the OpenAI Python SDK's <code>bedrock</code> provider. The SDK does not type <code>role_arn</code> yet, so it goes in <code>extra_body</code>. An older <code>bedrock-mantle</code> endpoint is superseded.</li>
+<li>Session listing does not auto-paginate: <code>limit</code> max 100.</li>
+<li>No separate BMA charge in preview: model inference, the AWS resources used, and CloudTrail data events are billed.</li>
+</ul>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>Know which side of the box the harness is on.</strong> R625 found AgentCore's harness on the customer's side. Here it is on AWS's side: you give up control of the loop (compaction, retries, subagent orchestration) in exchange for durable sessions you do not host. Steering and cancel are the only levers mid-turn.</li>
+<li><strong>The outbound exec server is the good part.</strong> The tool plane holds no inbound attack surface and authenticates with SigV4 under your IAM. But a model-driven loop you do not run is issuing commands on your compute, so the environment's permissions are the real boundary.</li>
+<li><strong>Retention defaults to forever.</strong> Undeleted sessions accumulate full transcripts, including tool output, in your Region. Add a deletion job and a CloudTrail data-event selector on day one.</li>
+<li><strong>Lock-in has two layers.</strong> The Codex harness is "tailored to how OpenAI models reason", and the API shape is OpenAI's agents API on an AWS endpoint. Portability across model vendors is not the point of the product.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Which execution environment, and what can its role reach?</li>
+<li>Who deletes sessions, and on what schedule?</li>
+<li>Are CloudTrail data events enabled for <code>AWS::Bedrock::OpenAISession</code>, and is their cost budgeted?</li>
+<li>Is <code>allowed_tools</code> set explicitly for every STDIO MCP server?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/managed-agents-built-three-times/">Managed Agents, built three times: brain and hands, runtime-written workflows, dreaming</a><span class="label">R532 · Infrastructure for agents at scale</span><span class="why">the same brain-and-hands split, managed loop and sessions with tools on separate compute, offered there for one vendor and here for OpenAI models inside an AWS account.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/agentcore-in-one-diagram/">AgentCore in one diagram: the harness on the wrong side of the box</a><span class="label">R625 · Infrastructure for agents at scale</span><span class="why">there the harness sits on the customer&#x27;s side of the box; this one puts the Codex harness on the provider&#x27;s side and uses that runtime only for tools and compute.</span></li></ul><p><a href="/research/map/#R1221">See R1221 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
