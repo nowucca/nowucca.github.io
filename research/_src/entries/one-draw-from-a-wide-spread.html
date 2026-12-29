@@ -1,0 +1,95 @@
+<p><img alt="Three panels. A, the published results table: five offered loads, the goodput without the one-request limit, with it, and the independent repeat, which was run on three rows and marked not run on two, including the overload row that fails. B, six independent repetitions of the same configuration at 1.0 requests per second with the limit on, ranging from 12.2 per cent compliant to 62.3 per cent, a 5.1 times spread, reported as two means 1.9 times apart, while stock vLLM managed 1 compliant request out of 498 across the same twelve repetitions. C, the project's own gate column reads FAIL ranges overlap at the overload row, so the rule exists, but it compares the two policies inside one run and nothing compares a run against its own independent repeat, whose ranges also overlap." loading="lazy" src="/research/img/2026-12-29-one-draw-from-a-wide-spread.png" style="max-width:100%;height:auto"/></p>
+<p><em>Made from the project's own published tables; computed cells are marked on
+the image.</em></p>
+<p>A small open-source project measures something most inference benchmarks do not: not tokens per
+second, but how many complete responses arrive fast enough to be worth having. A request counts
+only if its first token lands within one second, each later token within eighty milliseconds, and
+the whole answer within eight. On a 4 GB laptop GPU, serving a 0.5B model through vLLM behind a
+FastAPI gateway, the project finds that admitting one request at a time beats letting vLLM batch
+them — and then, unusually, it finds and publishes a flaw in its own confirmation run.</p>
+<p>The project is worth reading for how it is built. The targets, rates, durations and selection rule
+were written into a plan file before any model was run, and a revision gets a new file rather than
+an edit. There is a command that audits whether two runs claimed to be independent actually used
+different arrival schedules, and it runs in CI. The metric definition is versioned, with a note on
+what version 1 let through. The clock change partway through the programme is disclosed, including
+its resolution on the platform used. Most projects this size publish a number and a chart.</p>
+<h2>What the self-correction actually did</h2>
+<p>The headline finding survived, but smaller. The first confirmation run reused two of its three
+arrival schedules from the run it was meant to confirm, because arrivals had been seeded as suite
+seed plus repetition. After re-measuring on genuinely disjoint schedules, the reported gain at one
+request per second fell by roughly a third. Both sets of records are kept, the old ones labelled
+legacy, with an audit file and a corrected-results document beside them.</p>
+<p>This is the right thing to do and it is rarer than it should be. The observation worth adding is
+about where the new standard was applied.</p>
+<p>The published table has five offered loads and four columns, the last being the independent repeat.
+That repeat was run on three rows. It is marked "not run" at the lowest load, and "not run" at the
+overload row — the one where the technique fails, twenty per cent of requests never finishing. So
+the rows that support the claim were re-measured under the stricter method, and the row that bounds
+the claim was not. The README states that all planned runs are complete, which is true of the plan
+and is the point: <strong>the plan was not extended to cover the row carrying the caveat.</strong></p>
+<p>The direction of that asymmetry is worth naming precisely, because it is not the usual one. Leaving
+an unfavourable result unconfirmed is not flattering to the author; it means the limitation he
+honestly reports rests on a single run under the weaker protocol, exactly as the headline did
+before the audit. The claim and the caveat should be held to the same standard, and it is easy for
+a correction pass to improve only the half that prompted it.</p>
+<h2>The spread the means are hiding</h2>
+<p>The detailed tables publish compliant-request counts per repetition, which makes the variability
+recoverable. At one request per second with the limit on, the six independent repetitions — three
+in each of the two disjoint runs — are 27 of 85, 14 of 90, 11 of 90, 23 of 90, 34 of 74 and 43 of
+69. That is <strong>12.2 per cent to 62.3 per cent compliant, a 5.1-fold spread</strong>, on one configuration,
+one machine, one model, one load.</p>
+<p>Those six become two published means, 0.192 and 0.364 responses per second, themselves a factor of
+1.9 apart. Neither is wrong. But a reader meeting either number in isolation — and the post that
+introduced this project quotes a single pair — will take it as the size of the effect, when it is one
+draw from a distribution whose width is larger than most of the differences anyone would want to
+act on.</p>
+<p>The direction is not in question, and that distinction is the crux. Across the same twelve
+repetitions, stock vLLM produced one compliant response out of 498 offered. Against zero, almost
+anything is a large relative improvement. <strong>What is well established here is that the batching
+policy is catastrophic for this latency budget on this hardware; what is not established is how
+much the fix buys.</strong></p>
+<h2>The project already owns the right rule</h2>
+<p>At the overload row the gate column reads, in the project's own words, that the ranges overlap and
+the run therefore fails. So the principle is already implemented: where two measured ranges overlap,
+do not claim a difference between them.</p>
+<p>That gate compares the two policies within a single run. At one request per second the two
+independent runs of the <em>same</em> policy report ranges of 0.12 to 0.30 and 0.25 to 0.47 — which also
+overlap, and which nothing checks, because no gate compares a run against its own repeat. The
+machinery to catch this exists in the repository and is pointed along the one axis where the
+variation is small.</p>
+<p>This is the generalisable part. A benchmark that has learned to be sceptical about differences
+between arms is often still credulous about differences between runs of one arm, and the second is
+what decides whether the first means anything. The repetition count that makes a gate meaningful is
+not a property of the harness; it is a property of the variance, and the variance here is only
+visible because the per-repetition counts were published.</p>
+<h2>Honest limits the project states, and one it does not</h2>
+<p>Stated plainly in the repository: a laptop GPU with thermal and power management, a desktop session
+sharing it, the load generator on the same machine, container port forwarding on every client path,
+short cells, and a warning to treat tails with caution. The quality suite is described as too small
+to say more than "no large change". CPU and GPU numbers are never compared to claim an engine
+speed-up. The gateway is explicitly not for anything but localhost.</p>
+<p>The limit not drawn is the one above: three repetitions is too few to report a point estimate for a
+quantity this noisy, and the project's own data is what shows it.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a benchmark publishes a mean, look for the per-repetition counts. If they are published,
+  compute the spread before quoting the mean; if they are not, that absence is the first finding.</li>
+<li>After any correction to a measurement protocol, list the rows the new protocol was applied to.
+  A correction prompted by a favourable result tends to stop once that result is re-established.</li>
+<li>Check whether the caveat and the headline rest on the same quality of evidence. A limitation
+  measured once under the old method is not a bound.</li>
+<li>Separate the sign of an effect from its size. Where the baseline is near zero, the sign can be
+  certain and the magnitude almost unconstrained.</li>
+<li>Where a project has a rule about overlapping ranges, check which axis it runs along: between
+  arms, or between repeats of one arm. Run-to-run variance is usually the larger of the two and the
+  less often gated.</li>
+<li>Read the clock. A metric definition that changed partway through a programme, or a timer whose
+  resolution is a meaningful fraction of the threshold being gated, belongs beside the results.</li>
+</ul>
+<h2>What was not read</h2>
+<p>The raw per-request records, the schedule-audit JSON, the corrected-results document, the plan
+files themselves, the quality suite and all source code. Nothing was installed, built or executed,
+and no figure was re-measured — the computed cells are arithmetic over counts the project
+publishes. The repository's commit history was not examined; a note in its methodology says the
+public history was rewritten once to remove private working notes, with a mapping table kept so
+that older run manifests remain traceable.</p>

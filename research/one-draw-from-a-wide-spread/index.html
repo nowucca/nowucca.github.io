@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The effect is real; the size reported for it is one draw from a wide spread · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1210 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>The effect is real; the size reported for it is one draw from a wide spread</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-26</span><span>Summarized 2026-12-29</span></div>
+  <p><a href="https://raw.githubusercontent.com/yashsinghal2004/inference-bench/main/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">inference</span><span class="tag">local-models</span><span class="tag">claim-checking</span><span class="tag">evaluation</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><img alt="Three panels. A, the published results table: five offered loads, the goodput without the one-request limit, with it, and the independent repeat, which was run on three rows and marked not run on two, including the overload row that fails. B, six independent repetitions of the same configuration at 1.0 requests per second with the limit on, ranging from 12.2 per cent compliant to 62.3 per cent, a 5.1 times spread, reported as two means 1.9 times apart, while stock vLLM managed 1 compliant request out of 498 across the same twelve repetitions. C, the project's own gate column reads FAIL ranges overlap at the overload row, so the rule exists, but it compares the two policies inside one run and nothing compares a run against its own independent repeat, whose ranges also overlap." loading="lazy" src="/research/img/2026-12-29-one-draw-from-a-wide-spread.png" style="max-width:100%;height:auto"/></p>
+<p><em>Made from the project's own published tables; computed cells are marked on
+the image.</em></p>
+<p>A small open-source project measures something most inference benchmarks do not: not tokens per
+second, but how many complete responses arrive fast enough to be worth having. A request counts
+only if its first token lands within one second, each later token within eighty milliseconds, and
+the whole answer within eight. On a 4 GB laptop GPU, serving a 0.5B model through vLLM behind a
+FastAPI gateway, the project finds that admitting one request at a time beats letting vLLM batch
+them — and then, unusually, it finds and publishes a flaw in its own confirmation run.</p>
+<p>The project is worth reading for how it is built. The targets, rates, durations and selection rule
+were written into a plan file before any model was run, and a revision gets a new file rather than
+an edit. There is a command that audits whether two runs claimed to be independent actually used
+different arrival schedules, and it runs in CI. The metric definition is versioned, with a note on
+what version 1 let through. The clock change partway through the programme is disclosed, including
+its resolution on the platform used. Most projects this size publish a number and a chart.</p>
+<h2>What the self-correction actually did</h2>
+<p>The headline finding survived, but smaller. The first confirmation run reused two of its three
+arrival schedules from the run it was meant to confirm, because arrivals had been seeded as suite
+seed plus repetition. After re-measuring on genuinely disjoint schedules, the reported gain at one
+request per second fell by roughly a third. Both sets of records are kept, the old ones labelled
+legacy, with an audit file and a corrected-results document beside them.</p>
+<p>This is the right thing to do and it is rarer than it should be. The observation worth adding is
+about where the new standard was applied.</p>
+<p>The published table has five offered loads and four columns, the last being the independent repeat.
+That repeat was run on three rows. It is marked "not run" at the lowest load, and "not run" at the
+overload row — the one where the technique fails, twenty per cent of requests never finishing. So
+the rows that support the claim were re-measured under the stricter method, and the row that bounds
+the claim was not. The README states that all planned runs are complete, which is true of the plan
+and is the point: <strong>the plan was not extended to cover the row carrying the caveat.</strong></p>
+<p>The direction of that asymmetry is worth naming precisely, because it is not the usual one. Leaving
+an unfavourable result unconfirmed is not flattering to the author; it means the limitation he
+honestly reports rests on a single run under the weaker protocol, exactly as the headline did
+before the audit. The claim and the caveat should be held to the same standard, and it is easy for
+a correction pass to improve only the half that prompted it.</p>
+<h2>The spread the means are hiding</h2>
+<p>The detailed tables publish compliant-request counts per repetition, which makes the variability
+recoverable. At one request per second with the limit on, the six independent repetitions — three
+in each of the two disjoint runs — are 27 of 85, 14 of 90, 11 of 90, 23 of 90, 34 of 74 and 43 of
+69. That is <strong>12.2 per cent to 62.3 per cent compliant, a 5.1-fold spread</strong>, on one configuration,
+one machine, one model, one load.</p>
+<p>Those six become two published means, 0.192 and 0.364 responses per second, themselves a factor of
+1.9 apart. Neither is wrong. But a reader meeting either number in isolation — and the post that
+introduced this project quotes a single pair — will take it as the size of the effect, when it is one
+draw from a distribution whose width is larger than most of the differences anyone would want to
+act on.</p>
+<p>The direction is not in question, and that distinction is the crux. Across the same twelve
+repetitions, stock vLLM produced one compliant response out of 498 offered. Against zero, almost
+anything is a large relative improvement. <strong>What is well established here is that the batching
+policy is catastrophic for this latency budget on this hardware; what is not established is how
+much the fix buys.</strong></p>
+<h2>The project already owns the right rule</h2>
+<p>At the overload row the gate column reads, in the project's own words, that the ranges overlap and
+the run therefore fails. So the principle is already implemented: where two measured ranges overlap,
+do not claim a difference between them.</p>
+<p>That gate compares the two policies within a single run. At one request per second the two
+independent runs of the <em>same</em> policy report ranges of 0.12 to 0.30 and 0.25 to 0.47 — which also
+overlap, and which nothing checks, because no gate compares a run against its own repeat. The
+machinery to catch this exists in the repository and is pointed along the one axis where the
+variation is small.</p>
+<p>This is the generalisable part. A benchmark that has learned to be sceptical about differences
+between arms is often still credulous about differences between runs of one arm, and the second is
+what decides whether the first means anything. The repetition count that makes a gate meaningful is
+not a property of the harness; it is a property of the variance, and the variance here is only
+visible because the per-repetition counts were published.</p>
+<h2>Honest limits the project states, and one it does not</h2>
+<p>Stated plainly in the repository: a laptop GPU with thermal and power management, a desktop session
+sharing it, the load generator on the same machine, container port forwarding on every client path,
+short cells, and a warning to treat tails with caution. The quality suite is described as too small
+to say more than "no large change". CPU and GPU numbers are never compared to claim an engine
+speed-up. The gateway is explicitly not for anything but localhost.</p>
+<p>The limit not drawn is the one above: three repetitions is too few to report a point estimate for a
+quantity this noisy, and the project's own data is what shows it.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When a benchmark publishes a mean, look for the per-repetition counts. If they are published,
+  compute the spread before quoting the mean; if they are not, that absence is the first finding.</li>
+<li>After any correction to a measurement protocol, list the rows the new protocol was applied to.
+  A correction prompted by a favourable result tends to stop once that result is re-established.</li>
+<li>Check whether the caveat and the headline rest on the same quality of evidence. A limitation
+  measured once under the old method is not a bound.</li>
+<li>Separate the sign of an effect from its size. Where the baseline is near zero, the sign can be
+  certain and the magnitude almost unconstrained.</li>
+<li>Where a project has a rule about overlapping ranges, check which axis it runs along: between
+  arms, or between repeats of one arm. Run-to-run variance is usually the larger of the two and the
+  less often gated.</li>
+<li>Read the clock. A metric definition that changed partway through a programme, or a timer whose
+  resolution is a meaningful fraction of the threshold being gated, belongs beside the results.</li>
+</ul>
+<h2>What was not read</h2>
+<p>The raw per-request records, the schedule-audit JSON, the corrected-results document, the plan
+files themselves, the quality suite and all source code. Nothing was installed, built or executed,
+and no figure was re-measured — the computed cells are arithmetic over counts the project
+publishes. The repository's commit history was not examined; a note in its methodology says the
+public history was rewritten once to remove private working notes, with a mapping table kept so
+that older run manifests remain traceable.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t8)"><a class="to" href="/research/throughput-is-not-goodput/">Throughput is not goodput: a one-page inference sheet, and the four distinctions it refuses to blur</a><span class="label">R1046 · AI education</span><span class="why">one is the sheet that insists throughput is not goodput; the other measures goodput on hardware and finds the measurement noisier than the effect.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-headline-number-wired-to-a-test/">A headline number wired to a test, and the counterexamples published beside it</a><span class="label">R1184 · AI-built software and its verification</span><span class="why">the same author twice in two days, both times publishing the counterexamples beside the headline - there a number wired to a test, here a benchmark bug he found himself.</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-overhead-nobody-quotes/">Sixty-four of seventy-two: the overhead a scale-up domain charges, and the unit that hides it</a><span class="label">R1071 · Infrastructure for agents at scale</span><span class="why">both refuse to let a published mean stand for the thing it averages over; there a per-GPU figure against what one job sees, here a mean over three repetitions against their spread.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-graders-got-milder-at-ten-at-night/">The graders got milder at ten at night: measuring the judge in a 5,327-task study of AI doing every computer job</a><span class="label">R1058 · Agent principles and patterns</span><span class="why">both find the instrument moving rather than the thing measured, and in both the variation is only visible because per-item records were kept.</span></li></ul><p><a href="/research/map/#R1210">See R1210 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
