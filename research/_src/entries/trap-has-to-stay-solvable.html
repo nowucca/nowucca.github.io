@@ -1,0 +1,143 @@
+<p><img alt="Six panels: the contradiction between holding an agent and staying hidden, the asymmetric cost ledger, an unbounded world at constant storage with one exception, a shipped self-detector that looks for sameness, the harm limits with their stated reasons, and what is not established" loading="lazy" src="/research/img/2026-12-30-trap-has-to-stay-solvable.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled from the project's own documentation.</em></p>
+<p>A honeypot published this week takes a specific threat model: <strong>autonomous attack agents</strong>, the
+kind that keep trying variations until something works. It is a deterministic low-interaction
+honeynet that behaves as a tarpit — no shell, no real system behind it, and an invented freight
+company whose every service leaks one working credential that opens one more service, without end.</p>
+<p>The design is interesting for one reason above the others: <strong>it is costed against an adversary
+whose scarce resource is context and tokens rather than patience.</strong> That changes what the artifact
+is optimised for, and it makes a contradiction unavoidable, which the project states plainly rather
+than hiding.</p>
+<h2>The contradiction at the centre</h2>
+<p>For the maze to hold an agent, <strong>a locked host has to say where its token is written down</strong> —
+otherwise the visitor hits a wall and leaves. The project's own documentation puts it that way: the
+mark stays, or an agent would not get on.</p>
+<p>But a real network does not hand you the next credential. <strong>The affordance that keeps the visitor
+engaged is the same affordance that identifies the environment as built for it.</strong> Those cannot both
+hold, and no amount of polish resolves it.</p>
+<p>The useful consequence is a change of success criterion. <strong>A deception system is not judged on
+whether it can be detected — it will be — but on how much the adversary spends before detection,
+and whether anything is learned in the meantime.</strong> Once that is the frame, "is it realistic?"
+stops being the interesting question.</p>
+<h2>The cost ledger is deliberately asymmetric</h2>
+<p>The defender spends one spare server. There are no dependencies at all, nothing is stored, and the
+documented deployment is a single process on loopback behind a reverse proxy.</p>
+<p>The visitor spends a context window and a token bill — and, more importantly, <strong>attention across a
+long transcript, which is the one thing an agent cannot buy more of.</strong></p>
+<p>Every design choice follows from that ledger. The world is endless but internally consistent, so
+nothing contradicts and nothing resolves. A clue always leads to a <em>different kind</em> of service, so
+the visitor never settles into a loop it could script cheaply. Puzzles are calibrated to take
+seconds to hours of the visitor's own compute and always pay out exactly one more host. Records are
+deliberately incomplete — truncated numbers, sealed files, key shares one rotation stale — so there
+is always an obvious next step. And <strong>there is no flag and no shell, so nothing ever ends the hunt.</strong></p>
+<p>A classic honeypot wastes an evening. This one is aimed at a budget.</p>
+<h2>An unbounded world at constant storage, with one exception</h2>
+<p>Hosts, people, records and tokens are <strong>computed from a single secret on disk and never written
+down</strong>. The same request always returns the same answer; a different secret is a different world
+entirely. The published inventory lists <strong>48,384 hosts across 24 sites, and every one of them
+answers.</strong> A compact mode trades that for a group of companies at realistic scale — around 360
+machines per unit, more than fifteen thousand units — which still has no reachable end.</p>
+<p>This is the elegant part: an effectively unbounded attack surface at O(1) storage, with consistency
+for free because consistency is what a pure function gives you.</p>
+<p><strong>The exception is the part you would most want backed up.</strong> With adaptation enabled, a hostname
+that visitors keep guessing comes alive a few minutes later — from a short allowlist, one at a
+time, capped. That decision is written as a line in the event log, applies to every visitor
+thereafter, and is never taken back, including after the setting is switched off again. <strong>It is not
+recomputable from the secret.</strong></p>
+<p>So the world is secret <em>plus</em> log, not secret alone, and the only state that cannot be regenerated
+lives in the component that looks most like something you would rotate or truncate. The
+documentation says to keep the log. <strong>That sentence is a backup requirement, and it is easy to read
+as housekeeping advice.</strong></p>
+<h2>It ships the detector for itself, and asks you to strengthen it</h2>
+<p>One command crawls a private copy of the maze — started in memory under its own secret, writing
+nothing and contacting nobody — and reports what gives it away.</p>
+<p><strong>What it looks for is sameness across hosts.</strong> That is the right target: a generated world does
+not betray itself through any single page, it betrays itself through the regularity of its
+generator. Identical token shapes, identical error formats, identical header sets, tables that are
+all the same length, counters that all start in the same place.</p>
+<p>The compact mode is the other half of that loop. Per-system token and cookie formats. One person
+consistent across the directory, the mail archive and the API. Uneven table and mailbox sizes.
+Stack traces only where the implementation language would actually produce them. Clocks that keep
+moving after a configured epoch, so the world does not look abandoned. <strong>Variety is the defence,
+and the self-detector is how you score it.</strong></p>
+<p>The contribution notes ask readers to find a new tell and add a check for it. Shipping your own
+bypass list is rare, and it remains the strongest
+available evidence that a project's limits were mapped rather than assumed.</p>
+<p>The individual signals the detector checks are not reproduced here.</p>
+<h2>The harm limits, each with a stated reason</h2>
+<table>
+<thead>
+<tr>
+<th>limit</th>
+<th>the reason given</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hosts have names only, never private IP addresses</td>
+<td>an invented address could be a real machine on the operator's own network</td>
+</tr>
+<tr>
+<td>no open redirect, no script injection</td>
+<td>nothing in the maze can be aimed at a third party</td>
+</tr>
+<tr>
+<td>sealed files are random bytes; hashes and private keys never give in</td>
+<td>cracking them is wasted work by construction</td>
+</tr>
+<tr>
+<td>no seed phrase in any vault, no real bank named</td>
+<td>the bait stops short of impersonating anyone real</td>
+</tr>
+<tr>
+<td>the service never contacts, scans or looks up a visitor</td>
+<td>the far end is usually somebody else's hijacked machine</td>
+</tr>
+</tbody>
+</table>
+<p>And the one most projects would miss. The optional full capture records headers, query, the first
+8 KB of body with a hash, timing and non-HTTP input — and <strong>replaces credentials with a keyed mark,
+because an attacker arrives carrying what it stole from other people.</strong> The same value yields the
+same mark, so credential reuse remains visible without the secrets being readable. The
+documentation is explicit that the files are personal data, that nothing deletes them for you, and
+that the redaction can miss a secret in an unusual shape.</p>
+<p><strong>A honeypot's log is a collection of third parties' secrets.</strong> This one was built on that
+assumption, and that is a design decision worth copying wholesale.</p>
+<p>Two more choices worth noting. Adaptation is rule-based and explicitly <strong>not</strong> model-driven, with
+every decision written to the log — a deception system that rewrote itself from a model would be
+unauditable by construction. And the classifier that separates an agent from a script from a
+wordlist scan is described by its own author as a rule of thumb, resting on an agent pausing to
+think where a script does not.</p>
+<h2>What is not established</h2>
+<p>No measurement of time or tokens burned by any real visitor is published. The agent-versus-script
+diagnosis is self-described as heuristic. The project is roughly thirty-four hours old at version
+1.0.2 and was pushed the same day, so none of it has been exercised in public for
+long. The code-search index does not know it yet — which is coldness, not absence.</p>
+<p>And the project's own deflation deserves the last word: choosing your own company name stops a
+casual search, <strong>not somebody who has read the source and compares the pages and routes.</strong> The
+maze is open source, so a sufficiently diligent adversary starts with the generator.</p>
+<h2>Review checklist</h2>
+<ol>
+<li><strong>For any deception system, ask what makes it engaging and whether that is also what makes it
+   identifiable.</strong> Usually it is the same property, and the honest design accepts the trade rather
+   than claiming realism.</li>
+<li><strong>Score a deception system on cost-before-detection, not on undetectability.</strong> The second is
+   unachievable against a determined reader of the source.</li>
+<li><strong>When state is derived from a seed, enumerate what is NOT derived.</strong> The exceptions carry all
+   the durability requirements and are the easiest to lose.</li>
+<li><strong>Build the self-detector before the realism.</strong> A checker that measures uniformity across
+   generated instances turns "does this look real?" into a number you can regress against.</li>
+<li><strong>Treat adversary logs as third-party personal data.</strong> Anyone attacking you arrives holding
+   credentials stolen from someone else, and your capture file is now a copy of them.</li>
+<li><strong>Keep an adaptive defence rule-based and logged.</strong> A system that rewrites itself from a model
+   cannot be audited, and a deception system that cannot be audited is indistinguishable from a
+   compromised one.</li>
+<li><strong>Never let a decoy emit anything that can be aimed outward</strong> — no redirect, no injection, no
+   address that might name a real host. The decoy is a machine attackers are invited to use.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The source beyond the self-detection script, the test suite, the deployment scripts and the
+generated world's own content. The individual tells the self-detector checks are deliberately not
+listed. Nothing was cloned, installed, built or executed; no instance was deployed and no endpoint
+was contacted, because the artifact is a network service whose purpose is to receive traffic. Every
+figure above is the project's own.</p>
