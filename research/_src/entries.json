@@ -592,6 +592,10 @@
       {
        "id": "R1220",
        "why": "A memory writer trained separately from the task model, emitting typed operations on the store: new, update, extend, derive and forget-after-a-date."
+      },
+      {
+       "id": "R1244",
+       "why": "an adversarial loop that hardens an RL environment’s grader before training depends on it"
       }
      ]
     },
@@ -956,7 +960,8 @@
       "R1093",
       "R1173",
       "R1226",
-      "R1238"
+      "R1238",
+      "R1242"
      ],
      "also": [
       {
@@ -2110,7 +2115,8 @@
       "R1080",
       "R1199",
       "R1210",
-      "R1217"
+      "R1217",
+      "R1243"
      ],
      "also": [
       {
@@ -5747,7 +5753,8 @@
       "R1208",
       "R1218",
       "R1219",
-      "R1232"
+      "R1232",
+      "R1244"
      ],
      "also": [
       {
@@ -6974,6 +6981,10 @@
       {
        "id": "R1207",
        "why": "a scheduling loop that drains each wave before submitting the next, so the sharing ratio it advertises is never put under contention."
+      },
+      {
+       "id": "R1243",
+       "why": "the serving-side scheduling that keeps a long-running agent on the replica holding its KV"
       }
      ]
     },
@@ -33420,6 +33431,69 @@
    ],
    "summary": "",
    "file": "entries/proofs-replayed-dispute-over-definition.html"
+  },
+  {
+   "id": "R1242",
+   "slug": "benchmark-measures-what-compression-improves",
+   "title": "Every benchmark measures the thing compression always improves",
+   "by": "",
+   "source": "https://github.com/Zefan-Cai/LastKV",
+   "published": "2026-12-30",
+   "added": "2026-12-30",
+   "artifact": "",
+   "tags": [
+    "kv-cache",
+    "inference-efficiency",
+    "serving",
+    "benchmarks",
+    "evaluation-gaps",
+    "open-source",
+    "measurement",
+    "model-compression"
+   ],
+   "summary": "",
+   "file": "entries/benchmark-measures-what-compression-improves.html"
+  },
+  {
+   "id": "R1243",
+   "slug": "schedule-the-program-not-the-request",
+   "title": "Schedule the program, not the request: vLLM-Router's agent-aware admission, and gains that live mostly at one concurrency level",
+   "by": "",
+   "source": "https://vllm.ai/blog/2026-12-28-vllm-router-agent-aware-scheduling",
+   "published": "2026-12-28",
+   "added": "2026-12-30",
+   "artifact": "",
+   "tags": [
+    "inference",
+    "agent-serving",
+    "kv-cache",
+    "prefix-caching",
+    "scheduling",
+    "vllm",
+    "benchmarks"
+   ],
+   "summary": "",
+   "file": "entries/schedule-the-program-not-the-request.html"
+  },
+  {
+   "id": "R1244",
+   "slug": "hack-the-grader-before-the-policy-does",
+   "title": "Hack the grader before the policy does: AI21’s adversarial hacker-and-fixer loop, and what \"60x fewer rollouts\" measures",
+   "by": "",
+   "source": "https://www.ai21.com/blog/find-reward-hacks-before-rl-training",
+   "published": "2026-12-29",
+   "added": "2026-12-30",
+   "artifact": "",
+   "tags": [
+    "reward-hacking",
+    "graders",
+    "reinforcement-learning",
+    "evaluation",
+    "adversarial",
+    "vendor"
+   ],
+   "summary": "",
+   "file": "entries/hack-the-grader-before-the-policy-does.html"
   }
  ],
  "edges": [
@@ -56714,6 +56788,66 @@
    "b": "R1232",
    "strength": "medium",
    "why": "one reports a composition that contradicts its dataset; the other reports a composition that matches, and the discipline of saying which rows are proved, which are input and which are merely published is the shared lesson"
+  },
+  {
+   "a": "R1242",
+   "b": "R1093",
+   "strength": "strong",
+   "why": "both are KV-cache efficiency claims where the quality side is the weak half: one published a quality table that could not resolve its own headline, the other publishes no quality measurement at all"
+  },
+  {
+   "a": "R1242",
+   "b": "R446",
+   "strength": "strong",
+   "why": "the counterexample worth holding beside it: a cache-capacity gain reported together with the probes where the cheaper format still wins, exactly the column missing here"
+  },
+  {
+   "a": "R1242",
+   "b": "R1238",
+   "strength": "medium",
+   "why": "same domain and the same shape of gap: one reproduces the speed claim but not the ablations that explain it, the other benchmarks the speed claim and never the accuracy"
+  },
+  {
+   "a": "R1242",
+   "b": "R1232",
+   "strength": "medium",
+   "why": "both turn on what a measurement suite can and cannot report: in one a check whose default wiring short-circuits to a pass, in the other a suite whose every metric improves by construction"
+  },
+  {
+   "a": "R1243",
+   "b": "R1093",
+   "strength": "strong",
+   "why": "both are about reusing KV across an agent's turns: one hands a cache between agents, the other keeps a session on the replica that holds its KV"
+  },
+  {
+   "a": "R1243",
+   "b": "R746",
+   "strength": "strong",
+   "why": "one finds agents send most tokens and caching drives price; the other is the serving-side scheduling that makes that cache reuse happen at cluster scale"
+  },
+  {
+   "a": "R1243",
+   "b": "R122",
+   "strength": "strong",
+   "why": "both exploit agents' intermittent demand: one suspends idle agents to a warm pool, the other prices how long to hold a program's admission across a tool call"
+  },
+  {
+   "a": "R1244",
+   "b": "R287",
+   "strength": "strong",
+   "why": "one finds the grader is the weakest link in public evals; the other attacks and hardens the grader before an RL run depends on it"
+  },
+  {
+   "a": "R1244",
+   "b": "R1058",
+   "strength": "strong",
+   "why": "one rests on an LLM judge tuned for precision; the other measures how such judges drift, the check its own recall lacks"
+  },
+  {
+   "a": "R1244",
+   "b": "R739",
+   "strength": "strong",
+   "why": "one compares ways to build a grader; the other’s all-hacks-fail, all-honest-pass rule is a regression test for whichever grader you build"
   }
  ]
 }

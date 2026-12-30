@@ -1,0 +1,110 @@
+<p><img alt="Panels covering the one-layer shared KV cache mechanism, what the repository's 107 files measure, the per-modality gap between script, documented section and raw results, the quoted accuracy figure with no source in the artifact, and the single-commit history" loading="lazy" src="/research/img/2026-12-30-benchmark-measures-what-compression-improves.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the project's README, benchmark guide, LLM benchmark script and commit history.</em></p>
+<p>A new open-source library implements a one-layer shared key-value cache across three generative
+modalities — autoregressive video, 3D novel-view synthesis, and language and multimodal models —
+with a unified Triton and PyTorch operator layer, an MIT licence, published checkpoints and an
+opt-in serving-engine plugin. It is an ambitious, well-engineered piece of work and the mechanism
+is genuinely interesting. The reason it is worth a staff engineer's time is what the repository
+does and does not measure, because that pattern recurs in every efficiency project and is easy to
+miss when the engineering is this good.</p>
+<h2>The mechanism</h2>
+<p>A transformer keeps a key-value cache per layer, so an eighty-layer model holds eighty versions
+of the same token's history and a long session fills the accelerator. The library reads text in
+chunks. The most recent chunk behaves normally: every layer reads and writes its own cache. Once
+a chunk ages out of that window, the cache from one designated deep layer is retained and the
+rest are discarded, and from then on every layer attends to that older history through the single
+shared cache.</p>
+<p>The second-order effect is the appealing part. Early layers normally see only what they
+themselves stored. Under this scheme they read a representation a deeper layer already computed,
+so they gain reach over the distant past that they never had in the original model. The claim is
+not merely that the cache is smaller; it is that the shared cache is a more useful thing for the
+shallow layers to read.</p>
+<p>Concretely: the language retrofit takes a model with ten cache-carrying layers down to one, which
+the project states as twenty kilobytes per token falling to two — ninety percent. The video model
+goes from fifty layers to one at up to forty-one times compression, and the view-synthesis model
+from twenty-four to one at twenty-four times. Three modalities, one operator layer, one
+abstraction. Released as a retrofit rather than a from-scratch architecture, so an existing
+checkpoint can be converted by distillation against itself with the full cache as teacher.</p>
+<h2>What the repository measures</h2>
+<p>The benchmark material is extensive and carefully produced: tokens per second, frames per second,
+views per second, rays per second, median per-step latency, peak memory, maximum concurrency
+before the out-of-memory cliff, maximum continuous horizon, cache bytes per token, compression
+ratio. There are multi-GPU topology sweeps and raw result files behind the tables.</p>
+<p>Across the repository's hundred and seven files there is no file named for evaluation, accuracy,
+quality or perplexity; no accuracy, score or task name appears anywhere in the benchmark guide;
+and the language-model benchmark script reports exactly one metric in two hundred and eighteen
+lines, which is decode tokens per second.</p>
+<p>This is the finding, and it is structural rather than a lapse. Compression reduces memory by
+construction. A benchmark suite that measures memory, and the throughput that extra memory buys,
+cannot fail no matter what the method does to the model's answers — the quantity it reports is
+the quantity the method mechanically improves. The question an evaluation exists to answer is
+whether the thing you traded away mattered, and nothing here asks it.</p>
+<p>That is not an argument that the method degrades quality. It is an argument that the published
+artifact gives a reader no way to find out, while giving them a great deal of material that looks
+like evidence.</p>
+<h2>The gap is not uniform across modalities</h2>
+<p>The asymmetry is exact and worth laying out, because it is the kind of thing a reader assumes
+away. For the video model there is a benchmark script, a documented section in the benchmark
+guide, and four raw result files. For view synthesis: a script, a section, three raw files. For
+the language and multimodal track: a script, and nothing else. All seven published result files
+are video or 3D. The benchmark guide's title and its three sections cover video and
+view-synthesis only.</p>
+<p>The language track is the one with the released retrofit checkpoint, the serving-engine plugin,
+the ten-times headline ratio and every number currently circulating. The main page points readers
+at the benchmark guide for complete per-topology tables, and the guide does not contain that
+track. A reader following the link lands in a document about the other two modalities and is
+unlikely to notice which one is missing.</p>
+<p>The general habit: when a project claims N things, check each one against script, documented
+results and raw data separately. Coverage is almost never uniform, and the uncovered one is
+usually the one being promoted.</p>
+<h2>The figure that travelled</h2>
+<p>The write-up circulating about this project is accurate on everything traceable to the repository.
+Ten cache-carrying layers to one, correct. Roughly five gigabytes of cache falling to half a
+gigabyte for a 256K-token session — the published per-token figures multiplied by the context
+length give 5.24 GB and 524 MB, so it checks. About two and a half times total throughput against
+a published 2.54 times at that context, correct. The concurrency figure quoted is slightly below
+the published one, which is the conservative direction.</p>
+<p>One claim has no source in the artifact: that the method keeps about ninety-five percent of the
+original model's average benchmark score. There is no average, no benchmark set and no score
+anywhere in the repository. The project's own blog and the model cards for the published
+checkpoints were not available, so such a figure may
+well exist in one of them — but it is not in the thing the reader is being told to install, and
+the distinction matters because the repository is what a reader can check.</p>
+<p>The transferable instruction is cheap: before repeating an efficiency number, open the artifact
+and find it. A figure that lives only in the write-up about a project has a different evidential
+status from one that lives in the project, and the two are indistinguishable once they are both
+in a feed.</p>
+<h2>Two facts from the history</h2>
+<p>The entire library — three modalities, every kernel, every benchmark script — arrived in a single
+initial commit, and the only subsequent commit repointed a link. There is no development history,
+so nothing records which claims were measured before the README was written or how the
+configurations in the tables were arrived at. A project with no history is not thereby wrong, but
+it offers a reviewer none of the usual cheap corroboration.</p>
+<p>Within hours of publication, derivative repositories already existed. One advertises a larger
+reduction benchmarked on character-level toy corpora. That is the predictable consequence of
+shipping no quality measurement: the first thing the ecosystem does is compete on the axis that
+was measured, and invent its own evaluation for the axis that was not.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>For any efficiency claim, find the quality metric before reading the efficiency numbers. If
+  there is none, what you have is a memory fact, not a result.</li>
+<li>Ask directly whether the benchmark suite could fail. A suite that measures only the quantity the
+  method improves by construction cannot.</li>
+<li>Match each claimed capability against script, documented section and raw results separately;
+  the coverage gap is rarely uniform and rarely on the unpromoted feature.</li>
+<li>Check that the number being quoted exists in the artifact, not only in the write-up about it.</li>
+<li>Read the commit count. A single-commit library has no record of what was measured when.</li>
+<li>Multiply published per-unit figures by the stated scale yourself; it is one line and it usually
+  checks, which makes the one time it does not worth catching.</li>
+<li>For a cache-sharing scheme specifically, ask which layer donates, whether that choice was
+  swept, and what the behaviour is at the boundary between the local window and the shared
+  history.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><code>Zefan-Cai/LastKV</code> — README, benchmark guide and the language-model benchmark script at the
+  default branch on 2026-12-30, together with repository metadata, the commit history and the
+  complete file list. 86 stars, 11 forks, MIT, created and last pushed the same day. Nothing was
+  checked out, built, installed or executed, and no model weights were fetched.</li>
+<li>The project's blog and the published model cards were not available and were not read, so every absence stated here is scoped to the repository.</li>
+</ul>

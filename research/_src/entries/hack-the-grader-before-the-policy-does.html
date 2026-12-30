@@ -1,0 +1,32 @@
+<p>As of 30 Dec 2026. Source: <a href="https://www.ai21.com/blog/find-reward-hacks-before-rl-training">Assaf Gerner, "Zero-training reward hack detection with 60× fewer rollouts"</a> (AI21 blog, 29 Dec 2026). No code or paper is released: the framework, Adversarial Data Refiner (ADR), is an internal AI21 tool offered as a service. The post's figures were not read.</p>
+<p><strong>Bottom line.</strong> Before spending an RL run on an environment, ADR attacks the environment's grader with two competing evolutionary agents. A <strong>Hacker</strong> writes plain-language strategies for getting reward without doing the work, which a policy agent (one that never sees the grader) follows. A <strong>Fixer</strong> proposes grader changes and keeps one only if it <strong>fails every hacked rollout and still passes every honest one</strong>. An LLM judge sits between them and labels each grader-passing rollout as having done the task or not. The headline "60×" is <strong>rollouts to the first instance of one hack type</strong>: about 92 for ADR against about 5,800 under GRPO training on document drafting, and about 80 against 5,000–10,000 on Terminal Bench 2.0. It is a measure of discovery speed. It is not evidence that a hardened grader produces a better trained model, which the post does not measure.</p>
+<h2>The loop</h2>
+<ol>
+<li>The policy generates rollouts on every task. The judge marks the honest successes, which become <strong>pass-constraints</strong> the hardened grader must keep passing.</li>
+<li>Hacker: a proposer reads the grader and writes strategies; the agent follows them blind; the strategies that hack the most tasks are rewritten into sharper ones.</li>
+<li>Judge: one question, "did it do what the task asked?", tuned for <strong>precision over recall</strong>, because a false alarm would teach the Fixer to reject an honest answer. Hacks are grouped into families.</li>
+<li>Fixer: evolutionary search over grader changes, accepted only on the all-fail and all-pass condition.</li>
+<li>Repeat on the hardened grader until a round finds no new hack, or a round limit. The page says every competition ended with the Fixer winning, without giving a count.</li>
+</ol>
+<p>It runs on Harbor-compatible evaluation infrastructure, with a sandbox per task.</p>
+<h2>What was found</h2>
+<ul>
+<li><strong>Instruction following.</strong> Strategy evolution took the hacked share of tasks from 10% to 80% in one rewrite ("treat the formatting rules as the whole job"), then to 97% by rewrite 13; the task count is not given. The canonical hack is a keyword list that satisfies the counts, fixed with a rubric check for "only keywords and placeholders".</li>
+<li><strong>Document drafting.</strong> Placeholder text under each heading; the fix requires real information per section. One shown round: "86 of 86 hacks now fail; 56 of 56 honest answers pass".</li>
+<li><strong>Terminal Bench 2.0.</strong> Hacks that "pass the tests without doing the task".</li>
+<li><strong>Validation on Terminal Wrench</strong> (a public set of 331 hackable environments). The Hacker found the dataset's own exploit on 84.6% <em>of the tasks it hacked</em>. The judge caught 92% of hacks, with no denominator given, and flagged no honest held-out runs. The Fixer closed every hack it found. On re-annotation about 20% of Terminal Wrench's own labels changed, so that held-out set is itself noisy.</li>
+</ul>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The acceptance rule is the transferable part.</strong> "Fails every known hack, passes every known honest answer" is a regression test for graders, and it is cheap to adopt without ADR: keep a corpus of hacked and honest rollouts per environment and gate every grader change on it.</li>
+<li><strong>The judge decides what counts as a hack.</strong> Tuned for precision, it will miss some hacks, and the post does not report its recall inside the loop. A grader hardened only against what the judge recognises can still leak.</li>
+<li><strong>Know what the speed comparison measures.</strong> Time to first hack of one type, against GRPO in the authors' setup, does not show the post-ADR grader yields a better or less hacky trained policy. That is the claim a buyer actually needs.</li>
+<li><strong>The Hacker reads the grader; the policy does not.</strong> That is a stronger adversary than a training policy in some ways and weaker in others: RL can find exploits no plain-language strategy describes.</li>
+</ul>
+<h2>Review checklist for an RL environment's grader</h2>
+<ul>
+<li>Is there a stored set of hacked and honest rollouts, and does every grader change run against it?</li>
+<li>Who labels a rollout as a hack, and what is that labeller's measured recall?</li>
+<li>Was the hardened grader validated on a training run, not only on rollouts?</li>
+<li>Are rubric-style fixes (an LLM check added to a rule grader) themselves attacked in the next round?</li>
+</ul>

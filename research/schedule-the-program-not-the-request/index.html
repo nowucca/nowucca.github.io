@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Schedule the program, not the request: vLLM-Router&#x27;s agent-aware admission, and gains that live mostly at one concurrency level · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1243 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>Schedule the program, not the request: vLLM-Router&#x27;s agent-aware admission, and gains that live mostly at one concurrency level</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-28</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://vllm.ai/blog/2026-12-28-vllm-router-agent-aware-scheduling" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-30" rel="noopener">TLDR AI 2026-12-30</a></p>
+  <div class="tags"><span class="tag">inference</span><span class="tag">agent-serving</span><span class="tag">kv-cache</span><span class="tag">prefix-caching</span><span class="tag">scheduling</span><span class="tag">vllm</span><span class="tag">benchmarks</span></div>
+</header>
+<article class="article"><p>As of 30 Dec 2026. Source: <a href="https://vllm.ai/blog/2026-12-28-vllm-router-agent-aware-scheduling">vLLM-Router Team, "From Requests to Programs: Agent-Aware Scheduling in vLLM-Router"</a> (vLLM blog, 28 Dec 2026). Code: <a href="https://github.com/vllm-project/router">vllm-project/router</a> (feature merged in PR #797).</p>
+<p><strong>Bottom line.</strong> A coding agent's turns are not independent requests. They share about 95% or more of their prefix, arrive in bursts separated by tool calls, and each reply's KV sits on whichever replica decoded it. vLLM-Router now schedules a whole multi-turn <strong>program</strong> (a Program ID sent on every turn) with four mechanisms: a prefix-aware tokenizer cache, admission control that reserves room for context growth and holds a slot open across short tool calls, KV-aware load balancing, and session affinity. On a replay of SemiAnalysis's AgentX traces, the headline gains are real but concentrated. <strong>Ascend 910C at 64 sessions: +25.5% throughput and −26.5% mean end-to-end latency against the previous router.</strong> On H20-3e, throughput moves within a few per cent of the strongest baseline at most concurrencies, and some tail metrics are worse. Every point is a single one-hour replay, and the systems differ in several features at once, which the authors say themselves.</p>
+<h2>Why per-request scheduling fails agents (measured on AgentX 256k: 393 sessions, 28,444 top-level requests)</h2>
+<ul>
+<li><strong>Prefix overlap.</strong> On one session's turn 40, 129,408 of 131,264 input tokens matched the previous turn. 52.5% of consecutive pairs shared more than 128K tokens, with a median of only 1,600 new tokens. Re-tokenising the whole prefix every turn becomes a CPU bottleneck.</li>
+<li><strong>Bursty demand.</strong> Of 28,051 inter-turn gaps, 79.3% were 10 seconds or less, but gaps over a minute (12.3% of gaps) held 89.2% of idle time. A request-level scheduler cannot see that a session is coming straight back.</li>
+<li><strong>Locality.</strong> In simulation, 3.1% of input tokens fell outside the local prefix when a session stayed on one replica. Rotating across four replicas raised that to 11.2%, with no eviction at all.</li>
+</ul>
+<h2>The mechanisms</h2>
+<p><img alt="vLLM-Router cluster scheduling: request preparation, agent-aware admission control, KV-aware load balancing and session affinity in front of colocated or disaggregated vLLM workers, with worker feedback dashed" loading="lazy" src="/research/img/2026-12-30-vllm-router-router-architecture.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure 5 from the post: the four stages and the worker feedback loop.</em></p>
+<ul>
+<li><strong>L0/L1 tokenizer cache.</strong> L0 returns the token IDs for an exact match. L1 reuses the longest matching prefix up to a verified tokenizer boundary and encodes only the suffix. With mock workers this cut median frontend time from 58–70 ms to 3.2–3.5 ms, and client TTFT by 47–49%.</li>
+<li><strong>Agent-aware admission.</strong> A global queue for new and resuming programs. Before committing a replica, the scheduler checks KV for the current turn and <strong>headroom for growth</strong> (expected remaining turns times tokens added per turn), then rechecks capacity before confirming.</li>
+<li><strong>Progress-TTL.</strong> After each turn, the scheduler fits a log-normal to the replica's recent inter-turn gaps and keeps the program admitted for the TTL that maximises <em>P(next turn arrives before expiry) × recomputation time − mean retention time</em>, capped at 10 s by default. With too little history it pauses immediately.</li>
+<li><strong>KV-aware load balancing.</strong> It subscribes to worker KV store and evict events over ZeroMQ to keep a per-replica prefix index; a sequence gap invalidates the index. Host-memory and external tiers are discounted by their transfer cost. For hybrid attention, the match is the longest prefix every cache group can restore (full, sliding-window, linear, compressed sparse).</li>
+<li><strong>Disaggregated prefill and decode.</strong> Decode stays bound to its replica. Prefill is re-chosen each turn using <strong>live prefill progress streamed from P workers</strong>. A short uncached suffix can be prefilled locally on D ("prefill bypass").</li>
+</ul>
+<p><img alt="Program admission: two sessions interleave inference with tool calls under a retention period, a paused program re-applies, and a third program is admitted" loading="lazy" src="/research/img/2026-12-30-vllm-router-program-admission.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure 7 from the post: one admission can cover several turns. A paused program re-applies.</em></p>
+<h2>Results, read with their caveats</h2>
+<p>Setup: DeepSeek-V4.1-Flash on vLLM 0.32.0, two servers per platform (16 × H20-3e 140 GB; 32 × Ascend 910C 64 GB dies), and AgentX Full (98,827 requests) replayed by the InferenceX AgentX harness. Each point is <strong>one replay, a one-hour window, seed 42</strong>. Baselines: vLLM-Router 0.1.15 (consistent hashing over HTTP), Dynamo v1.7.0 and SMG v1.15.0. "vLLM-Router" means the experimental build, which used extra worker patches in the disaggregated runs.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ascend 910C colocated, C64</td>
+<td>994.85 tok/s, +25.5% vs 0.1.15, +5.9% vs Dynamo; mean E2E 38.31 s, −26.5%; P99 −33.4%</td>
+</tr>
+<tr>
+<td>H20-3e colocated, C64</td>
+<td>1,788 tok/s, +5.5% vs 0.1.15, <strong>+1.5% vs SMG</strong></td>
+</tr>
+<tr>
+<td>H20-3e colocated, C128</td>
+<td>Throughput tied with 0.1.15 (+0.14%); mean TTFT 15.65 s vs 21.23; engine queue 19.58 s down to 8.52 s, <strong>plus 5.63 s now spent at the gateway</strong>; <strong>highest mean TPOT of the four</strong></td>
+</tr>
+<tr>
+<td>H20-3e matched first turns, C128</td>
+<td>Mean TTFT 14.54 s vs Dynamo 37.85 s (−61.6%) across 1,232 matched turns</td>
+</tr>
+<tr>
+<td>H20-3e disaggregated, C128</td>
+<td>2,275 tok/s, +2.3% vs 0.1.15, +1.3% vs SMG; P-queue imbalance −68%; but 16.87 s average gateway wait, so total queueing only fell from 36.25 s to 33.33 s</td>
+</tr>
+<tr>
+<td>H20-3e disaggregated, C8–C64</td>
+<td>Higher P99 E2E than all three baselines; mean TPOT 7.8–9.6% worse than 0.1.15</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The durable idea is that a session is a schedulable unit.</strong> Admission with growth headroom, plus a retention window priced by an explicit cost model, replaces guessing with a fitted gap distribution. Anyone running agent inference behind a load balancer should send a stable program ID, because without it none of this is possible.</li>
+<li><strong>Some of the queueing moved rather than disappeared.</strong> Engine queues shrank, but the gateway now holds requests (5.6 s colocated, 16.9 s disaggregated). Measure client-side TTFT and E2E, as the post does, not engine-queue time.</li>
+<li><strong>Treat small gaps as ties.</strong> The authors say so, with one replay per point and confounded feature sets. The robust results are the Ascend C64 row and the first-turn TTFT gap against Dynamo. The H20 rows are mostly within noise of SMG.</li>
+<li><strong>Retention trades fairness for locality.</strong> A program waiting on a tool holds an admission slot. The 10-second cap and the log-normal fit are the knobs, and the post leaves online tuning of them as future work.</li>
+</ul>
+<h2>Review checklist for agent inference serving</h2>
+<ul>
+<li>Does the client send a stable session or program ID, and does the router use it?</li>
+<li>Is tokenisation of a long shared prefix being repeated every turn?</li>
+<li>Is the tail measured end to end including gateway waits, at the concurrency you will actually run?</li>
+<li>For hybrid-attention models, does the router's prefix match follow every cache group's restore rule?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/the-margin-and-the-resolution/">Handing a KV cache between agents: a 2.92x headline, a 20-millisecond margin, and a quality table that cannot resolve itself</a><span class="label">R1093 · Agent architecture</span><span class="why">both are about reusing KV across an agent&#x27;s turns: one hands a cache between agents, the other keeps a session on the replica that holds its KV</span></li><li style="--c:var(--t2)"><a class="to" href="/research/openrouter-state-of-ai-2026/">OpenRouter State of AI 2026: agents send 79% of tokens, and caching explains more of the price drop than new models</a><span class="label">R746 · Infrastructure for agents at scale</span><span class="why">one finds agents send most tokens and caching drives price; the other is the serving-side scheduling that makes that cache reuse happen at cluster scale</span></li><li style="--c:var(--t2)"><a class="to" href="/research/agent-substrate-warm-pool/">Agent Substrate: suspend idle agents, resume them on a warm pool</a><span class="label">R122 · Infrastructure for agents at scale</span><span class="why">both exploit agents&#x27; intermittent demand: one suspends idle agents to a warm pool, the other prices how long to hold a program&#x27;s admission across a tool call</span></li></ul><p><a href="/research/map/#R1243">See R1243 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
