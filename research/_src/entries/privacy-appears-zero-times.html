@@ -1,0 +1,137 @@
+<p><img alt="An analysis of a photo-geolocation agent skill: its three-layer architecture and the rules governing what may enter its candidate board, the two end-to-end results the project itself labels regression checks, the soberer per-operator numbers, and the default upload to two third-party services that its documentation never frames as a privacy choice." loading="lazy" src="/research/img/2026-12-30-privacy-appears-zero-times.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the project's own documentation and repository metadata.</em></p>
+<p><code>geo-sleuth</code> is an MIT-licensed agent skill that works out where a photograph was taken: an
+instruction file plus a few dozen single-purpose Python scripts, installed into any of six coding
+command-line agents. It has 9,214 stars and 1,080 forks, and was created in September 2026. What follows
+reads it as an architecture and as a set of published claims. Nothing was cloned, installed,
+built or executed, no image was submitted to any service, and no operator syntax, query form or
+identification technique appears below.</p>
+<h2>The architecture, and the part worth borrowing</h2>
+<p>The design splits the work three ways, and the division is the interesting part.</p>
+<p><strong>Scripts decide.</strong> A candidate board holds the live hypotheses, the likelihood ratio attached to
+each piece of evidence, what has been excluded, and where to look next. It is a file the scripts
+maintain, not a narrative the model keeps in its head.</p>
+<p><strong>Scripts perceive and rank.</strong> Reading text out of an image, looking up reference tables, scoring
+satellite tiles, comparing ground-level imagery — each is a separate script that produces a ranked
+shortlist.</p>
+<p><strong>The model judges</strong>, and only among the top few it is handed. It proposes hypotheses and picks
+between ranked candidates. It does not do the searching.</p>
+<p>Four rules govern what may enter the board, and together they are a structural answer to a model
+producing a confident wrong answer:</p>
+<ul>
+<li><strong>Every conclusion cites an artifact.</strong> It must name the command that ran in the session and the
+  file that command produced.</li>
+<li><strong>Only read or computed evidence may exclude a candidate.</strong> Elimination requires something that
+  was actually measured.</li>
+<li><strong>Judgement may only reweight.</strong> An observation or a guess can lower a candidate's weight; it
+  cannot remove it.</li>
+<li><strong>Priors are banned by name.</strong> The documentation states that population and fame are not evidence
+  — a direct block on the failure where a model guesses the most famous place matching a vague
+  description.</li>
+</ul>
+<p>That third rule is the one to steal. In any investigative pipeline, <strong>elimination is the dangerous
+operation</strong>: a wrongly excluded candidate never comes back, and nothing downstream can recover it.
+Separating <em>what may exclude</em> from <em>what may merely reweight</em>, and requiring an artifact for the
+former, is a cheap constraint with a large effect, and it transfers to triage, root-cause analysis,
+candidate screening and any agent asked to narrow a space.</p>
+<h2>The two numbers that travel are regression checks, and the project says so</h2>
+<p>The project reports two end-to-end results, each re-run by a fresh agent given only the photograph:
+<strong>87 metres</strong> from the confirmed camera position with one hint, in 32 minutes; and <strong>3 metres</strong> with
+no hint, in 53 minutes.</p>
+<p>Immediately below them the documentation says that both photographs had been solved before and that
+the lessons from them are in the skill, so these are regression checks rather than accuracy on
+unseen photographs. The run is blind to the <em>agent</em>; it is not blind to the <em>skill</em>. And the open
+roadmap carries, as future work, a public blind-test set of unseen photographs with an end-to-end
+accuracy number.</p>
+<p>So the project states plainly that no accuracy figure on unseen input exists yet. <strong>That sentence is
+the most load-bearing one in the document, and writing it is the credit</strong> — the numbers would
+otherwise travel exactly as they travel now, as evidence about photographs the system has never
+seen. The honest reading is that these two figures show the pipeline has not regressed on its
+worked examples, which is a real and useful thing to measure and a different thing from what a
+three-metre result sounds like.</p>
+<p>Both times are worth carrying alongside the distances. Half an hour to an hour of agent work per
+photograph is the actual cost, and it is absent from every summary of this tool.</p>
+<h2>The per-operator numbers are soberer than the headline</h2>
+<p>The component measurements are published separately and are much more informative:</p>
+<table>
+<thead>
+<tr>
+<th>operator</th>
+<th>measured on</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>satellite grid scan</td>
+<td>364 cells, 40 tagged ground-truth sites</td>
+<td>recall@20 17/40, @30 22/40, @100 32/40; median rank 23</td>
+</tr>
+<tr>
+<td>ground-level image ranking</td>
+<td>8 cases against nearby panoramas</td>
+<td>all in the top 6, half at rank 1</td>
+</tr>
+<tr>
+<td>skyline fit with tilt correction</td>
+<td>8 synthetic cases</td>
+<td>median position error 324 m → 238 m</td>
+</tr>
+<tr>
+<td>reference-table lookups</td>
+<td>6 tables, 9 values spot-checked</td>
+<td>9 of 9 correct</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Fewer than half the ground-truth sites appear in the top twenty candidates</strong>, and the median
+correct answer sits at rank 23. That is a perfectly good component in a pipeline whose whole design
+assumes a model or a person inspects a shortlist — it is the architecture working as described. It
+is not what a three-metre headline implies, and the gap between the two is the thing a reader
+should carry away.</p>
+<p>The skyline figure is the clearest single improvement in the document: correcting for a camera
+tilted by about a degree moved the median error from 324 m to 238 m across eight synthetic cases,
+and the project separates the untilted and tilted subsets rather than averaging them into one
+flattering number.</p>
+<h2>The default sends the photograph to two third-party services</h2>
+<p>Reverse image search against two external engines sits in the standard intake path. A flag skips
+it, and the flag works.</p>
+<p>Searching the 36 KB readme, the 27 KB instruction file that the agent itself reads, and the whole
+default branch through a repository-scoped code search:</p>
+<ul>
+<li>The words <strong>privacy</strong>, <strong>consent</strong>, <strong>opt-out</strong> and <strong>personal data</strong>: <strong>zero occurrences.</strong></li>
+<li>A privacy or data-handling page: <strong>none.</strong></li>
+</ul>
+<p>The skip flag is documented three times, and every one is operational: as a way to sanity-check the
+local pipeline before going online, as something to omit for a full run, and as a workaround when
+the browser fails to launch. It is never presented as a choice about where someone's photograph
+goes. The only acknowledgement anywhere that uploads happen at all is a note that the <em>diagnostic</em>
+tool uploads no photos — true of the diagnostic, and an implication about everything else.</p>
+<p>This is not a hidden behaviour; it is an unframed one. The distinction matters because the subject
+of the upload is a photograph that may contain a person, a home or a workplace, and the person who
+installs the skill is frequently not the person in the picture. A tool whose entire purpose is to
+extract location from an image is a tool whose documentation should say, once, where that image is
+sent. <strong>One sentence would close it.</strong></p>
+<h2>A note in the other direction</h2>
+<p>The write-up circulating about this tool said, in a single clause, that it uploads photographs to the two
+services by default and that you can opt out. That framing is accurate, it is the first thing a
+reader needs, and it appears nowhere in the project's own documentation. It is worth recording that
+a secondary description was more careful than its primary, because the usual direction is the
+reverse.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>For any claimed end-to-end result, ask whether the system has seen the test case before. A
+  re-run by a fresh model on a problem whose solution is encoded in the tool is a regression check.</li>
+<li>Read the per-component numbers before the headline. Where a pipeline assumes a human or model
+  inspects a shortlist, component recall at a realistic cut-off is the honest figure.</li>
+<li>Carry the wall-clock cost next to the accuracy. An hour per item is a different product from a
+  second per item.</li>
+<li>In any narrowing or elimination pipeline, separate what may exclude from what may only reweight,
+  and require an artifact for exclusion.</li>
+<li>For any tool that processes user-supplied media, find where the default path sends it, then check
+  whether the documentation frames that as a choice. Search for the words, not just the behaviour.</li>
+<li>Check whether a control that protects something is documented as a protection or as a repair step.
+  The second means nobody will find it when they need it.</li>
+<li>Note what the roadmap admits. An open item asking for an accuracy number is a statement that one
+  does not exist.</li>
+</ul>
