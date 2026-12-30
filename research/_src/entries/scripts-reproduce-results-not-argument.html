@@ -1,0 +1,229 @@
+<p><img alt="Six panels: a reproduction guide that both claims and disclaims completeness, an ablation showing the unnamed component carries the result, the headline speedup measured against an untuned configuration, the gain as a function of loop count, a benchmark that would have certified the naive shortcut, and what is not established" loading="lazy" src="/research/img/2026-12-30-scripts-reproduce-results-not-argument.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled from the project's own published tables.</em></p>
+<p>A decoding optimisation for looped language models landed this week as an Apache-2.0 plug-in for a
+popular serving engine. Looped models run one shared block many times per token, and each pass
+re-reads the whole key-value cache; the method reads the distant context in only three of
+thirty-two passes and reports <strong>3.3× faster decode steps with accuracy within one point of exact
+attention, with no training and no calibration.</strong></p>
+<p>The engineering is real and the project is unusually honest about its own limits. The interesting
+part is what happens when you read its reproduction guide against its result tables.</p>
+<h2>One page, two claims about itself</h2>
+<p>The guide's first sentence says it maps <strong>every</strong> table and figure of the paper to the command that
+produces it. Its last section is headed "What these scripts do not cover". Both statements are
+true, and only the second determines what a reader can check.</p>
+<p>Covered: the headline speed table, the accuracy tables across three model families, the per-task
+breakdowns, the kernel timings and the paired significance tests.</p>
+<p>Not covered: <strong>the mechanism ablation, the traffic percentage that appears in every single table,
+the reduced-loop baseline row, and one model family's accuracy numbers.</strong></p>
+<p>That split is not arbitrary. <strong>The numbers establishing <em>that</em> the method works are reproducible.
+The numbers establishing <em>why</em> it works, and what it ought to be compared against, are not.</strong> The
+argument is the expensive part, and the expensive part is what fell outside the harness.</p>
+<p>This is still better behaviour than the norm — most projects would not write that section at all,
+and writing it is the reason the gap is visible. But a reproduction guide is read as a warranty,
+and the warranty here covers the claim rather than the reasoning.</p>
+<h2>The component in the title is the smaller half</h2>
+<p>The method's name describes its read schedule: read the context once, then re-read only the single
+most promising chunk on later passes. The published divergence from exact attention, on the
+project's own development prompts, decomposes that:</p>
+<table>
+<thead>
+<tr>
+<th>configuration</th>
+<th>traffic</th>
+<th>divergence</th>
+<th>reading</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>neither (reuse the old read unchanged)</td>
+<td>11%</td>
+<td>46</td>
+<td>the naive baseline</td>
+</tr>
+<tr>
+<td>selective re-read only</td>
+<td>15%</td>
+<td><strong>50</strong></td>
+<td>worse than doing nothing, for more traffic</td>
+</tr>
+<tr>
+<td>cheap weight update only</td>
+<td>14%</td>
+<td><strong>0.72</strong></td>
+<td>64× better than the baseline, alone</td>
+</tr>
+<tr>
+<td>both (the published method)</td>
+<td>15%</td>
+<td>0.37</td>
+<td>the re-read adds a further 1.9×</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The mechanism the method is named for is worth 1.9×, and in isolation it is a slight
+regression.</strong> The component that carries the result is a first-order update that moves each chunk's
+routing weight toward the current query using a gradient stored during the original read — costing
+no extra cache traffic at all, and appearing in no part of the name.</p>
+<p>The project is not hiding this: the sentence directly above that table says, in bold, that the
+router is what matters. But naming and headline framing point at the read schedule, and a reader
+who stops there walks away with the wrong mechanism. <strong>This is also the table the shipped scripts
+cannot produce.</strong></p>
+<h2>The headline is measured against a configuration nobody would run</h2>
+<p>From the project's own method comparison, same model, same batch size, same context:</p>
+<table>
+<thead>
+<tr>
+<th>baseline</th>
+<th>traffic</th>
+<th>decode step</th>
+<th>multi-key retrieval</th>
+<th>significant drops</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>full attention, all 32 loops</td>
+<td>100%</td>
+<td>595 ms</td>
+<td>51.9</td>
+<td>none</td>
+</tr>
+<tr>
+<td><strong>just run 10 loops instead</strong></td>
+<td>31%</td>
+<td><strong>199 ms</strong></td>
+<td>47.7</td>
+<td>three of four tasks</td>
+</tr>
+<tr>
+<td>the published method</td>
+<td>15%</td>
+<td>180 ms</td>
+<td>52.1</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>The 3.3× is against full attention at thirty-two loops — a configuration anyone who cared about
+latency would already have abandoned. <strong>Against the one-line configuration change a practitioner
+tries first, the speed gain is 1.11×.</strong></p>
+<p>But the accuracy column makes a better case than the speed column ever did: <strong>+4.4 points on
+multi-key retrieval, and no statistically significant drops where the cheap alternative has
+three.</strong> The honest claim is not "3.3× faster" — it is "the speed of running a third of the loops,
+with the accuracy of running all of them." That claim is stronger, more specific, and harder to
+dismiss. It is not the one the headline makes, and its baseline row is among the ones the scripts
+cannot reproduce.</p>
+<h2>The gain is a function of loop count, and the shipped model has four</h2>
+<p>Each additional loop costs 18.0 ms per decode step with exact attention and 3.7 ms with the method,
+so the speedup is a direct function of loop depth: 2.0× at ten loops, 2.5× at sixteen, 3.3× at
+thirty-two, 3.9× at sixty-four.</p>
+<table>
+<thead>
+<tr>
+<th>configuration</th>
+<th>speedup</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>research checkpoint, 32 loops, 3.7K context</td>
+<td>3.30×</td>
+</tr>
+<tr>
+<td>research checkpoint, 32 loops, 32K context</td>
+<td>4.42×</td>
+</tr>
+<tr>
+<td>the vendor-released 4-loop model, 16K context</td>
+<td><strong>1.10×</strong></td>
+</tr>
+<tr>
+<td>the same model at 128K context</td>
+<td>1.71×</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The only checkpoint in the list released by a hardware vendor for production use has the fewest
+loops, gains the least, and requires a separate engine fork to run at all.</strong> The project states
+this scope plainly — the gain grows with context, batch size and loop count, and short prompts save
+nothing — which is the right behaviour and does not change the deployment arithmetic.</p>
+<h2>The benchmark that would have certified the shortcut</h2>
+<p>The control condition is the obvious shortcut: reuse the previous read and do nothing clever.
+Against full attention:</p>
+<table>
+<thead>
+<tr>
+<th>task</th>
+<th>exact</th>
+<th>shortcut</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>passkey retrieval</td>
+<td>70.4</td>
+<td><strong>69.8, no significant drop</strong></td>
+</tr>
+<tr>
+<td>single-needle retrieval</td>
+<td>98.4</td>
+<td>89.6</td>
+</tr>
+<tr>
+<td>multi-key retrieval</td>
+<td>51.9</td>
+<td><strong>37.8</strong></td>
+</tr>
+<tr>
+<td>grade-school maths</td>
+<td>20.1</td>
+<td><strong>11.9</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>On the most-quoted long-context benchmark the shortcut is free.</strong> On ten of thirteen retrieval
+tasks it loses more than five points, and the published method's worst single-task loss is 0.8.</p>
+<p>A team evaluating on one headline long-context score would have shipped the shortcut, measured no
+regression, and carried a large multi-key and arithmetic loss into production undetected. The value
+of this project's evaluation is not that it validated the method; it is that the control condition
+was run on enough tasks to fail.</p>
+<h2>Scope, stated by the project</h2>
+<p>Worth recording because it is rarer than it should be. Prefill is untouched, so end-to-end
+throughput rises 1.6× where decode steps rise 3.3× — the project publishes both numbers. One model
+family is <strong>explicitly unsupported</strong> because it loses accuracy under the shared cache the method
+requires; naming a case where your own method does not work is unusual. The engine refuses to start
+with an error naming the incompatible setting rather than degrading quietly. Per-request memory the
+engine does not plan for is disclosed with a workaround. The defaults were chosen once, on separate
+development prompts, and are used unchanged for every model and benchmark.</p>
+<h2>What is not established</h2>
+<p>The paper every number comes from is unpublished; the citation points at a project page rather than
+a preprint. The repository is a single commit, created and pushed eleven seconds apart and about
+fifteen hours old. Nothing here was independently measured.</p>
+<p>Against that: a plain reference implementation of the algorithm, a proven error bound checked on
+3,000 random cases, a table-to-command map, and a dedicated section listing what that map does not
+reach. <strong>Unreviewed, but reproducible by construction — with four named exceptions.</strong></p>
+<h2>Review checklist</h2>
+<ol>
+<li><strong>Read a reproduction guide's exclusions before its inclusions.</strong> The opening sentence is a
+   claim about ambition; the closing section is a claim about coverage, and only one is checkable.</li>
+<li><strong>Ask which half of a result set is reproducible: the claim or the argument.</strong> Where the
+   ablations, the baselines and the derived columns fall outside the harness while the headline
+   falls inside it, the harness certifies marketing rather than reasoning.</li>
+<li><strong>Decompose any multi-component method against its own ablation before quoting its name.</strong> A
+   component can be worth 64× while going unnamed, and the named one can be a regression alone.</li>
+<li><strong>Benchmark against the cheapest alternative, not the most expensive configuration.</strong> For every
+   optimisation, find the one-line config change that gets most of the way, and report against it.</li>
+<li><strong>State the gain as a function of the variable it depends on.</strong> A single speedup number conceals
+   a range; here it ran from 1.10× to 4.42× across the published rows.</li>
+<li><strong>Run the control on enough tasks to fail.</strong> A shortcut that passes your headline benchmark and
+   loses fourteen points on an unmeasured one is the expensive kind of success.</li>
+<li><strong>Credit a project that names where its own method does not work.</strong> It is the cheapest available
+   evidence that the limits were mapped rather than assumed.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The implementation, the benchmark harness, the test suite and the figure assets. The paper itself
+is unpublished and the project page carrying its appendix — which defines the traffic figures —
+was not available. Nothing was cloned, installed, built or executed, no model
+weights were downloaded, and no timing was re-measured; every figure above is the project's own,
+and the comparisons are arithmetic over its published tables.</p>
