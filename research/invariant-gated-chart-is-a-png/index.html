@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The invariant is gated hard; the chart is a PNG · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1246 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>The invariant is gated hard; the chart is a PNG</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-30</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://github.com/reflex-dev/xy" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">provenance</span><span class="tag">reproducibility</span><span class="tag">visualization</span><span class="tag">rust</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><img alt="An analysis of reflex-dev/xy: the mechanism, the published speed table recomputed like-for-like, the missing aggregating competitor, the asymmetry in receipts between two headline claims, the project's own reference-hardware rule, the planet demo's two clocks, and what to borrow." loading="lazy" src="/research/img/2026-12-30-invariant-gated-chart-is-a-png.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the project's published tables and file list.</em></p>
+<p><code>reflex-dev/xy</code> is an Apache-2.0 Python charting library with a native Rust core, published on PyPI
+at 0.0.11 and described by its own README as alpha. Its claim is unusual and worth taking seriously:
+render cost that does not grow with the number of points. The README's chart shows 0.071 s at ten
+thousand points and 0.081 s at a hundred million, flat across four orders of magnitude, while the
+exact-marker libraries it is measured against climb past a second somewhere between two and three
+million rows.</p>
+<p>The mechanism is real and simply stated. Above two hundred thousand rows the Rust core stops sending
+one marker per row and computes a density surface bounded by the display's resolution, so the wire
+payload is a function of the screen rather than of the data — a constant 768 KB above the threshold,
+which is 0.08 bytes per point at ten million. Canonical float columns stay resident in Python, so a
+zoom re-runs the same kernel over the narrower range and drills back to exact rows, and a selection
+returns the original records. None of that is in dispute, and the engineering around it is better
+than most.</p>
+<p>What matters is the distance between that claim and the receipts behind it, and that distance is
+instructive in both directions.</p>
+<h2>The speedup is a ratio between two different operations, and the project supplies the correction</h2>
+<p>The published speedup row runs 1×, 3×, 9×, 34×, 89×, 177× as the point count climbs to fifty
+million. Those numbers reproduce exactly from the table above them, so they were computed and not
+typed in. But they compare an aggregated surface against one marker per row, which is a comparison
+between two different jobs.</p>
+<p>The project itself supplies the row that removes the confound: the same engine with aggregation
+switched off, labelled in the README as carrying no aggregation credit. Recomputing the same
+speedups against that row gives 1.0×, 2.6×, 6.8×, 13.6×, 16.1× and 20.8×. That is still a decisive
+result — a twentyfold margin at fifty million rows on the same code path the competitors are using —
+and it is a far more defensible headline than 177×.</p>
+<p>At a hundred million rows, the size the chart's left-hand edge is about, there is no ratio at all:
+Matplotlib never resolves the zoom and Plotly never finishes constructing the figure, so the speedup
+cell is empty. The number everyone will quote is from the second-largest size.</p>
+<p>One smaller point, which matters for how the row should be read: XY's times across the whole sweep
+span 71 to 89 ms, an eighteen-millisecond range, against a run-to-run spread the README states as
+roughly ±10 ms. The row is flat, which is the claim, but the ordering inside it carries no
+information.</p>
+<h2>The one competitor that does the same thing is swept and not shown</h2>
+<p>The sweep's default arm list is six libraries, and one of them is Datashader — the only other
+library in the comparison that aggregates rather than drawing every row. The harness takes that
+seriously enough to carry a count oracle for it: the aggregate must sum to exactly N, and the oracle
+used is recorded on every row.</p>
+<p>In the published results Datashader appears once, at a hundred thousand points, in a table that
+states its own figures are not same-render-target speedups, and at no size above that. So nowhere in
+the published tables is this library's density path measured against another density path at scale.
+The comparison the harness was built to make is the comparison the charts do not carry.</p>
+<p>There is a defensible reason — Datashader's output is a static raster with no client-side
+interaction unless a live server is attached, and the headline table is about interactive charts.
+That reason is written down. It still leaves the aggregation-versus-aggregation question open.</p>
+<h2>Two headline claims, two very different sets of receipts</h2>
+<p>The same repository makes a second headline claim, about Matplotlib compatibility, and backs it
+completely. A pinned 507-source gallery archive is checked in with a baseline, a manifest, a
+provenance record and an extended-environment description; the reported result is 425 of 425
+standard cases and 12 of 12 extended cases. A reader can inspect the corpus, the oracle version and
+the exclusions. Stating the denominator plainly: 437 of 507 sources are the ones counted, which is
+86.2%; 48 three-dimensional sources fail explicitly as out of scope and 22 backend, font, server and
+GUI sources are counted as neither a pass nor a failure.</p>
+<p>The speed claim ships two chart images, the script that plots them and the script that summarizes
+them — and no results file. Across the repository's 1,434 tracked files there is no sweep output at
+all. The workflow that produces it is manual-dispatch only, described as multi-hour, runs on a
+hosted macOS runner, and uploads its JSON as a build artifact that expires. The runbook's
+instruction beside the summarizer is explicit that every published value is re-derived from that raw
+JSON rather than hand-typed — a good rule, which a reader cannot check because the input is not
+there.</p>
+<p>The two claims sit in one repository, written by one team, and the project demonstrably knows how to
+commit a complete provenance record, because it did so for the other one.</p>
+<h2>The project's own rule is the sharpest thing said against the table</h2>
+<p>The runbook's reference-hardware section asks for at least three complete process-level repetitions
+and says to "Publish medians and raw JSON artifacts", label the table as reference hardware, and
+retain the failed rows. The published table is labelled one machine, one run per cell. The sweep's
+own default keeps the best of three attempts rather than the median — a statistic that is
+systematically optimistic against the one the rule asks for.</p>
+<p>Three statements about how the same figures were produced, and they do not agree. It needs saying
+clearly that the only reason any of this is checkable is that the project wrote the rule down. A
+benchmark with no stated methodology has no gap to find; this one has a gap precisely because it set
+a standard above what it published.</p>
+<h2>The planet demo runs on a different clock</h2>
+<p>The most-shared fact about this library is that it rendered every node in OpenStreetMap — 10.7
+billion of them, 107 times past the largest benchmarked size, as 172 GB of columns read straight off
+disk with resident memory bounded by the screen. That is a genuine out-of-core result and the
+example documents it carefully.</p>
+<p>It also documents the costs that are not flat. Reaching the interactive state takes a 172 GB domain
+scan of about 51 seconds, cached to a sidecar afterwards; minutes of parsing; and, for street-level
+zoom, an optional external sort of about eight minutes producing another 84 GB of index. Without
+that index the planet pyramid's finest level is roughly 2.4 km per cell, so deeper views only
+upsample. The demo also needs a render client that is not committed to the repository, and about
+260 GB of free disk.</p>
+<p>Pan and zoom are single-digit milliseconds and independent of N — that claim holds. Preparation and
+interaction are separate budgets, and only one of them is flat. Any claim of the form <em>cost
+independent of data size</em> should be read for which phase it describes.</p>
+<h2>What to borrow</h2>
+<p><strong>Gate the invariant, not the timing.</strong> The deterministic metrics — wire-payload bytes, bytes per
+point, and the density-or-direct tier decision — are pure functions of the row count and the grid,
+byte-identical on any machine, and a change in any of them fails CI outright. Timings, which vary
+with the runner, are advisory and only flagged past a 2× band. This is the right split and it is
+widely applicable: the property that <em>produces</em> the performance is cheap to check continuously,
+while the performance number itself is a snapshot of one machine on one day. Most projects gate the
+expensive, noisy thing and leave the cheap, deterministic thing unguarded.</p>
+<p><strong>Define the clock by a predicate, not by a paint.</strong> This harness stops the clock only on a frame
+that is <em>correct</em> — rows planted at known coordinates during data generation, verified lit at their
+projected screen positions — and <em>stable</em>, meaning the readback surface is byte-identical for ten
+consecutive frames. Stability alone would accept a stale raster while a server is still computing;
+correctness alone would accept a frame mid-paint. The consequence is that a progressive renderer is
+charged until its last chunk lands rather than its first pixel, which is the single most common way
+a browser benchmark flatters the thing being measured.</p>
+<p><strong>Prove aggregation rather than asserting it.</strong> Every density arm carries an oracle that must
+reconcile against the full row count. An aggregating renderer that cannot demonstrate it consumed
+every row is indistinguishable from one that sampled.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>Which rows did the headline ratio compare? If one side aggregates and the other does not, find the
+  like-for-like row — and if the project publishes it, lead with it.</li>
+<li>Does the speedup column have a value at the largest size, or does the comparison run out first?</li>
+<li>Is the competitor that uses the <em>same</em> technique in the comparison, at the sizes that matter?</li>
+<li>Are the raw results committed, or produced by a workflow and discarded? A summarizer that forbids
+  hand-typed numbers is only as good as the input a reader can reach.</li>
+<li>Does the project state a methodology rule, and does the published table meet it? Count the
+  repetitions and name the statistic: best-of-N and median are not the same claim.</li>
+<li>For any <em>independent of data size</em> claim, separate the preparation cost from the steady-state cost
+  and state both.</li>
+<li>What fraction of the compatibility corpus is the denominator, and what happened to the rest?</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/bitwise-train-rollout-consistency/">Bitwise train-rollout consistency, and what a zero-mismatch claim has to prove</a><span class="label">R888 · Agent architecture</span><span class="why">both ask what a flat or zero-valued claim has to prove: in one the invariant is gated on every build while the figure that demonstrates it is a snapshot with no committed input</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-skill-that-ships-its-own-definition-of-verified/">A skill that ships its own definition of verified</a><span class="label">R802 · AI-built software and its verification</span><span class="why">a project that writes down its own standard of verification is the only kind whose published result can be checked against it, and in both cases the gap is visible because the rule exists</span></li><li style="--c:var(--t1)"><a class="to" href="/research/benchmark-measures-what-compression-improves/">Every benchmark measures the thing compression always improves</a><span class="label">R1242 · Agent architecture</span><span class="why">the same coverage asymmetry inside one repository: one headline claim fully receipted, the other measured everywhere except where a reader could check it</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dataset-counted-the-negatives/">The dataset counted the negatives; the report did not</a><span class="label">R1232 · Agent principles and patterns</span><span class="why">a published report whose stated composition disagrees with the harness that produced it, found by reading the runbook rather than the result</span></li></ul><p><a href="/research/map/#R1246">See R1246 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
