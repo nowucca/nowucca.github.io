@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The 4x raise rests on a path capped at 1% of a request · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1250 · Infrastructure for agents at scale › Consistency and storage tradeoffs</span>
+  <h1>The 4x raise rests on a path capped at 1% of a request</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-11</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://www.pinecone.io/blog/materialized-writes/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">databases</span><span class="tag">benchmarks</span><span class="tag">vendor-claims</span><span class="tag">concurrency</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p><img alt="An analysis of a vector database's optimistic-concurrency scheme for bulk filtered updates: the speculate-verify-repair mechanism, the 99.3% figure decomposed into its own fallback rates, two published speedups 34x apart, and the 1,000-row cap that sits a hundredfold below the request size the new quota advertises." loading="lazy" src="/research/img/2026-12-30-4x-raise-path-capped-at-1pc.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the vendor's published figures.</em></p>
+<p>A managed vector database raised its default quota for bulk filtered updates fourfold and published
+the engineering post explaining what made the raise possible. The mechanism is good and the post is
+unusually forthcoming — it prints its own fallback rates and its own benchmark alongside the
+headline. Reading those three sets of numbers against each other is where the interest lies.</p>
+<h2>The mechanism</h2>
+<p>A filtered update — <em>set this metadata field on every document matching this predicate</em> — is
+normally written to the log as the <strong>filter</strong>. The index builder, which applies writes serially so
+that each one sees every write acknowledged before it, then evaluates that filter inside the apply
+step. Filter evaluation is expensive and the apply step is a single lane, so one filtered update
+holds up every small write queued behind it, and reads served from the lagging state go stale.</p>
+<p>The change moves the evaluation forward. In the concurrent request handler, before anything reaches
+the log, the filter is evaluated against a memtable snapshot at the current log position. The
+matched rows are expanded into concrete upserts, and <em>those</em> are logged, tagged with the snapshot
+position and the set of matched row identifiers. The serial apply step now has only to apply a list.</p>
+<p>The bet is that nothing relevant changed between snapshot and apply. The design's merit is that the
+bet is <strong>checked rather than assumed</strong>. At apply time the builder compares state: if there has been
+no flush and no memtable write after the snapshot position, it applies the payload as-is; if only
+the memtable moved, it re-materialises just the changed rows and merges; if a flush intervened, it
+re-runs the filter against the query executors and compares the matched identifiers, redoing the
+merge if they differ. Atomicity and ordering are unchanged.</p>
+<p><strong>Speculate early, verify before committing, repair on divergence.</strong> That is the shape worth
+carrying, and the verification step is the whole difference between this and a cache that can be
+quietly wrong.</p>
+<h2>99.3% is a hit rate, not an accuracy</h2>
+<p>The post describes the prediction as having 99.3% accuracy on production traffic, and that framing
+has travelled. Its own fallback breakdown says what the number is made of:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>path taken</th>
+<th>share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>memtable changed — re-materialise the changed rows</td>
+<td>0.34%</td>
+</tr>
+<tr>
+<td>a flush intervened — re-run the filter against the executors</td>
+<td>0.23%</td>
+</tr>
+<tr>
+<td>matched set over the 1,000-row cap — no prediction attempted</td>
+<td>0.14%</td>
+</tr>
+<tr>
+<td><strong>total</strong></td>
+<td><strong>0.71%</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>And 100 − 0.71 = 99.29. So <strong>99.3% is the share of writes that take the fast path</strong>, which is a
+performance hit rate. A miss costs time; by the post's own description it never costs correctness,
+because a stale payload is repaired rather than applied wrong. Calling it accuracy invites a reader
+to hear a 0.7% chance of a wrong answer, which is not what the post describes anywhere.</p>
+<p>The third row is not a miss at all. Those writes are excluded by <strong>size</strong>, before any prediction is
+made. Counting them in the denominator of an accuracy figure mixes <em>the prediction was wrong</em> with
+<em>no prediction was offered</em> — two different events that a reader sizing their own risk would want
+separated. Among writes where a prediction was actually attempted the divergence rate is 0.57%.</p>
+<h2>Two speedups from one post, 34x apart</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>figure</th>
+<th>what it measures</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>headline</td>
+<td>average serial apply time, production, filtered mutations</td>
+<td>222 ms → 0.97 ms (<strong>229x</strong>)</td>
+</tr>
+<tr>
+<td>the post's own benchmark</td>
+<td>fast path against naive, 100 matched vectors per write</td>
+<td>8.2K → 55.3K vectors/s (<strong>6.7x</strong>)</td>
+</tr>
+<tr>
+<td>on a divergence</td>
+<td>re-resolve after flush; full re-run</td>
+<td>8.1K and 8.0K vectors/s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both are honest and they measure different things. The benchmark fixes every write at 100 matched
+rows, where the naive path's cost is almost entirely filter evaluation and the absolute saving is
+small; the production average is dominated by larger writes, where the same saving is enormous.
+<strong>Publishing both is the credit</strong>, and most vendor posts of this shape publish only the first.</p>
+<p>Only the 229x travels, and it is the one a reader will apply to their own workload. If their writes
+look like the benchmark's — small matched sets, frequent — the number they should expect is nearer
+seven.</p>
+<p>The third row is the one to carry into a capacity plan. On a divergence the fast path buys
+<strong>nothing</strong>: 8.1K and 8.0K against a naive 8.2K. The benefit is not degraded gracefully, it is
+absent. At the published 0.71% that is immaterial; for a workload with concurrent overlapping
+filtered mutations — which the post says is rare, based on its own telemetry — the effective
+speedup collapses toward 1x rather than toward some middle value.</p>
+<h2>The headline ceiling sits outside the fast path</h2>
+<p>Four numbers from the same post:</p>
+<ul>
+<li>A single request may match <strong>up to 100,000 rows</strong>.</li>
+<li>The new default quota is <strong>20 requests per second per namespace</strong>, up from 5.</li>
+<li>So the advertised <strong>2 million rows per second</strong> is 20 × 100,000: a <strong>quota ceiling</strong>, not a
+  measured throughput. The benchmark's own fast-path figure is 55.3K vectors/s.</li>
+<li>Pre-materialisation is capped at <strong>1,000 matched rows</strong>. Above that, the write takes the naive
+  path.</li>
+</ul>
+<p>The cap is there for a sound reason: the log now carries the expanded payload rather than a small
+filter, so an unbounded payload is an unbounded log entry. But the consequence is structural. <strong>A
+request at the advertised maximum matches a hundred times more rows than the optimisation will
+handle</strong>, so it runs the old path end to end — and the quota that permits such requests was raised
+on the strength of a mechanism it cannot use.</p>
+<p>Every one of these numbers is in the post. None of them appear beside each other, and the
+arithmetic relating them is left to the reader.</p>
+<h2>The opening problem is never measured</h2>
+<p>The post opens on head-of-line blocking: a couple of large writes stalling many small ones, so
+queries return stale data, illustrated with a diagram of two big writes and four small ones. It
+gives no figure for how long a small write waited behind a bulk update, before or after, and none
+for freshness lag.</p>
+<p>222 ms is the apply time of the filtered mutation itself, not the queue behind it. The improvement
+to that one stage is real and well evidenced. But the harm the work was aimed at is unmeasured in
+both states, so <strong>the benefit to a reader's own staleness problem cannot be derived from anything
+published</strong>. The same gap recurs often: the metric that improved is instrumented, and
+the symptom that motivated the work is not.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>When a rate is advertised in rows or items per second, check whether it is a <strong>quota</strong> (a limit
+  multiplied by a batch size) or a <strong>measurement</strong>. The two differ here by two orders of magnitude.</li>
+<li>Decompose any published accuracy against the system's own fallback table. Where they sum to the
+  complement, the figure is a hit rate.</li>
+<li>Separate <em>the prediction was wrong</em> from <em>no prediction was attempted</em>. Exclusion by size belongs
+  in a different denominator from divergence.</li>
+<li>For any speculative fast path, ask what a miss costs. Here it costs the entire benefit, not part
+  of it — so the speedup is a function of the hit rate, not an average over it.</li>
+<li>Where a post publishes both a production figure and a controlled benchmark, find the workload
+  parameter that separates them before quoting either.</li>
+<li>Check whether the problem stated in the first paragraph is measured anywhere. An improvement to
+  an intermediate stage is not evidence about the symptom unless the symptom was instrumented.</li>
+<li>For an optimistic scheme, demand the verification step. Speculate-and-check is sound;
+  speculate-and-hope is a cache with a correctness bug waiting.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/the-fifteen-times-smaller-index/">The fifteen-times-smaller index that makes your database bigger: three crossovers in one benchmark suite</a><span class="label">R1078 · Infrastructure for agents at scale</span><span class="why">both examine a vendor that published its own benchmark beside its headline, and find the two answer different questions</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-index-was-not-too-big/">The index was not too big, it was too skewed: when one tenant becomes 29% of a shared store</a><span class="label">R1075 · Infrastructure for agents at scale</span><span class="why">a storage claim that changes meaning once the distribution behind it is read rather than the aggregate</span></li><li style="--c:var(--t2)"><a class="to" href="/research/buffering-the-stream/">Buffering the stream to hold a freshness bound: BigQuery SNAPSHOT joins</a><span class="label">R883 · Infrastructure for agents at scale</span><span class="why">the same staleness-versus-throughput tradeoff, approached from the read side in one and the write side in the other</span></li><li style="--c:var(--t3)"><a class="to" href="/research/invariant-gated-chart-is-a-png/">The invariant is gated hard; the chart is a PNG</a><span class="label">R1246 · AI-built software and its verification</span><span class="why">a headline ratio that compares two regimes the project itself distinguishes elsewhere in the same document</span></li></ul><p><a href="/research/map/#R1250">See R1250 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
