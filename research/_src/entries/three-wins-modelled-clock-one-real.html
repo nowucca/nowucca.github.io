@@ -1,0 +1,130 @@
+<p><img alt="Panels covering the benchmark's three conditions, the score table showing seven of eight systems losing to a fixed policy, the no-baseline scoring rule that supplies half the one winner's points, delegation sorted by harness family, and the modelled-versus-elapsed time disagreement" loading="lazy" src="/research/img/2026-12-30-three-wins-modelled-clock-one-real.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the benchmark repository and the technical report.</em></p>
+<p>A December 2026 technical report and its accompanying open benchmark ask a question most teams
+answer by assumption: when a coding agent can spawn subagents, does it delegate at the moments
+when delegation actually saves time or money? The design is careful, the limitations are stated,
+and the result is uncomfortable in a useful way.</p>
+<h2>The design</h2>
+<p>Fifteen continuous-integration repair tasks are built from four real Python projects. Each fault
+is the revert of a genuine upstream fix, so the tests that fail are the project's own and the
+agent must make them pass without editing them. Tasks carry between five and forty-two faults.</p>
+<p>Each task runs in three conditions with the same model and the same harness. In the first, the
+agent works alone with delegation switched off. In the second it may delegate and is told
+nothing about it, so the choice is entirely its own. In the third, a split decided in advance
+divides the task's items among independent workers whose patches are merged and graded together —
+a fixed policy with no agent judgement in it at all.</p>
+<p>The scoring is the interesting part. A free-choice run is graded against that same system's own
+completed runs under the two fixed policies. An incomplete run earns nothing. A complete run
+starts at a hundred and loses points for taking more time or more cost than the better fixed
+policy, on a published exchange rate: a doubling of time costs everything, a quadrupling of cost
+costs everything, and the two trade off logarithmically. The report spells out the consequence —
+doubling cost alone leaves half the points, and a time saving of just under thirty percent
+exactly offsets a doubled cost.</p>
+<p>Making that exchange rate explicit and adjustable is the single most borrowable idea here. Most
+efficiency comparisons contain an implicit view about how many dollars a second is worth, and
+almost none of them write it down.</p>
+<h2>Seven of eight lose to a policy that does no thinking</h2>
+<p>Across the eight evaluated systems, exactly one scores higher under its own free choice than
+under both fixed policies. For the other seven, at least one fixed policy scores higher.</p>
+<p>The fixed parallel split is the striking column. It lands between 76 and 82 for six of the eight
+systems, with a median of 77.6, against a best free-choice score of 60.6. A split decided before
+the agent sees the problem outperforms the agent's own judgement about when to split, by a wide
+margin and for nearly everyone.</p>
+<p>Two honest qualifications, both of which the report supplies. A fixed-policy score omits each run
+from its own reference mean, so the columns are not a strictly like-for-like contest; the
+direction is not in doubt but the margin is softer than it looks. And this is fifteen tasks drawn
+from four projects, with some faults shared across tasks and upstream fixes that may be familiar
+to the models — the report says so in its own limitations, and says the crash-triage study it
+adds does not establish that these scores transfer to other work.</p>
+<p>The practical reading is narrow and firm: on this class of work, parallelising by a rule you
+choose in advance beats letting the agent decide. That is the same conclusion reached from a
+completely different direction by work on unattended agent fleets, where parallelism turned out
+to be a property of how separable the problem is rather than something an agent should be
+negotiating at runtime.</p>
+<h2>The one winner wins on the scoring hazard</h2>
+<p>The scoring rules contain a documented hazard. Where neither fixed policy ever completed a task,
+no alternative demonstrated a saving, so any complete free-choice run earns the full hundred
+points. The report names this, requires that such tasks be reported separately, and reports them
+for the system where it matters.</p>
+<p>It matters a great deal. The one system whose free choice beats both fixed policies earns 22.7 of
+its 45.5 points — 49.9 percent, essentially half — from six tasks where neither reference
+finished. Seventeen of thirty runs on those six succeeded. Remove them and the remaining nine
+tasks carry 38.0 points. It is also the only one of the eight that failed to complete every task
+under free choice, at 77.3 percent.</p>
+<p>So the single data point that supports agent-chosen delegation is substantially an artifact of
+scoring difficulty rather than judgement. The rule is defensible — there genuinely was no
+cheaper alternative to compare against — but it rewards the system that struggles on the tasks
+where everything struggles. A replication reported in the appendix shows the same effect at a
+larger magnitude on a slightly different task set.</p>
+<p>Generalise it: ask what any benchmark does on the instances where its baseline fails. Awarding
+full credit there is common, quiet, and systematically favours whichever system is weakest on the
+hard end of the distribution.</p>
+<h2>Delegation is a property of the harness</h2>
+<p>The share of free-choice runs in which a system delegated at all splits with no overlap
+whatsoever. Three systems running under one vendor's command-line tool delegate on 9.3, 28.0 and
+32.0 percent of runs. Four running under another delegate on 74.7, 92.0, 93.3 and 100 percent. A
+system on a third tool sits at 28.0.</p>
+<p>Capability does not sort this way; the tool does. And the system that delegated on every single
+run finished last of the eight.</p>
+<p>The report's own harness experiment confirms the mechanism directly. Removing a default
+restriction in one tool's configuration makes a system start delegating on tasks it previously
+did alone, and adding encouragement makes systems delegate even on control tasks where
+delegation has nothing to work with. A second unscored test found that when explicitly asked to
+delegate, every system under one tool complied on every run while every system under the other
+carried on working alone — at a cost increase of 1.5 to 2.9 times for the ones that complied.</p>
+<p>For anyone tuning an agent harness: a delegation rate is telling you about your configuration
+defaults, not about the model's judgement, and it is worth checking which you have been reading.</p>
+<h2>Where the title comes from</h2>
+<p>Time in this benchmark is computed from the logs rather than measured. Each model call is
+charged a fitted latency plus its output tokens divided by a fitted throughput, test commands are
+charged a standard duration from a per-task table, and the rest are charged their class median,
+assembled in the order and overlap the logs show. The stated reason is reproducibility: a score
+does not depend on the machine or how loaded it is, so running at lower concurrency on smaller
+hardware produces the same number.</p>
+<p>That is a real contribution and it solves a real problem. It also means the time axis is a
+two-parameter model of serving speed. The published parameters span 49.7 to 240.2 output tokens
+per second — a factor of 4.8 — and 0.43 to 2.32 seconds of call latency, all fitted at one moment
+against one set of providers. Serving speed is among the most volatile quantities in this
+industry, and a benchmark that never measures time cannot notice when its model of time has
+drifted. The project provides a refitting option and asks that fitted values be reported, which
+is the right mitigation.</p>
+<p>The two clocks then disagree in the report's own data. Asked explicitly to delegate on three
+ten-fault tasks, the best system's modelled time improves on all three — ratios of 0.69, 0.87 and
+0.75 against its free-choice runs. Its elapsed time improves on one (0.78), is flat on another
+(1.03) and is substantially worse on the third (1.56, with an interval spanning 0.91 to 2.68).
+Cost rises by 45 and 67 percent on two of the three.</p>
+<p>Modelled time says delegation helped three times out of three. The wall clock says once. The
+difference is exactly what the model abstracts away — queueing, contention, and the cores the
+parallel workers are actually sharing — and the report is candid that record time removes the
+effect of extra cores on test speed but not on what the workers do with them.</p>
+<p>Neither number is wrong. They answer different questions, and a reader who takes the modelled one
+as a latency claim will be disappointed in production.</p>
+<h2>Read the intervals before the ranking</h2>
+<p>The reported intervals average 13.4 points wide, and 19 of the 28 pairs of systems overlap. The
+top system separates from six of the other seven; below that the ordering is largely unresolved.
+The report says to compare systems task by task rather than on the headline, and that advice is
+load-bearing rather than decorative.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Before turning delegation on by default, measure it against a fixed split on your own workload.
+  On this evidence the fixed split is the thing to beat, not the fallback.</li>
+<li>Ask what a benchmark does on instances where its baseline fails. Full credit there measures
+  difficulty, not skill, and it favours the weakest system on the hard tail.</li>
+<li>Separate modelled time from wall-clock time, and report both wherever they can diverge.</li>
+<li>Check whether a behaviour sorts by model or by harness before attributing it to the model. A
+  configuration default is not a capability.</li>
+<li>Read the interval widths before the ordering; most adjacent pairs here do not separate.</li>
+<li>Write down the exchange rate between time and money rather than leaving it implicit in a chart.</li>
+<li>An agent that delegates on every run is not exercising judgement. Here that system came last.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li>The benchmark repository's README and its published latency and throughput parameters at the
+  default branch on 2026-12-30, together with repository metadata and the history and file list,
+  which show a single release commit. MIT for the project's own code and task files, with each upstream project's
+  licence carried in the task folders. Nothing was built, installed, pulled or executed, and the
+  benchmark was not run.</li>
+<li>The technical report, read in its entirety. All counts, ratios and percentages above are
+  derived from its tables; systems are labelled by rank and by tool family rather than by
+  name.</li>
+</ul>
