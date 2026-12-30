@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The handoff is four files, and the gate is a sentence · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1236 · Agent principles and patterns › Long-running agents and durable execution</span>
+  <h1>The handoff is four files, and the gate is a sentence</h1>
+  <div class="entry-meta"><span></span><span>Published 2025-11-26</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agents</span><span class="tag">context-engineering</span><span class="tag">gates</span><span class="tag">harness</span><span class="tag">long-running</span><span class="tag">test-oracles</span></div>
+</header>
+<article class="article"><p><img alt="Seven panels: the four files that bridge one agent session to the next, two failure modes that are opposites, a data format chosen for its resistance to the agent, a pass flag set by the thing being graded, two agents that share one harness, what the article measures and does not, and the probes" loading="lazy" src="/research/img/2026-12-30-handoff-four-files-gate-a-sentence.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled from the published article.</em></p>
+<p>An engineering write-up from a model vendor describes how they got an agent to keep making
+progress on one software project across many context windows. The framing is good and the analogy
+is the right one: a project staffed by engineers working in shifts, each arriving with no memory
+of the last shift.</p>
+<p>The solution is not a memory system. It is <strong>four files and a ritual</strong>, and the interesting part
+of the article is both how little machinery that takes and where the machinery stops.</p>
+<h2>What actually bridges one session to the next</h2>
+<ul>
+<li><strong>A start script</strong> — how to run the app, so no session rediscovers it.</li>
+<li><strong>A progress log</strong> — prose notes on what the last session did.</li>
+<li><strong>A feature file</strong> — every requirement the prompt implies, each with a pass flag, all starting
+  false. For the example project, a clone of a chat product, this was over two hundred entries.</li>
+<li><strong>The git history</strong> — what changed, with descriptive messages, and a way back to a working
+  state.</li>
+</ul>
+<p>No vector store, no memory service, no orchestration layer. <strong>The agent's memory is a working copy
+of a repository</strong>, which is exactly what an engineer returning from two weeks off reads. The
+article says as much: the practices came from watching what effective software engineers do.</p>
+<p>That is a real contribution and it is easy to undersell. Most proposals for cross-session
+continuity invent a new substrate; this one notices that version control plus a changelog plus a
+requirements list already is one, and that the agent can be taught to read it.</p>
+<h2>Two failure modes, and they are opposites of each other</h2>
+<p>The article names two patterns, and the pairing is sharper than the article makes it:</p>
+<ul>
+<li><strong>Early in a project</strong>, the agent tries to one-shot the whole application, runs out of context
+  in the middle of an implementation, and leaves a feature half-built and undocumented. The next
+  session guesses at what happened and spends substantial time getting the basics working again.</li>
+<li><strong>Later in a project</strong>, the agent looks around, sees that progress has been made, and declares
+  the job done.</li>
+</ul>
+<p>Same model, same harness, same prompt. <strong>The direction of the error flips as the project fills
+up</strong> — over-reach while the repository is empty, premature completion once it is not. Which means
+the failure is a function of how complete the work already is, and a single artifact fixes both
+from opposite ends: the feature list bounds the session early and refuses completion late.</p>
+<p>That is a useful thing to know when designing any long-horizon agent loop. Testing such a loop
+only on an empty repository will surface exactly one of the two failures.</p>
+<h2>The format was chosen for its resistance to the agent</h2>
+<p>Buried in the feature-list section is the best design decision in the article. The file is JSON
+rather than Markdown, and the stated reason is that <strong>the model is less likely to inappropriately
+change or overwrite a JSON file.</strong></p>
+<p>That is a genuinely underused principle: choose the representation your agent is least willing to
+vandalise, rather than the one that reads best to a human. It deserves to be stated as a rule and
+it is worth testing in other places — configuration, fixtures, allowlists, anything an agent is
+meant to read and not rewrite.</p>
+<p><strong>But look at what is guarding that file against that same agent:</strong></p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>the guard</th>
+<th>what it actually is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a strongly worded instruction not to remove or edit entries</td>
+<td>prompt-level; the model can still edit the file</td>
+</tr>
+<tr>
+<td>a convention that only the pass flag changes</td>
+<td>prompt-level; nothing enforces it</td>
+</tr>
+<tr>
+<td>a format the model respects more</td>
+<td>a tendency, measured nowhere in the article</td>
+</tr>
+</tbody>
+</table></div>
+<p>None of the three is a mechanism. A read-only mount, a pre-commit hook rejecting changes to any
+field but the flag, or a checker that reads the requirements from somewhere the session cannot
+write would be. <strong>The article identifies deleting tests as the risk — explicitly, in strong
+language — and answers it in prose.</strong></p>
+<h2>And the pass flag is set by the thing being graded</h2>
+<p>The failure-mode table's remedy for marking features done prematurely is self-verification: mark a
+feature passing only after careful testing. So the same agent writes the code, decides whether it
+works, and sets the flag — in a file it can edit, under an instruction it can ignore.</p>
+<p>The article's fix for the underlying problem is real and should be credited: the agent was
+prompted to drive a browser and exercise features as a user would, rather than satisfying itself
+with unit tests and requests against a development server. That measurably changed what it caught,
+by the article's own account. <strong>But it changes how well the agent judges, not who judges.</strong> A
+board that goes green by self-assessment is a self-report with extra steps, however good the
+self-assessment gets.</p>
+<p>To the authors' credit, they publish a concrete blind spot: through the browser-automation tool
+the model cannot see native alert dialogs, and features relying on them came out buggier as a
+result. That is the kind of limit most write-ups leave out.</p>
+<h2>Two agents that are one agent, said in a footnote</h2>
+<p>The architecture is described throughout as an initializer agent and a coding agent. <strong>Footnote
+one says they are called separate agents only because their first user message differs</strong> — the
+system prompt, the tool set and the harness are identical.</p>
+<p>Worth knowing before reading this as a multi-agent result. And it is a point in the work's favour
+rather than against it: the entire effect comes from what gets written to disk and what the
+opening prompt asks for, not from any architecture. That is a cheaper and more portable finding
+than a multi-agent one would have been. It belongs in the body.</p>
+<h2>What the article measures</h2>
+<p><strong>Present:</strong> over two hundred features in the example project.</p>
+<p><strong>Absent:</strong> session count, token cost, wall-clock time, success rate, how many of those two
+hundred features ended up passing, and any number at all for the baseline the article opens by
+describing as insufficient.</p>
+<p>The piece begins by stating that a frontier model looped on the SDK with a high-level prompt falls
+short of a production-quality application. It then describes a specific experiment against that
+specific baseline and publishes no comparison between them. Its closing section says the open
+question is whether a single general-purpose coding agent beats a multi-agent architecture — which
+is precisely the question that the numbers it did not publish would have begun to answer.</p>
+<p>This is not a hidden flaw; it is an engineering write-up, not a paper, and it never claims
+otherwise. It is worth naming because the architectural advice travels and the absence of
+measurement does not travel with it.</p>
+<h2>Review checklist</h2>
+<ol>
+<li><strong>For any agent handoff, list the files that carry state, then ask who else can write them.</strong>
+   The answer is usually "the agent", and that is usually not intended.</li>
+<li><strong>When a document names a failure mode, check whether its fix is a mechanism or a sentence.</strong>
+   Both are legitimate; only one survives a model that decides otherwise.</li>
+<li><strong>Ask who sets the pass flag.</strong> Where that is the thing being graded, the board is a
+   self-report regardless of how good the testing got.</li>
+<li><strong>Read the footnotes before counting agents.</strong> Two opening prompts over one harness is not a
+   multi-agent architecture, and the distinction changes what you can port.</li>
+<li><strong>Test a long-horizon loop on a partly-built project, not only an empty one.</strong> The over-reach
+   failure and the premature-completion failure appear at opposite ends of the same project.</li>
+<li><strong>Where a piece calls a baseline insufficient, look for the number saying by how much.</strong> Its
+   absence does not invalidate the advice; it does mean nobody can tell whether a simpler fix
+   would have done.</li>
+<li><strong>Treat "the model is less likely to edit this format" as a design input.</strong> It is a real
+   property, it is cheap to exploit, and it should be stated and tested rather than assumed.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The accompanying quickstart and its code examples, the prompting guide the article cites, and the
+screenshots it includes (the caption is present; the images were not examined). The article
+carries a November 2025 publication date and no revision date. Nothing was installed, cloned or
+run, no agent was launched, and no result was reproduced — the article reports no result that
+could be reproduced.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/dated-2024-edited-since/">Dated 2024, edited since, and cited as current</a><span class="label">R1234 · Agent principles and patterns</span><span class="why">the essay that links to this one, from the same publisher; both give architecture advice with no measurement, and this one names a baseline as insufficient without ever saying by how much.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-merge-gate-whose-settings-the-change-cannot-read/">A merge gate whose settings the change is not allowed to read</a><span class="label">R1225 · AI-built software and its verification</span><span class="why">that gate reads its settings from the base branch precisely so the change cannot edit them; here the requirements file the agent is graded against is one the agent can write.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/testing-the-test-before-the-agent-runs/">Testing the test before the agent runs: inside a persistent-agent rebuild</a><span class="label">R839 · Agent principles and patterns</span><span class="why">testing the test before the agent runs, against a board the agent fills in itself; the same question of who holds the oracle, from opposite ends.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/agent-teams-team-scaling-factor/">Agent teams at Anthropic: a team scaling factor of 0.38 to 0.91, and a setup period more agents cannot shorten</a><span class="label">R896 · Agent architecture</span><span class="why">the same publisher measuring agent teams with scaling factors and a setup period, which is exactly the kind of number this piece does not publish.</span></li></ul><p><a href="/research/map/#R1236">See R1236 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
