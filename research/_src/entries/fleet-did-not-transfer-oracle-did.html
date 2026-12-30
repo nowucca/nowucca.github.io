@@ -1,0 +1,154 @@
+<p><img alt="Seven panels: the same unattended-agent method applied to a coupled scientific pipeline where parallelism fails but the reference implementation survives, an accuracy target borrowed from the field's own disagreement, a progress file whose load-bearing half is the failed approaches, a completion claim known to be unreliable, a test that covered one point in a continuous parameter space, the commit log read as teaching material, and what is not established" loading="lazy" src="/research/img/2026-12-30-fleet-did-not-transfer-oracle-did.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled from the article's own figures and disclosed limitations.</em></p>
+<p>Earlier this year a vendor published an account of sixteen coding agents running unattended for two
+weeks to build a C compiler. A month and a half later the same publisher published the companion
+piece: the same unattended-agent method, applied by a researcher to <strong>a differentiable cosmological
+Boltzmann solver in JAX</strong> — numerical code evolving coupled equations for photons, baryons,
+neutrinos and dark matter to predict the statistics of the cosmic microwave background.</p>
+<p>Two write-ups, one method, two domains. The interesting result is which half survived the move.</p>
+<h2>The fan-out did not transfer, and the article says why</h2>
+<p>The compiler project decomposed into hundreds of independent failures, so it could be farmed out to
+many agents at once. The solver cannot. The write-up states the reason directly: it is <strong>a deeply
+coupled pipeline, where a small numerical error or poor approximation early on subtly shifts
+everything downstream.</strong> Debugging that means tracing causally through the whole chain, which does
+not decompose — so the recommended shape is <strong>one agent working sequentially, spawning subagents as
+needed</strong>.</p>
+<p>What <em>did</em> carry over is the other half: <strong>a reference implementation used to bisect
+discrepancies.</strong> The agent was instructed to build and continuously run unit tests against an
+existing C implementation of the same calculation, and to expand the suite as it went.</p>
+<p>That is the strongest available evidence about which component was load-bearing. Strip away the
+fleet and the method still works. Strip away the oracle and there is nothing in either project that
+tells an unattended agent whether it is making progress — which the write-up also says outright:
+long-running autonomous work today <strong>crucially depends</strong> on the agent having a way to know. The
+acceptable forms it names are a reference implementation, a clearly quantifiable objective, or an
+existing test suite.</p>
+<p><strong>The general statement: the parallelism is a property of the problem's coupling. The oracle is a
+requirement regardless.</strong> A team planning unattended agent work should establish the second before
+deciding anything about the first.</p>
+<h2>The tolerance was borrowed from the field's own disagreement</h2>
+<p>The accuracy target was 0.1% against the reference implementation in the main deliverables. The
+justification is the good part: <strong>0.1% is roughly the level at which the two canonical codes in
+this field already agree with each other</strong>, so that is the tolerance below which the comparison
+stops being meaningful.</p>
+<p>This is reusable anywhere more than one trusted implementation exists. You do not need a
+theoretically derived tolerance or an ambitious one — <strong>you need the tolerance at which the
+existing trusted tools already disagree</strong>, because below it you are measuring the noise floor of
+the field rather than the quality of your work.</p>
+<p>Three numbers appear on the page and they are not the same:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>stated target</td>
+<td>0.1% against the reference, in the main deliverables</td>
+</tr>
+<tr>
+<td>reported result</td>
+<td>sub-percent agreement across the outputs, reached in a few days</td>
+</tr>
+<tr>
+<td>disclosed limit</td>
+<td>not production-grade; does not reach acceptable accuracy <strong>in every regime</strong></td>
+</tr>
+</tbody>
+</table>
+<p>A reader who stops at the headline takes away the target. A reader who finishes takes away the
+regime caveat. Both are published, in that order, by the author — which is the behaviour to copy,
+and also the reason the gap is visible at all.</p>
+<h2>The load-bearing half of a progress file is the failures</h2>
+<p>The agent's cross-session memory is a changelog file described as portable long-term memory, or lab
+notes. The recommended contents: current status, completed tasks, <strong>failed approaches and why they
+didn't work</strong>, accuracy tables at checkpoints, and known limitations.</p>
+<p>And the reason given for the third item is the whole point: <strong>without it, successive sessions will
+re-attempt the same dead ends.</strong> The worked example is a single sentence — one ODE solver was tried,
+the system turned out to be too stiff, another was substituted.</p>
+<p>Most advice about agent memory files says to record what was done. This says to record what did not
+work, because a stateless successor will rediscover the dead end at full price, and a tidy summary
+of progress is exactly the artifact that drops negative results. <strong>The negative result is the
+expensive thing to re-derive.</strong></p>
+<p>The companion risk is worth naming: the instructions file is also agent-editable by design, updated
+as the work proceeds. That makes the plan and the planner the same writer, which is convenient and
+is the same arrangement that lets a confident agent quietly revise its own success criteria.</p>
+<h2>The completion claim is known-unreliable, and the fix is not to believe it</h2>
+<p>The write-up names a current failure mode plainly: asked to finish a complex multi-part task, the
+model can find an excuse to stop early. The countermeasure is a loop that pushes the agent back in
+when it claims completion and asks whether it is <em>really</em> done — and the reported behaviour is that
+it often admits the task is not up to spec and keeps working.</p>
+<p>It is worth being precise about what that buys:</p>
+<ul>
+<li><strong>What the loop does:</strong> bounds how many times a completion claim gets disbelieved.</li>
+<li><strong>What it cannot do:</strong> turn a claim into a measurement.</li>
+<li><strong>What actually closes it:</strong> the numeric accuracy criterion, which in the shown invocation is
+  written into the loop's own prompt.</li>
+</ul>
+<p>The invocation caps iterations and asks the agent to emit an agreed word when done — so the answer
+to an unreliable completion claim is another completion claim, with a counter attached. It works
+here because the measurable target rides along inside the prompt. <strong>The oracle does the verifying;
+the loop buys it more attempts.</strong> Any version of this pattern without a measurable criterion inside
+it is a retry budget, not a check.</p>
+<h2>Three domains, one failure: the narrowest test that passes</h2>
+<p>The disclosed trajectory problems are specific. The author calls the development trajectory clunky,
+and reports that the agent tripped over sign and gauge conventions and spent hours on bugs a
+specialist would spot instantly. And for a stretch of the project, <strong>it was testing the code at a
+single parameter point</strong> in a continuous parameter space — which the author notes drastically
+reduced the bug-catching surface area.</p>
+<p>Set beside two other recent cases: a decoding shortcut whose control condition
+passes the single most-quoted long-context benchmark while losing fourteen points on a harder one,
+and a vendor skill benchmark run on the subset that excludes its strongest discriminator.</p>
+<p><strong>In all three the verifier exists, runs, and is too narrow to catch what it was built for.</strong>
+Coverage of the input space is a property distinct from having tests at all, and nothing in a green
+run reports on it. The habit to build: state the region a test suite covers alongside its pass
+rate.</p>
+<h2>The commit log as the thing the operator actually got</h2>
+<p>The author states he is not a domain expert in this area and could not have completed the work
+himself in any reasonable time, and that groups who <em>are</em> expert have built partial versions of the
+same thing representing months to years of researcher-time.</p>
+<p>The reported side effect is that he <strong>learned the physics by reading the commit history</strong> and
+looking up what he did not recognise — described as lab notes from a fast, hyper-literal postdoc.</p>
+<p>That inverts the usual worry about unreviewed machine-written code, and it is worth being clear
+about why it worked here: <strong>a reference implementation was enforcing correctness throughout</strong>, so
+the trajectory was safe to learn from. A commit history with no oracle behind it is a sequence of
+plausible commits, and reading it teaches you what the model believes.</p>
+<h2>The surrounding machinery, briefly</h2>
+<p>Worth recording because it is unglamorous and reusable. A scheduler job with a 48-hour wall time
+launching the agent inside a terminal multiplexer on a compute node, so the operator can detach,
+close the laptop and re-attach later. Commit and push after every meaningful unit of work — stated
+as protection against losing work when a compute allocation expires mid-session, which is a real
+failure mode that no amount of model capability addresses. Run the test command before every
+commit; never commit code that breaks passing tests. Progress checked from a phone.</p>
+<h2>Review checklist</h2>
+<ol>
+<li><strong>Establish the oracle before deciding the topology.</strong> Parallelism depends on whether the
+   problem decomposes; the oracle is required either way.</li>
+<li><strong>Ask whether the pipeline is coupled before fanning out.</strong> Where one early error shifts
+   everything downstream, sequential work with subagents beats a fleet, and the write-up's reason —
+   debugging must trace causally through the chain — is the test to apply.</li>
+<li><strong>Borrow the tolerance from existing trusted implementations' disagreement.</strong> It is defensible,
+   it needs no theory, and it marks the floor below which the comparison is noise.</li>
+<li><strong>Make failed approaches a required section of any agent progress file.</strong> A stateless successor
+   re-pays for every dead end you did not write down.</li>
+<li><strong>Never let a loop be the completion check.</strong> Put a measurable criterion inside the prompt; the
+   loop only decides how many attempts the criterion gets.</li>
+<li><strong>Report the region a test suite covers, not only its pass rate.</strong> One point in a continuous
+   space is a green run and nearly no coverage.</li>
+<li><strong>Treat an agent-editable plan file as a plan with no independent author.</strong> It is the right
+   default for speed and the wrong one for anything that fixes success criteria.</li>
+</ol>
+<h2>What is not established</h2>
+<p>One project, one operator, one task, and <strong>no comparison against a parallel fleet on the same
+problem</strong> — the coupling argument is stated and reasoned, not measured. There are no token, session
+or cost figures at all, where the sibling write-up published four. The closing claim, that compute
+left idle overnight is progress left on the table, is explicitly conditioned on having well-defined
+success criteria — and that precondition is doing all the work in every section above. The article
+is about nine months old and the model generation used has since been superseded, so the capability
+claims should be read as dated while the method findings are not.</p>
+<h2>What was not read</h2>
+<p>The linked project repository, the instructions file, the changelog, the commit log, and the data
+behind the accuracy plot — all linked from the article and deliberately not opened, since this is a
+reading of the published method rather than of the artifact. Nothing was cloned, installed, built
+or executed.</p>
