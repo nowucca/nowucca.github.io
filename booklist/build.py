@@ -24,7 +24,7 @@ BEACON = ("<!-- nwc-beacon --><script defer src=\"https://static.cloudflareinsig
           "data-cf-beacon='{\"token\": \"7590a3c77fd64bf39b24297269d054e6\"}'></script><!-- nwc-beacon -->")
 
 SECTION_TITLE = "Booklist"
-SECTION_LEDE = ("Books worth reading instead of scrolling, picked from the same short videos "
+SECTION_LEDE = ("Books worth reading instead of scrolling, picked from the same kind of short videos "
                 "that feed the Watch lists and Sayings.")
 e = lambda s: html.escape(str(s), quote=True)
 
