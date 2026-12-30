@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Deciding you stopped talking costs as much as answering · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1247 · AI&#x27;s effect on people › Interfaces that sense the user</span>
+  <h1>Deciding you stopped talking costs as much as answering</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-26</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://github.com/huggingface/speech-to-speech" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">voice</span><span class="tag">latency</span><span class="tag">instrumentation</span><span class="tag">turn-taking</span><span class="tag">speculative-execution</span><span class="tag">open-source</span><span class="tag">local-models</span></div>
+</header>
+<article class="article"><p><img alt="An analysis of huggingface/speech-to-speech: the published example latency line decomposed, the speculative turn machinery and its deliberate holds, the two clocks in the turn tracker, the instrumentation that exists without an aggregate, what the headline claims cost, and the gap between the released package and the documented branch." loading="lazy" src="/research/img/2026-12-30-deciding-you-stopped-talking.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the project's own documentation and repository metadata.</em></p>
+<p><code>huggingface/speech-to-speech</code> is an Apache-2.0 local voice agent: a cascade of voice-activity
+detection, speech recognition, a language model and speech synthesis, each in its own thread
+connected by queues, each backend swappable by a command-line flag. The default pipeline runs
+entirely on one machine, and the server speaks the OpenAI Realtime protocol over WebSocket and
+WebRTC, so an application written against a hosted realtime API can be pointed at a local server by
+changing a URL. It has 14,035 stars, 1,729 forks and 2,140 commits, and the project says the same
+pipeline runs in production as the conversation backend for thousands of small desktop robots.</p>
+<p>Most coverage of a system like this stops at the pipeline diagram. The interesting engineering is
+one layer down, in the part that decides <em>when the person has finished speaking</em> — and the project
+publishes enough instrumentation to measure what that decision costs.</p>
+<h2>The published example line, decomposed</h2>
+<p>The latency documentation prints a worked example of its own per-turn log. It is an illustration of
+the format rather than a benchmark, and everything below is scoped accordingly — one turn, on
+whatever machine produced it.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>seconds</th>
+<th>what it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vad_decision</code></td>
+<td>0.36</td>
+<td>estimated end of voiced audio until the detector returns the final segment</td>
+</tr>
+<tr>
+<td><code>hold</code></td>
+<td>0.24</td>
+<td>time workers were actually blocked by the endpointing delay or output grace</td>
+</tr>
+<tr>
+<td><code>stt</code></td>
+<td>0.18</td>
+<td>transcribing the finished turn</td>
+</tr>
+<tr>
+<td><code>llm_first_tts</code></td>
+<td>0.42</td>
+<td>model output reaching the first text handed to synthesis</td>
+</tr>
+<tr>
+<td><code>tts_ttfa</code></td>
+<td>0.12</td>
+<td>synthesis to first audio</td>
+</tr>
+<tr>
+<td><code>e2e</code></td>
+<td><strong>2.01</strong></td>
+<td>estimated speech end to first generated audio</td>
+</tr>
+<tr>
+<td><code>vad_settle</code></td>
+<td>0.61</td>
+<td>log-only; the documentation says it <em>can overlap</em> the processing part of <code>hold</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The overlap note matters, and it is the project's own. <code>vad_settle</code> cannot simply be added to the
+others, and <code>hold</code> counts overlapping waits once. So the turn-boundary cost has to be given as a
+range rather than a number: counting only the two stages that cannot overlap each other,
+0.36 + 0.24 = <strong>0.60 s</strong>, which is 29.9% of the end-to-end figure; counting <code>vad_settle</code> where it
+does not overlap, up to <strong>1.21 s</strong>, or 60.2%.</p>
+<p>Against that, the strictly model stages on the path to first audio — recognition, generation to the
+first synthesizable text, and synthesis to first audio — total <strong>0.72 s</strong>.</p>
+<p><strong>So in this example the machinery for deciding the turn had ended cost between 0.83× and 1.68× what
+the three models cost.</strong> That is the finding, and it is not a criticism.</p>
+<h2>The waiting is deliberate, and it is the product</h2>
+<p>The detector finalizes a segment, and recognition and generation may then begin <em>speculatively</em>. A
+separate endpointing model validates that decision using the content and prosody of the turn, and
+the defaults follow from how confident it is:</p>
+<ul>
+<li>A turn judged <strong>complete</strong> starts processing at once, and its output is held for <strong>800 ms</strong> before
+  being committed.</li>
+<li>A turn judged <strong>incomplete</strong> waits <strong>600 ms</strong> before any work starts, with its output gated for up
+  to <strong>2 s</strong>.</li>
+<li>If speech resumes during either window, the turn is <strong>reopened as a newer revision</strong>, the
+  accumulated audio is re-emitted, and work from the previous revision is discarded before it
+  reaches the user.</li>
+</ul>
+<p>This is speculative execution with a commit barrier and a squash on misprediction, applied to a
+conversation. The barrier is the whole point: it is what stops the system answering a sentence the
+person had not finished. A system that removed those holds would post better latency numbers and be
+worse to talk to.</p>
+<p>The server also holds the end-of-speech event and the final transcript while the turn can still
+reopen, so that when it does commit, the client receives exactly one stop, one buffer commitment,
+one created user item and one final transcript — and its view of the conversation matches the
+model's. Getting that right is harder than the pipeline above it.</p>
+<h2>Two clocks in one state machine, on purpose</h2>
+<p>The turn tracker owns conversation order and four states: listening, soft-ended, answering, closed.
+Two different notions of time run inside it, and the split is deliberate:</p>
+<ul>
+<li>The cap on unanswered reopens is measured in <strong>streamed-audio time</strong>, so a push-to-talk pause that
+  produces no audio does not advance it.</li>
+<li>Processing and output holds use <strong>wall-clock deadlines</strong>.</li>
+</ul>
+<p>Mixing those two would be the obvious bug — a user who holds a key down with the microphone muted
+would silently burn their reopen budget. Separating them is a design decision most systems make by
+accident, in one direction or the other, and never write down.</p>
+<h2>The instrument is excellent and the aggregate does not exist</h2>
+<p>The project measures itself thoroughly. Sixteen latency fields per turn; a published matrix of which
+synthesis and recognition backends can supply each field and which report not-applicable; a reserved
+metadata key on the response so a client can read the server's own measurement; and versioned log
+semantics, where version 2 moved the end-to-end boundary to estimated speech end and renamed two
+fields, with the viewer labelling version-1 records rather than silently presenting them as
+comparable. That last detail is unusually careful.</p>
+<p>There is also a system test that runs a pinned 40-question sample or all 1,000 questions of an audio
+benchmark through the full pipeline, reporting per-category accuracy, latency and protocol failures;
+and a tool-use conversation test that counts right calls, <strong>replies that promise a call without
+making one</strong>, speech before calls, and long-running results. That second metric is worth stealing on
+its own — a model that says it will look something up and then does not is a failure mode most
+harnesses score as a pass.</p>
+<p>Across 480 tracked files there is no results file for any of this, and the README's first line
+describes the system as low-latency with no figure anywhere in the document. Every millisecond in it
+is a configurable default. The honest statement is not that the claim is uninstrumented — the
+instrument is better than most — but that the number it would produce has not been published.</p>
+<h2>What the headline claims cost, stated precisely</h2>
+<p>Each of these is documented by the project; none is hidden. They are collected because the summary
+version of each travels without them.</p>
+<ul>
+<li><strong>Runs entirely on your computer</strong> — with 16 GB of unified memory on Apple Silicon at 4-bit, or
+  24 GB of VRAM on an NVIDIA machine. Other hardware is documented as giving slow replies.</li>
+<li><strong>Works offline</strong> — after one online run caches the recognition, language, synthesis,
+  voice-activity and endpointing assets. Hosted models still need a connection, and the endpointing
+  checkpoint needs either a cache, an explicit path, or to be switched off.</li>
+<li><strong>Install and go</strong> — the default Linux synthesis wheel targets one CUDA version and one Ubuntu
+  release; older runtimes require picking a wheel by hand from a separate wheelhouse first.</li>
+<li><strong>Every stage is swappable</strong> — genuinely so, across a long list of backends. But one recognition
+  language flag is documented as accepted for compatibility while <em>not constraining decoding at
+  all</em>: a flag that looks like a control and is not one.</li>
+</ul>
+<p>One default is worth singling out because it is a correctness trap rather than a caveat: the
+language code sent to synthesis comes from the <strong>user's transcription</strong>, not from the assistant's
+reply, unless a separate flag is set. A reply in a different language from the question is therefore
+spoken with the wrong language code by default.</p>
+<h2>The version you install is not the version documented</h2>
+<p>The published package is 1.1.0, released on 20 October 2026. The branch the README describes carries
+<strong>547 commits since that date</strong> and was last pushed four days earlier. Continuous
+integration runs the full test suite on Linux only; the Apple Silicon path — which has the richest
+default stack, with a 4-bit quantized model and a separate synthesis backend — gets an installed
+package smoke test, and Windows, named in the platform table as a supported target, sits outside the
+compatibility matrix entirely.</p>
+<p>Nothing here says the released package is broken. It says that a reader who installs the package and
+reads the branch documentation is holding two different artifacts, and the gap is five months wide.</p>
+<h2>A review checklist</h2>
+<ul>
+<li>For any conversational or streaming latency figure, ask which stages are inside the measured
+  boundary and whether any of them can overlap. Read the field definitions before adding two
+  published numbers.</li>
+<li>Separate the cost of <em>deciding the input ended</em> from the cost of <em>producing the output</em>. In
+  interactive systems the first is routinely the larger, and it is almost never reported.</li>
+<li>Where a system speculates, find the commit barrier and the squash path. A speculative system with
+  no barrier is just a system that answers too early.</li>
+<li>Check which clock each deadline uses. Any state machine mixing wall-clock and
+  data-progress deadlines should say which is which, in writing.</li>
+<li>When a project ships an evaluation harness, look for its outputs before crediting the claim the
+  harness would support.</li>
+<li>Compare the released package's date against the documented branch, and count the commits between
+  them.</li>
+<li>Look for flags accepted for compatibility that no longer do anything.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-turn-ended-and-the-work-did-not/">The turn ended and the work did not: task versioning for full-duplex voice agents</a><span class="label">R946 · Agent principles and patterns</span><span class="why">the same problem from the other side: in one the turn ended while the work continued, in the other the work is held at a barrier until the turn is confirmed ended, and both answer it with revisions that discard uncommitted output</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-margin-grows-where-the-field-thins/">The margin grows where the field thins</a><span class="label">R959 · Infrastructure for agents at scale</span><span class="why">a control that moves the turn-taking threshold is the user-facing form of the same tradeoff measured here, between answering early and answering a sentence that was not finished</span></li><li style="--c:var(--t2)"><a class="to" href="/research/mai-transcribe-2-5/">MAI Transcribe 2.5: one absolute number, and the diarization claim that shrinks at the source</a><span class="label">R534 · Infrastructure for agents at scale</span><span class="why">both read a sensing layer for the number it does not publish: in one a false-accept rate, in the other an aggregate latency the per-turn instrument could produce at any time</span></li><li style="--c:var(--t3)"><a class="to" href="/research/invariant-gated-chart-is-a-png/">The invariant is gated hard; the chart is a PNG</a><span class="label">R1246 · AI-built software and its verification</span><span class="why">two projects one day apart with excellent measurement machinery and no committed results file, and in both the instrument&#x27;s quality is what makes the missing number conspicuous</span></li></ul><p><a href="/research/map/#R1247">See R1247 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

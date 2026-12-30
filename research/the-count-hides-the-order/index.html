@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The count hides the order: DoorDash&#x27;s first production Transformer for homepage store ranking · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1248 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>The count hides the order: DoorDash&#x27;s first production Transformer for homepage store ranking</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-11-11</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://careersatdoordash.com/blog/homepage-store-ranking-transformer/" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://blog.bytebytego.com/p/how-doordash-uses-a-transformer-to" rel="noopener">ByteByteGo, How DoorDash Uses a Transformer to Decide Which Stores We See First</a></p>
+  <div class="tags"><span class="tag">recommendation</span><span class="tag">ranking</span><span class="tag">transformer</span><span class="tag">sequence-modeling</span><span class="tag">embeddings</span><span class="tag">mixture-of-experts</span><span class="tag">serving</span><span class="tag">doordash</span></div>
+</header>
+<article class="article"><p>As of 30 Dec 2026. Sources: <a href="https://careersatdoordash.com/blog/homepage-store-ranking-transformer/">DoorDash Engineering, "Shipping DoorDash's First Production Transformer for Homepage Store Ranking"</a> by Dipali Ranjan, Michael Chen and Yu Zhang (11 Nov 2026, primary), and the <a href="https://blog.bytebytego.com/p/how-doordash-uses-a-transformer-to">ByteByteGo explainer</a> built on it (30 Dec 2026). Figures are DoorDash's.</p>
+<p><strong>Bottom line.</strong> DoorDash added a self-attention encoder over each customer's click and conversion history as a new branch inside its existing multi-task store ranker, not as a replacement. The case for it is that aggregated features (counts, recency buckets, pooled embeddings) erase the order and timing of events: two customers with three pizza and two sushi orders look identical even if one is moving toward sushi and the other away from it. The disclosed result is offline only: a <strong>1.15% relative AUC lift</strong> over the previous ranker. A roughly three-week global A/B test is described as positive on order rate and on trying new merchants, but <strong>no online percentage, latency or cost figure is given</strong>, and the order-value impact is withheld as proprietary.</p>
+<h2>Where it sits</h2>
+<p>The homepage runs five stages: a store retriever builds candidates per carousel, the <strong>store ranker</strong> scores each candidate for click and conversion, a horizontal blender orders stores within a carousel, a vertical ranker orders comparable carousels, and a vertical blender composes the final page with diversity and exploration. Only stage 2 changed.</p>
+<p>The ranker was already a multi-task network: Multi-gate Mixture of Experts (shared experts, one gate per task, so click and conversion share capacity in different proportions) with Deep and Cross Network layers for feature crosses. The Transformer's pooled output is concatenated with the aggregated features and bucketed numeric embeddings, then fed to the same MMoE/DCN stack and the click and conditional-conversion heads.</p>
+<h2>What made it shippable</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Fix</th>
+<th>Reported effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Histories were aggregates, and labels covered only homepage activity</td>
+<td>Rebuilt full-journey attribution (impression, click, add-to-cart, checkout, delivery) across the app; kept timestamped event sequences</td>
+<td>Richer labels and sequence inputs</td>
+</tr>
+<tr>
+<td>Feature-fetch latency for long histories</td>
+<td>Click history capped at 500 events; conversion histories are short and left uncapped</td>
+<td>Stated as a latency limit, no number</td>
+</tr>
+<tr>
+<td>Millions of store IDs make the embedding table huge</td>
+<td>Frequency-based hashing plus shared embedding tables</td>
+<td>About 160M to 10M parameters (94% smaller), and offline AUC lift rose from 0.88% to 1.15%</td>
+</tr>
+<tr>
+<td>Numeric features drift between training and serving</td>
+<td>About 100 percentile buckets per selected feature, each with a learned embedding; percentiles computed over non-default values so the zeros don't eat the buckets; only the most important features, because each one costs latency</td>
+<td>Not separately quantified</td>
+</tr>
+<tr>
+<td>Older block design</td>
+<td>SwiGLU, RMSNorm and pre-norm in place of GELU, LayerNorm and post-norm</td>
+<td>+0.08% relative AUC, per DoorDash</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every change had to fit the existing serving stack under "strict latency and cost budgets", which the post names but does not quantify.</p>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The size cut that improved quality is the most transferable result.</strong> Hashing IDs by frequency and sharing tables removed 94% of parameters and raised AUC. In ranking models the ID embedding table usually dominates the parameter count, and the long tail of rare IDs is mostly noise. That is worth trying before any change to the attention stack.</li>
+<li><strong>The bucketing detail is the kind that gets lost.</strong> Computing percentiles over non-default values matters for engagement features where most customers are zero. Naive quantiles would spend most buckets on the zero mass and leave little resolution for the values that carry signal.</li>
+<li><strong>"Directional wins" is all the online evidence.</strong> A 1.15% offline AUC lift is described as large relative to recent iterations, but offline AUC on logged data is a weak predictor of online gains. Without online numbers, the claimed bigger gains for low-frequency customers can't be checked. That is the segment where a sequence model plausibly helps most: two Saturday-morning coffee orders say more than their count.</li>
+<li><strong>It is still pointwise ranking over the retriever's shortlist.</strong> A store the retriever drops can never be recommended. DoorDash's stated next steps go after that limit: autoregressive next-action prediction (HSTU / MTGR-style generative recommendation, "encouraging offline gains", no numbers), and RQ-VAE semantic IDs for cold-start stores (four codes per store, 512 choices per level; downstream value not yet measured).</li>
+</ul>
+<h2>Review checklist for a similar sequence branch</h2>
+<ul>
+<li>Is the lift measured online, by segment, with a latency budget stated in milliseconds?</li>
+<li>How much of the gain comes from the ID-table change rather than the attention itself? Ablate them separately.</li>
+<li>Is the history cap set from measured fetch latency, and what share of customers hit it?</li>
+<li>Are bucket boundaries recomputed on a schedule, and is the serving-side quantiser the same code as the training one?</li>
+</ul>
+<h2>Figures</h2>
+<p><img alt="DoorDash homepage recommendation five-stage flow: store retriever, store ranker, horizontal blender within each carousel, vertical ranker across comparable carousels, vertical blender for final slate composition" loading="lazy" src="/research/img/2026-12-30-bytebytego-doordash-02.png" style="max-width:100%;height:auto"/></p>
+<p><em>ByteByteGo's diagram of the five stages. Only the store ranker (stage 2) changed.</em></p>
+<p><img alt="Store ranking architecture: feature processing with selective percentile bucketing, representation with aggregated features, learned bucket embeddings and a Transformer encoder (RMSNorm, attention, SwiGLU) with masked mean plus max pooling, concatenated into shared MMoE experts (MLP and DCN) with conversion and click gates and heads" loading="lazy" src="/research/img/2026-12-30-bytebytego-doordash-03.png" style="max-width:100%;height:auto"/></p>
+<p><em>ByteByteGo's architecture diagram. The masked mean-plus-max pooling comes from ByteByteGo; DoorDash's post says only that the history is encoded and pooled.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/each-fix-exposed-the-next-bottleneck/">Each fix exposed the next bottleneck: Meta&#x27;s Andromeda ad retrieval at a billion candidates a second per GPU server</a><span class="label">R1199 · Infrastructure for agents at scale</span><span class="why">two stages of the same recommender shape: one retrieves the shortlist at scale, the other scores only what retrieval returns</span></li><li style="--c:var(--t1)"><a class="to" href="/research/genrec-an-initial-step-not-a-replacement/">&quot;Replaced&quot; is the one word the paper never uses: Netflix&#x27;s GenRec, read against its own claims</a><span class="label">R923 · Agent architecture</span><span class="why">one names generative recommendation as its next step; the other is the worked example of it, read against its own claims</span></li><li style="--c:var(--t2)"><a class="to" href="/research/kumo-engine-gnn-on-relational-tables/">Kumo Engine: predictive models trained directly on relational tables with a GNN</a><span class="label">R244 · Infrastructure for agents at scale</span><span class="why">both replace hand-built aggregate features with a model that learns from raw interaction history</span></li></ul><p><a href="/research/map/#R1248">See R1248 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
