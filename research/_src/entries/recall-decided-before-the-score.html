@@ -1,0 +1,136 @@
+<p><img alt="Six panels: the Fellegi-Sunter match weight formula, the guessed recall parameter that sets the prior, a worked example the quickstart blocking rules would never compare, the independence assumption stated on a different page from the data guidance it constrains, the project's own bias method, and a review checklist" loading="lazy" src="/research/img/2026-12-29-recall-decided-before-the-score.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the project's README, its blocking-rules and Fellegi-Sunter topic guides and two posts from its own blog, 2026-12-29.</em></p>
+<p>Probabilistic record linkage is how a knowledge graph stops holding seven rows for one person.
+A widely used open-source package for it — MIT licensed, first committed in 2019, 2,661 stars
+and 307 forks, last pushed on 24 December 2026 — produces a match probability for
+every pair of records it compares and then clusters the survivors into a single identifier.</p>
+<p>The probabilities look authoritative: 99.9-something per cent is a normal output. What follows is
+about what that number is, which stage of the pipeline actually determines the errors, and the
+unusually honest programme the project ran when it worked out who those errors land on.</p>
+<h2>Where the number comes from</h2>
+<p>The model is Fellegi–Sunter. Each pair gets a match weight:</p>
+<pre><code>match weight = log2( λ / (1 − λ) ) + Σ over features of log2( m / u )
+</code></pre>
+<ul>
+<li><strong>λ</strong> is the prior: how likely any two records match at all.</li>
+<li><strong>m</strong> is the probability a feature agrees <em>given a true match</em> — a measure of data quality.</li>
+<li><strong>u</strong> is the probability it agrees <em>given a non-match</em> — a measure of coincidence, driven by
+  how many distinct values the field can take.</li>
+</ul>
+<p>Probability is recovered as <code>2^weight / (1 + 2^weight)</code>. The documentation gives the conversion
+table: a weight of 4 is 95 per cent, a weight of 7 is 99 per cent. So a 99.97 per cent headline
+is roughly eleven or twelve bits of accumulated evidence under a model — <strong>not a measured error
+rate, and not a frequency observed over any labelled set.</strong></p>
+<p>The decomposition is genuinely good design. The package ships a per-pair waterfall chart showing
+how much each feature contributed, so any individual link can be traced back to the evidence
+that produced it. Few scoring systems let you do that.</p>
+<h2>The prior is a parameter you supply</h2>
+<p>Training begins by estimating λ, and the call takes an argument:</p>
+<pre><code class="language-py">linker.training.estimate_probability_two_random_records_match(
+    [block_on("first_name", "surname")],
+    recall=0.7,
+)
+</code></pre>
+<p>That <code>0.7</code> is the recall you believe your blocking rules achieve. The quickstart ships it with
+no comment. Whatever you put there scales the prior, and the prior enters every score as an
+additive constant.</p>
+<p>How large is that constant? In the documentation's own worked waterfall the prior term is
+<strong>−6.67 against a total of 9.48</strong>, larger in magnitude than three of the five feature terms in
+the same chart. An unexamined default therefore shifts every score in the run by a fixed number
+of bits — in the same direction, so it will not look like noise.</p>
+<h2>Recall was decided earlier, by blocking, and is nowhere in the score</h2>
+<p>Comparing a million records against each other is five hundred billion pairs, so the package
+blocks: it only generates pairs that satisfy at least one rule you write. The quickstart's rules
+are name-based:</p>
+<pre><code class="language-py">blocking_rules_to_generate_predictions=[
+    block_on("first_name"),
+    block_on("surname"),
+]
+</code></pre>
+<p>Consider the standard illustration of why this problem is hard: one person stored once as
+<em>Jayden Bennett</em> and once as <em>Jyayden Bnennet</em>. First name differs; surname differs. No rule
+matches, the pair is never generated, and it will not appear at any threshold. <strong>The example
+that motivates the tool is one the tool's own quickstart configuration would never compare.</strong></p>
+<p>This is not a defect, and the project says so plainly: the blocking guide states that a single
+name rule misses a true match where the name has a typo, and prescribes a longer list of tighter
+rules over <em>other</em> fields — date of birth, postcode — so that no true pair depends on any one
+field being clean.</p>
+<p>The structural point is where the two kinds of error live:</p>
+<table>
+<thead>
+<tr>
+<th>the threshold you tune</th>
+<th>the blocking you chose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>decides precision among pairs that <em>were</em> compared</td>
+<td>decided recall, earlier</td>
+</tr>
+<tr>
+<td>is a visible knob with a visible effect</td>
+<td>does not appear in any score</td>
+</tr>
+</tbody>
+</table>
+<p>And the shipped analysis function counts the comparisons a rule set will generate — the cost
+side — rather than the true pairs it just excluded. That is the right tool for the question it
+answers; it is not an answer to the recall question, and nothing else in the pipeline is either.</p>
+<h2>One assumption, stated on a different page from where it bites</h2>
+<p>The theory guide states that the model assumes observations in different columns are independent,
+which is what makes the Bayes factors multiply and the weights add.</p>
+<p>The README, separately, says the package performs best with multiple columns that are <strong>not
+highly correlated</strong>, giving city-predictable-from-postcode as the example to avoid.</p>
+<p>Both pages are correct and neither connects them. Correlated columns count the same evidence
+twice, so the probability runs high for a reason the probability itself does not disclose. A
+reader who finds only the data-quality guidance takes it as a performance tip rather than as the
+precondition for the arithmetic on the other page.</p>
+<h2>Who the misses fall on</h2>
+<p>The project's ethics write-up names the mechanism directly: misspellings occur more often for
+names of non-UK origin at the point of collection, which affects link accuracy for certain
+groups. Set that beside the blocking finding and the consequence follows — <strong>the pairs that
+never get compared are not drawn uniformly from the population. They concentrate exactly where
+the typos concentrate.</strong> A single aggregate accuracy figure cannot show this, by construction.</p>
+<p>What happened next is the part worth copying. The team ran a six-month collaboration with a
+research institute, published two write-ups and a worked notebook, and produced a five-step
+method for investigating bias in a linkage model:</p>
+<ol>
+<li>Build synthetic records that encode <strong>one stated hypothesis</strong> — for instance, that particular
+   spelling-error patterns reduce link accuracy — including near-miss records for genuinely
+   different people.</li>
+<li>Inspect the model's parameters against that hypothesis rather than in general.</li>
+<li>Run the linkage and read the per-pair breakdown of which feature moved the score.</li>
+<li>Decide whether to mitigate, accepting that mitigation usually costs performance elsewhere or
+   introduces a different bias.</li>
+<li><strong>Publish a statement per hypothesis</strong>, not a single fairness number.</li>
+</ol>
+<p>And the honest sentence that makes the method usable: the most likely outcome is bias detected
+and only partially mitigated, and that is not a failure. The write-up also says the package is
+not plug-and-play, which is a strange thing for a project to say about itself and is true.</p>
+<p>The design insight underneath is transferable well beyond record linkage: <strong>where a system's
+errors cluster by population, the reportable artifact is a set of tested hypotheses with their
+outcomes, not a metric</strong> — because no single metric can be complete and a complete-looking one
+is worse than an incomplete honest one.</p>
+<h2>Review checklist</h2>
+<p>For any system that outputs a confidence, a similarity or a match score:</p>
+<ol>
+<li><strong>Is the number a posterior?</strong> If so, find the prior, and find out who chose it. A default in
+   a quickstart is a choice.</li>
+<li><strong>Which stage set recall, and does anything report it?</strong> Candidate generation, retrieval,
+   filtering and blocking all decide what can ever be found; the threshold only ranks what
+   survived them.</li>
+<li><strong>Does your tooling count work done or work skipped?</strong> Cost analysis is not coverage analysis,
+   and the two are easy to confuse because only one is cheap to compute.</li>
+<li><strong>What does the scoring model assume about its inputs, and is that assumption stated where
+   the inputs are discussed?</strong> An assumption documented two pages away from the configuration it
+   constrains will be missed.</li>
+<li><strong>Do the errors cluster by population?</strong> If they plausibly do, an aggregate number is not a
+   finding, and per-hypothesis statements are the honest output.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The evaluation topic guides beyond a skim, the tutorial notebooks, the first of the two bias
+write-ups, the implementation of the expectation-maximisation training, the term-frequency
+adjustment guide, and the 2022 journal paper. Nothing above rests on them. Nothing was cloned,
+installed, built or executed, no dataset was linked and no package was imported; the repository's
+documentation was taken as text and its metadata from the code host's search API.</p>

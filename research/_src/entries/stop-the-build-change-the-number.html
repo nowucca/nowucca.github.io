@@ -1,0 +1,132 @@
+<p><img alt="Six panels: loud versus quiet limitations, a table of expressions that evaluate differently inside a kernel than in Python, two atomic operations that silently skip on older GPUs, the differentiability limits and the debug-gated warning, the credit for publishing all of it, and the probes" loading="lazy" src="/research/img/2026-12-30-stop-the-build-change-the-number.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the project's limitations page, the limitations section of its differentiability guide and its repository metadata, 2026-12-30.</em></p>
+<p>A long-lived, widely used framework from a hardware vendor lets you write Python functions,
+decorate them, and have them compiled into GPU kernels for simulation, robotics and geometry
+work. Apache-2.0, nearly nine thousand stars, in development since 2022 and pushed the same day.</p>
+<p>The pitch — and it is accurate — is that you write Python. What the front page does not say, and
+what the user guide says carefully and at length, is that you write something that <em>looks</em> like
+Python and sometimes means something else.</p>
+<h2>Two kinds of limitation</h2>
+<p>Read the limitations page end to end and the entries sort cleanly into two piles.</p>
+<p><strong>The loud ones</strong> stop you: lambdas, list comprehensions, exceptions, recursion, runtime
+evaluation and dynamic containers are unsupported because they do not map to a GPU; strings
+cannot be passed into kernels; the thread-index function cannot be called from a user function;
+the power operator works only on floating-point values; arrays are capped at four dimensions and
+at 32-bit extents and strides, with a <code>ValueError</code> where you cross the line.</p>
+<p>Every one of those teaches itself. You write the code, it fails, you learn the rule.</p>
+<p><strong>The quiet ones</strong> do not stop you. They return a different answer.</p>
+<table>
+<thead>
+<tr>
+<th>expression</th>
+<th>in a kernel</th>
+<th>in Python</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-3 % 2</code></td>
+<td><code>-1</code> — sign follows the dividend</td>
+<td><code>1</code> — sign follows the divisor</td>
+</tr>
+<tr>
+<td><code>3 % 0</code></td>
+<td>undefined behaviour</td>
+<td><code>ZeroDivisionError</code></td>
+</tr>
+<tr>
+<td><code>round(0.5)</code></td>
+<td><code>1.0</code> — away from zero</td>
+<td><code>0</code> — to even</td>
+</tr>
+<tr>
+<td><code>asin(x)</code>, x outside [-1,1]</td>
+<td>clamped silently</td>
+<td><code>ValueError</code></td>
+</tr>
+<tr>
+<td><code>bit_count(int8(-1))</code></td>
+<td><code>8</code> — fixed width, sign bit included</td>
+<td><code>1</code> — absolute value</td>
+</tr>
+<tr>
+<td>reading a variable assigned only inside a branch that did not run</td>
+<td>undefined value, no error</td>
+<td><code>UnboundLocalError</code></td>
+</tr>
+</tbody>
+</table>
+<p>Three more belong in the same pile. A constant changed at runtime does <strong>not</strong> trigger
+recompilation if its module is already loaded, so the kernel keeps using the old value. An
+untyped constant is silently single-precision, so a 64-bit literal loses its tail unless you
+construct it explicitly. And bitwise inversion on a flag enum produces the integer complement
+rather than the masked flag combination the same expression gives outside a kernel.</p>
+<p>None of these is a bug. Each is a defensible decision — the modulus convention follows C++11, the
+clamping avoids a branch, the rounding avoids a lookup — and each is documented. What they share
+is that the diagnostic is the output, and you only see it if you were checking.</p>
+<h2>The two that depend on which card you are on</h2>
+<p>The sharpest pair is in the kernels section, stated twice in nearly identical words. The atomic
+add and subtract primitives do not support half or bfloat16 on GPUs below compute capability 7.0,
+or double below 6.0, and in both cases the documentation says that kernels compiled for those
+GPUs <strong>skip these updates without raising an error</strong>.</p>
+<p>Identical source. Identical library version. The accumulation lands on a newer card and the write
+is dropped on an older one, with nothing raised and nothing logged.</p>
+<p>That is the failure mode that survives code review, passes on the machine it was written on, and
+surfaces as a wrong number on someone else's hardware weeks later — in a simulation, where wrong
+numbers look like physics, or in a gradient accumulation, where they look like a learning-rate
+problem.</p>
+<p>The practical consequence is a deployment constraint that is easy to miss when writing the code:
+<strong>the correctness of a kernel using these primitives is a property of the fleet it runs on, not
+of the kernel.</strong> Anything that lets a job land on a heterogeneous pool needs to know that.</p>
+<h2>The gradients split the same way</h2>
+<p>The framework differentiates kernels by source transformation, which requires the backward pass
+to have a record of forward-pass intermediates. That constraint produces its own two piles:</p>
+<ul>
+<li>In-place addition and subtraction are differentiable, and the guide shows the expected
+  adjoints for a worked example.</li>
+<li><strong>In-place multiplication and division are not supported and produce incorrect results in the
+  backward pass</strong> — and the warning is emitted only when the log level is set to debug.</li>
+<li>Assigning a component of a local vector, matrix or quaternion is differentiable, but <strong>only
+  once</strong>. A second plain assignment invalidates gradients for that object; incrementing with
+  <code>+=</code> or <code>-=</code> after the first assignment is safe.</li>
+<li><strong>Dynamic loops are not replayed in the backward pass</strong>, so intermediates the adjoint needs are
+  never updated.</li>
+</ul>
+<p>The guide works that last one both ways, which is the detail that makes it worth reading. A loop
+accumulating a sum produces correct gradients, because the adjoint of each input does not depend
+on the running total. The same loop computing a product does not, because each input's adjoint
+multiplies the partial product beside it.</p>
+<p>So whether your gradient is correct turns on a property of the arithmetic inside the loop that
+nothing checks and nothing reports. And the one place the system <em>does</em> know something is wrong
+— in-place multiplication — it says so only at a log level nobody runs in production. <strong>The
+information exists and the default is not to show it</strong>, which is the same decision as the silent
+atomic, taken in a different part of the stack.</p>
+<h2>What the project does right, and it is the reason this is readable</h2>
+<p>Every statement above is the project's own documentation. It publishes its divergences from the
+language it imitates in one page, with side-by-side code giving both answers, and it names the
+hardware thresholds precisely rather than saying <em>some older GPUs</em>.</p>
+<p>A vendor writing down where its own tool quietly disagrees with the semantics users will assume
+is doing something almost nobody does, and it should count heavily in the project's favour. The
+gap here is placement, not honesty: the front page is a quick start and an example catalogue, and
+none of this appears on it.</p>
+<h2>Review checklist</h2>
+<p>For any system that compiles or reinterprets a familiar language:</p>
+<ol>
+<li><strong>Sort the limitations list into what raises and what returns a different answer.</strong> The second
+   pile is the one your tests have to cover, because nothing else will.</li>
+<li><strong>For each silent divergence, ask what makes it appear.</strong> An input value, a configuration
+   flag, or a machine. The third kind is the worst, because it does not reproduce.</li>
+<li><strong>Check whether correctness warnings are on by default.</strong> A diagnostic behind a non-default
+   log level is a diagnostic most users will never see, and its existence is not a mitigation.</li>
+<li><strong>Where a language is imitated rather than implemented, read the semantics page before the
+   tutorial.</strong> Integer division, modulus, rounding, overflow, uninitialised reads and exception
+   behaviour are where imitations diverge first.</li>
+<li><strong>Ask which of these failures your tests would catch.</strong> A test comparing against a Python
+   reference implementation catches most of the table above; a test that only checks the code
+   runs catches none of it.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The bulk of the differentiability guide beyond its limitations section, the source, the full
+changelog, the example programs and the interoperability pages. Nothing above rests on them.
+Nothing was cloned, installed, built or executed, no GPU was used and no kernel was compiled;
+every behaviour described is quoted from the documentation rather than measured.</p>

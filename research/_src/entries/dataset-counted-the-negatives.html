@@ -1,0 +1,117 @@
+<p><img alt="Seven panels: the published uplift table with six tasks and one attempt each, the unmoved correctness row, the report's task composition against the dataset's, the grader default that cannot fail, the cases excluded from the gate, the credit, and the probes" loading="lazy" src="/research/img/2026-12-30-dataset-counted-the-negatives.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled from the skill's own benchmark report and evaluation guidance, 2026-12-30.</em></p>
+<p>A GPU simulation framework ships an agent skill for debugging gradients: a manifest telling an
+agent how to measure automatic differentiation against finite differences, localise the failure
+and apply a minimal verified correction, plus four reference documents, a signature file, and an
+evaluation corpus of roughly twenty programs each with a planted bug.</p>
+<p>It also ships a <strong>benchmark report for the skill itself</strong>, with measured no-skill baselines. That
+is rare enough to be the first thing worth saying. Most shipped agent skills come with no
+evaluation at all, and a format that says what a skill is supposed to do is not evidence that it
+does it.</p>
+<p>So this is a case where the evidence exists. The question is what it supports.</p>
+<h2>The uplift is smaller than one task</h2>
+<p>The report gives six dimensions for two agents, each as a baseline score and a skill-assisted
+score. Overall: 79 to 93 on one agent, 80 to 90 on the other — gains of 14 and 11 percentage
+points.</p>
+<p>The metadata gives the denominator: <strong>six evaluation tasks, one attempt per task.</strong></p>
+<p>One task of six is 16.7 points. <strong>Both reported overall gains are smaller than a single task
+changing its verdict</strong>, and there are no repeats to say whether a task's verdict is stable. The
+report is not hiding this — the task count and attempt count are in the metadata block, two
+screens above the table — but the table is where the numbers travel from, and percentages at this
+resolution read as measurements rather than as counts of six things.</p>
+<p>The security row makes the arithmetic concrete. On the second agent it goes 100 to 83: <strong>−17
+points, which is exactly one task of six.</strong> One task became unsafe. The other dimensions do not
+move in whole-task multiples, so they are scored continuously within a task rather than
+pass/fail, and the same caution applies to all of them with less precision.</p>
+<h2>The row that did not move is the interesting one</h2>
+<p>Correctness: 100 to 100, on both agents.</p>
+<p>The answers were already right without the skill. Everything the skill bought is in
+discoverability, effectiveness and efficiency — whether the agent <em>found</em> the right procedure and
+<em>followed</em> it, not whether it reached the right conclusion.</p>
+<p>For a debugging skill that is a genuine and useful result, and it is a more honest claim than the
+overall figure: the skill is a workflow, and the workflow's value is in consistency and cost
+rather than in accuracy. The overall number averages that distinction away.</p>
+<h2>The report and the dataset disagree about what was measured</h2>
+<p>The report states its task set as <strong>six evaluation tasks (six positive)</strong>.</p>
+<p>The dataset's own guidance states the gated set as <strong>six tasks: four positive, two negative</strong> —
+and names the two negatives. They are the false-activation test: a performance task adjacent to
+the library, and a gradient task in a different framework. Both are there to check that the skill
+does <em>not</em> fire.</p>
+<p>This matters most for the dimension with the largest claimed gain. Discoverability asks whether
+the right skill was loaded when needed. <strong>With no negative cases that question is recall only —
+it can be maximised by a skill that fires on everything, and nothing would show the cost.</strong> A
+reader scoring the report as written would have to assume precision was never measured.</p>
+<p>It was. The gap is in the report, not in the work.</p>
+<h2>The default form of this check cannot fail</h2>
+<p>The dataset's guidance explains, at length and with a warning against future regeneration, how
+the negative cases are wired. Each one <strong>names the skill it must not trigger</strong>, with a flag saying
+it should not fire. The grader then searches the agent's trajectory for that skill and fails the
+case if it activated.</p>
+<p>The alternative is to leave the field null — <strong>which is what the dataset generator produces and
+what the tier documentation describes.</strong> With null, the check short-circuits to a pass without
+inspecting the trajectory at all.</p>
+<p>That is worth stating plainly: in its generated form, a false-activation check is a check that
+<strong>cannot fail</strong>. Not a gate that is switched off, not a signal that does not block — a gate whose
+default wiring always returns green. The authors found this, worked around it, documented it, and
+wrote a note telling their future selves not to let a regeneration undo it. Whoever else used the
+generator did not necessarily do any of that.</p>
+<h2>What was left out of the gate, and why</h2>
+<p>Two datasets ship: the CI-gated set of six, and a full suite of <strong>33 tasks — 29 positive, four
+negative</strong>. The benchmark ran the six.</p>
+<p>The exclusions are documented, and the reasons are mundane and honest: continuous-integration
+runners cap evaluation at an hour, and the excluded cases need extra dependencies, hundreds of
+taped launches, or a long agent session.</p>
+<p>One of them is described as the flagship discriminating case — <strong>the one task that no-skill
+baselines reproducibly fail.</strong> It is held out because passing it requires a full restructure and
+a multi-minute session, and the notes say it is the first to promote if the budget allows.</p>
+<p>Every part of that is reasonable. The consequence is still that <strong>the reported uplift is measured
+on the set that excludes the strongest discriminator between having the skill and not.</strong></p>
+<h2>The care underneath, which is most of what is here</h2>
+<p>Three decisions in the dataset notes are better practice than most published evaluations manage.</p>
+<p><strong>A task was removed from the gate because the baseline solved it.</strong> A measured no-skill run
+applied the correct one-line fix by reading the code. The notes draw the right conclusion — a case
+a strong baseline passes by inspection cannot demonstrate uplift — and replaced it with one where
+reading the code produces a confident <em>wrong</em> answer. Designing against your own baseline, before
+anyone points at the number, is the move that separates an evaluation from a demonstration.</p>
+<p><strong>A convenience fix was tried and reverted, with the failure written down.</strong> A setup step that
+would have installed the library so both arms started from a working environment was attempted;
+it exited non-zero on the sandbox, aborted environment preflight before any trial ran, and made
+the gate report its coverage invalid — worse than the neutral verdict it was meant to repair. The
+notes also record a subtler reason: the setup runs in a login shell, which rebuilds the path, so
+the interpreter a health check probes is not necessarily the one the agent uses.</p>
+<p><strong>The skill names its own blind spots.</strong> The overwrite tracker cannot see arrays inside structs
+and disables caching while enabled; the tape checker validates each recorded launch in isolation
+and is therefore structurally blind to bugs spanning two kernels, and silently skips kernels
+compiled without a backward pass; the non-differentiability warning for in-place multiplication
+appears only at debug log level, <strong>so its absence from a normal run means nothing</strong>; and at
+non-smooth points a disagreement between automatic and finite differences is not automatically a
+bug. A skill that tells the agent its recommended tools can each pass while the program is still
+wrong is doing the thing the rest of this page is asking for.</p>
+<h2>Review checklist</h2>
+<p>For any published evaluation of an agent artifact:</p>
+<ol>
+<li><strong>Divide the headline uplift by one-over-n before reading it as a result.</strong> If one task
+   exceeds the gain, the gain is a count, not a measurement, and repeats are the missing evidence.</li>
+<li><strong>Check the report's stated task composition against the dataset it says it ran.</strong> They can
+   disagree, and the dataset is the one that executed.</li>
+<li><strong>For any activation, routing or discoverability metric, ask whether a negative set exists.</strong>
+   Without one the metric is recall and cannot see over-triggering.</li>
+<li><strong>Ask what each check does when its field is left at the generator's default.</strong> A check that
+   short-circuits to a pass is worse than a missing check, because it reports.</li>
+<li><strong>Read which cases were excluded from the gate and why.</strong> Budget exclusions are legitimate and
+   still shape the result, especially when the excluded case is the discriminating one.</li>
+<li><strong>When one dimension regresses, check whether the verdict rule can see it.</strong> Pass bands and
+   any-agent rules routinely absorb a regression in the dimension you would least want to lose.</li>
+<li><strong>Check whether a dimension moved at all.</strong> The flat row often carries the honest claim.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The four reference documents, the signature file, and the roughly twenty fixture programs,
+including the multi-file scenarios. The benchmark report is dated some months before the
+repository's most recent push, and <strong>whether the skill's content changed in between was not
+established</strong> — the report's own freshness note asks for regeneration when the skill, dataset,
+model, evaluator or environment changes. Nothing was cloned, installed, built or executed, no
+agent was run and no evaluation was reproduced; every figure above is quoted from the project's
+published report or dataset notes.</p>
+<p>The evaluated agents are not named here. The report measures two commercial coding agents by
+name, and naming them would mean relaying one vendor's measurement
+of another's product from a six-task sample.</p>

@@ -1,0 +1,160 @@
+<p><img alt="Six panels: the two price tables and the ratios that fall out of them, a compatibility table with twenty-four supported rows and no unsupported row, the front page's own example asking for an absent feature, a one-commit repository history, the substantial credit side, and the probes" loading="lazy" src="/research/img/2026-12-30-price-table-feature-table.png" style="max-width:100%;height:auto"/></p>
+<p><em>Compiled from the project's README, costing note, API note and architecture note, and from repository metadata, 2026-12-30.</em></p>
+<p>An open-source replacement for a well-known hosted product-analytics service appeared two days
+ago and collected several hundred stars inside thirty hours. It is MIT licensed, keeps every
+event in the adopter's own cloud account, works with the incumbent's existing client SDK after a
+two-line change, and exposes its data to AI clients over a tool protocol.</p>
+<p>It is also a genuinely built thing: 1,660 files, 672 of them tests or specs, three separate test
+configurations. What follows is not about whether it works. It is about the arithmetic on the
+front page, which the project's own deeper documents quietly correct.</p>
+<h2>The headline multiple is in neither table</h2>
+<p>The tagline claims the tool is ten times cheaper. The README prints a five-row price table; a
+costing note one click deeper prints the same rows with a ratio column spelled out.</p>
+<table>
+<thead>
+<tr>
+<th>events/month</th>
+<th>this tool</th>
+<th>incumbent</th>
+<th>ratio</th>
+<th>incumbent, cheaper tier</th>
+<th>ratio then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 million</td>
+<td>$5</td>
+<td>$25</td>
+<td>5×</td>
+<td>$25</td>
+<td>5×</td>
+</tr>
+<tr>
+<td>5 million</td>
+<td>$14</td>
+<td>$733</td>
+<td>52×</td>
+<td>$325</td>
+<td>23×</td>
+</tr>
+<tr>
+<td>10 million</td>
+<td>$49</td>
+<td>$1,353</td>
+<td>27×</td>
+<td>$597</td>
+<td>12×</td>
+</tr>
+<tr>
+<td>25 million</td>
+<td>$98</td>
+<td>$2,798</td>
+<td>28×</td>
+<td>$1,333</td>
+<td>14×</td>
+</tr>
+<tr>
+<td>50 million</td>
+<td>$195</td>
+<td>$4,860</td>
+<td>24×</td>
+<td>$2,496</td>
+<td>13×</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ten is not a row.</strong> The published ratios run from 5× to 52×, they are not monotone, and the
+peak sits in the middle of the range rather than at either end. The README itself says "over 40x
+less" at the five-million row, so the front page carries two different multiples, neither of
+which is the slogan.</p>
+<p>Three further things the costing note supplies and the README table does not:</p>
+<ol>
+<li><strong>There are two incumbent prices.</strong> The incumbent charges extra for events carrying a person
+   profile; the cheaper figure is for anonymous events. The front page shows only the dearer
+   column. Against the cheaper one the advantage roughly halves at every row above the smallest.
+   <em>Which baseline a comparison picked is almost always the largest single lever on its result,
+   and it is almost never in the headline.</em></li>
+<li><strong>Three of the five rows are priced at one database node</strong> while the same note recommends
+   three nodes for production, and the table is not re-costed for that.</li>
+<li><strong>The precision is overstated.</strong> The note gives a range of $11–$17 at the row the table
+   reports as $14, and says the spread depends on dashboard usage and on how the cloud provider
+   bills one of the services.</li>
+</ol>
+<p>So the correcting evidence is the project's own, published voluntarily, one link from the claim
+it corrects. <strong>The slogan is the least accurate sentence in the repository.</strong></p>
+<h2>Twenty-four rows and no row saying no</h2>
+<p>The README carries a compatibility table: twenty-four features, every one marked supported,
+nothing marked unsupported.</p>
+<p>A separate document, under a <em>Differences</em> heading, lists what is absent: feature flags,
+experiments, surveys, cohorts, actions, funnels, retention, heatmaps, logs, OpenTelemetry, early
+access features, product tours and cookieless events — thirteen items — plus the note that the
+query language does not have every function of the original's.</p>
+<p>Nothing on the front page is false; it lists what is supported and says so. But <strong>a comparison
+table with no negative row is a feature list wearing a comparison's clothes.</strong> A reader scanning
+twenty-four ticks concludes coverage, and the absences are not peripheral: funnels and retention
+are core product analytics, and flags plus experiments remove the experimentation half of the
+incumbent's product entirely.</p>
+<h2>The front page asks for a feature the API note says is absent</h2>
+<p>Among the example prompts the README offers for connecting an AI client is finding where people
+drop off before they pay.</p>
+<p>That is a funnel. Funnels are on the not-supported list.</p>
+<p>The question may well be answerable by hand in the query language — this is not a claim that the
+product cannot help. It is that the capability named in the flagship example is one the
+documentation withholds two clicks away, and nothing reconciles the two pages.</p>
+<p>Put the two findings together and the shape is clear: <strong>the price comparison and the feature
+comparison are computed over different scopes.</strong> The reader is shown the incumbent's full bill
+beside a tool implementing a subset of what that bill buys, with the subset boundary documented
+somewhere else. Both documents are honest; the pairing is not.</p>
+<h2>One commit, and nothing since</h2>
+<p>The repository was created and pushed six seconds apart and has not been pushed since. Its
+history contains a single commit, message <em>OpenHawk</em>. Several hundred stars have arrived in the
+thirty hours since.</p>
+<p>For most projects that is unremarkable — a private codebase squashed into a public import. It is
+worth noting here because the pitch is specifically that you host this yourself and change
+anything you want. There is no development record to review, no way to see which decisions were
+deliberate, and the portions adapted from the incumbent's own open-source codebase are not
+separable by commit. They are disclosed, scoped and licensed in a notices file, which is the
+right thing to do; they are simply not traceable in the history.</p>
+<h2>What is genuinely good here</h2>
+<p>The credit side is larger than the critique and should be read first by anyone evaluating this.</p>
+<ul>
+<li><strong>The costing note publishes its assumptions</strong>: recordings and errors per thousand events, a
+  team of five opening a dashboard ten times a working day, twelve months of retention, the
+  provider's base plan, and the month the prices were checked. It also publishes the column that
+  flatters it least. Very few vendor comparisons do either.</li>
+<li><strong>The architecture note states what lives where</strong> — events and recording metadata in object
+  storage, application state in the database — and names every background job, including the
+  weekly one that erases events past seven years.</li>
+<li><strong>Deletion is documented honestly</strong>: deleted data is hidden immediately and erased from storage
+  usually within sixteen days, and the note says plainly that some identifiers remain, which can
+  be email addresses. That is the kind of sentence most privacy pages omit.</li>
+<li><strong>The derivation is disclosed</strong>: specific subsystems adapted from the incumbent's open-source
+  edition under its licence, with a substantial third-party notices file and an explicit
+  statement of non-affiliation.</li>
+<li><strong>The codebase is real.</strong> 672 test or spec files against 1,660 total is not a landing page.</li>
+</ul>
+<p>This is a built product documented by people willing to write down what it costs them to say.
+The gap is between those documents and the sentence printed on the front of them.</p>
+<h2>Review checklist</h2>
+<p>For any comparison a vendor publishes about a competitor:</p>
+<ol>
+<li><strong>Is the headline multiple a row of the table?</strong> If it is not, find out which row it came
+   from, or whether it came from any.</li>
+<li><strong>Does the baseline have more than one price?</strong> Tiers, plans, commitments and event types all
+   move it. Find which one was used, and what the other would give.</li>
+<li><strong>Read the methodology note, not the table.</strong> The unflattering column is usually published —
+   it is just not the one on the front page.</li>
+<li><strong>Is the configuration the one you would run?</strong> Single-node pricing beside a three-node
+   recommendation is a common and entirely innocent-looking gap.</li>
+<li><strong>Does the compatibility table contain a negative row?</strong> If not, it is not a compatibility
+   table, and the absences are documented somewhere you have to go looking.</li>
+<li><strong>Check the product's own examples against its own list of what it does not do.</strong> The two are
+   usually written by different people at different times.</li>
+</ol>
+<h2>What was not read</h2>
+<p>The third-party notices file beyond its size, the self-hosting guides, the migration guide, the
+maintenance note, the AI-client guide, and the source. Nothing above rests on them. Nothing was
+installed, built or executed, no dependency was fetched, no instance was deployed and no endpoint
+was contacted; the documents were taken as text and the history and file counts come from a
+metadata-only clone with no file contents.</p>
