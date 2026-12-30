@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parallelism was a property of the test, not the fleet · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1239 · Agent architecture › Multi-agent coordination</span>
+  <h1>Parallelism was a property of the test, not the fleet</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-02-05</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://www.anthropic.com/research/building-c-compiler" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">multi-agent</span><span class="tag">test-oracles</span><span class="tag">long-running-agents</span><span class="tag">harness-design</span><span class="tag">token-economics</span></div>
+</header>
+<article class="article"><p><img alt="Seven panels: sixteen agents stalling on one undecomposable task and the oracle that split it, coordination by lock file and push rejection, the cost per retained line, harness rules that each name a model limitation, a regression gate that arrived after the regressions, what the headline result includes, and what is not established" loading="lazy" src="/research/img/2026-12-30-parallelism-property-of-the-test.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: compiled from the article's own figures and limitations list.</em></p>
+<p>A vendor engineering write-up from early this year describes running <strong>sixteen coding agents in
+parallel, unattended, for two weeks</strong>, to build a C compiler from scratch in Rust. The published
+result: <strong>roughly 2,000 sessions, 2 billion input tokens, 140 million output tokens, just under
+$20,000, and a 100,000-line compiler that builds a bootable Linux 6.9 on x86, ARM and RISC-V</strong>,
+along with QEMU, FFmpeg, SQLite, Postgres and Redis, at a 99% pass rate on most compiler test
+suites.</p>
+<p>The compiler is the headline. The reusable material is the harness, and the most useful thing in
+the piece is the moment the parallelism stopped working.</p>
+<h2>Sixteen agents, and the moment they stopped helping</h2>
+<p>While there were hundreds of independent failing tests, parallelising was — in the author's word —
+trivial. Each agent picked a different failing test. After the suite reached 99%, each agent took a
+different open-source project to compile.</p>
+<p>Then they tried the Linux kernel, and it is <strong>one task</strong>. Every agent hit the same bug, fixed the
+same bug, and overwrote the others' changes. Sixteen agents bought nothing, because each was stuck
+on the same problem.</p>
+<p><strong>The fix was not better coordination.</strong> It was an oracle: compile most of the kernel with an
+existing trusted compiler and only the remainder with the new one. If the kernel still worked, the
+bug was outside that subset; if it broke, narrow the subset and recompile. That turned one
+undecomposable failure into many independently-owned ones, and the agents parallelised again.
+(Delta debugging was still needed afterwards, to find pairs of files that failed together but
+worked apart.)</p>
+<p><strong>The general statement: agent count is not the parallelism. The granularity at which your
+verifier can localise a failure is the parallelism, and no amount of fleet substitutes for it.</strong> A
+team that adds agents to a problem with a coarse verifier buys N copies of the same work.</p>
+<h2>Coordination is a text file and a push rejection</h2>
+<p>The entire synchronisation mechanism for sixteen autonomous agents over two weeks:</p>
+<ul>
+<li>An agent claims work by writing a file named after the task into a shared directory.</li>
+<li>If two claim the same task, the version control system rejects the second push.</li>
+<li>The loser picks something else. The winner pulls, merges, pushes, and deletes the claim.</li>
+</ul>
+<p><strong>No orchestrator. No message passing. No shared plan. No process for managing high-level goals.</strong>
+Each agent decides what to do next, usually picking the "next most obvious" problem, and keeps a
+running document of failed approaches when stuck. Merge conflicts are described as frequent and
+are resolved by the agents themselves.</p>
+<p>The author calls this a very early research prototype, and it is. The point worth taking is that
+<strong>it was sufficient for a 100,000-line result</strong> — the coordination problem that multi-agent
+architectures usually spend their complexity budget on was answered here by mutual exclusion over
+a filesystem, and the hard problem turned out to be elsewhere.</p>
+<h2>What it cost, per unit of what survived</h2>
+<p>Dividing the published totals:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>quantity</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cost per retained line of code</td>
+<td><strong>$0.20</strong></td>
+</tr>
+<tr>
+<td>cost per session</td>
+<td>~$10</td>
+</tr>
+<tr>
+<td><strong>input tokens read per output token written</strong></td>
+<td><strong>14.3 : 1</strong></td>
+</tr>
+<tr>
+<td>output tokens spent per retained line</td>
+<td>1,400</td>
+</tr>
+<tr>
+<td>input tokens spent per retained line</td>
+<td>20,000</td>
+</tr>
+<tr>
+<td>sessions per agent per day</td>
+<td>~9</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Fourteen tokens read for every one written, on a task whose entire output is code.</strong> That ratio
+is the price of the architecture: every session begins in a fresh container with no memory of the
+previous one, so re-orientation dominates and the written artifact is the cheap part. The write-up
+diagnoses exactly this problem and answers it with instructions to maintain extensive README and
+progress files — a filesystem standing in for continuity.</p>
+<p>It is also the number to carry into any estimate of unattended agent work. The retained output is
+not what you pay for.</p>
+<h2>Every harness rule names a model limitation, not a task requirement</h2>
+<p>The design section is explicit that it is designing around the agent rather than around the
+problem:</p>
+<ul>
+<li><strong>Context pollution.</strong> The harness should print a few lines at most and log the rest. Errors
+  should be written with the marker and the reason <strong>on the same line</strong>, so a plain text search
+  finds them. Aggregate statistics should be pre-computed so the agent never recomputes them.</li>
+<li><strong>No sense of elapsed time.</strong> Left alone, an agent will spend hours running tests instead of
+  making progress, so the suite defaults to a 1% or 10% sample and prints progress infrequently.</li>
+<li><strong>No memory across sessions.</strong> Maintain READMEs and progress files, updated often.</li>
+</ul>
+<p><strong>The sampling scheme is the best small idea in the piece.</strong> The sample is <strong>deterministic per
+agent and random across machines</strong>. Each agent therefore sees the same files on every run, so a
+regression it introduced is attributable to it — while the fleet as a whole still covers every
+file. Uniform random sampling would have given neither property: no agent could trust a change in
+its own signal, and coverage would be probabilistic.</p>
+<p>That is a reusable pattern well beyond this project. Any time you sample for cost and still need
+per-worker attribution, make the sample a deterministic function of the worker.</p>
+<h2>The gate arrived late, and the ceiling is what the gate was for</h2>
+<p>Two passages from the article, read together. <strong>Near the end of the project</strong>, new features began
+breaking existing functionality, so a continuous integration pipeline and stricter enforcement were
+added. And <strong>at the ceiling</strong>, the stated reason the project stopped improving is that new features
+and bugfixes frequently broke existing functionality.</p>
+<p><strong>That is the same failure, before and after the fix.</strong> The regression gate was built in response
+to the problem and did not remove it.</p>
+<p>For anyone planning to run agents unattended, this is the most actionable thing in the write-up.
+<strong>The regression gate is not a hardening step to add once things are working — it is the binding
+constraint on how far the project can go, and it needs to exist on day one.</strong> A human
+pair-programming catches a regression in the moment; an unattended loop will keep going, and the
+cost of a late gate is not rework, it is a lower ceiling.</p>
+<p>The companion principle is stated directly: the verifier must be nearly perfect, or the agent will
+solve the wrong problem.</p>
+<h2>What the headline result actually includes</h2>
+<p>The claim is a bootable kernel on three architectures. The article's own limitations list, in its
+order:</p>
+<ul>
+<li><strong>No 16-bit code generator</strong>, so it calls out to an existing compiler for the x86 real-mode boot.
+  It can emit correct 16-bit x86, but the output exceeds 60 kB against a 32 kB limit.</li>
+<li><strong>No assembler and no linker of its own.</strong> The demo used the existing toolchain's, and both are
+  described as still somewhat buggy.</li>
+<li>With every optimization enabled, it emits <strong>less efficient code than the reference compiler with
+  all optimizations disabled</strong>.</li>
+<li>It builds many projects but not all; it is not a drop-in replacement. Rust code quality is
+  "nowhere near" expert.</li>
+</ul>
+<p>Note which architecture carries the asterisks: <strong>the two that are self-hosted end to end are the
+two that are not named first.</strong> But the list is published, ordered worst-first, and specific down
+to the byte count that blocked the 16-bit path — and the asterisk is only visible because the
+author wrote it down. <strong>That is the behaviour to copy.</strong></p>
+<p>The piece is also a capability benchmark across a model series, and reports the progression
+honestly: the generation before last was barely able to produce a functional compiler; the next
+produced one that passed large test suites but could not compile any real large project; this one
+reached the result above and is described as having nearly reached its limits.</p>
+<h2>Review checklist</h2>
+<ol>
+<li><strong>Before adding agents, measure the granularity of your verifier.</strong> If a failure cannot be
+   localised to independent units, N agents do one agent's work N times.</li>
+<li><strong>Look for an oracle before building coordination.</strong> A trusted reference implementation that can
+   own part of the problem converts one undecomposable task into many parallel ones, and it is
+   cheaper than any orchestrator.</li>
+<li><strong>Build the regression gate first.</strong> Unattended agents stop improving at the point where new
+   work breaks old work, and a gate added after that point does not raise the ceiling.</li>
+<li><strong>Make cost-saving samples deterministic per worker.</strong> It is the only way to keep per-worker
+   attribution while sampling, and it costs nothing.</li>
+<li><strong>Design logs for a grep, not for a person.</strong> Marker and reason on one line; aggregates
+   pre-computed; volume kept off the context window.</li>
+<li><strong>Budget the read, not the write.</strong> Expect to pay an order of magnitude more for re-orientation
+   than for produced output when sessions do not share memory.</li>
+<li><strong>Publish the limitations list with the result, ordered worst-first.</strong> It is what makes a
+   headline checkable, and it costs the author nothing but candour.</li>
+</ol>
+<h2>What is not established</h2>
+<p>One project, one operator, one domain, and <strong>no comparison against a single agent at equal spend</strong>
+— so the value of the fleet over a serial loop with the same budget is not measured here. No
+breakdown of how much of the spend went to re-orientation, merge resolution or rework. The domain
+had a free, complete, trusted oracle available, which most domains do not. The write-up is eleven
+months old and the model generation whose ceiling it describes has since been superseded, so the
+capability limits should be read as dated while the harness findings are not.</p>
+<h2>What was not read</h2>
+<p>The compiler's source repository, which is linked from the article and was deliberately not opened:
+this is a reading of the published method, not of the artifact. Also unread: the sibling articles
+in the series and the scientific-computing follow-up. Nothing was cloned, installed, built or
+executed; every quantity above is the article's own, and the per-line and ratio figures are
+arithmetic over them.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/handoff-four-files-gate-a-sentence/">The handoff is four files, and the gate is a sentence</a><span class="label">R1236 · Agent principles and patterns</span><span class="why">the same publisher on the same problem of unattended agents, where the cross-session bridge is again a handful of files and the gate is again weaker than the thing it guards</span></li><li style="--c:var(--t3)"><a class="to" href="/research/shadow-diffing-a-production-rewrite/">When the old system is the only oracle: shadow-diffing a production rewrite with agents</a><span class="label">R317 · AI-built software and its verification</span><span class="why">the old system as the only oracle, which is exactly the move that unstuck sixteen agents on a task no fleet could decompose</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dated-2024-edited-since/">Dated 2024, edited since, and cited as current</a><span class="label">R1234 · Agent principles and patterns</span><span class="why">the canonical architecture essay tells the reader twice to measure and carries no measurement, while this piece measures everything and the cost ratios still have to be derived by a reader</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dataset-counted-the-negatives/">The dataset counted the negatives; the report did not</a><span class="label">R1232 · Agent principles and patterns</span><span class="why">a regression gate that arrives too late beside one whose default wiring cannot fail: two ways for a check to be present and not binding</span></li></ul><p><a href="/research/map/#R1239">See R1239 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
