@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The proofs replayed; the dispute is over the definition · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1241 · AI-built software and its verification › Formal methods for AI-written code</span>
+  <h1>The proofs replayed; the dispute is over the definition</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-21</span><span>Summarized 2026-12-30</span></div>
+  <p><a href="https://github.com/DavetheSlayer/3d-ising-formalization-evidence" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">formal-verification</span><span class="tag">lean</span><span class="tag">proof-assistants</span><span class="tag">verification-scope</span><span class="tag">verification-evidence</span><span class="tag">reproducibility</span><span class="tag">open-source</span><span class="tag">research-integrity</span></div>
+</header>
+<article class="article"><p><img alt="Panels summarising what the comparator run established, the repository's own limits of the verdict, where the power-law hypothesis enters, the three epistemic statuses of the coefficient table, and the four open objections" loading="lazy" src="/research/img/2026-12-30-proofs-replayed-dispute-over-definition.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the repository's README, theorem index, verification record and reading guide.</em></p>
+<p>A public repository collects Lean 4 formalisation and verification evidence for two 2026
+manuscripts on the three-dimensional Ising model — one on differential transcendence and
+non-holonomicity, one claiming an exact solution by arithmetic construction. It is one of the
+better-documented verification packages on GitHub, and it is also an unusually clean case study
+in what a machine-checked proof does and does not settle. Both halves are worth an engineer's
+attention, because the second generalises well past statistical physics.</p>
+<h2>What the run established</h2>
+<p>A sandboxed comparator accepted 20 of 20 targets, ten from each manuscript. It compared a
+statement module against a proof module, confirmed the definitions matched, checked that the
+proof terms used only the three axioms of classical Lean — propositional extensionality, choice
+and quotient soundness — and then replayed every proof in Lean's default kernel. There were no
+definition holes. The run took about 31 minutes and peaked at 40.6 GB of job memory, built nine
+pinned dependency packages from source with no prebuilt cache, and recorded the Lean toolchain
+revision, the Mathlib commit, the hashes of the configuration, the runner script and the
+evidence archive.</p>
+<p>That is a far more complete artifact than most claims of formal verification ship. The toolchain
+is pinned to a specific release candidate, the axiom set is published rather than assumed, the
+sandbox's one network allowance is named, and the instructions specify a fresh run with
+different timestamps. An engineer evaluating verification claims should treat this level of
+disclosure as the bar, not the exception.</p>
+<h2>The limit the repository states about itself</h2>
+<p>The verification record closes with a section on the limits of the verdict, and it is the most
+load-bearing paragraph in the project. The comparison applies to the 20 selected formal
+statements with their hypotheses intact. It does not apply to the entire library — the run built
+1,649 proof modules out of the roughly 2,025 the library map describes. It did not certify the
+appendix estimates or the externally published coefficient table. It did not run the per-paper
+profiles or the stricter checking mode. And, most importantly, matching the manuscripts to the
+formal statements is described as a separate mathematical review.</p>
+<p>That last sentence is the whole architecture of the problem. A proof checker decides whether a
+proof establishes a proposition. It cannot decide whether that proposition is the one the prose
+claims, because the prose is not in the system. Every formalisation effort has this seam, and the
+honest ones say where it is. Here it is stated twice — in the README and again in the verification
+record — alongside a theorem index that links each target to its hypotheses so a reader can do the
+work.</p>
+<p>The generalisation for anyone shipping or consuming a verification claim: the scope statement is
+the artifact. A verdict without one is a slogan, and the useful question is never whether the
+checker passed but which proposition it passed on.</p>
+<h2>Where the hypothesis enters</h2>
+<p>The second manuscript's headline is a convergent pressure expansion with integer-coefficient
+polynomials, valid across temperatures and fields. Eight of its ten selected targets hold with no
+power-law assumption at all, including the critical-coupling bounds and a difference-error
+estimate. The critical exponent is the exception, and the way it is the exception is instructive.</p>
+<p>One target assumes a one-sided power law outright. Another proves two clauses unconditionally —
+that the zero-field pressure is twice continuously differentiable on the open interval, and that
+a finite-row second-difference quantity converges at each fixed index — and only its third clause
+invokes the same assumption. The exponent is then recovered as an iterated limit: the row index
+goes to infinity first, the difference index second, and the threshold in the first may depend on
+the second. The theorem index is explicit that neither formula asserts a diagonal limit, a
+convergence rate, the existence of the assumed power law, or any numerical value for the
+exponent, and that numerical fits sit outside the targets entirely.</p>
+<p>So the quantity a reader is most likely to want from a solution of the critical three-dimensional
+Ising model is the quantity the formal statements take as a hypothesis and return in a
+prescribed order of limits with no rate attached. Nothing here is hidden; it is written down
+clause by clause. But a summary that says the main theorems are verified in Lean carries none of
+it, and the distance between those two descriptions is where readers get lost.</p>
+<p>Two engineering habits fall straight out of this. First, split conditional from unconditional at
+the level of the clause, not the theorem — a single named result can be two-thirds unconditional.
+Second, when a result is an iterated limit, record the order, because the order is part of the
+claim and is the first thing a retelling drops.</p>
+<h2>Three epistemic statuses in one table</h2>
+<p>The reading guide draws a line through the project's coefficient data that is easy to miss and
+hard to unsee. The polynomial identities are established in Lean through row ten. Rows eleven
+through thirty-two come from an embedded table that the numerical estimates consume as input
+data. A separate published file carries all thirty-four rows and sits outside the source
+manifest the run verified. The selected statements are stated not to depend on any of it.</p>
+<p>That is three different kinds of fact — proved, assumed-as-input, and merely published — sharing
+one name. Any project that mixes derived values, fixtures and reference data into a single table
+has the same problem, and the fix is the one used here: say which rows are which, in writing,
+next to the table.</p>
+<h2>The objections the checker cannot see</h2>
+<p>Four issues were opened against the repository on a single day in December. Three have no reply
+and one has a single comment. Taken together they are the sharpest part of the case, because
+not one of them is a claim about a proof.</p>
+<p>The first two concern the definition of an exact solution given on the manuscript's opening page.
+One proposes a telescoping sum of finite-volume pressures, bounded by a standard boundary-bond
+estimate, and asks why that elementary construction would not satisfy the same definition. The
+other points at a 1983 paper in the Annales de l'IHP and asserts it already gives the same
+pressure expansion, the same expansion variable and the same polynomial degree for the simple
+cubic lattice, noting that the manuscript's own appendix acknowledges the identification. The
+remaining two question necessity rather than correctness: whether a construction involving
+hundreds of cyclotomic traces at a very large field degree earns its keep against two lines of
+signed-integer arithmetic, and whether four central theorems reduce to roots-of-unity filters and
+a discrete Fourier inversion.</p>
+<p>Every one of these can be entirely correct while all twenty proofs replay without error. They are
+disputes about what was defined, what was new, and whether the machinery was needed. None of
+those is a proposition in the library, so no amount of kernel time touches them. A reader who
+treats a green verification badge as a verdict on a paper has mistaken a check on the theorems for
+a review of the work.</p>
+<p>Which produces the practical instruction: when a result arrives with a formal-verification claim
+attached, the issue tracker is part of the primary source. It is where the questions a proof
+assistant structurally cannot answer get asked.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Read the scope of the verdict before the verdict, and treat a missing scope statement as a
+  missing result.</li>
+<li>Count the checked statements against the size of the library, and ask who selected them.</li>
+<li>Split conditional from unconditional clause by clause, not theorem by theorem.</li>
+<li>For any iterated limit, record the order and ask whether a rate or a value was ever claimed.</li>
+<li>Sort published data into proved, input-only and outside-the-manifest, and label it that way.</li>
+<li>Read the issue tracker; objections to a formal result are usually about its definitions.</li>
+<li>Note what the run did not do — unbuilt modules, unrun profiles, uncertified appendices — because
+  a complete evidence package will tell you, and an incomplete one will not.</li>
+</ul>
+<h2>Sources</h2>
+<ul>
+<li><code>DavetheSlayer/3d-ising-formalization-evidence</code> — README, theorem index, verification record,
+  verification instructions and the challenge reading guide, together with repository metadata and
+  the four open issues. No licence file is present. Nothing was cloned, built or
+  executed.</li>
+<li>Both arXiv manuscripts were not available and were not read; the opening-page definition, the appendix identification and the appendix estimates
+  are reported only as the repository and the issues describe them.</li>
+<li>The 1983 citation resolves to a real article, but the article itself was not available, so the
+  prior-art equivalence remains the claim of the reader who opened the issue.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/three-lanes-one-honesty-rule/">Three lanes, one honesty rule: never say verified without saying what was not checked</a><span class="label">R847 · AI-built software and its verification</span><span class="why">one requires a verification report to state its lane, its scope and what went unchecked; the other is a project doing exactly that unprompted, where the unchecked remainder turns out to be the manuscript correspondence itself</span></li><li style="--c:var(--t7)"><a class="to" href="/research/the-screenshot-proves-the-phrase/">The screenshot proves the phrase is there, not that it supports the claim</a><span class="label">R1228 · AI&#x27;s effect on people</span><span class="why">both separate a mechanically decidable question from the one a reader actually has: in one a quoted phrase is proved to exist while its relevance stays asserted, in the other a statement is proved while its correspondence to the paper stays unreviewed</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-audit-that-contradicted-the-trust-page/">The audit that contradicted the trust page: measuring a proof system’s own axiom footprint</a><span class="label">R1012 · AI-built software and its verification</span><span class="why">one is an audit whose findings contradicted a published trust page with the Lean sources unread; the other is the converse case, where the evidence package publishes its own gaps and the sources were read</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dataset-counted-the-negatives/">The dataset counted the negatives; the report did not</a><span class="label">R1232 · Agent principles and patterns</span><span class="why">one reports a composition that contradicts its dataset; the other reports a composition that matches, and the discipline of saying which rows are proved, which are input and which are merely published is the shared lesson</span></li></ul><p><a href="/research/map/#R1241">See R1241 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
