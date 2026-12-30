@@ -1,0 +1,147 @@
+<p>An open-source tool uses coding agents to write TLA+ specifications of a target system — invariants
+describing what must hold, plus formal models of what the implementation actually does — then
+model-checks them and replays any violation at the code level. Alongside it the project publishes a
+separate case-study archive: every experiment it has run, as a directory tree with a machine-readable
+catalog.</p>
+<p>The archive is the interesting part, and not for the reason its size suggests.</p>
+<p><img alt="78 runs, 16 bugs; one run, eight bugs" loading="lazy" src="/research/img/2026-12-30-78-runs-16-bugs-one-run-eight-bugs.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure by the author of this summary, computed from the project's published catalog and system
+summaries. Counts are exact; system and model names are generalised deliberately.</em></p>
+<h2>Two ledgers that measure different things</h2>
+<p>The catalog holds <strong>467 run records across 81 systems and 152 modules</strong>. Each record carries a status,
+and those statuses are process bookkeeping rather than outcome: 220 say a report is present, 116 say
+the reports are partial, 64 are dry runs, 42 record that completion is unknown, and 39 records carry a
+role saying their status still needs auditing. Exactly <strong>three of the 467 carry a status that says a
+human reviewed the result</strong>.</p>
+<p>That reads like a damning number, and it is not, because the verdicts are in a different file. Every
+one of the 81 systems has a summary of its own, and those summaries are where the project states what
+it found: a scope paragraph naming the subsystems that were modelled, then a list of defects, each
+described in a sentence or two of mechanism.</p>
+<p>Counted across those summaries:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>new defects reported, across 47 systems</td>
+<td><strong>214</strong></td>
+</tr>
+<tr>
+<td>previously known defects reproduced</td>
+<td><strong>38</strong></td>
+</tr>
+<tr>
+<td>systems reporting that nothing was found</td>
+<td><strong>16</strong></td>
+</tr>
+<tr>
+<td>systems reporting in a different form (118 bullets, a floor)</td>
+<td><strong>14</strong></td>
+</tr>
+</tbody>
+</table>
+<p>So the large file is a directory index and the small files are the results. A reader who counts the
+archive measures the pipeline; a reader who wants the yield has to read 81 markdown files. The project
+never claims otherwise — but nothing in the archive points the reader from one to the other, and the
+catalog is the part that is machine-readable.</p>
+<h2>A run is not a unit of work</h2>
+<p>Dividing the two ledgers against each other is where this stops being a bookkeeping observation.</p>
+<table>
+<thead>
+<tr>
+<th>system</th>
+<th>runs</th>
+<th>new defects</th>
+<th>defects per run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a document database</td>
+<td>78</td>
+<td>16</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>a consensus implementation</td>
+<td>39</td>
+<td>13</td>
+<td>0.33</td>
+</tr>
+<tr>
+<td>an agreement protocol</td>
+<td>30</td>
+<td>21</td>
+<td>0.70</td>
+</tr>
+<tr>
+<td>a concurrency library</td>
+<td>49</td>
+<td>7</td>
+<td>0.14</td>
+</tr>
+<tr>
+<td>a small kernel</td>
+<td>2</td>
+<td>16</td>
+<td><strong>8.00</strong></td>
+</tr>
+<tr>
+<td>a Raft library</td>
+<td>1</td>
+<td>8</td>
+<td><strong>8.00</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>A roughly fortyfold spread.</strong> Whatever a run record is, it is not a unit of effort, not a unit of
+coverage and not a unit of evidence — it is the name of a directory, and directories were created at
+wildly different granularities by different people at different times. The catalog's own metadata
+supports that reading: <strong>321 of the 467 records name no agent at all, and 297 carry no date.</strong> The
+sixteen zero-defect systems are among those whose summaries use a prose form, so they do not even
+enter the per-run arithmetic.</p>
+<p>This matters beyond one archive. Any figure of the shape <em>N runs</em> or <em>N attempts</em> in agent work
+invites a reader to treat N as a denominator, and the denominator is only meaningful if the attempts
+are comparable. Here they visibly are not, and the project supplies exactly the data needed to show
+it.</p>
+<h2>What the summaries do well</h2>
+<p>Three things, and they are worth separating from the criticism because they are the reason any of the
+above could be computed at all.</p>
+<p><strong>They track what happened upstream.</strong> Status markers across the 81 summaries run Open 53, Fixed 48,
+Confirmed 11, Reported 5, Merged 1, most of them attached to an issue or pull-request number in the
+target project's own tracker. The archive therefore records not just what the tool said but what the
+maintainers did about it, which is the number anybody evaluating a bug finder actually wants.</p>
+<p><strong>They keep the awkward cases labelled rather than dropping them.</strong> One entry records a finding the
+upstream tracker classified as a non-exploitable hardening gap and says so in the same sentence that
+reports it.</p>
+<p><strong>They publish the nulls.</strong> Sixteen systems report that nothing was found in the recorded experiments.
+That is the expensive half of any such archive and the first thing a yield claim normally loses. A
+count of 214 defects means something only because the systems contributing zero are visible beside it.</p>
+<p>The project also turned the tool on itself: a self-check of its own pipeline orchestration records 12
+findings, two fixed and ten confirmed, and a check of its own proof-evaluation benchmark records 7,
+two fixed and five confirmed, both citing the pull requests that closed them.</p>
+<h2>A content policy in the prerequisites</h2>
+<p>The documentation's first warning is not about hardware. The phase that replays a found defect at the
+code level can be refused by a model provider as a cybersecurity risk, and the documented remedies are
+to run that phase on a model that does not refuse, to apply to a trusted-access programme, or to pass
+a retry flag. It sits a few lines above the requirement for 32 GB of memory and 100 GB of free disk,
+and functionally it is the same kind of entry: a precondition outside the project's control that
+decides whether the pipeline completes.</p>
+<p>Reproducing a defect in your own system, under your own control, now has somebody's abuse policy on
+its dependency list. Whatever one thinks of that trade, the useful move here is the project's: write
+it down in the prerequisites where a user will read it before starting, not in a troubleshooting page
+they reach after a run fails.</p>
+<h2>What to take from it</h2>
+<ol>
+<li><strong>If you publish an artifact archive, say which file carries the verdict.</strong> Otherwise readers count
+   the biggest, most machine-readable file, and that file is usually the one that means least.</li>
+<li><strong>Before quoting a per-run or per-attempt figure, divide outcomes by attempts for each subject
+   separately.</strong> A fortyfold spread across subjects means the denominator is not a unit and the
+   average is a fact about the mix.</li>
+<li><strong>Publish the subjects where you found nothing.</strong> A yield number without its zeroes is a sales
+   figure, and the zeroes cost the same to produce as the hits.</li>
+</ol>
