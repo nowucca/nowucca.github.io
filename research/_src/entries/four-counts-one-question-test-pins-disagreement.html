@@ -1,0 +1,59 @@
+<p><img alt="Four SHACL violation counts for one conformance question, and what the shipped demo actually exercises" loading="lazy" src="/research/img/2026-12-31-four-counts-one-question-test-pins-disagreement.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the project's own published measurements; no image was taken from the source.</em></p>
+<p>An open-source ontology toolchain ships a demonstration pipeline that turns a corpus of plain documents into an ontology, populates it, verifies it, and looks for contradictions that split along document provenance. The pitch that travels is the last of those: two documents disagree about the same thing, and the system keeps both claims with the sentence and document each came from rather than silently picking one.</p>
+<p>The demonstration's own documentation is more interesting than the pitch, and most of what follows is the project's own writing about itself.</p>
+<h2>Four legitimate-looking counts for one question</h2>
+<p>The shipped conformance script measures how badly a published open-data profile's own examples violate that profile's own shapes. It runs the measurement against 115 examples and one unmodified shapes file, and reports:</p>
+<table>
+<thead>
+<tr>
+<th>method</th>
+<th>violations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a reconstruction built from terms the schema declares</td>
+<td>178</td>
+</tr>
+<tr>
+<td>the same reconstruction, relaxed to terms the corpus publishes as prose</td>
+<td>272</td>
+</tr>
+<tr>
+<td>the profile's real recovered context, with example types rewritten to the identifiers the schema itself names</td>
+<td>147</td>
+</tr>
+<tr>
+<td>an earlier public figure, from a separate standalone repository, on the same shapes and the same bound corpus</td>
+<td>287</td>
+</tr>
+</tbody>
+</table>
+<p>The project states plainly that no single count is defensible as <em>the</em> figure, and it ships a test whose name says it pins the disagreement across methods rather than a winner.</p>
+<p>The spread is not noise. The two reconstructions differ because one relaxes which terms count as declared. The real context gives a lower number than either because it scopes every property binding strictly to its owning class, with no cross-class default. And the <strong>272 against 287 gap is the sharpest of the four</strong>, because the two runs agree exactly on every structural count of the corpus they bound — 1,510 triples, 123 predicates, 228 of the standard's terms, 10 empty files — and reach the identical 228 focus nodes. Fifteen violations separate them on identical inputs. The project records that the cause is not severity filtering and that it is still open, rather than quietly adopting whichever number it prefers.</p>
+<p>There is a fifth source of movement underneath all four: the two recovered artifacts disagree with each other about what one namespace prefix expands to, and correcting that alone shifts the real-context count further. The measurement depends on a binding the source files themselves do not agree about.</p>
+<p><strong>The transferable point is the practice, not the numbers.</strong> A violation count, a coverage percentage, a pass rate or a benchmark score is the output of a pipeline with several defensible configurations. Publishing one of them is a choice that disappears from the record. Publishing all of them, with a test that fails if they ever silently converge, keeps the choice visible — and it costs one test.</p>
+<h2>What the shipped demonstration actually exercises</h2>
+<p>Read against the capability the tool is known for, the demo documentation says four things, all of them the project's own:</p>
+<ul>
+<li>The contradiction scanner is a <strong>separate script, not wired into the demo target</strong>, because it expects a different bundle layout.</li>
+<li>The two contradiction checks the demo <em>does</em> run <strong>find none on this corpus by construction</strong> — they look for one shape of conflict, incompatible typing of the same individual across documents, and this corpus's disagreement is not that shape.</li>
+<li>What the demo reports instead is a <strong>conformance contradiction established by a validator, not by a model</strong>, with no network call and no model call anywhere in that path.</li>
+<li>The replay graph shipped with the demo had to be <strong>rebuilt from a certified run</strong>, because the document corpus carried no warrant on any edge and so made every line of the viewer's legend false.</li>
+</ul>
+<p>None of that is concealed; it is in the demo's own README and in the comment directly above the build target. But it is the gap that matters when a capability is being evaluated from its description: <strong>the headline mechanism exists as code, and the shipped end-to-end path does not demonstrate it.</strong> A reader who runs the demo sees a different, narrower, better-evidenced result than the one the pitch describes.</p>
+<h2>The contradiction it does report is a good one</h2>
+<p>A published data profile's documentation claims to implement an open standard. A pull request removed two files with <strong>no renamed successor anywhere in its diff</strong>: the profile's only published JSON-LD context and its only shapes file. Every other file that pull request touched was renamed into a deprecated tree, byte-identical — which is what makes the two removals stand out rather than read as routine cleanup.</p>
+<p>The consequence is then measured rather than asserted. Each published example, expanded exactly as it ships, yields <strong>one triple: a type statement on a manufactured address, no context present, and zero of the standard's own predicates</strong>. A profile documented as an implementation of a vocabulary produces, from its own canonical examples, none of that vocabulary.</p>
+<p>That is a contradiction worth surfacing, and it is worth noticing <em>how</em> it was found: by a deterministic validator over committed files, re-derived from scratch by the command a sceptic would run on a fresh clone, with the measurement script executed before any committed bytes are checked. The claim and the artifact were compared by something that cannot be persuaded.</p>
+<h2>A review checklist this suggests</h2>
+<ul>
+<li>When a number is quoted for a conformance, coverage or violation question, ask how many defensible ways there are to compute it, and whether the alternatives were run.</li>
+<li>Where two pipelines agree on every structural count and disagree on the outcome count, the disagreement is in the comparison step, not the data; record it rather than reconciling it by choosing.</li>
+<li>Check whether the capability a tool leads with is exercised by its shipped end-to-end path, or only by a script beside it.</li>
+<li>Check whether a check that reports zero findings <em>can</em> find anything on the corpus it was run against.</li>
+<li>Prefer a finding established by a validator over committed inputs to one established by a model, when both are available for the same claim.</li>
+</ul>
+<h2>What is not established here</h2>
+<p>Nothing in this repository was cloned, installed, built or executed, and no model server was contacted; the contradiction scanner and the conformance script were read, not run, so the figures above are the project's own reported measurements rather than reproductions. The three-tier contradiction cascade is described in the demo documentation and its implementation was not read, so nothing here speaks to how well it works where it is wired up. Two earlier entries cover unrelated subsystems of the same project and neither bears on these measurements.</p>
