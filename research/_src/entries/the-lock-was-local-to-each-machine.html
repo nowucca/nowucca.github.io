@@ -1,0 +1,61 @@
+<p>As of 31 Dec 2026. Source: <a href="https://discuss.huggingface.co/t/ten-coding-agents-one-repo-what-breaks-first/194935">Hugging Face Forums, "Ten coding agents, one repo: what breaks first?"</a> by artemgetorigin (30 Dec 2026), a team report from the makers of Origin, an agent product. Figures are the author's, from their own repository.</p>
+<p><strong>Bottom line.</strong> This is a field report of 30 days (29 Nov to 28 Dec 2026) of one team's repository with many coding-agent sessions committing at once. It reports 1,052 commits on main, 845 of them tied to 709 distinct agent sessions, and up to 17 sessions landing commits in a single hour. 206 of 275 active hours had several sessions at once, and 66% of commits landed within 10 minutes of another session's commit. 594 of the repo's 2,519 files were changed by different sessions within 24 hours of each other. What broke was not the code. It was everything the agents share: the working directory, git's shared state, processes, disk, attribution and deploy locks.</p>
+<h2>What broke, in the order it was hit</h2>
+<table>
+<thead>
+<tr>
+<th>Shared resource</th>
+<th>Failure</th>
+<th>Response reported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Working directory</td>
+<td>Agents switched branches under each other and committed each other's unfinished changes</td>
+<td>Separate git worktrees</td>
+</tr>
+<tr>
+<td>Git state shared across worktrees</td>
+<td>Worktrees still share config and stash; one agent changed repo config and affected every session</td>
+<td>Not stated beyond enforcement in code</td>
+</tr>
+<tr>
+<td>Processes</td>
+<td>Agents killed each other's test runs; 29 test workers across three worktrees caused intermittent failures</td>
+<td>Not stated</td>
+</tr>
+<tr>
+<td>Disk</td>
+<td>132 worktrees used 82 GB and left 115 MB free; two days later there were 193</td>
+<td>Not stated</td>
+</tr>
+<tr>
+<td>Attribution</td>
+<td>Commits credited to the wrong session</td>
+<td>Stricter session-to-worktree mapping</td>
+</tr>
+<tr>
+<td>Deploys</td>
+<td>27 in one day, 20 within four hours; two started two seconds apart because the lock was local to each machine</td>
+<td>Not stated</td>
+</tr>
+</tbody>
+</table>
+<p>The author's general fix is to <strong>enforce critical rules in code, not in agent instructions</strong>. They also report one case where review between agents caught a bug: a change passed all 4,831 web tests, a second agent found a bug, and a third fixed it and added a regression test.</p>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>Worktrees isolate files, not the repository.</strong> <code>.git/config</code>, the stash, hooks and the object store are shared across worktrees. An agent that runs <code>git config</code> or <code>git stash</code> acts on every sibling. Treat repo-level git commands as privileged and gate them in the harness.</li>
+<li><strong>Isolate processes and ports too.</strong> Test runners that pick fixed ports, or that <code>pkill</code> by name, collide as soon as two worktrees run tests. Give each session its own namespace, port range or container.</li>
+<li><strong>Disk is a lifecycle problem.</strong> Worktrees are created per session and rarely reclaimed. At about 0.6 GB each here, a few hundred sessions fill a disk in days. Reap them on session end, and alert on free space.</li>
+<li><strong>A lock must live where the contention is.</strong> A deploy lock on each developer's machine doesn't serialise deploys that start from several machines. Put it in the deploy system, or in a shared store with a lease.</li>
+<li><strong>The post has counts but no rates.</strong> The one reply points this out: there are no incidents per session or per week, so it's unclear whether things got better or worse as concurrency rose. Treat it as a checklist of failure modes, not a measurement.</li>
+</ul>
+<h2>Review checklist before running many agents in one repo</h2>
+<ul>
+<li>Which git commands may an agent run that touch shared state (config, stash, hooks, gc)?</li>
+<li>Does each session get its own process namespace and ports?</li>
+<li>Who reaps worktrees, and what is the disk alarm?</li>
+<li>Is every mutual-exclusion lock (deploy, migration, release) global rather than per host?</li>
+<li>Does every commit carry a session id that maps to exactly one worktree?</li>
+</ul>

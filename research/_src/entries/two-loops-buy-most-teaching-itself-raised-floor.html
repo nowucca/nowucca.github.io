@@ -1,0 +1,117 @@
+<p><img alt="Per-loop averages, the self-distillation effect, and the token and memory costs" loading="lazy" src="/research/img/2026-12-31-two-loops-buy-most-teaching-itself-raised-floor.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the vendor research page's own numbers.</em></p>
+<p>A hardware vendor's research group has released a 4-billion-parameter <em>looped</em>
+language model: one shared block of layers, applied to each token between one and
+four times, with the number of passes chosen at run time rather than baked into
+the weights. One set of weights covers a fast cheap setting and a slower accurate
+one. The headline figure travelling with it is an average across thirteen
+benchmarks rising from 43.3 at one pass to 58.6 at four.</p>
+<p>Both endpoints are correct. The interesting things are all in between them.</p>
+<h2>The curve bends at the second loop</h2>
+<table>
+<thead>
+<tr>
+<th>passes</th>
+<th>average over 13 benchmarks</th>
+<th>gain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>43.3</td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td>55.0</td>
+<td>+11.7</td>
+</tr>
+<tr>
+<td>3</td>
+<td>57.8</td>
+<td>+2.8</td>
+</tr>
+<tr>
+<td>4</td>
+<td>58.6</td>
+<td>+0.8</td>
+</tr>
+</tbody>
+</table>
+<p>The second pass delivers 11.7 of the 15.3 total points — 76% of the whole
+improvement. The third and fourth together deliver 3.6, and the fourth alone 0.8.</p>
+<p>This matters because the entire selling point of the architecture is that you
+choose the setting per request. A one-versus-four comparison tells you the range;
+the shape of the curve tells you which setting to run, and it says that two
+passes is where almost all the value is and four is for the margin. Quoting only
+the endpoints of an elastic-compute curve hides the one number a reader needs.</p>
+<h2>The self-teaching stage raised the floor, not the ceiling</h2>
+<p>The final training stage is a self-distillation: the same model at a higher loop
+count is the teacher for itself at a lower one. The student at <em>k</em> passes samples
+an answer; the teacher at <em>k+1</em> passes scores each token; the per-token advantage
+is the teacher's log-probability minus the student's, with no gradient flowing
+through the teacher. No verifier, no reward model, no reference answer is needed —
+the supervision signal is entirely the model's own deeper pass.</p>
+<p>The page reports the effect as a one-loop average rising from 38.5 to 43.3, and
+the one-to-four gap narrowing from 19.6 to 15.3 points. Subtracting gives what
+happened at the top: the four-loop average moved from 58.1 to 58.6.</p>
+<p><strong>So the stage bought the cheap setting 4.8 points and the expensive setting half
+a point.</strong> A reader who hears that a model teaches itself expects the ceiling to
+rise. It is the floor that rose — and for an architecture whose premise is that
+you can afford to run it shallow, that is the better outcome and the one worth
+reporting. The mechanism makes it unsurprising in hindsight: the teacher is the
+model at four passes, so four passes is the thing being distilled <em>from</em>, and
+there is nothing above it to learn from.</p>
+<h2>More passes, fewer tokens, and a memory bill</h2>
+<p>The obvious objection to looping is that four passes cost four times the compute
+per token. That is true per token and misleading per answer: output length falls
+with depth. The page reports 34% fewer output tokens at two passes and 44% fewer
+at four, relative to one. Deeper passes produce shorter answers, which claws back
+a substantial part of the cost. The page also reports two passes costing less per
+solved task than one pass on ten of thirteen benchmarks — a result the endpoint
+comparison structurally cannot show.</p>
+<p>Against that, a cost that travels with none of the summaries: by default the
+attention cache at four passes is <strong>2.5x</strong> the one-pass size, because each pass
+writes its own keys and values. Caching only the last loop holds memory at the
+one-pass size and costs about 1.4 points on average across ten benchmarks. So the
+run-time knob is not one-dimensional — choosing depth also chooses a memory
+footprint, and the cheap way out of that has a published accuracy price.
+Self-speculative decoding, where a shallower pass drafts for a deeper one,
+recovers 1.73x and 1.78x at batch size 1 and 1.29x and 1.45x at batch 64, all
+measured against four-pass decoding without it.</p>
+<h2>Depth does not help everything</h2>
+<p>Instruction-following declines between 0.9% and 3.6% at <em>every</em> loop count. One
+professional-task benchmark declines at four passes; one banking agent benchmark
+declines at one and four. The page states these plainly, which is to its credit —
+a figure headlined on an average over thirteen benchmarks could easily have left
+the three that go backwards unmentioned.</p>
+<p>There is a plausible mechanism sitting next to it that the page does not connect:
+the self-distillation stage was trained on mathematics and code prompts only. A
+procedure that teaches shallow passes to imitate deep ones on maths and code, and
+is then evaluated on instruction-following, is a reasonable suspect for a
+regression confined to instruction-following. Nothing here establishes that; it
+is a question the published material raises and does not answer.</p>
+<p>One bookkeeping note on the average itself: one of the thirteen benchmarks enters
+it as a transformed Elo score rather than an accuracy, so the headline is an
+average over quantities that are not all the same kind of thing.</p>
+<h2>The parameter ratio in circulation</h2>
+<p>Summaries of this release repeat that the model matches something with almost
+nine times the parameters. The page itself compares against models up to 35
+billion total parameters and states no multiple; 35 over 4 is 8.75, which is
+evidently where the figure comes from.</p>
+<p>The designation of the largest comparison model marks it as a sparse
+mixture-of-experts with roughly 3 billion <em>active</em> parameters — inferred from the
+model's name rather than from any statement on the page. If that reading is
+right, then on parameters actually used per token the comparison runs the other
+way: the 4B dense model uses more, not fewer. The total-parameter ratio is a real
+fact about memory footprint and a poor proxy for compute per token, and the two
+get conflated whenever a mixture-of-experts model appears in a comparison.</p>
+<h2>Not established here</h2>
+<p>Nothing was downloaded, installed or run, and no model was queried. The page was
+available only as a stored copy of known retrieval date, not verbatim, so what
+follows rests on a structured reading of it rather than on its text. The per-benchmark table is an image on that page and was not read:
+no per-benchmark claim is made here beyond the four averages and the handful of
+individual figures the page states in prose. The page states no licence. There is
+no separate paper for this model; the paper it links describes the underlying
+elastic-recurrence method.</p>

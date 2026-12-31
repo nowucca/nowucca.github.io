@@ -1,0 +1,55 @@
+<p>As of 31 Dec 2026. Sources: Geoffrey Huntley's newsletter post "9,502 programming languages in one self-reproducing loop" (bylined 1 Jan 2027) and the repository <a href="https://github.com/ghuntley/blood-ouroboros">ghuntley/blood-ouroboros</a>, read at commit <code>f04f0cf</code> (31 Dec 2026). The counts below come from the repository's own data files.</p>
+<p><strong>Bottom line.</strong> Blood Ouroboros is a quine relay: a program in the Blood language prints a program in the next language, and so on through 9,502 stages, until the last one prints the original 13.29 MiB Blood file byte for byte. Every stage runs inside an offline Wasmer 7.6.0 WebAssembly sandbox, talking only by stdout to stdin. The previous record, Yusuke Endoh's quine-relay, chained 128 languages. Huntley's conclusion is that "LLMs can program in all programming languages that exist", and that the real bottleneck is the loop and its back-pressure (a sandbox plus byte-exact feedback). The loop result is real. The language claim is weaker than it reads, because <strong>the byte-exact check proves the chain closes. It does not prove that each stage was valid code in the language it is labelled with.</strong></p>
+<h2>What the repository shows</h2>
+<p>The web manifest (<code>web/dist/data/manifest.json</code>) lists every stage with the Wasm guest that runs it:</p>
+<table>
+<thead>
+<tr>
+<th>Guest that executes the stage</th>
+<th>Stages</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPython (Wasm)</td>
+<td>6,044</td>
+</tr>
+<tr>
+<td>QuickJS (Wasm)</td>
+<td>1,802</td>
+</tr>
+<tr>
+<td>Ruby</td>
+<td>73</td>
+</tr>
+<tr>
+<td>Lua</td>
+<td>71</td>
+</tr>
+<tr>
+<td>1,268 other guests</td>
+<td>1,512</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>About 83% of stages run on a Python or JavaScript host.</strong> 7,987 stages pass a script from the project's <code>/tools/</code> archive as an argument (for example <code>-B /tools/&lt;name&gt;/&lt;file&gt;.py</code>). So most stages are "an interpreter for language X, written in Python or JS, running a stage program for X." The interpreters ship in a 57 MiB release asset (the separate guest archive is 858 MiB), not in git. Implementation labels include "Independent subset interpreter", "Local Scheme" and the project's own "Ouroboros Rust". If an interpreter was written for the project, it also defines what counts as valid code in that stage's language.</li>
+<li><strong>The reviewed roster is a sample.</strong> <code>relay/roster.csv</code> has 760 rows, not 9,502. Its "additional comparison" column reads "byte match" for 37 rows and "pending" for 723. Review notes flag 85 rows as "review family boundary" (where one language ends and a dialect begins) and 82 as query, data or expression languages.</li>
+<li><strong>The replay can't be run from the repository alone.</strong> <code>relay/relay.py</code> and <code>relay/audit.py</code> import their stage table and runner from directories outside the repository (<code>surge/plus/build</code>, <code>arc538</code>, <code>sky580</code>). The audit also reads a lap ledger (<code>ledger.jsonl</code>) that isn't committed. The Dockerfile fetches the runtimes and tools, but the published scripts expect a larger working tree.</li>
+<li><strong>The in-browser "compile probe" is a pilot.</strong> The site's bundled guests are four Wasm modules (Blood, Brainfuck, Lua, QuickJS), under <code>pilot4_guests/</code>. The full ring runs from the release archive.</li>
+</ul>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The transferable lesson is the one Huntley states: back-pressure beats syntax.</strong> A hermetic sandbox, a byte-exact oracle and an agent allowed to iterate will close a loop through thousands of obscure targets. That is consistent with his agony-box argument (R819).</li>
+<li><strong>Check what an oracle actually measures.</strong> Byte-exact output at the end of the chain is a strong check that the chain works and a weak check that each link is faithful to its language. An interpreter the agent wrote can accept whatever program the agent also wrote. For a claim about language competence, the check that matters is the per-language comparison against an independent implementation. The roster has that for 37 of 760 rows.</li>
+<li><strong>"Empirical saturation" over 52,910 candidates</strong> is a curation claim about eligibility rules. The repository doesn't publish those rules as a test.</li>
+</ul>
+<h2>Review checklist for an "agents can do X in N targets" claim</h2>
+<ul>
+<li>For each target, is the executor independent of the agent, or did the agent build it?</li>
+<li>What share of targets has an external conformance check, and what is the result?</li>
+<li>Can the published artifacts replay the run without the author's private tree?</li>
+</ul>
+<h2>Figures</h2>
+<p><img alt="Blood Ouroboros title card: 74x world record, 9,502 languages, full loop, Happy New Year 2027, 100% Blood 0.0.24" loading="lazy" src="/research/img/2026-12-31-huntley-ouroboros-01.png" style="max-width:100%;height:auto"/></p>
+<p><em>The project's preview card, from the repository (<code>web/dist/og-preview.png</code>).</em></p>

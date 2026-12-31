@@ -1,0 +1,47 @@
+<p>As of 31 Dec 2026. Source: <a href="https://www.wangxisen.com/blogs/hl-for-llm-eval">Xisen Wang, "Heuristic Learning as LLM Evaluation"</a> (31 Dec 2026, subtitled "An observation and a prediction"). It is a proposal. <strong>It reports no new runs.</strong> The figures quoted come from earlier experiments by others, chiefly Jiayi Weng's <a href="https://trinkle23897.github.io/beating-neural-nets/">beating-neural-nets</a> work.</p>
+<p><strong>Bottom line.</strong> "Heuristic learning" is the loop where a model writes a program, runs it, reads the result and revises it. The post proposes turning that loop into an evaluation. Fix the task pool, the loop and the budget, change only the model, and score the final program on cases the model has not seen. Good programs go to a public library, and failures become new tasks. Each metric ranks models separately, and the author argues no single order has to win. The idea is attractive because it measures what agentic coding actually produces. The evidence offered so far mostly shows why it is hard to do fairly.</p>
+<h2>The proposed design</h2>
+<ul>
+<li><strong>Fixed:</strong> task pool, loop and budget. The only budget named is for a first test: one hour, on one task under a few changed physics settings, across two or three model generations.</li>
+<li><strong>Three metric groups:</strong> cost (time, tokens and trials before the first useful program); usefulness (success on unseen cases and under changed physics, with no regression on old cases); size (program length and running cost).</li>
+<li><strong>Ranking:</strong> one ranking per metric. The post's ranking figure uses invented ranks, not results.</li>
+</ul>
+<h2>The prior results it leans on</h2>
+<table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>Reported result</th>
+<th>Caveat the author gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ImageNet subset (10 classes, 64x64), Claude Code and Codex</td>
+<td>51.9% validation; training accuracy 55.4% to 84.0% while validation slipped to 50.5%</td>
+<td>Overfitting visible inside the loop</td>
+</tr>
+<tr>
+<td>Full ImageNet (Weng)</td>
+<td>A GPT-6.3 Astra-written program reached 66.0%, ahead of AlexNet's 56.5%</td>
+<td>Setups differ too much to credit the model alone</td>
+</tr>
+<tr>
+<td>Go, two model generations, same prompt, 300 rounds, 512 held-out games</td>
+<td>Older model's program won 15.6%, newer model's 75.0%</td>
+<td>One run per model</td>
+</tr>
+<tr>
+<td>Simulated pen spinning, a 365-byte program</td>
+<td>89.2% of 1,024 drops; 89% with 20-30% less friction but 50% with 40% less</td>
+<td>Looks at the pen once and repeats eight poses blindly; simulation only</td>
+</tr>
+</tbody>
+</table>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The friction result is the argument for the design, and its warning.</strong> A single success rate (89.2%) hid a cliff that only appeared when the physics changed. A useful version of this evaluation must perturb the environment by default, not as an extra.</li>
+<li><strong>Train/validation divergence inside the loop is the main hazard.</strong> The ImageNet-subset loop raised training accuracy by about 29 points while validation fell. A heuristic-learning evaluation scored on cases the model could see would reward overfitting. Held-out cases have to be refreshed each round, which the author concedes because published answers leak.</li>
+<li><strong>It only works where a program can be checked automatically</strong>, and in robotics it is only as honest as the simulator. That excludes most of what agents are used for in product code.</li>
+<li><strong>Controlling for the loop is the hard part.</strong> The Go and ImageNet runs varied more than the model. A fixed harness, budget and seed set, with several runs per model, is the minimum before a ranking means anything.</li>
+</ul>

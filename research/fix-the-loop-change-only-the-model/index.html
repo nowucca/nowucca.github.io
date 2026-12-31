@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fix the loop, change only the model: heuristic learning proposed as an LLM evaluation · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1268 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>Fix the loop, change only the model: heuristic learning proposed as an LLM evaluation</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-31</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://www.wangxisen.com/blogs/hl-for-llm-eval" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> <a href="https://tldr.tech/ai/2026-12-31" rel="noopener">TLDR AI 2026-12-31</a></p>
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">benchmark-design</span><span class="tag">program-synthesis</span><span class="tag">self-improving-agents</span><span class="tag">overfitting</span><span class="tag">proposal</span></div>
+</header>
+<article class="article"><p>As of 31 Dec 2026. Source: <a href="https://www.wangxisen.com/blogs/hl-for-llm-eval">Xisen Wang, "Heuristic Learning as LLM Evaluation"</a> (31 Dec 2026, subtitled "An observation and a prediction"). It is a proposal. <strong>It reports no new runs.</strong> The figures quoted come from earlier experiments by others, chiefly Jiayi Weng's <a href="https://trinkle23897.github.io/beating-neural-nets/">beating-neural-nets</a> work.</p>
+<p><strong>Bottom line.</strong> "Heuristic learning" is the loop where a model writes a program, runs it, reads the result and revises it. The post proposes turning that loop into an evaluation. Fix the task pool, the loop and the budget, change only the model, and score the final program on cases the model has not seen. Good programs go to a public library, and failures become new tasks. Each metric ranks models separately, and the author argues no single order has to win. The idea is attractive because it measures what agentic coding actually produces. The evidence offered so far mostly shows why it is hard to do fairly.</p>
+<h2>The proposed design</h2>
+<ul>
+<li><strong>Fixed:</strong> task pool, loop and budget. The only budget named is for a first test: one hour, on one task under a few changed physics settings, across two or three model generations.</li>
+<li><strong>Three metric groups:</strong> cost (time, tokens and trials before the first useful program); usefulness (success on unseen cases and under changed physics, with no regression on old cases); size (program length and running cost).</li>
+<li><strong>Ranking:</strong> one ranking per metric. The post's ranking figure uses invented ranks, not results.</li>
+</ul>
+<h2>The prior results it leans on</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>Reported result</th>
+<th>Caveat the author gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ImageNet subset (10 classes, 64x64), Claude Code and Codex</td>
+<td>51.9% validation; training accuracy 55.4% to 84.0% while validation slipped to 50.5%</td>
+<td>Overfitting visible inside the loop</td>
+</tr>
+<tr>
+<td>Full ImageNet (Weng)</td>
+<td>A GPT-6.3 Astra-written program reached 66.0%, ahead of AlexNet's 56.5%</td>
+<td>Setups differ too much to credit the model alone</td>
+</tr>
+<tr>
+<td>Go, two model generations, same prompt, 300 rounds, 512 held-out games</td>
+<td>Older model's program won 15.6%, newer model's 75.0%</td>
+<td>One run per model</td>
+</tr>
+<tr>
+<td>Simulated pen spinning, a 365-byte program</td>
+<td>89.2% of 1,024 drops; 89% with 20-30% less friction but 50% with 40% less</td>
+<td>Looks at the pen once and repeats eight poses blindly; simulation only</td>
+</tr>
+</tbody>
+</table></div>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>The friction result is the argument for the design, and its warning.</strong> A single success rate (89.2%) hid a cliff that only appeared when the physics changed. A useful version of this evaluation must perturb the environment by default, not as an extra.</li>
+<li><strong>Train/validation divergence inside the loop is the main hazard.</strong> The ImageNet-subset loop raised training accuracy by about 29 points while validation fell. A heuristic-learning evaluation scored on cases the model could see would reward overfitting. Held-out cases have to be refreshed each round, which the author concedes because published answers leak.</li>
+<li><strong>It only works where a program can be checked automatically</strong>, and in robotics it is only as honest as the simulator. That excludes most of what agents are used for in product code.</li>
+<li><strong>Controlling for the loop is the hard part.</strong> The Go and ImageNet runs varied more than the model. A fixed harness, budget and seed set, with several runs per model, is the minimum before a ranking means anything.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/coevobench-co-evolve-model-and-harness/">CoEvoBench: can an LLM researcher co-evolve a model and its harness?</a><span class="label">R233 · Agent architecture</span><span class="why">another evaluation built on a model running a write-run-revise loop over its own artifacts.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/hack-the-grader-before-the-policy-does/">Hack the grader before the policy does: AI21’s adversarial hacker-and-fixer loop, and what &quot;60x fewer rollouts&quot; measures</a><span class="label">R1244 · Agent principles and patterns</span><span class="why">any automatic checker inside such a loop has to be attacked before its scores are trusted.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/credit-that-stops-at-one-round/">Credit that stops at one round: why self-improving agent harnesses stop compounding</a><span class="label">R800 · Agent architecture</span><span class="why">self-improving loops stop compounding after a round; the proposed public program library is meant to carry gains forward.</span></li></ul><p><a href="/research/map/#R1268">See R1268 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
