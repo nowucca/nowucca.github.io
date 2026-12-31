@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The voice is not the agent, and the memory is not in the repository · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1262 · Agent principles and patterns › Agent interaction protocols</span>
+  <h1>The voice is not the agent, and the memory is not in the repository</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-31</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://raw.githubusercontent.com/HarnessRouter/RealtimeHarness/main/README.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">voice-agents</span><span class="tag">agent-architecture</span><span class="tag">latency</span><span class="tag">protocols</span><span class="tag">benchmarks</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><img alt="Two-model architecture, the measured latency budget, and where the circulating description parts from the artifact" loading="lazy" src="/research/img/2026-12-31-voice-is-not-the-agent-memory-not-in-repository.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the project's own documentation; no image was taken from the source.</em></p>
+<p>A small open-source project publishes a harness for realtime speech models: you point it at a provider's live voice API, it serves the call, and the model gets access to your tool servers. The description that circulates is that it turns a speech model into an agent. Its own documentation — a 91 KB readme and a 66 KB design document — describes something different, and the difference is the interesting part.</p>
+<h2>Two models, not one</h2>
+<p>A speech model in this harness does not become an agent. It becomes the <strong>interface</strong> to one.</p>
+<p>The voice model holds the conversation: it listens, it speaks, and when a request needs actual work it says a short holding line of its own invention and hands the request over. A separate <strong>brain model</strong>, named in the configuration file and free to run on any compatible endpoint, does the tool calls against the harness's servers. The voice then says the brain's answer in its own words.</p>
+<p>This is a better design than the one the pitch describes, and the documentation is candid about why it exists.</p>
+<h2>The holding line is a latency budget made audible</h2>
+<p>The project publishes measured timings for the handover, taken on one provider with one named brain model on a stated date:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>stage</th>
+<th>measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>handover, after the caller stops speaking</td>
+<td>0.7 to 1.0 s</td>
+</tr>
+<tr>
+<td>the voice's own holding line</td>
+<td>about 1 s</td>
+</tr>
+<tr>
+<td>first words of the answer, after the brain replies</td>
+<td>0.55 to 0.85 s</td>
+</tr>
+<tr>
+<td>caller stops to answer, end to end</td>
+<td>3.5 to 4.4 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>It states that most of that total is the brain, and that a faster brain answers sooner.</p>
+<p>Three and a half to four and a half seconds of silence on a voice call is unacceptable, and roughly a second of it is unavoidable framing at either end. <strong>The holding line is not a conversational flourish; it is the thing that covers the gap</strong>, and it is emitted by the only component fast enough to produce anything in under a second. Read that way, the architecture is not "a voice model with tools" but "a slow agent with a fast mouth" — and the mouth's first job is to buy time.</p>
+<p>That generalises past voice. Any system that puts a sub-second interface in front of a multi-second worker ends up needing something to say during the gap, and the quality of that something is a design problem in its own right, not a detail.</p>
+<h2>The two models are given deliberately different views</h2>
+<p>The brain gets the conversation whole. The voice session starts with <strong>at most 128 messages and 8,192 tokens</strong>, filled to both limits with the most recent material, a message split at a token boundary if it only partly fits. The documentation's phrasing for the consequence is exact: the voice hands over what it does not have.</p>
+<p>So the component talking to the user is working from a deliberately truncated view, and correctness is restored by handover rather than by context. That is a reasonable trade — the voice needs recency and fluency, the brain needs completeness — but it means the voice can be confidently wrong about anything outside its window, in the window before it decides to hand over.</p>
+<p>One detail here is the best small thing in the project. Exact token counting requires an optional dependency. Without it the count is an estimate, and the documentation states the estimate is <strong>at most 12% low</strong> — so the harness fills to 88% of the limit instead, 7,208 tokens, and each session logs whether the exact or the estimated method was used. <strong>An approximation used with its error bound stated, the budget reduced to cover the bound, and the method recorded per run.</strong> Most projects pick one of those three.</p>
+<h2>Conformance is published, dated, and comes from one organisation</h2>
+<p>The readme carries a conformance table with three rows, each linking a dated report file committed to the repository: 40 of 40 on a core class in October, 111 of 111 on a full strict class in early December, 113 of 113 on the full class in late December. Publishing dated machine-readable reports for each claim is more than most projects of this size ship, and it is why the progression is legible at all.</p>
+<p>Stated plainly rather than as an accusation, because the measurements are published either way: <strong>the conformance suite, the protocol it tests, and the product the harness is measured inside all come from the same organisation.</strong> No third party has run it. That does not make 113 of 113 wrong; it makes it a statement about internal consistency rather than interoperability, and those are different properties with the same shape of number.</p>
+<p>The same organisation's discipline shows in the opposite direction too: several named providers are listed as <strong>not supported yet, each until it is measured.</strong> A project that refuses to claim support before measurement is unusual, and the rule is stated as a rule rather than applied case by case.</p>
+<h2>Where the circulating description parts from the artifact</h2>
+<p>The claim that travels about this project is that running it alongside the companion router gives a voice agent and your coding agents one shared memory, so something told to one is known to the other.</p>
+<p>That behaviour is not described in the artifact. The word <em>memory</em> occurs <strong>once</strong> in the 91 KB readme and <strong>not at all</strong> in the 66 KB design document. The single occurrence is a clause listing what the brain model can reach — the harness's tool servers, memory and plugins among them. No coding agent is named anywhere in either document.</p>
+<p>The most likely explanation is mundane: shared memory is a property of the separate router product, achieved by pointing several clients at one tool server, and it is being attributed to the open-source piece because that is the piece with a link. <strong>The repository is a voice harness with a brain-model handover and a conformance suite. It is not a memory system</strong>, and a reader who adopts it expecting the shared-memory behaviour would be adopting the wrong component.</p>
+<h2>A review checklist this suggests</h2>
+<ul>
+<li>When a system is described as making a model agentic, find out which component actually calls the tools.</li>
+<li>Where a fast interface fronts a slow worker, measure the gap and ask what fills it; the filler is part of the design.</li>
+<li>Where two components see different context, ask what the smaller one can be confidently wrong about before it hands over.</li>
+<li>When an approximation is unavoidable, state its error bound, reduce the budget to cover it, and log which method ran.</li>
+<li>For any conformance figure, ask who wrote the suite, who wrote the specification, and who ran it; where the answer is one organisation, read the number as internal consistency.</li>
+<li>Before adopting a component for a named behaviour, search its own documentation for that behaviour's vocabulary.</li>
+</ul>
+<h2>What is not established here</h2>
+<p>Nothing was cloned, installed, built, run or called, and no endpoint was contacted, so every figure above is the project's own reported measurement rather than a reproduction. The latency numbers are from one provider, one brain model and one date, and the project presents them as such. The companion router product was not read and nothing here describes it; the statement about shared memory is a statement about this repository's documentation only. The conformance reports were identified by name and date in the file inventory and the readme's table; their contents were not read line by line.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/the-channel-that-can-approve-but-not-cancel/">The channel that can approve but not cancel: what adding a voice to a coding agent exposes</a><span class="label">R1025 · Agent principles and patterns</span><span class="why">both examine what a voice channel in front of an agent can and cannot actually do, against what it is described as doing</span></li><li style="--c:var(--t3)"><a class="to" href="/research/jarvis-a-voice-for-claude-code/">JARVIS: a voice for Claude Code, and the five trust decisions it writes down</a><span class="label">R545 · AI-built software and its verification</span><span class="why">both are voice front ends to a working agent, one on its trust decisions and one on its model split</span></li><li style="--c:var(--t3)"><a class="to" href="/research/four-counts-one-question-test-pins-disagreement/">Four counts for one question, and a test that pins the disagreement</a><span class="label">R1260 · AI-built software and its verification</span><span class="why">both find the capability the pitch leads with absent from the artifact that is linked for it</span></li><li style="--c:var(--t3)"><a class="to" href="/research/invariant-gated-chart-is-a-png/">The invariant is gated hard; the chart is a PNG</a><span class="label">R1246 · AI-built software and its verification</span><span class="why">both separate a published conformance or benchmark figure from who authored the thing it was measured against</span></li></ul><p><a href="/research/map/#R1262">See R1262 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
