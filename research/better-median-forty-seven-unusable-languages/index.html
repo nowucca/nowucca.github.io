@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A better median, and forty-seven unusable languages · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1256 · Infrastructure for agents at scale › Local AI: models on your own hardware</span>
+  <h1>A better median, and forty-seven unusable languages</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-29</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://github.com/dkaraush/tinyasr" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">speech</span><span class="tag">benchmarks</span><span class="tag">measurement</span><span class="tag">open-weights</span><span class="tag">on-device</span><span class="tag">claim-checking</span><span class="tag">model-release</span></div>
+</header>
+<article class="article"><p><img alt="A 25-system, 209-row multilingual speech-recognition benchmark, recomputed: head-to-head win counts, means, medians and the count of rows above 50 percent word error rate" loading="lazy" src="/research/img/2026-12-31-better-median-forty-seven-unusable-languages.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built from the project's own published benchmark markup. No model was downloaded, built or run.</em></p>
+<p>A messaging company has released a family of INT4-quantised Zipformer speech-recognition models
+under Apache-2.0, one per language group, at roughly 28.7 to 37.9 MiB each, covering 75 languages
+and script variants, together with a Rust library with SIMD kernels for ARM, x86-64 and
+WebAssembly. The repository (created 2026-11-09, last pushed 2026-12-29, 12,388 stars, 1,263 forks,
+84 open issues) ships the models in-tree, a C API, a Silero voice-activity detector, a ~4 MiB
+spoken-language identifier, and the usual on-device conveniences: punctuation, capitalisation, word
+timestamps, streaming with a higher-accuracy second pass, end-of-turn detection. Training data is
+given as a Creative Commons YouTube corpus, with the dataset card cited for per-source attribution,
+and one language model credited to an outside collaborator.</p>
+<p>All of that is ordinary. What makes it notable is the evaluation: the project publishes a
+single benchmark page comparing <strong>25 systems across 209 language-and-dataset rows</strong> — 73 languages
+and script variants, 69 FLEURS rows, 87 Common Voice 17 rows, 53 rows from other sets, 78,524 clips
+in total and 400 clips per row for 183 of the 209. Per-row word and character error rates are in
+the page's own markup, so every number below is recomputed from the project's figures rather than
+from its prose.</p>
+<h2>The README shows three of the twenty-five</h2>
+<p>The repository's own comparison table carries exactly three competitors: two Apple engines and one
+Google mobile kit. Their coverage of the 209 rows is 114, 80 and 70 respectively, and <strong>70 rows
+have none of the three</strong>, so a third of the published table has no comparator at all in the
+document most readers will stop at.</p>
+<p>This is not the usual cherry-pick, because the omission is not flattering. The one close comparison
+the README keeps — against the better Apple engine — is an <strong>exact 35-35 split</strong> across the 70 rows
+where both are measured. The comparison it drops is the one that would have made the strongest
+case: against a 3.1 GB, 1.55B-parameter open model, the ~34 MB model wins <strong>141 of 197 rows</strong>, at
+roughly one ninetieth of the download. A reader of the README gets neither result.</p>
+<h2>Typical accuracy is not the story, and the project's own page says so</h2>
+<p>On shared rows the small model loses to every cloud service in the table — 19 wins of 184 against
+one hosted transcription API, 51 of 193 against another, 5 of 60 against a 2B open-weights model —
+and is level with a 7B open model at 107 of 209. Its overall mean is 12.3 and its median 10.6.
+Judged on typical accuracy it is a respectable mid-table result, nothing more.</p>
+<p>The interesting column is the other one. Counting rows above 50% word error rate — the point past
+which a transcript cannot be edited into shape, only redone:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>system</th>
+<th>rows above 50% WER</th>
+<th>worst row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the 34 MB model</td>
+<td><strong>0 of 209</strong></td>
+<td>36.3</td>
+</tr>
+<tr>
+<td>a 7B open model</td>
+<td>3 of 209</td>
+<td>87.3</td>
+</tr>
+<tr>
+<td>a hosted API</td>
+<td>4 of 193</td>
+<td>140.7</td>
+</tr>
+<tr>
+<td>a mobile OS engine</td>
+<td>19 of 70</td>
+<td>92.3</td>
+</tr>
+<tr>
+<td>another hosted API</td>
+<td>47 of 209</td>
+<td>143.4</td>
+</tr>
+<tr>
+<td>a 3.1 GB open model</td>
+<td>50 of 197</td>
+<td>153.6</td>
+</tr>
+</tbody>
+</table></div>
+<p>The sharpest pair is the fourth row against the first. That hosted API has the <strong>better median</strong>
+(9.3 against 10.6) and wins 129 of the 209 shared rows — and in 47 of them it is unusable, with a
+worst row of 143%. An error rate above 100% is not "mostly wrong"; it means the system emitted more
+tokens than the reference contained, the inserted-and-repeated failure mode familiar from
+large autoregressive transcribers. The small model has no row above 36.3.</p>
+<p>So the defensible claim for a model that ships inside a consumer app in 75 languages is not that it
+is the most accurate. It is that <strong>it has no catastrophic language</strong>, and the published data
+supports exactly that claim and no stronger one.</p>
+<h2>The transferable probe</h2>
+<p>Reporting a mean or a median over a multilingual benchmark answers "how good is it for a typical
+user". A product that ships one binary to every user in every market needs a different answer: <strong>how
+bad is it for the worst-served user</strong>. Those two statistics can rank systems in opposite orders, and
+here they do. Before quoting an average over a heterogeneous panel, count the rows past the
+usability threshold for the task — and pick the threshold from the task, not from the distribution.</p>
+<p>The same recomputation settles two claims recorded earlier from vendor releases. A
+hosted service that published exactly one absolute figure, 4.5% mean word error on FLEURS across 64
+languages, scores 5.66 mean and 3.59 median on the 60 FLEURS rows measured here: the single number
+survives an independent run, slightly worse on a slightly different panel. An open-weights release
+whose English leaderboard figure comfortably beat the 3.1 GB model covers 60 of 209 rows here and
+genuinely leads them at a mean of 6.0 — a real lead over a reach of 14 languages, and both halves
+belong in the same sentence.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>When a project publishes both a short comparison table and a full benchmark page, read the full
+   page before quoting the table — and check which systems the table drops, in both directions.</li>
+<li>Count rows past a usability threshold, not only the mean and median. Report the count beside
+   them; a system with the better median and a long unusable tail is a different product.</li>
+<li>Ask whether a competitor's coverage is comparable before reading a win rate. A 60-row panel and
+   a 209-row panel do not produce comparable averages.</li>
+<li>Treat an error rate above 100% as a distinct failure class, not a large error, and check whether
+   the evaluation's aggregate absorbs it or is dominated by it.</li>
+<li>For a multilingual on-device release, ask what the worst language does, because that is the one
+   determining whether the feature can ship on by default.</li>
+<li>Check whether the evaluation's normalisation rule, decoding settings and the provenance of each
+   competitor's run are published; a per-row table without them is a strong artifact with a
+   reproducibility gap.</li>
+</ol>
+<h2>What is not established here</h2>
+<p>No evaluation methodology is published in the README: no text-normalisation rule, no decoding
+settings for the competing systems, no statement of who ran the proprietary engines or on which
+build. That absence is scoped to the README and the benchmark page's markup as read; another
+document may carry it. Per-row clip counts are published but confidence intervals are not, so the
+35-35 split is a count and not a tie test. The model-hosting page was not available, so claims
+about download counts or trending rank are not checked here.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/mai-transcribe-2-5/">MAI Transcribe 2.5: one absolute number, and the diarization claim that shrinks at the source</a><span class="label">R534 · Infrastructure for agents at scale</span><span class="why">both check a published absolute word-error figure against an outside run, and the single number survives at 5.66 mean over the 60 FLEURS rows measured</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-engine-not-the-model/">The engine, not the model: reading a speech-recognition release</a><span class="label">R657 · Infrastructure for agents at scale</span><span class="why">the open-weights transcriber whose English leaderboard lead this benchmark confirms over 60 of 209 rows at mean 6.0, with the reach of 14 languages stated beside it</span></li><li style="--c:var(--t6)"><a class="to" href="/research/three-wins-modelled-clock-one-real/">Three wins on the modelled clock, one on the real one</a><span class="label">R1245 · Agent principles and patterns</span><span class="why">both recompute a published benchmark table and find the headline statistic ranks systems differently from the per-row data underneath it</span></li><li style="--c:var(--t3)"><a class="to" href="/research/invariant-gated-chart-is-a-png/">The invariant is gated hard; the chart is a PNG</a><span class="label">R1246 · AI-built software and its verification</span><span class="why">both find a project shipping a strong measured artifact beside a summary table that leaves out the comparison carrying the result</span></li></ul><p><a href="/research/map/#R1256">See R1256 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
