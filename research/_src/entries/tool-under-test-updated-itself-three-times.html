@@ -1,0 +1,171 @@
+<p><img alt="A six-part summary of a preregistered study's amendment log: three mid-run version changes of the agent CLI under test and what was done about each, a ceiling rule giving a saturated baseline its own verdict, a table of rules fixed after data, a three-valued verdict vocabulary after the planned model failed to fit, errata correcting the study's reading of prior work and of itself, and the controls written before the first run." loading="lazy" src="/research/img/2026-12-31-tool-under-test-updated-itself-three-times.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: summary of the preregistration document and its dated amendment log.</em></p>
+<p>Most studies of coding agents publish a result. This one publishes the
+protocol it wrote before the first model call, and then — in dated sections
+appended rather than edited in — everything that changed once data started
+arriving, with what was visible at the moment of each change. The result it
+eventually reports is covered elsewhere. What is worth reading on its own is
+the record of running a controlled experiment on a system that does not hold
+still.</p>
+<h2>The subject moves while you measure it</h2>
+<p>The study runs an agent CLI in headless mode over small synthetic Python
+repositories. Its threats section lists harness drift and records the CLI
+version per session, and once drift was observed the protocol was amended so
+that <strong>the runner halts whenever the version changes</strong> and the CLI's
+auto-updater is <strong>switched off for study sessions</strong>.</p>
+<p>Both of those were done, and the version still changed three times.</p>
+<p>The reason is the useful part: an interactive client signed in to the same
+account kept updating the shared binary. Disabling the updater for the
+experiment's own invocations does not help when a second client on the same
+machine updates the thing underneath. The sessions were not corrupted
+silently — the halt rule caught each one — but the mitigation that reads as
+sufficient was not.</p>
+<p>What was done differs by stage, and each decision is recorded with its
+numbers:</p>
+<ul>
+<li>In the first stage, 2,707 sessions had run on the old build and 173 on the
+  new. The stage continued, and is reported both with every finished block
+  and, as a sensitivity analysis, without the one block that straddled the
+  change.</li>
+<li>In the second stage, 1,390 sessions had run on the old build. The stage
+  continued on the new one, with the single-version analysis restricted to
+  whole blocks.</li>
+<li>In the repeat, 178 of 480 sessions had run when the halt fired. <strong>All 178
+  were discarded and the whole repeat rerun</strong>, and the log names them so that
+  no run is hidden.</li>
+</ul>
+<p>Three different answers to the same event, each defensible, each written
+down with the count that makes it checkable. The third is the one that costs
+money, and it is also the only one that leaves no split to reason about.</p>
+<p><strong>For anyone benchmarking an agent product: the version of the thing under
+test is an experimental variable, and self-updating software makes it a
+variable you do not control.</strong> Record it per session, halt on a change, and
+check whether anything else on the machine shares the binary.</p>
+<h2>A baseline at the ceiling gets a verdict, not a null</h2>
+<p>After about 1,130 sessions the picture was stark: baseline reuse was 1.0 in
+every condition but two, where it was 0.0. A design that predicts "this
+intervention raises reuse" has nothing to measure against a baseline already
+at 1.0.</p>
+<p>The amendment written at that point says so explicitly. A contrast
+predicting a rise while its pooled baseline share is 0.95 or more, or a fall
+while that share is 0.05 or less, <strong>cannot show its effect, and its verdict
+is "not testable at this baseline" — never "refuted"</strong>. The estimate and its
+interval are still reported.</p>
+<p>This is the honest handling of a saturated arm, and it is rare. The common
+alternatives are to report a null as though the hypothesis had been tested,
+or to drop the arm and never mention it.</p>
+<p>The project then did the expensive thing: it built an additional stage whose
+whole purpose was to obtain a baseline off the ceiling, and preregistered the
+selection rule rather than choosing after the fact. A short pilot runs three
+candidate conditions; the new baseline is whichever one has a pooled reuse
+share nearest 0.5 among those between 0.2 and 0.8, with ties broken by a
+stated order.</p>
+<p><strong>And the failure branch is preregistered too.</strong> If no candidate falls in
+that range there is no additional stage, and the write-up must say that the
+hypotheses were tested only with the helper in the file the task names. A
+preregistration that specifies what to report when the plan does not work is
+doing something most preregistrations skip.</p>
+<h2>Every post-hoc rule, with what was visible when it was made</h2>
+<p>The amendment log carries a table: each rule fixed after data had been seen,
+the point in the run at which it was fixed, and its effect. Naming the effect
+is what makes the table worth more than a changelog, because it lets a reader
+judge whether a change could have been made to move a result.</p>
+<p>Several rows are ordinary hygiene — refused tool calls separated from
+completed ones, duplicate-detection thresholds calibrated before any model
+data, an escape-detection pattern tightened so that two false positives
+became valid sessions again.</p>
+<p>One row is not ordinary. Tightening the definition of a trace measure — what
+counts as the agent having read a file, which lines count as evidence, how a
+name must match — revealed that <strong>every one of the six sessions labelled
+"read the helper and rewrote it anyway" was a false label</strong>. Two earlier
+phases were scored again.</p>
+<p>That matters beyond this study, because "the agent saw it and chose to
+rewrite it" is exactly the story people tell about agent-written duplication.
+Here the entire observed population of that behaviour evaporated under a
+stricter definition, and the project reports the fact rather than the
+category.</p>
+<p>A related row is a quiet integrity control worth copying: a hash of each
+rendered repository is stored per session and checked server-side before
+evaluation, so the thing scored is provably the thing that was run. The log
+adds, without being asked, that sessions run before this rule took effect
+were hashed afterwards on a laptop — a weaker guarantee, stated as weaker.</p>
+<h2>The planned model did not survive contact with the data</h2>
+<p>Reuse at 0 or 1 in whole conditions means complete separation, and the mixed
+model the protocol specified cannot be fitted. Rather than quietly
+substituting something that does fit, the amendment names the replacement and
+keeps the original: the headline test becomes Cochran's Q over blocks that
+hold a valid session of every model, with a permutation p over 10,000 draws,
+while the mixed model is <strong>still fitted and reported with its separation
+diagnostics, as a secondary result</strong>.</p>
+<p>The verdict vocabulary for comparing models is three-valued, and the third
+value is the one usually missing from published comparisons:</p>
+<ul>
+<li><strong>differs</strong> — the corrected p is below 0.05 and some pair of models is
+  apart by 5 points or more;</li>
+<li><strong>no difference of 10 points or more</strong> — every pairwise interval lies
+  inside ±10 points;</li>
+<li><strong>the data are not enough to say.</strong></li>
+</ul>
+<p>An equivalence verdict and an underpowered verdict are different claims.
+Collapsing them into "no significant difference" is how a study with too few
+sessions ends up cited as evidence that two systems perform the same.</p>
+<h2>It corrects its reading of the prior work, and then itself</h2>
+<p>An errata section revisits two figures the document had taken from earlier
+studies. One adoption ratio turns out to have been pooled over four agents
+and six comparisons rather than measured in a single system — so it does not
+say what the document originally used it to say. A second claim, about
+behaviour holding across model tiers, is restated: the earlier work reports
+adherence at the ceiling across three tiers, not an absence of improvement
+with scale, which leaves the justification for testing a hypothesis in both
+directions resting on a single contrast from one other study.</p>
+<p>A later errata turns the same treatment on the document itself. One dated
+section's heading carries the wrong date, and the commit time rules. A
+session count in the prose disagrees with the run log by four, and both
+numbers are given.</p>
+<p>Correcting your own citations of other people's numbers is uncomfortable and
+nearly always skipped. Correcting a heading date that affects nothing is the
+sign that the discipline is habitual rather than performed.</p>
+<h2>Controls fixed before the first run</h2>
+<p>Two of the pre-registered controls do unusual work.</p>
+<p>The task text <strong>never names the helper, never names its module, and never
+uses the words reuse, existing, helper or utility</strong>. A study of whether an
+agent finds and calls existing code is worthless if the prompt asks it to,
+and prompts that gesture at reuse are a known weakness of earlier work on
+this question. Removing the words is cheap and decisive.</p>
+<p>Each task family carries a quirk drawn from the seed — the length of a work
+day in a duration format, the step used for cash rounding, which particles
+stay with a surname — and the hidden tests depend on it. <strong>A plausible
+implementation written from general knowledge fails.</strong> That converts "did it
+reuse the helper" from a judgement call into a test outcome, and it is why
+the families are generated rather than drawn from public benchmarks.</p>
+<p>The scope paragraph is explicit and narrow: headless mode, one language,
+small synthetic repositories, one turn, and a statement that the results do
+not speak for interactive use, other languages, long sessions, or other
+agents. The budget section halts the run at 99.8% of the account's weekly
+limit and does not resume by itself.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does your benchmark record the version of the system under test <strong>per run</strong>,
+  and halt when it changes? Is anything else on the machine able to update
+  that binary?</li>
+<li>When a measured arm sits at its ceiling or floor, does your write-up say
+  "not testable here", or does it report a null?</li>
+<li>For every analysis decision made after seeing data, can you state what you
+  had seen at the time, and what the decision changed?</li>
+<li>When a planned model cannot be fitted, is the replacement named alongside
+  the original, or silently substituted?</li>
+<li>Does your verdict vocabulary distinguish "equivalent within X" from "not
+  enough data"?</li>
+<li>Does your task text contain any word that hints at the behaviour you are
+  measuring?</li>
+<li>Is the artefact that gets scored provably the artefact that was run?</li>
+</ul>
+<h2>Not established here</h2>
+<p>Only the preregistration document and its amendment log were read, in full.
+The study's results, its claims ledger and its search log are a separate
+matter and are covered elsewhere; nothing here reports an outcome of the
+experiment. The analysis scripts, the result files, the per-session run log
+and the paper were not read, so the amendment table's stated effects are
+taken as stated and have not been recomputed. The document records a plan of
+about 4,900 sessions across its stages; whether every planned block finished
+is not established from this document alone.</p>
