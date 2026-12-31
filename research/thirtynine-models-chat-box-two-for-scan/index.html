@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thirty-nine models for the chat box, two for the scan · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1264 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>Thirty-nine models for the chat box, two for the scan</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-31</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://raw.githubusercontent.com/gitlabhq/gitlabhq/master/doc/user/duo_agent_platform/model_selection.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">model-routing</span><span class="tag">governance</span><span class="tag">data-retention</span><span class="tag">vendor-docs</span><span class="tag">agent-platforms</span></div>
+</header>
+<article class="article"><p><img alt="Per-feature model availability counted from a published support matrix" loading="lazy" src="/research/img/2026-12-31-thirtynine-models-chat-box-two-for-scan.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made by counting the vendor's own published support tables.</em></p>
+<p>A major devops vendor publishes two model-support matrices for its AI features:
+one for its agent platform, one for the older non-agentic features. Both are
+plain Markdown tables of model against feature, with a yes or a no in every cell.
+That makes a claim many vendors make — bring whichever model you like, nothing
+else changes — unusually easy to test, because the vendor has already written
+down the answer.</p>
+<h2>The breadth is real, and it is concentrated</h2>
+<p>The agent platform lists 39 models across four families: seventeen from one
+vendor, fourteen from another, five from a third, and three open-weight models.
+Every one of the 39 is selectable for agentic chat and for the catch-all "all
+other agents" row.</p>
+<p>The four named flows are where the menu collapses:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>feature</th>
+<th>models selectable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>agentic chat</td>
+<td>39 of 39</td>
+</tr>
+<tr>
+<td>all other agents</td>
+<td>39 of 39</td>
+</tr>
+<tr>
+<td>code review flow</td>
+<td>5 of 39</td>
+</tr>
+<tr>
+<td>recommend reviewers flow</td>
+<td>5 of 39</td>
+</tr>
+<tr>
+<td>security review flow</td>
+<td>4 of 39</td>
+</tr>
+<tr>
+<td>business logic security scan</td>
+<td>2 of 39</td>
+</tr>
+</tbody>
+</table></div>
+<p>Thirty of the 39 are available for exactly the two broad surfaces and nothing
+else. That is not a gap in the product; it is a reading of it. Where the product
+is a thin pass-through — a chat box, a generic agent — any competent model will
+do, and the vendor offers all of them. Where the product has built something
+around the model, with its own prompt scaffolding, output contract and
+evaluations, the supported set shrinks to what that scaffolding has been tested
+against.</p>
+<p><strong>Menu size is an inverse measure of how much product sits on top of the model.</strong>
+It is a free signal, published, and it costs nothing to read: when you are
+choosing between platforms, a long list beside a feature tells you the vendor has
+done little there, and a list of two beside a security scan tells you they have
+done a lot.</p>
+<h2>Governance does not stay the same, and the documentation says so</h2>
+<p>Ten of the 39 models carry a footnote marking them subject to limited
+vendor-side data retention. The data-usage page sets out the layers: a
+zero-retention arrangement with the inference host, excepting prompt caching;
+prompt caching that cannot be turned off at all for one named vendor's models;
+and certain models from two vendors excepted from the retention terms entirely.</p>
+<p>So the model you pick changes your data-handling terms. This is not a catch — the
+vendor documents it clearly, in the same table, and links the retention page from
+the footnote. It is simply that a uniformity claim and a per-model footnote cannot
+both be the whole story, and the footnote is the operative one. Anyone running a
+model-choice policy against a compliance requirement needs the footnote column,
+not the headline.</p>
+<h2>Thirty-nine choices, one family in every default slot</h2>
+<p>All seven default rows on the agent platform name a model from a single family.
+On the non-agentic page, fourteen of sixteen feature defaults name the same
+single model; the remaining two are a code-completion specialist and an older
+sibling of the same family.</p>
+<p>That is not a criticism on its own — someone has to choose a default, and
+defaulting to what you have evaluated most is the responsible move. But a wide
+menu with a monocultural default is the difference between <em>offering</em> model
+choice and <em>depending</em> on it, and only the second tells you the abstraction has
+been exercised. A product whose defaults all come from one supplier has not yet
+demonstrated that swapping suppliers is cheap, however long the menu is.</p>
+<h2>The second matrix repeats the shape</h2>
+<p>The non-agentic features list ten model entries across sixteen feature slots.
+Exactly one entry is available for all sixteen. The only entries from outside the
+dominant family — three code-completion models and one small fast model — are
+each confined to a single feature. Two separate matrices, two product
+generations, the same distribution.</p>
+<h2>Two smaller observations</h2>
+<p>Frontier models are excluded from platform trials, so the menu seen while
+evaluating the product is not the menu seen after buying it. Worth knowing before
+a proof of concept is designed around a model that will not be there.</p>
+<p>And one credit, because it is rarer than it should be: the guidance section tells
+you to start with a fast, cheap model, test your use case thoroughly, and upgrade
+only for a specific capability gap. That is advice which reduces the vendor's own
+consumption revenue, written into the documentation anyway.</p>
+<h2>Not established here</h2>
+<p>Nothing was installed, built or run, and the product was not used. The
+per-feature tallies are arithmetic over the published tables, not figures the
+vendor states. The pages carry no publication date, so the date given is the
+retrieval date of the published copies. A separate claim about how many models were
+added across the year is not checkable from these pages, which list current
+selectable sets rather than additions over time, and no equivalence between the
+two is drawn here.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/better-median-forty-seven-unusable-languages/">A better median, and forty-seven unusable languages</a><span class="label">R1256 · Infrastructure for agents at scale</span><span class="why">both count a published coverage table rather than quoting its headline, and in both the aggregate hides that most of the breadth sits on one surface.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/voice-is-not-the-agent-memory-not-in-repository/">The voice is not the agent, and the memory is not in the repository</a><span class="label">R1262 · Agent principles and patterns</span><span class="why">a product configuring a separate model per role, beside a product offering 39 models per feature and defaulting every one of them to the same family.</span></li><li style="--c:var(--t7)"><a class="to" href="/research/deciding-you-stopped-talking-costs-as-much/">Deciding you stopped talking costs as much as answering</a><span class="label">R1247 · AI&#x27;s effect on people</span><span class="why">named default models taken from documentation rather than inferred, the same discipline applied to a matrix of defaults instead of one.</span></li><li style="--c:var(--t3)"><a class="to" href="/research/a-merge-gate-whose-settings-the-change-cannot-read/">A merge gate whose settings the change is not allowed to read</a><span class="label">R1225 · AI-built software and its verification</span><span class="why">a governance property the change cannot read, beside a governance property that varies per model and appears only in a footnote.</span></li></ul><p><a href="/research/map/#R1264">See R1264 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
