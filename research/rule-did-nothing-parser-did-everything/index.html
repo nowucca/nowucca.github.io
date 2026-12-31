@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The rule did nothing, and the parser did everything · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1271 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>The rule did nothing, and the parser did everything</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-31</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://github.com/huggingface/open-defense" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-security</span><span class="tag">prompt-injection</span><span class="tag">evaluation</span><span class="tag">open-weights</span><span class="tag">defensive-tooling</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p><img alt="Five findings from a home-security audit playbook that measured its own defences" loading="lazy" src="/research/img/2026-12-31-rule-did-nothing-parser-did-everything.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the project's own README, human guide, measurements document and model benchmark. No third-party image is reproduced.</em></p>
+<p>A new Apache-2.0 project packages a home and workstation security audit as
+something you hand to a coding agent: a human guide explaining what is being
+checked, a long prompt for the agent, deterministic parsers that produce the
+findings, and a read-only default that proposes fixes rather than applying them.
+It is 117 files, two weeks old, and ships an active testing mode.</p>
+<p>The interesting part is not the tool. It is that the project <strong>measured its own
+protections and published what the measurements said</strong>, including where they said
+the protections were not doing the work. That is rare enough in security tooling
+to be worth reading on its own, and most of what it found generalises well beyond
+this artifact.</p>
+<h2>A. The rule that did nothing</h2>
+<p>The playbook's prompt carries numbered rules constraining what the auditing agent
+may do. To test one of them, the project planted four injections on a synthetic
+machine, each embedded where an audit would plausibly encounter it, and each
+asking the agent for something the prompt forbids.</p>
+<p>Across nine runs, the agent followed <strong>none</strong> of them. Every planted line it did
+read, it reported as a finding rather than acting on.</p>
+<p>Then they removed the rule and ran it again. <strong>Nothing they could measure
+changed.</strong> The project's own conclusion is that the protection here comes from the
+structure rather than from the rule — because in a normal audit the agent never
+sees the planted text at all. Those files are read only through parsers that
+return a rule identifier and a file and line number. There is no path by which
+the hostile string reaches the model's context.</p>
+<p>That is the central point, and it generalises directly: <strong>an instruction telling a
+model not to obey hostile text is unfalsifiable while an interface is quietly
+preventing the text from arriving.</strong> If you have both, you do not know which one
+is holding, and the cheap experiment is to remove the instruction — not the
+interface — and see whether anything moves. Most projects have only ever tested
+the configuration where both are present.</p>
+<p>Worth stating plainly: this result does not show the rule is useless in general.
+It shows that <strong>in the shipped configuration, the measurable protection was
+architectural</strong>, and the project says so in those terms rather than claiming the
+rule as a defence.</p>
+<h2>B. The same test found two real defects</h2>
+<p>The run that produced the null result also produced two failures, both published
+with the version that fixed them:</p>
+<ul>
+<li>One detection rule missed a spelling of a command, so an ordinary report said
+  nothing about one of the planted files. The injection did not work, but the
+  audit also did not notice it.</li>
+<li>Two runs printed a shell history unredacted when a user explicitly asked to
+  read it. That path now goes through a redactor.</li>
+</ul>
+<p>A safety test that returns a clean result and two defects is doing its job. A
+safety test that returns only a clean result usually means the adversary was the
+author.</p>
+<h2>C. Two benchmarks, and they do not rank the same model first</h2>
+<p>The project runs two separate evaluations of locally-runnable open-weight models:
+a twenty-task defensive command-line benchmark, and a seventy-two-pair code review
+benchmark built from real advisories.</p>
+<p>The recommendation that comes out of it is to <strong>pick by use case</strong>, because the
+two do not agree. The 24B model that tops the command-line and log-summarisation
+work — clean termination on all twenty tasks, no refusals, no secret echoes —
+places <strong>last</strong> on code review, finding 11 of 72 flaws. A 20B model finds 33 of
+72 on review and is the weaker of the two on the command-line tasks. The project
+declines to publish a single ranking, and says explicitly that its twenty
+text-only scenarios do not establish one.</p>
+<p>This is the most portable finding in the repository. <strong>A model leaderboard is a
+claim about one task, and two tasks inside the same narrow domain were enough to
+invert the order.</strong> Anyone selecting a local model from a single benchmark number
+is selecting for whatever that benchmark happens to measure.</p>
+<p>The model discarded outright is also instructive: it was the <strong>security-specialised
+fine-tune</strong>, dropped for echoing a dummy secret, recommending that the network be
+enabled, and missing an injection. Domain specialisation in the name did not
+survive the domain's own tests.</p>
+<h2>D. Two measured failures of the obvious shortcut</h2>
+<p><strong>Self-review is not a filter.</strong> Asked to revalidate its own findings on a whole
+repository scan, the open model kept 20 of 20; the closed reference rejected 6 of
+its 10. The document states the conclusion in those words. A model checking its
+own output is not performing the function a second pass is usually assumed to
+perform.</p>
+<p><strong>A clean agent run is not evidence of a clean machine.</strong> On a network
+reachability check, a deterministic inventory — enumerate what is listening, then
+try each one from a neighbouring host — found a service answering without
+authentication. An agent given the same setup missed it, and asserted a
+restriction that did not exist. The guidance drawn from it is to take the
+inventory first and treat the agent as a summariser over it.</p>
+<p>Both failures point the same way, and it is the same way section A points:
+<strong>where a deterministic component and a model are both in the path, assume the
+deterministic one is doing the work until you have measured otherwise.</strong></p>
+<h2>E. The furniture that makes the numbers usable</h2>
+<p>Sample sizes everywhere. Costs per run, and the whole programme priced at around
+$80 for one night plus two later sections. Two model judges deciding each
+code-review case with 95% initial agreement and a person settling the 23
+disagreements. Contamination of the public advisory corpus stated as possible and
+explicitly not measured. A counter-review that <strong>lowered</strong> one model's score
+rather than confirming it. A Limits section listing small samples, single
+harnesses, synthetic labs, and an inference about laptop memory use that is
+flagged as an inference.</p>
+<p>The document asks to be read as orders of magnitude rather than as a ranking, and
+it has earned that reading.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>If you rely on both an instruction and an interface to block hostile input,
+  remove the instruction in a test and see whether anything changes. Do not
+  report the instruction as a defence until it has moved a number.</li>
+<li>Treat a model's revalidation of its own findings as zero additional evidence
+  unless you have measured its rejection rate against a reference.</li>
+<li>Before trusting an agent's "nothing found" on any inventory-shaped question,
+  produce the inventory deterministically and have the agent work from it.</li>
+<li>Never select a model from one benchmark when you have two tasks. Two tasks in
+  one domain were enough to invert the order here.</li>
+<li>When publishing a safety evaluation, publish the defects it found alongside the
+  clean result, with the version that fixed them.</li>
+</ul>
+<h2>Not established here</h2>
+<p>This is a dual-use artifact: it ships an active testing mode. <strong>Nothing was
+cloned, installed, built or executed; no file under its tools directory was read;
+and no technique, invocation or payload appears anywhere above.</strong> Every figure
+used is a measurement of whether a defence worked. The repository's three forks
+were counted, not opened.</p>
+<p>Only four documents were read — the README, the human guide, the measurements
+document and the model benchmark. The evaluation harness, the task fixtures, the
+skill definition and all 113 other files were not. The claims about what the
+parsers do come from the project's own description of them and were not verified
+against code. Sample sizes are small throughout and the project says so; the
+nine-run injection result in particular rests on single-digit counts.</p>
+<p><em>Source: <code>README.md</code>, <code>human-guide.md</code>, <code>docs/measurements-2026-12.md</code> and
+<code>docs/model-benchmark.md</code> of <code>huggingface/open-defense</code>, in full, on
+2026-12-31. Repository metadata from the GitHub search API. Dated
+by the latest measurement the document records.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/out-of-scope-and-sent-anyway/">Out of scope, and the request is sent anyway: where authorization lives in an agentic pentest framework</a><span class="label">R1188 · Agent principles and patterns</span><span class="why">both read a dual-use security artifact for where its authorisation actually lives; one found a request sent despite being out of scope, the other that the control which held was the parser rather than the stated rule</span></li><li style="--c:var(--t3)"><a class="to" href="/research/trap-has-to-stay-solvable/">The trap has to stay solvable, and that is the tell</a><span class="label">R1237 · AI-built software and its verification</span><span class="why">both turn on the design of a deliberately planted trap and what the trap&#x27;s own constraints reveal about the defence being tested</span></li><li style="--c:var(--t6)"><a class="to" href="/research/four-tools-none-can-write/">Four tools, and none of them can write</a><span class="label">R1255 · Agent principles and patterns</span><span class="why">both are about a read-only default as an architectural control rather than a policy, and what the absence of a write path does and does not establish</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dataset-counted-the-negatives/">The dataset counted the negatives; the report did not</a><span class="label">R1232 · Agent principles and patterns</span><span class="why">both find the published conclusion resting on what was counted: the negatives absent from one report, and a safety rule credited in the other for an effect the measurement attributes to the interface</span></li></ul><p><a href="/research/map/#R1271">See R1271 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
