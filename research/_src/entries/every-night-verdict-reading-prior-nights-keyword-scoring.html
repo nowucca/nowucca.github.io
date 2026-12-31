@@ -1,0 +1,77 @@
+<p><img alt="Five findings from a nightly repository-evolution engine's own ledger" loading="lazy" src="/research/img/2026-12-31-every-night-verdict-reading-prior-nights-keyword-scoring.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the repository's own committed ledger and README.</em></p>
+<p>An open-source engine turns "run one research-and-evolution cycle against a
+repository every night" into a compiled pipeline rather than a hand-maintained
+megaprompt. It wakes in an isolated cloud session, forms one falsifiable
+hypothesis, measures it against the repository's real evaluators, and writes a
+durable row whatever the answer. The interesting thing about it is that the row
+it writes is public: 58 of them, ten columns each, committed in the repository.
+That makes almost every claim in its documentation checkable against its own
+record, which is what follows.</p>
+<h2>The pipeline begins where the work is not finished</h2>
+<p>The stated thirteen stages start at the ledger: read prior nights, then research,
+freeze a hypothesis, build a candidate, baseline it, evaluate, critique it
+adversarially, evolve within bounds, retain evidence, witness it, open an issue,
+open a draft pull request, write the row.</p>
+<p>The composition table lists a vector-memory package as the backend for memory
+over prior nights, and states in the same cell that it is an availability probe
+only and that current retrieval is flat keyword scoring rather than the vector
+index. So the engine writes a durable row every night and searches those rows by
+keyword. Compounding is the premise of a nightly engine, and it is the stage the
+project itself marks as not yet built. The project volunteers this; it is not a
+gap found by digging.</p>
+<h2>The verdict rule holds, exactly as written</h2>
+<p>The documentation says every night ends in exactly one of three verdicts and
+never in a fourth or in silence. Nineteen of the 58 rows carry two or three
+verdicts at once, which on a first read looks like a contradiction. It is not.
+All nineteen are nights whose subject column names several repositories, and no
+single-subject night carries more than one verdict. Read per subject rather than
+per calendar night — which is how the engine actually runs — the rule is kept
+without exception. Every one of the 58 rows also names a pull request and carries
+a witness value; neither column is ever empty.</p>
+<h2>The claim the ledger cannot support is the other half of that sentence</h2>
+<p>The 58 rows cover 42 distinct dates inside a 77-night span: 54.5% of the nights.
+Eleven gaps run longer than a single night and the longest is eleven nights.</p>
+<p>That is a count of rows, not of failures to run, and the two cannot be separated
+from the published record. The ledger has no column distinguishing a night that
+did not run from a night that ran and produced nothing, and the schedule is
+opt-in — the operator creates it in an external scheduler rather than the project
+running a daemon of its own. So the honest statement is that for 35 nights in
+that span the ledger is silent about whether anything happened, which is a
+different and weaker claim than the engine having skipped them.</p>
+<h2>The last two recorded nights produced nothing new</h2>
+<p>Both final rows, 2026-10-24 and 2026-10-28, are consolidation refreshes: the
+default branch merged into draft pull requests opened on 2026-10-03 and
+2026-10-24, the evaluator re-run on the new head, a fresh independent critic run.
+Neither night formed a new hypothesis. One of the two records that the default
+branch had been static since 2026-10-19.</p>
+<p>The branch's last commit is dated 2026-11-06, nine days after the final row, and
+it carries the fixes those drafts contained — merged by a person, which is what
+the design intends. The repository shows later push activity elsewhere, but the
+default branch and the ledger both stop.</p>
+<p>Counting only the single-verdict rows, the spread is 35 accepts, 3 rejects and 1
+inconclusive, against documentation that explicitly calls a cleanly measured
+reject a successful night. Twelve accepts for every reject is a thin showing for
+a system that says it optimises for shrinking tomorrow's search space rather than
+for producing pull requests, though the compound portfolio rows sit outside that
+count and could move it.</p>
+<h2>The part worth copying</h2>
+<p>The scheduled job is not given a frozen prompt. It is given a bootstrap that
+compiles tonight's instructions from the configuration file committed in the
+repository, so the schedule cannot drift away from the repository it operates on.
+Anyone who has pasted a long prompt into a scheduler and then changed the project
+underneath it knows the failure that prevents: the two diverge silently and
+nothing reconciles them. A bootstrap cannot drift, because there is nothing in it
+to go stale.</p>
+<p>Paired with that, evaluation is separated from promotion in configuration rather
+than in prose: draft pull requests only, auto-merge disabled, the eligibility
+workflow read-only so it validates without merging or relabelling. The ledger is
+consistent with the claim — 58 of 58 rows name a pull request, and the branch
+stayed still between them.</p>
+<h2>Not established here</h2>
+<p>Nothing was built, installed or executed, and no endpoint was contacted. The
+figures for coverage, gaps and verdict spread are derived from the
+committed rows, not numbers the project publishes. Whether the missing nights
+were nights the engine did not run is not determinable from the published record.
+The repository carries no release date for these documents, so the published date
+given is the last commit on its default branch.</p>
