@@ -1,0 +1,144 @@
+<p>ast-grep is a structural search-and-rewrite tool: it matches against the parse tree rather than the
+characters, and it can rewrite what it finds. The same project also publishes a Model Context
+Protocol server so that agents can use it. 514 stars, MIT, Python, first commit March 2025, still
+pushed daily, and described by its own README as experimental.</p>
+<p>The question worth asking of any such server is what an agent is allowed to do through it. Here the
+answer is unusually clean, and it is not the answer the command-line tool gives.</p>
+<p><img alt="Four tools, and none of them can write" loading="lazy" src="/research/img/2026-12-31-four-tools-none-can-write.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure by the author of this summary, compiled from the repository files named in its footer.</em></p>
+<h2>The whole tool surface</h2>
+<table>
+<thead>
+<tr>
+<th>tool</th>
+<th>what it reads</th>
+<th>touches disk?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dump a syntax tree</td>
+<td>a code string you pass it</td>
+<td>no</td>
+</tr>
+<tr>
+<td>test a rule against code</td>
+<td>a code string and an inline rule</td>
+<td>no</td>
+</tr>
+<tr>
+<td>search by pattern</td>
+<td>an absolute project folder</td>
+<td>read only</td>
+</tr>
+<tr>
+<td>search by rule</td>
+<td>an absolute project folder</td>
+<td>read only</td>
+</tr>
+</tbody>
+</table>
+<p>That is all four. Across the entire 18 KB of server source, the words <em>rewrite</em>, <em>update-all</em>,
+<em>modify</em> and <em>write</em> appear zero times. The command-line tool can rewrite a whole repository; the
+agent-facing server cannot do it at all.</p>
+<p>Two of the four never touch the filesystem. They take code as a string and feed it to ast-grep on
+standard input with an inline rule, which means the rule-development loop — dump the tree, write a
+rule, test it — runs entirely on text the agent already has in context.</p>
+<h2>Why omission beats a safe default</h2>
+<p>The command-line tool has a good default: a rewrite prints what it would change and writes nothing
+unless you pass a flag. That is the right design for a person.</p>
+<p>It is a weaker design for an agent, because the agent chooses the flags. A safe default is one
+argument away from an unsafe one, and nothing in the protocol prevents a model from supplying that
+argument. What this server does instead is simply not offer the capability:</p>
+<table>
+<thead>
+<tr>
+<th>the command-line tool</th>
+<th>the agent-facing server</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a rewrite prints a diff by default</td>
+<td>there is no rewrite tool</td>
+</tr>
+<tr>
+<td>one short flag applies everything</td>
+<td>nothing to flag</td>
+</tr>
+<tr>
+<td>safety is a <strong>default</strong></td>
+<td>safety is a <strong>missing capability</strong></td>
+</tr>
+</tbody>
+</table>
+<p>An absent capability cannot be configured back on by the thing you are trying to constrain. This is
+the difference between a seatbelt and not fitting the car with an ejector seat, and it is worth
+being explicit about because the two are routinely discussed as if they were the same control.</p>
+<h2>What it does not constrain</h2>
+<p>The two searching tools take an absolute project folder and pass it straight through to ast-grep.
+There is no allowlist, no configured root, no containment check and no path validation anywhere in
+the server. The read scope is therefore whatever the agent asks for, including paths outside any
+project the user had in mind.</p>
+<p>So: <strong>write is impossible, read is unbounded.</strong> Half the problem is solved well and the other half
+is not addressed. That is a defensible position for a project that calls itself experimental, and
+it is the single most important thing for anyone deciding where to run it — a read-only tool with
+no path confinement is fine on a laptop and is not fine on a machine that also holds other people's
+code.</p>
+<h2>The argument boundary is deliberate</h2>
+<p>One detail in the process-launching code is worth crediting, because it is the kind of thing that
+usually goes wrong silently. The configured executable string is split the way a shell would split
+it, so that a wrapper command can be used in place of a bare binary. The tool's own arguments are
+then kept as separate list elements and are never shell-parsed. A comment in the source explains
+exactly this reasoning, and the single case where a shell is used at all is narrowed to one
+platform and one exact command, with the packaging reason given.</p>
+<p>That is a boundary somebody thought about, documented where a maintainer will see it, and kept
+narrow.</p>
+<h2>The knowledge ships as prose, not as tools</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the server</td>
+<td>18,309 bytes</td>
+</tr>
+<tr>
+<td>its unit tests</td>
+<td>21,639 bytes, 37 test functions</td>
+</tr>
+<tr>
+<td>the agent instructions it ships</td>
+<td>12,557 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>The repository carries a rules file aimed at the agent: a prescribed working process, tips for
+writing rules, and a full reference for the rule language. The process it prescribes is test-first —
+understand the query, write a small example that should match, write a rule, <strong>test the rule against
+the example</strong>, and only then search the codebase. It even names the specific trap of relational
+rules that stop too early, and tells the agent what to set.</p>
+<p>That explains why four tools are enough. The capability surface is small because the guidance is
+large, and one of the four tools exists purely so the agent can check its own work before acting on
+a real codebase. Most MCP servers invert this: many tools, no shipped procedure, and the model left
+to infer the workflow.</p>
+<h2>A review checklist</h2>
+<ol>
+<li><strong>When exposing an existing tool to agents, enumerate its capabilities and ship the read half
+   first.</strong> Omission is a stronger control than a safe default, because a default is an argument and
+   the agent writes the arguments.</li>
+<li><strong>State which half you did not constrain.</strong> "Cannot write, can read anywhere" is a complete
+   description and lets a reader decide where it is safe to run. Silence on the second half reads as
+   a claim that there is nothing to say.</li>
+<li><strong>Check how the process is launched.</strong> Whether a tool's arguments can reach a shell is the
+   difference between a wrapper feature and an injection surface, and the answer is usually three
+   lines of source.</li>
+<li><strong>Count the shipped prompt against the shipped code.</strong> A small tool surface with a large written
+   procedure is a deliberate design, not an incomplete one.</li>
+<li><strong>Look for a verification tool in the surface.</strong> A server that gives the agent a way to test its
+   own artefact before applying it is doing something most do not.</li>
+</ol>
