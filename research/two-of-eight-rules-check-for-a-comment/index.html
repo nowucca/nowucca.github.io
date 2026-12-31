@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two of the eight rules check for a comment · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1254 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>Two of the eight rules check for a comment</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-30</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://github.com/ast-grep/ast-grep" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">static-analysis</span><span class="tag">linting</span><span class="tag">code-review</span><span class="tag">open-source</span><span class="tag">docs-as-code</span></div>
+</header>
+<article class="article"><p>ast-grep is a structural search-and-replace tool: you write a pattern that looks like the code you
+are hunting for, it matches against the parse tree rather than the characters, and it can rewrite
+what it finds. 17,282 stars, MIT, written in Rust on top of tree-sitter, first commit July 2022,
+still pushed daily. The usual pitch is that it is a find-and-replace that cannot be fooled by a
+comment or a line break, and that is accurate as far as it goes.</p>
+<p>The more interesting question is what the projects that actually depend on it use it <em>for</em>. Two
+large ones do, their configurations are public, and the answer is not search-and-replace at all.</p>
+<p><img alt="Two of the eight rules check for a comment" loading="lazy" src="/research/img/2026-12-31-two-of-eight-rules-check-for-a-comment.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure by the author of this summary, compiled from the sources named in its footer.</em></p>
+<h2>"Two big projects use it" is true, and the two uses are nothing alike</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>rules</th>
+<th>rule tests</th>
+<th>snapshots</th>
+<th>scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a JavaScript framework</td>
+<td>8</td>
+<td>8</td>
+<td>9</td>
+<td>repository-wide, two languages</td>
+</tr>
+<tr>
+<td>a workflow engine</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+<td>one subdirectory, one pre-commit hook</td>
+</tr>
+</tbody>
+</table></div>
+<p>The workflow engine has exactly one rule. Its configuration file says plainly what it is for:
+stopping one HTTP client library from being reintroduced into provider packages that no longer use
+it. That is a completely reasonable use, and it is also not evidence that the tool scales to
+anything.</p>
+<p>The framework is a different story. Eight rules, every one of them with a test file, and more
+snapshot files than there are rules. Custom static analysis is being maintained the way production
+code is maintained, which is rarer than it should be — most projects' bespoke lint rules are a
+regex in a shell script with no test at all.</p>
+<h2>What the eight rules actually enforce</h2>
+<p>Mostly codebase-specific correctness, not style. Paraphrased from the rule files:</p>
+<ul>
+<li>calling a cache-cell constructor inside an async closure, which makes cell ordering
+  non-deterministic;</li>
+<li>gating a module <code>require</code> on a window check, which pulls the server branch into the browser
+  bundle (the note on the rule explains the correct split and points at the script that automates
+  it);</li>
+<li>a verbose error-wrapping idiom where a more concise macro is the house style;</li>
+<li>a variable name too generic to be traceable through the build graph;</li>
+<li>and the window-check rule again, duplicated for a second file extension.</li>
+</ul>
+<p>None of these is something a general-purpose linter could know. They are written as patterns that
+look like the code they match, combined with structural conditions — match only <em>inside</em> a
+particular node kind, only when it <em>follows</em> something, only when <em>not</em> inside something else — and
+in one case with a plain regular expression used alongside the AST conditions, which is a pragmatic
+touch worth noticing in a tool whose pitch is that regular expressions are the problem.</p>
+<h2>Two of the rules forbid nothing</h2>
+<p>This is the part worth stealing.</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>the dangerous call</th>
+<th>what the rule demands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reading a directory</td>
+<td>a preceding line comment tagged <code>DETERMINISM</code></td>
+</tr>
+<tr>
+<td>awaiting an untracked read</td>
+<td>a preceding line comment tagged <code>INVALIDATION</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Neither rule bans the operation. Directory reads are necessary; untracked reads are necessary. What
+the rule requires is that the call site carry an explanation, in a fixed prefix, immediately above
+it. The rule is careful about this: it walks back over consecutive comment lines looking for the
+tagged one, so an unrelated comment sitting above the call cannot satisfy it.</p>
+<p><strong>This is a reviewer's question compiled into a lint rule.</strong> Somebody on that team kept having to
+ask "are you sure the entry order doesn't matter here?", and instead of writing it in a style guide
+that nobody reads, or banning the call and forcing a workaround, they made the answer mandatory,
+machine-checked, uniform in wording and therefore greppable. You can now find every
+determinism-sensitive directory read in the codebase, with its justification, in one command.</p>
+<p>The pattern generalises past this tool and past these two primitives. Any codebase has two or three
+operations that are fine when you have thought about them and dangerous when you have not —
+unbounded queries, raw SQL, time reads, floating-point comparisons, retries without idempotency,
+cache invalidation. The usual responses are a wiki page (ignored), a ban (routed around), or a
+review convention (depends on who reviews). A tagged-comment requirement is cheap, enforced at the
+only moment that matters, and leaves a searchable trail of reasoning.</p>
+<h2>The tool's real limits are documented by its users</h2>
+<p>Three limitations, and all three were found in comments that <em>users</em> wrote in their own
+configuration files rather than anywhere in the project's README:</p>
+<ol>
+<li><strong>Rules are single-language.</strong> A rule written for one file extension needs a hand-maintained twin
+   for its sibling extension, and the comment on the rule says to keep the two bodies in sync. That
+   is a duplication the tool cannot help with, and it is why the framework's eight rules are really
+   seven ideas.</li>
+<li><strong>No type resolution.</strong> Receiver types cannot be resolved, so a method name matches on unrelated
+   types at the call site. One rule carries a comment stating this as the reason for its
+   particular shape. Anything needing to know <em>what</em> a value is, rather than how it is written, is
+   out of scope.</li>
+<li><strong>Config discovery walks up from the working directory</strong> and can be shadowed by a configuration
+   file added higher up later. The workflow engine pins an explicit config path in its pre-commit
+   hook and says in a comment that this is to stop a future root config from taking over.</li>
+</ol>
+<p>None of this makes the tool worse than advertised. It makes the advertisement incomplete, and the
+gap matters because these are exactly the three things you discover in week two of adopting it.</p>
+<h2>The safe default is real</h2>
+<p>A rewrite prints what it would change and writes nothing. A separate short flag is documented as
+applying all rewrites without confirmation, and another opens an interactive accept-or-skip session.
+So the destructive behaviour is the opt-in.</p>
+<p>That ordering is worth checking in any rewriting tool, and it matters more now than it used to: when
+an agent rather than a person is invoking the command, "prints a diff by default" is the difference
+between a reviewable proposal and a repository-wide change nobody saw. The project also publishes a
+server exposing the tool over a protocol agents speak, so this is not hypothetical.</p>
+<h2>A review checklist</h2>
+<ol>
+<li><strong>When adoption is cited as evidence, count the rules, not the logos.</strong> One rule in one
+   subdirectory and eight tested rules across a repository support very different claims.</li>
+<li><strong>Ask whether the custom rules have tests.</strong> A static-analysis rule with no test is a regex you
+   have not debugged. Eight rules, eight tests and nine snapshots is what the mature version looks
+   like.</li>
+<li><strong>Look for the require-an-explanation rule, and if there isn't one, consider writing it.</strong> Pick
+   the two operations in your codebase that are fine when considered and dangerous when not, and
+   require a tagged comment rather than a prohibition.</li>
+<li><strong>Check what the matcher cannot see.</strong> No type information and one language per rule are hard
+   boundaries that decide whether a given check is expressible at all.</li>
+<li><strong>Check which direction the destructive flag points</strong> before letting anything automated run a
+   rewriting tool over a repository.</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t4)"><a class="to" href="/research/trail-code-team-decisions-in-repo/">Trail-code: team decisions as files in the repo, checked before every commit</a><span class="label">R199 · Knowledge for agents</span><span class="why">team decisions written as files and checked before every commit, against a lint rule that demands a tagged justification at the dangerous call site, the same move at a finer grain</span></li><li style="--c:var(--t4)"><a class="to" href="/research/diffing-entities-instead-of-lines/">Diffing entities instead of lines, and the number the tool does not publish</a><span class="label">R664 · Knowledge for agents</span><span class="why">the same author on structural rather than textual diffing, with the structural matcher turned into a project-invariant gate in one and a search in the other</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-flat-line-count-was-a-gate/">The flat line count was a gate, not a surprise</a><span class="label">R1251 · AI-built software and its verification</span><span class="why">a temporary skill that interrupts whenever a fix accretes a special case, against a permanent rule that interrupts whenever a dangerous call lacks an explanation</span></li><li style="--c:var(--t6)"><a class="to" href="/research/harness-engineering-eleven-coding-agents/">Harness engineering: a source-code study of eleven coding agents</a><span class="label">R054 · Agent principles and patterns</span><span class="why">eleven harnesses reaching for ripgrep and tree-sitter rather than embeddings, and a tool that is what the next rung of that stack looks like</span></li></ul><p><a href="/research/map/#R1254">See R1254 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
