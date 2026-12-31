@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The guard was removed by a refactor saving CPU · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1257 · Infrastructure for agents at scale › Production incidents and cascading failure</span>
+  <h1>The guard was removed by a refactor saving CPU</h1>
+  <div class="entry-meta"><span></span><span>Published 2019-07-12</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">incident-response</span><span class="tag">testing</span><span class="tag">performance</span><span class="tag">deployment</span><span class="tag">observability</span><span class="tag">claim-checking</span></div>
+</header>
+<article class="article"><p><img alt="Five things a 2019 edge-network post-mortem says that the one-line version of the story leaves out: a deleted CPU protection, a dry-run mode that still executes, a staged rollout bypassed by policy, tests that measured outcomes and not cost, and a circular dependency in the recovery path" loading="lazy" src="/research/img/2026-12-31-guard-removed-by-refactor-saving-cpu.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built from the post-mortem's own text.</em></p>
+<p>The one-line version of this incident is one of the best-travelled stories in web operations. A
+regular expression with two unbounded wildcards before a literal backtracked catastrophically on
+input that nearly matched; CPU across the fleet spiked to nearly 100%; the network served errors
+for 27 minutes; and the test suite had checked whether the rule matched the right things but never
+how long it took.</p>
+<p>All of that is accurate. The post-mortem itself refuses the framing. It says the real story is more
+complex than the regex, warns that a single satisfying root cause "may obscure the reality", and
+lists eleven converging causes. Five of them survive the retelling badly and are worth copying out,
+because every one of them is a decision a competent team made for a good reason.</p>
+<h2>The protection existed and had been deleted</h2>
+<p>Weeks before the outage, a refactor removed by mistake a protection against excessive CPU use by a
+regular expression. <strong>The stated purpose of that refactor was to make the same component use less
+CPU.</strong> The guard against a resource failure was deleted by the optimisation aimed at the same
+resource — the one change most likely to be reviewed for correctness against the thing it touched,
+and least likely to be reviewed for what it removed.</p>
+<p>It is the first item on the remediation list and the only one marked done when the post was
+written. The post-mortem does not name the protection, so what it measured and where it sat are not
+established here.</p>
+<h2>The change <em>was</em> deployed in a dry-run mode, and the dry-run mode still ran it</h2>
+<p>This is the detail most readers get backwards. The rule went out in simulate mode: real traffic
+passes through it and nothing is blocked. The page states the consequence plainly — in simulate
+mode the rules still have to execute.</p>
+<p>So the safe mode was safe against the wrong thing. It bounded the blast radius of a false
+positive, which is what a filtering rule is normally feared for, and did nothing about the cost of
+evaluation, which is what actually failed. <strong>A dry run is only inert if it has no path to the
+resource at risk.</strong> A shadow mode that writes nothing but still queries, a canary that discards its
+output but still calls the API, a log-only policy engine that still evaluates: each is inert along
+one axis and fully live along another, and the axis nobody named is the one that breaks.</p>
+<h2>The staged rollout was not skipped — it was bypassed by written policy</h2>
+<p>The normal deployment path runs through three successive stages and can take hours or days. The
+standard operating procedure for this component explicitly permits a global push, because the
+component exists to respond to active threats quickly. The timeline is short and entirely
+automated: merge at 13:31, build and tests at 13:37, automatic deployment beginning at 13:42, and
+the change global within seconds of that.</p>
+<p>Cause five on the post-mortem's own list names it: the procedure allowed a non-emergency change
+down the emergency path. <strong>The trade of staging for speed was made correctly, once, in advance —
+and then applied to everything that component shipped.</strong> A standing exception for urgent changes
+becomes the default route unless something at deploy time asks whether this particular change is
+urgent, and nothing did.</p>
+<h2>The tests measured outcomes, and the incidental signal was absent too</h2>
+<p>The suite had unit tests and request-level tests for blocked and allowed cases. It had no way of
+identifying excessive CPU consumption and did not test for runaway CPU use at all.</p>
+<p>The sharper half is the next sentence: <strong>no increase in test-suite run time was observed with the
+rule that would go on to exhaust the CPU.</strong> The accidental alarm that teams quietly rely on — the
+suite getting slower — did not fire. The inputs a correctness suite uses are short and mostly
+match, and catastrophic backtracking needs long input that nearly matches. A suite fast enough to
+run on every commit is, by construction, too fast to notice this class of defect.</p>
+<p>Remediation three adds performance profiling for all rules, with a date attached. Remediation two
+is a manual inspection of all 3,868 managed rules for the same flaw — which is the real blast
+radius here. The instance took down the network for 27 minutes; the class was 3,868 rules wide.</p>
+<h2>Recovery was delayed by a circular dependency in the access path</h2>
+<p>The fix was understood within minutes: disable the component globally. It was proposed at 14:02 and
+executed at 14:07. What sat between those two timestamps was the company's own access service being
+down, so engineers could not authenticate to the internal control panel — and some had lost their
+credentials entirely to a security feature that disables them when the panel is not used often.</p>
+<p>Two lessons, and the second is the less obvious one. <strong>A break-glass path that depends on the
+system being broken is not a break-glass path.</strong> And <strong>a control that expires unused access removes
+it from exactly the people who only need it in an emergency</strong> — the policy is correct on average
+and inverted in the only case it matters.</p>
+<h2>Review checklist</h2>
+<ol>
+<li>For every safeguard a refactor touches, ask what it <em>removed</em>, not only what it changed. A
+   performance refactor is the most likely place for a performance guard to disappear.</li>
+<li>Name the axis your dry-run mode is inert along, and the axes it is not. If it still executes,
+   still queries or still allocates, say so where people will read it.</li>
+<li>Check whether your emergency deployment path is reachable by non-emergency changes, and whether
+   anything at deploy time distinguishes the two.</li>
+<li>Add one test per untrusted-input pattern using long input that <em>nearly</em> matches, with a time
+   limit. The matching case is fast by construction and proves nothing.</li>
+<li>Do not rely on test-suite duration as an implicit performance alarm; measure cost per rule
+   explicitly, or accept that you have no signal.</li>
+<li>Count the class, not the instance: when one artifact of a kind fails, ask how many of that kind
+   exist and whether they were ever checked.</li>
+<li>Walk the recovery path assuming the primary system is down, including authentication, the issue
+   tracker and the build system — and check whether any access-expiry policy has quietly revoked
+   the credentials of the people who would walk it.</li>
+</ol>
+<h2>What is not established here</h2>
+<p>About 80% of the article was available verbatim; the remainder of its appendix was not, and is
+neither quoted nor relied on. The specific step count that travels
+with this story on social media does not appear in the verbatim text, so it is not repeated as
+a fact here. No percentage of affected requests and no revenue figure appears anywhere in the verbatim
+text. The remediation list names a switch to a regex engine with run-time guarantees, naming two by
+name, with a target date.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/policy-replay-ab-detection-receipt/">Blue-team policy replay: A/B a detection change over one event log, with a tamper-evident receipt</a><span class="label">R322 · Agent principles and patterns</span><span class="why">the exact inverse on dry runs: in one a simulate tier had no path to a real system or the network, while in the other a simulate mode still executed the rule and the cost was the failure</span></li><li style="--c:var(--t8)"><a class="to" href="/research/ten-production-writeups-check-two/">Ten production write-ups, and what happens when you check two</a><span class="label">R404 · AI education</span><span class="why">both check a widely-repeated production story against its own primary and find the retold version accurate but missing the causes that transfer</span></li><li style="--c:var(--t3)"><a class="to" href="/research/invariant-gated-chart-is-a-png/">The invariant is gated hard; the chart is a PNG</a><span class="label">R1246 · AI-built software and its verification</span><span class="why">both separate a deterministic invariant from a timing measurement, and in one the absent cost gate is the one that mattered while the correctness gate passed</span></li><li style="--c:var(--t2)"><a class="to" href="/research/better-median-forty-seven-unusable-languages/">A better median, and forty-seven unusable languages</a><span class="label">R1256 · Infrastructure for agents at scale</span><span class="why">both find the short version of a document omitting what the full document actually establishes</span></li></ul><p><a href="/research/map/#R1257">See R1257 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
