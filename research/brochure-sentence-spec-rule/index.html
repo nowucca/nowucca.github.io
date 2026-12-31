@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The brochure has the sentence; the spec has the rule · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1253 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>The brochure has the sentence; the spec has the rule</h1>
+  <div class="entry-meta"><span></span><span>Published 1996</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="http://www.datarover.com/Telescript/Whitepapers/wp1/whitepaper-1.html" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-permissions</span><span class="tag">capability-security</span><span class="tag">agent-identity</span><span class="tag">history</span><span class="tag">provenance</span></div>
+</header>
+<article class="article"><p>A 1990s mobile-agent platform keeps being invoked in current discussion of agent safety: the design,
+the argument goes, gave agents budgets and limits they could not escape, and the field has since
+forgotten how to do that. The platform is Telescript, and the claim is interesting enough to be worth
+checking against what is actually on the public record.</p>
+<p>Four documents about it are publicly available. They do not say the same thing, and the difference is the
+finding.</p>
+<p><img alt="The brochure has the sentence; the spec has the rule" loading="lazy" src="/research/img/2026-12-31-brochure-sentence-spec-rule.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure by the author of this summary, compiled from the four documents named in its footer.</em></p>
+<h2>Three of the four trace to the vendor</h2>
+<p>The documents are the company's own 1996 whitepaper; an extract from a 1995 academic survey, which
+cites a 1994 paper by the platform's own authors; a 2021 blog retelling, much of whose text on
+permits and the runtime tracks the 1996 whitepaper closely; and an analysis of mobile-agent privilege
+management published by a standards body, which is the only one of the four written independently and
+which cites the platform's own language reference of October 1995.</p>
+<p>So the account circulating today is, in substance, the one the company wrote about itself while it
+was still selling the product. That is not a scandal — vendor documentation is often the best
+technical writing a system ever gets — but it changes what the citation establishes. It establishes
+an intention, not a result.</p>
+<h2>The sentence travelled; the model did not</h2>
+<p>The 1996 whitepaper carries the line everyone remembers. On exceeding a quantitative limit, it says,
+"the engine destroys the agent unceremoniously. No grace period is extended." It is a good sentence.
+It is also almost the whole of what the popular retelling carries: three metered limits (a maximum
+lifetime in seconds, a maximum size, and a spend allowance), and the rule that a destination region
+may take capabilities away from a visiting agent but may not add any.</p>
+<p>The independent analysis, reading the language reference, describes something considerably more
+precise: seven separate boolean rights — to travel, to send, to create, to restart, to charge, to
+grant and to deny — alongside non-boolean attributes for age, accumulated charges, size,
+authenticity and priority. And it states the composition rule plainly: an agent's effective
+privileges are the intersection of the permit it carries with the regional and local permits in
+force where it is running.</p>
+<p><strong>The memorable line and the precise model are in different documents, and only one of them
+travels.</strong> A reader of the popular account comes away with the mood of the design and none of its
+mechanism — which is a problem, because the mechanism is the part that transfers.</p>
+<h2>The claim under test is subtly the wrong guarantee</h2>
+<p>The claim being repeated is that the agents could act out on the network but only within limits they
+could not override. Across all four documents, a statement that <em>an agent cannot raise its own
+permit</em> does not appear. What does appear is that a region an agent travels to can strip
+capabilities it was given at birth and cannot add any, and that effective rights are an
+intersection.</p>
+<p>Those are different guarantees, and the difference matters:</p>
+<ul>
+<li>The documented one constrains the <strong>host</strong>. A machine an agent visits cannot promote its guest.</li>
+<li>The claimed one constrains the <strong>guest</strong>. An agent cannot promote itself.</li>
+</ul>
+<p>The architecture very likely enforced both; a capability system with a grant right and a deny right
+has clearly thought about this. But the available record documents only the first, and it is the
+second that a present-day agent deployment actually needs — the whole anxiety about tool permissions
+is about the guest, not the host. Repeating the claim without the distinction imports the comfort of
+a solved problem without the part that solves it.</p>
+<h2>Three things worth copying, all of them in the spec</h2>
+<p><strong>A spend cap per agent.</strong> The allowance is denominated in an abstract unit of the platform's own,
+with — the whitepaper is candid about this — an exchange rate to real money established in practice.
+A per-agent budget enforced by the runtime, in 1996.</p>
+<p><strong>A grant right and a deny right, held separately, plus a charge right.</strong> Delegating capability was a
+first-class, separately revocable permission rather than an implicit consequence of possessing a
+credential. Most current agent frameworks have no equivalent: an agent that can call a tool can
+usually hand that ability to a sub-agent without anything being checked.</p>
+<p><strong>No anonymity, by construction.</strong> Identity is bound to the process, verified when it crosses a
+boundary, and — the sources state — can be neither withheld nor falsified. The contrast with a single
+API key shared by every agent in a deployment is not flattering to the present.</p>
+<h2>What none of the four contains</h2>
+<p>A limitations section. A post-mortem. Any account of why a platform with this design did not end up
+defining the field. The 1996 paper lists launch partners and planned products; the 2021 retelling
+lists licensing deals; neither reports an outcome. The independent analysis names no defect.</p>
+<p>That absence is scoped to these four documents and is not a claim that no such account exists — the
+language reference itself and a 1996 conference paper on the platform's security were not available.
+But it is the condition under which the citation is currently being made. A design is being held up
+as the engineering discipline the field has mislaid, on the strength of its stated intentions, with
+no published record of how those intentions fared in operation.</p>
+<h2>A review checklist</h2>
+<ol>
+<li><strong>When a historical design is invoked as precedent, identify which document the invocation is
+   quoting.</strong> If it is the vendor's own, you have an intention. Intentions are worth reading; they
+   are not evidence that the thing worked.</li>
+<li><strong>Separate "the host cannot escalate the guest" from "the guest cannot escalate itself."</strong>
+   Permission designs need both, state the first more often, and are usually cited for the second.</li>
+<li><strong>Look for the composition rule.</strong> Any system with layered permissions has one, and whether it is
+   an intersection, a union or a last-writer-wins decides most of its security properties. It is
+   rarely in the summary.</li>
+<li><strong>Ask what the metered unit buys.</strong> A budget is only a control if exceeding it does something, and
+   if the thing it meters is the thing that costs.</li>
+<li><strong>Treat the absence of a post-mortem as information.</strong> A thirty-year-old design with no published
+   account of its failure modes is being recommended on its architecture diagram.</li>
+</ol>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/a-gateway-holding-the-keys/">A prompt instruction is a request; a gateway holding the keys is a control</a><span class="label">R849 · Agent principles and patterns</span><span class="why">a prompt instruction is a request and a gateway holding the keys is a control, the same distinction a 1995 capability model drew with separate grant and deny rights</span></li><li style="--c:var(--t1)"><a class="to" href="/research/sandbox-protects-operator/">The sandbox protects the operator, not the target</a><span class="label">R1201 · AI infrastructure to use and watch</span><span class="why">a sandbox that protects the operator rather than the target, against a permit model that constrains the host rather than the guest</span></li><li style="--c:var(--t2)"><a class="to" href="/research/controls-outside-the-agent/">Microsoft&#x27;s agent platform: four layers where the control sits outside the agent</a><span class="label">R874 · Infrastructure for agents at scale</span><span class="why">four layers where the control sits outside the agent, against an intersection of agent, region and place permits</span></li><li style="--c:var(--t6)"><a class="to" href="/research/861-injected-attacks-none-escalated/">861 injected attacks, none escalated: METR&#x27;s assessment of Anthropic&#x27;s internal agent controls</a><span class="label">R1077 · Agent principles and patterns</span><span class="why">a measured escalation assessment of a live agent system, against a historical one cited on its stated intentions with no post-mortem</span></li></ul><p><a href="/research/map/#R1253">See R1253 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
