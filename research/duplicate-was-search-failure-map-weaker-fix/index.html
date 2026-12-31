@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The duplicate was a search failure, and the map was the weaker fix · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1269 · Agent principles and patterns › Evaluation data for agents</span>
+  <h1>The duplicate was a search failure, and the map was the weaker fix</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-23</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://github.com/dimhold/helper-reuse" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">coding-agents</span><span class="tag">code-reuse</span><span class="tag">controlled-experiment</span><span class="tag">agent-instructions</span><span class="tag">test-oracles</span><span class="tag">measurement</span></div>
+</header>
+<article class="article"><p><img alt="Five findings from a controlled study of helper reuse by a coding agent" loading="lazy" src="/research/img/2026-12-31-duplicate-was-search-failure-map-weaker-fix.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure made from the artifact's own README.md and FINDINGS.md. No third-party image is reproduced.</em></p>
+<p>A small, self-contained study asks a narrow question and answers it properly:
+when a repository already contains a helper with a project-specific rule in it —
+a duration format, a rounding rule for money, a way to normalise identifiers —
+does a coding agent call that helper, or write a second copy? The answer matters
+because the second copy usually passes the tests, and the next change to the rule
+updates only one of them.</p>
+<p>The artifact is <code>dimhold/helper-reuse</code>: 7,140 one-turn sessions across four tiers
+of one model family, on small synthetic Python repositories, with the criteria
+fixed before the first model call and the whole analysis reproduced byte for byte
+by its own review. It is MIT-licensed, carries a DOI and is archived in Software
+Heritage. It had zero stars.</p>
+<h2>A. Distance, not naming, not documentation</h2>
+<p>With the helper in the file the task names, <strong>every model called it in 99% or
+more of sessions</strong> — whatever the helper was called, whether or not it had a
+docstring, and whether the repository held ten files or three hundred with
+decoys.</p>
+<p>Move the same helper one module away, with nothing pointing at it, and <strong>reuse
+falls by 96 points</strong> (95% interval 93 to 99). For the two smaller tiers it falls
+to zero: they never once called it. The two largest managed 3% to 12%. The task
+text is identical in both arms and never names the helper. Nothing about the
+helper changed; only how far away it was.</p>
+<h2>B. The agents that duplicated had not found the helper</h2>
+<p>This is the finding the surrounding discussion generally does not carry, and it
+changes what you would do about the problem.</p>
+<p>Of the <strong>463 sessions</strong> that showed no reuse at the sibling and deep module
+positions, <strong>not one had the helper in a tool output at any point</strong>, and <strong>only
+three of them searched before the first edit</strong>. Of the nineteen sessions that did
+search, sixteen reused it. So the duplicate is not an agent looking at an existing
+function and deciding to write its own; it is an agent that never saw the function.</p>
+<p>And the tests cannot tell you. In most tasks the text stated the whole rule, so a
+correct independent implementation passes — which it did in <strong>467 of 469</strong>
+non-reuse sessions. A green suite is entirely consistent with the project now
+holding two copies of one rule.</p>
+<h2>C. The cheap instruction beats the rich one, and the rich one is uneven</h2>
+<p>Two interventions were compared, both placed in the repository's agent-instructions
+file, with the helper in a sibling module.</p>
+<p>A <strong>full signature map</strong> — the existing functions, what each takes and returns —
+gave 78% reuse overall. That average hides the shape: 18% on the smallest tier,
+95% on the next, 100% on the two largest.</p>
+<p><strong>One line asking the agent to search the repository for existing functions and
+call them</strong> gave about 100% for all four tiers — <strong>21 points better</strong> (interval 17
+to 26). In the exploratory stage the same line held between 0.99 and 1.0 in every
+cell, including the deep module and the large repository with decoys.</p>
+<p>With the map instead, the costs accumulate: at the deep module, the large
+repository with decoys took off a further 23 points (16 to 30). A removed
+docstring cost 10 points (5 to 15) and the large repository 6 (3 to 10), both only
+on the two smaller tiers. An opaque name cost nothing measurable. No decoy was
+ever called.</p>
+<p>The practical reading is the inversion: telling the agent <em>what exists</em> is the
+intervention that degrades with distance, repository size and model tier, while
+telling it <em>to go and look</em> is the one that holds.</p>
+<h2>D. The project marks its own soft spots</h2>
+<p>It separates what it found from what it knows, in its own "what we do not know"
+section.</p>
+<p>Whether the effective line works because it asks for a search or because it asks
+to call what is found — the two halves were never tested apart. And the retrieval
+account has a crack the project points at itself: when the instructions named the
+rule outright, reuse was 100% <strong>while only 68% of sessions read the helper's file</strong>.
+If duplication were purely a matter of not finding the helper, that should not
+happen. The project reports it as an association and leaves it open.</p>
+<p>Scope is stated up front rather than inferred: one turn, generated repositories,
+a helper with no existing call sites, no longer tasks, and no agents outside the
+one family tested. The task always names the file to edit.</p>
+<h2>E. What makes the numbers worth reading</h2>
+<p>Each of the twenty task families carries a helper whose rule has a seeded detail
+that is not common knowledge, so the tasks cannot be in training data. Reuse is
+judged by running code rather than by inspection: a mutant of the helper flips the
+hidden tests only if the agent's code actually calls it, validated on 3,355 planted
+cases with zero failures, with a call-graph check and a behavioural comparison on
+200 generated inputs as agreement checks. Intervals are bootstrapped over the
+twenty families as clusters. A repeat on new seeds a day later, on a newer release
+of the tool, reproduced the baseline, the deep module and the line to within one
+point.</p>
+<p>It also publishes a list of nine findings it explicitly does <strong>not</strong> claim as new,
+including several that circulate widely without attribution: that agent output
+contains more duplication, that reuse decays over a multi-turn task, that an
+interface map beats full source, that tests do not notice. Declining priority on
+your own most quotable results is rare enough to be worth naming.</p>
+<h2>Not established here</h2>
+<p>The paper, the claims ledger, the preregistered criteria, the search log, the
+review files and the result JSON were not read; everything above comes from the
+two summary documents in the repository. Nothing was cloned, built, installed or
+executed, and no model was run. The study's own scope limits stand as stated: no
+real repository, no multi-turn task, one model family.</p>
+<p>The vendor and the tier names are omitted deliberately, and no finding above
+needs the naming.</p>
+<p><em>Source: <code>README.md</code> and <code>FINDINGS.md</code> of <code>dimhold/helper-reuse</code>, in full, on
+2026-12-31. Repository metadata from the GitHub search API. Published 2026-12-23,
+the date the repository's own log records it being made public; version 1.0.0 was
+archived with a DOI the following day.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t4)"><a class="to" href="/research/codebase-is-the-instruction-unless-written-down/">The codebase is the instruction, unless you write one down</a><span class="label">R402 · Knowledge for agents</span><span class="why">both measure what an agent does with a convention the repository already holds; one finds the codebase is only the instruction until someone writes it down, the other that the written instruction works best when it says to look rather than what exists</span></li><li style="--c:var(--t3)"><a class="to" href="/research/the-flat-line-count-was-a-gate/">The flat line count was a gate, not a surprise</a><span class="label">R1251 · AI-built software and its verification</span><span class="why">one campaign made every accretion of a special case an interruption that had to be argued for; the other measures the upstream failure, where the second copy is written because the first was never seen</span></li><li style="--c:var(--t1)"><a class="to" href="/research/parallelism-property-of-the-test/">Parallelism was a property of the test, not the fleet</a><span class="label">R1239 · Agent architecture</span><span class="why">both find the headline property belongs to the measurement rather than the system: parallelism to the test in one, and in the other a green suite that cannot distinguish reuse from a duplicate</span></li><li style="--c:var(--t6)"><a class="to" href="/research/dataset-counted-the-negatives/">The dataset counted the negatives; the report did not</a><span class="label">R1232 · Agent principles and patterns</span><span class="why">both turn on what a report does not count — the negatives absent from one, and the duplicate a passing test suite never registers</span></li></ul><p><a href="/research/map/#R1269">See R1269 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
