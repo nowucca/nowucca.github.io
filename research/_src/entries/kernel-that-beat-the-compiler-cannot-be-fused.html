@@ -1,0 +1,80 @@
+<p><img alt="Six findings from a GPU training-performance talk, read against its own arithmetic" loading="lazy" src="/research/img/2026-12-31-kernel-beat-compiler-cannot-be-fused.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the talk's own stated numbers. No image was taken from the source.</em></p>
+<p>A forty-eight-minute engineering talk, <em>Making GPUs Actually Fast: A Deep Dive into Training
+Performance</em> by Corwin de Zahr and Sylvain Gugger of Jane Street, works through one unremarkable
+task — a researcher wants the mean of every gradient in a model — and ends with a hand-written CUDA
+kernel that is roughly 667 times faster than the loop it replaces. The interesting part is not the
+number. It is that the compiler made the problem worse before the kernel made it better, and that
+the kernel's win is paid for in the compiler's currency.</p>
+<h2>The shape of the problem</h2>
+<p>The loop is a Python <code>for</code> over what the talk calls thousands of tensors, summing each one. Every
+sum is a separate kernel launch, and the talk gives both halves of that cost: the CPU needs about
+five microseconds to enqueue a kernel that the GPU then executes in under a microsecond. The
+submission is five or more times the work. Aggregated over the loop, the GPU sits idle for about
+twenty milliseconds waiting to be fed.</p>
+<p>Earlier in the same talk the launch cost is given as a range — five to ten microseconds — after a
+live correction from milliseconds. That matters for anyone quoting it: the figure that travels in
+secondary accounts is the bottom of a stated range, not a measurement.</p>
+<h2>The compiler did not merely fail to help</h2>
+<p>PyTorch's compiler fuses kernels, and the talk says so plainly and first. Applied to this loop it
+came out <strong>"a bit worse"</strong> than the uncompiled version. The reason given is structural rather than
+incidental: the loop is sequential and there is nothing to fuse, so the tracing and dispatch the
+compiler adds are pure overhead on top of the launches it could not eliminate.</p>
+<p>This is worth separating from the usual framing. A compiler that cannot recognise your pattern does
+not leave you where you started; it charges you for looking. Any decision to adopt an automatic
+optimiser should be tested on the shape you actually have, with the uncompiled version as the
+control, and should expect a negative result to be possible rather than merely a null one.</p>
+<h2>The kernel, and how it maps onto the hardware</h2>
+<p>The replacement assigns one thread block per tensor, and therefore one tensor per streaming
+multiprocessor — an H100, the talk notes, has 132 of them. Each block requests 1,024 threads, which
+is 32 warps of 32. Each thread computes partial sums; within a warp the 32 threads execute in lock
+step and combine through registers; shared memory then holds only the 32 per-warp partials; and a
+single final warp reduce handles exactly 32 values, which is exactly one warp.</p>
+<p>That structure reads as elegance and is really arithmetic. The talk gives the bandwidths it is
+written against — roughly 3 TB/s global, 7 TB/s L2, 26 TB/s shared — so each stage of the reduction
+is pushed into the fastest tier that can still hold its working set, and the shared-memory footprint
+is reduced to the smallest number that keeps the final step inside one warp.</p>
+<p>The result is about thirty microseconds against about twenty milliseconds. The effort is stated too,
+which is rare enough to note: a week to write for a newcomer, an afternoon for an experienced GPU
+programmer.</p>
+<h2>The ratio the talk states is not the ratio its numbers give</h2>
+<p>The talk describes the result as almost a thousand times faster. Its own two figures — twenty
+milliseconds and thirty microseconds — give <strong>667</strong>. The stated ratio overstates the measured one by
+about half again, and nothing outside the talk is needed to see it.</p>
+<p>This is not a reason to discount the work. 667x is still the largest single-optimisation figure in
+the talk and the arithmetic is otherwise sound throughout. It is a reason to divide before quoting.
+A round number spoken on stage is the one that survives into every secondary account, and here the
+precise number was available in the same breath.</p>
+<h2>What the win costs</h2>
+<p>A custom kernel has to be registered as a custom operator, and the talk states that the compiler
+cannot then fuse it with the kernels around it. So the region you hand-optimise is the region you
+opt out of automatic optimisation — a boundary, not a free addition. In a codebase where most
+regions are fusable and one is not, each hand-written kernel removes its neighbourhood from the
+optimiser's reach, and the accounting has to be done at the seam rather than at the kernel.</p>
+<p>The talk is candid about two further limits of its own material. Synchronisation, it says, is not
+always bad, which undercuts the simplest reading of the rest of the advice. And making the NaN check
+asynchronous — one of the other optimisations shown — changes the program's behaviour and does extra
+work in order to do so.</p>
+<h2>What is not established</h2>
+<ul>
+<li>How many tensors the loop runs over. The talk gives only that word, so the 667x holds at an
+  unstated N — and because the scheme places one block per tensor against 132 SMs, the kernel
+  necessarily runs in waves whose count is unknown.</li>
+<li>Any timing for the other optimisations demonstrated: keeping metric accumulation on the GPU,
+  pinned memory with non-blocking copies, the asynchronous NaN check. All are described; none is
+  measured.</li>
+<li>Any date on the talk page itself. The date given here is the video's own publication date on its
+  publisher's channel.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Before adopting an automatic optimiser, benchmark it against the uncompiled control on your real
+  pattern. Treat "slightly worse" as a live outcome, not an impossible one.</li>
+<li>For any small-operation hot path, separate the cost of <em>submitting</em> work from the cost of <em>doing</em>
+  it. Where submission dominates, batching is the fix and faster hardware is not.</li>
+<li>Before quoting a speedup, divide the two underlying numbers yourself.</li>
+<li>When a hand-written kernel is proposed, price the fusion it removes from its neighbours, not only
+  the time it saves inside itself.</li>
+<li>Ask for the effort estimate alongside the speedup. A week-or-an-afternoon answer is a planning
+  input; a bare ratio is not.</li>
+</ul>

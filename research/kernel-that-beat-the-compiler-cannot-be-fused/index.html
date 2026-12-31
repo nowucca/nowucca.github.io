@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The kernel that beat the compiler cannot be fused by it · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1258 · Infrastructure for agents at scale › Inference providers and serving reliability</span>
+  <h1>The kernel that beat the compiler cannot be fused by it</h1>
+  <div class="entry-meta"><span></span><span>Published 2025-11-11</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://www.janestreet.com/tech-talks/making-gpus-actually-fast/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">gpu-performance</span><span class="tag">compilers</span><span class="tag">measurement-reporting</span><span class="tag">systems-engineering</span></div>
+</header>
+<article class="article"><p><img alt="Six findings from a GPU training-performance talk, read against its own arithmetic" loading="lazy" src="/research/img/2026-12-31-kernel-beat-compiler-cannot-be-fused.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the talk's own stated numbers. No image was taken from the source.</em></p>
+<p>A forty-eight-minute engineering talk, <em>Making GPUs Actually Fast: A Deep Dive into Training
+Performance</em> by Corwin de Zahr and Sylvain Gugger of Jane Street, works through one unremarkable
+task — a researcher wants the mean of every gradient in a model — and ends with a hand-written CUDA
+kernel that is roughly 667 times faster than the loop it replaces. The interesting part is not the
+number. It is that the compiler made the problem worse before the kernel made it better, and that
+the kernel's win is paid for in the compiler's currency.</p>
+<h2>The shape of the problem</h2>
+<p>The loop is a Python <code>for</code> over what the talk calls thousands of tensors, summing each one. Every
+sum is a separate kernel launch, and the talk gives both halves of that cost: the CPU needs about
+five microseconds to enqueue a kernel that the GPU then executes in under a microsecond. The
+submission is five or more times the work. Aggregated over the loop, the GPU sits idle for about
+twenty milliseconds waiting to be fed.</p>
+<p>Earlier in the same talk the launch cost is given as a range — five to ten microseconds — after a
+live correction from milliseconds. That matters for anyone quoting it: the figure that travels in
+secondary accounts is the bottom of a stated range, not a measurement.</p>
+<h2>The compiler did not merely fail to help</h2>
+<p>PyTorch's compiler fuses kernels, and the talk says so plainly and first. Applied to this loop it
+came out <strong>"a bit worse"</strong> than the uncompiled version. The reason given is structural rather than
+incidental: the loop is sequential and there is nothing to fuse, so the tracing and dispatch the
+compiler adds are pure overhead on top of the launches it could not eliminate.</p>
+<p>This is worth separating from the usual framing. A compiler that cannot recognise your pattern does
+not leave you where you started; it charges you for looking. Any decision to adopt an automatic
+optimiser should be tested on the shape you actually have, with the uncompiled version as the
+control, and should expect a negative result to be possible rather than merely a null one.</p>
+<h2>The kernel, and how it maps onto the hardware</h2>
+<p>The replacement assigns one thread block per tensor, and therefore one tensor per streaming
+multiprocessor — an H100, the talk notes, has 132 of them. Each block requests 1,024 threads, which
+is 32 warps of 32. Each thread computes partial sums; within a warp the 32 threads execute in lock
+step and combine through registers; shared memory then holds only the 32 per-warp partials; and a
+single final warp reduce handles exactly 32 values, which is exactly one warp.</p>
+<p>That structure reads as elegance and is really arithmetic. The talk gives the bandwidths it is
+written against — roughly 3 TB/s global, 7 TB/s L2, 26 TB/s shared — so each stage of the reduction
+is pushed into the fastest tier that can still hold its working set, and the shared-memory footprint
+is reduced to the smallest number that keeps the final step inside one warp.</p>
+<p>The result is about thirty microseconds against about twenty milliseconds. The effort is stated too,
+which is rare enough to note: a week to write for a newcomer, an afternoon for an experienced GPU
+programmer.</p>
+<h2>The ratio the talk states is not the ratio its numbers give</h2>
+<p>The talk describes the result as almost a thousand times faster. Its own two figures — twenty
+milliseconds and thirty microseconds — give <strong>667</strong>. The stated ratio overstates the measured one by
+about half again, and nothing outside the talk is needed to see it.</p>
+<p>This is not a reason to discount the work. 667x is still the largest single-optimisation figure in
+the talk and the arithmetic is otherwise sound throughout. It is a reason to divide before quoting.
+A round number spoken on stage is the one that survives into every secondary account, and here the
+precise number was available in the same breath.</p>
+<h2>What the win costs</h2>
+<p>A custom kernel has to be registered as a custom operator, and the talk states that the compiler
+cannot then fuse it with the kernels around it. So the region you hand-optimise is the region you
+opt out of automatic optimisation — a boundary, not a free addition. In a codebase where most
+regions are fusable and one is not, each hand-written kernel removes its neighbourhood from the
+optimiser's reach, and the accounting has to be done at the seam rather than at the kernel.</p>
+<p>The talk is candid about two further limits of its own material. Synchronisation, it says, is not
+always bad, which undercuts the simplest reading of the rest of the advice. And making the NaN check
+asynchronous — one of the other optimisations shown — changes the program's behaviour and does extra
+work in order to do so.</p>
+<h2>What is not established</h2>
+<ul>
+<li>How many tensors the loop runs over. The talk gives only that word, so the 667x holds at an
+  unstated N — and because the scheme places one block per tensor against 132 SMs, the kernel
+  necessarily runs in waves whose count is unknown.</li>
+<li>Any timing for the other optimisations demonstrated: keeping metric accumulation on the GPU,
+  pinned memory with non-blocking copies, the asynchronous NaN check. All are described; none is
+  measured.</li>
+<li>Any date on the talk page itself. The date given here is the video's own publication date on its
+  publisher's channel.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Before adopting an automatic optimiser, benchmark it against the uncompiled control on your real
+  pattern. Treat "slightly worse" as a live outcome, not an impossible one.</li>
+<li>For any small-operation hot path, separate the cost of <em>submitting</em> work from the cost of <em>doing</em>
+  it. Where submission dominates, batching is the fix and faster hardware is not.</li>
+<li>Before quoting a speedup, divide the two underlying numbers yourself.</li>
+<li>When a hand-written kernel is proposed, price the fusion it removes from its neighbours, not only
+  the time it saves inside itself.</li>
+<li>Ask for the effort estimate alongside the speedup. A week-or-an-afternoon answer is a planning
+  input; a bare ratio is not.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/gpu-memory-budget-recomputed/">The GPU memory budget of an inference server, recomputed from the config</a><span class="label">R887 · Infrastructure for agents at scale</span><span class="why">both recompute a GPU figure from the source document&#x27;s own numbers instead of taking its summary</span></li><li style="--c:var(--t1)"><a class="to" href="/research/one-layer-forward-passes-only/">One layer, forward passes only: what the speedup range says</a><span class="label">R708 · Agent architecture</span><span class="why">a large component speedup whose end-to-end value is set by the fraction it covers, unstated in both</span></li><li style="--c:var(--t2)"><a class="to" href="/research/better-median-forty-seven-unusable-languages/">A better median, and forty-seven unusable languages</a><span class="label">R1256 · Infrastructure for agents at scale</span><span class="why">a publisher&#x27;s own stated ratio contradicted by dividing its own two published figures</span></li><li style="--c:var(--t6)"><a class="to" href="/research/ai-perf-tuning-overfits-benchmark-machine/">AI-assisted performance tuning overfits to the benchmark machine</a><span class="label">R102 · Agent principles and patterns<span class="weak-tag">weak</span></span><span class="why">architecture-level performance measurement treated as standing practice rather than a one-off</span></li></ul><p><a href="/research/map/#R1258">See R1258 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
