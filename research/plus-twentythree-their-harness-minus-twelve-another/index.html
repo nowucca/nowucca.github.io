@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plus twenty-three on their harness, minus twelve on another · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1259 · Agent architecture › Memory and context</span>
+  <h1>Plus twenty-three on their harness, minus twelve on another</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-27</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://raw.githubusercontent.com/ahmedehabb/memory-self-play/main/docs/PAPER_TABLES.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">self-play</span><span class="tag">reinforcement-learning</span><span class="tag">benchmarks</span><span class="tag">generalisation</span><span class="tag">evaluation-variance</span></div>
+</header>
+<article class="article"><p><img alt="Reading of a self-play memory-training project against its own results tables" loading="lazy" src="/research/img/2026-12-31-plus-twentythree-their-harness-minus-twelve-another.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the project's own published tables; no image was taken from the source.</em></p>
+<p>A December 2026 preprint proposes training a memory agent without any annotated question-answer pairs. One language model plays three roles against itself: a <strong>writer</strong> that maintains a token-budgeted memory over a multi-session conversation, a <strong>proposer</strong> that reads the raw conversation and poses questions about it, and a <strong>solver</strong> that answers those questions using only what the writer kept. The three are trained jointly with reinforcement learning, each rewarded by its effect on the others.</p>
+<p>The abstract claims the method improves memory agents across model sizes and families, and transfers to benchmarks unseen during training. The repository publishes a results-tables document that carries every number behind those claims, including several the abstract does not mention. That document is the basis of what follows, in full. The paper body itself could not be retrieved.</p>
+<h2>The claim holds on the axis it names</h2>
+<p>On the project's own harness the gains are large and consistent. A 4B backbone goes from 29.98 to 53.15 overall F1 on the locked conversational-memory test, a gain of 23.17 points; an 8B backbone goes from 42.11 to 54.75, a gain of 12.64. Out of distribution, on three benchmarks the method was not trained on, every trained arm improves on its base — so benchmark transfer, which is the transfer the abstract claims, holds.</p>
+<h2>There is a second transfer axis, and it is where the training breaks</h2>
+<p>The same trained checkpoints were also dropped into two published third-party memory frameworks, each evaluated under its own protocol. The document reports:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>framework</th>
+<th>base</th>
+<th>trained</th>
+<th>change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mem0, 8B</td>
+<td>36.21</td>
+<td>36.64</td>
+<td>+0.43</td>
+</tr>
+<tr>
+<td>Mem0, 4B</td>
+<td>36.98</td>
+<td>38.94</td>
+<td>+1.96</td>
+</tr>
+<tr>
+<td>A-Mem, 8B</td>
+<td>37.53</td>
+<td>40.63</td>
+<td>+3.10</td>
+</tr>
+<tr>
+<td><strong>A-Mem, 4B</strong></td>
+<td><strong>44.73</strong></td>
+<td><strong>32.62</strong></td>
+<td><strong>−12.11</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>A training gain of 23.17 points on the project's own harness keeps 1.96 of itself inside one third-party framework and <strong>reverses by twelve points inside the other</strong>. The document annotates the row itself: the smaller backbone specialises more tightly than the larger one. That is the honest reading, and it is a property of the method, not an accident of one run — the budget sweep shows the same asymmetry, where a 4B model trained directly at a tight memory budget scores <em>worse</em> than one trained at a loose budget and merely evaluated at the tight one, while at 8B the dedicated training wins.</p>
+<p>So the useful statement is narrower than the abstract's: <strong>the writer's learned policy is a policy about this harness.</strong> Move it to another memory interface, with a different retrieval rule and a different write schedule, and at small scale it is worse than not training at all.</p>
+<h2>A comparison the table invites</h2>
+<p>Three of the document's own rows, same backbone, same locked test split:</p>
+<ul>
+<li>untrained 4B inside the A-Mem framework: <strong>44.73</strong></li>
+<li>trained 4B on the project's harness: <strong>53.15</strong></li>
+<li>untrained 4B on the project's harness: <strong>29.98</strong></li>
+</ul>
+<p>Changing the memory framework is worth 14.75 points to a model that was never trained; training is worth 23.17 inside one harness and negative inside another. The protocols differ, so these are not one controlled experiment and are not treated as one. But they are printed in the same table, and together they say that the choice of memory framework is a comparably sized lever to the training itself.</p>
+<h2>The ablation does not rank the named component first</h2>
+<p>Removing each trained component, in the document's own numbers (overall F1, lower is a larger loss):</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>removed</th>
+<th>cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Solver RL</td>
+<td>−9.78</td>
+</tr>
+<tr>
+<td>Writer RL</td>
+<td>−9.19</td>
+</tr>
+<tr>
+<td>between-branch proposer reward</td>
+<td>−4.74</td>
+</tr>
+<tr>
+<td>writer memory citations</td>
+<td>−3.63</td>
+</tr>
+<tr>
+<td><strong>Proposer RL</strong></td>
+<td><strong>−3.46</strong></td>
+</tr>
+<tr>
+<td>size-cost refund rule</td>
+<td>−3.19</td>
+</tr>
+</tbody>
+</table></div>
+<p>The self-play question proposer — the component the method is named for — costs 3.46 points to remove. Each of the two ordinary trained roles costs roughly three times as much. The proposer is not worthless, and the reward shaping around it is worth more than the role itself; but a reader who takes the name as a statement about where the result comes from takes away the wrong mechanism.</p>
+<h2>What the project does unusually well</h2>
+<p>Three things, stated first because they are the reason any of the above is checkable.</p>
+<p>It publishes <strong>three independent training seeds</strong> — 53.15, 50.39, 51.31, mean 51.62 ± 1.41 — and says plainly that the row carried across its headline tables is the best of the three. A great many papers report a single number that is silently a maximum; this one reports the maximum and the distribution it came from.</p>
+<p>It <strong>separates training-seed variance from evaluation-seed variance</strong>, re-running each fixed checkpoint under several evaluation seeds and reporting both spreads, and it states one standard error of roughly 1.6 points for a single evaluation run. That figure is larger than several of the gaps in the framework table above, which is itself a reason to read those gaps as directional rather than precise.</p>
+<p>It keeps an explicit <strong>archive of superseded and intermediate rows</strong> rather than deleting them, including an earlier evaluation protocol that it marks as not to be used, and it forbids mixing its earlier published numbers with its current pipeline inside one row. An archive like that is what lets a reader see that the method's history contains a harness change rather than only a method change.</p>
+<h2>What is not established here</h2>
+<p>The paper body was not available, so the abstract and the repository's tables document are the whole evidential base. Anything the paper says about <em>why</em> the framework transfer fails, or any qualification it attaches to the transfer claim, is outside what was read and is not reported above as absent. The framework rows follow each framework's own published protocol, which differs from the project's in retrieval and in session handling, so the cross-framework comparison in the third section is the table's invitation rather than a controlled result. The deltas, the retained-fraction arithmetic and the ablation ordering by magnitude are derived from the document's published figures.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/both-sizes-land-in-the-same-place/">Both sizes land in the same place, and the judge prefers the baseline</a><span class="label">R1222 · Agent architecture</span><span class="why">the same project seen on a different document and a different axis: one reads its metrics disagreement, the other its cross-framework transfer</span></li><li style="--c:var(--t2)"><a class="to" href="/research/better-median-forty-seven-unusable-languages/">A better median, and forty-seven unusable languages</a><span class="label">R1256 · Infrastructure for agents at scale</span><span class="why">both recompute a published ranking from the document&#x27;s own table and find the ordering depends on which column is read</span></li><li style="--c:var(--t3)"><a class="to" href="/research/invariant-gated-chart-is-a-png/">The invariant is gated hard; the chart is a PNG</a><span class="label">R1246 · AI-built software and its verification</span><span class="why">both replace a headline ratio with the comparison the project&#x27;s own alternative row supports</span></li><li style="--c:var(--t2)"><a class="to" href="/research/kernel-that-beat-the-compiler-cannot-be-fused/">The kernel that beat the compiler cannot be fused by it</a><span class="label">R1258 · Infrastructure for agents at scale</span><span class="why">an automatic optimiser and a learned policy that both make things worse outside the shape they were tuned for</span></li></ul><p><a href="/research/map/#R1259">See R1259 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
