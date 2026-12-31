@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The transceiver they survived, and the one they cannot · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1261 · Infrastructure for agents at scale › Production incidents and cascading failure</span>
+  <h1>The transceiver they survived, and the one they cannot</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-19</span><span>Summarized 2026-12-31</span></div>
+  <p><a href="https://cdn.openai.com/pdf/resilient-ai-supercomputer-networking-using-mrc-and-srv6.pdf" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">distributed-training</span><span class="tag">networking</span><span class="tag">reliability</span><span class="tag">incident-analysis</span><span class="tag">benchmarks</span><span class="tag">hardware</span></div>
+</header>
+<article class="article"><p><img alt="The showcased incident, the straggler arithmetic, and the boundary of the resilience claim" loading="lazy" src="/research/img/2026-12-31-transceiver-they-survived-and-one-they-cannot.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure generated from the paper's own published numbers; no image was taken from the source.</em></p>
+<p>A paper written jointly by five organisations — a frontier lab, a hyperscaler, a GPU vendor, a switch-silicon vendor and a network-interface vendor — describes the transport and routing design of a training fabric large enough to run jobs of 50,000 and 75,000 GPUs. It is unusually concrete about failures, and the single most quoted thing in it is an incident that looks at first like a disaster and is in fact the paper's proof.</p>
+<h2>The incident, and what it actually demonstrates</h2>
+<p>One optical transceiver on a top-of-rack switch glitched and flapped all four of its links in rapid succession. The four links ran at 200 Gb/s each and landed on network cards in four different machines, of which three were participating in a 50,000-GPU synchronous pretraining job. For about a minute, throughput fell by roughly a quarter. Then it returned to full speed.</p>
+<p>The resilience result is the second half: the job did not crash, no connection failed, and none of the affected machines had to be removed. In a conventional lossless fabric this class of event is handled by taking the links out of service and waiting for routing to reconverge, which is slower than the fault itself and costs a job restart often enough to matter.</p>
+<h2>The arithmetic nobody writes down</h2>
+<p>The paper states the governing principle three separate times — the duration of each communication round is set by the slowest transfer, the slowest node dictates overall performance, and synchronous pretraining cares only about the tail. It does not then put the incident's numbers through that principle, so here they are.</p>
+<p>Three machines were degraded. At the eight-GPU-per-node packaging usual for this hardware — which the paper does not state, so treat it as an assumption — a 50,000-GPU job spans about 6,250 machines. <strong>Three of roughly six thousand two hundred, around five hundredths of one percent of the job, cost about a quarter of its total throughput for the duration.</strong></p>
+<p>That ratio is the real content of "only the tail matters". It is also the reason the design choices in the rest of the paper look the way they do: when the marginal straggler is that expensive, every mechanism that waits — for a routing protocol, for an operator, for a repair — is priced out.</p>
+<h2>The boundary, and it is one cable-length away</h2>
+<p>The transceiver that was survived sat on the <strong>switch</strong> end of the link. The paper separately records what happens when the transceiver on the <strong>network card</strong> end flaps instead: every port on that card is lost at once, the connections themselves fail, and this case cannot be ridden out. It notes that a different optical design might avoid the problem altogether, and that such events are rare.</p>
+<p>This is worth stating plainly because the showcased success and the admitted hole are <strong>the same component at opposite ends of the same cable</strong>. The spraying transport survives the loss of some of a machine's paths; it cannot survive the loss of all of them, and one part failing in one place takes all of them. A reader who takes the incident as evidence that transceiver faults are now a non-event has generalised across the one boundary the paper draws.</p>
+<p>Two other holes are stated rather than discovered: if enough links are lost inside a single plane that plane becomes the bottleneck; and where packet loss is ambiguous between the local and remote ends, the transport cannot tell which side is bad and so cannot rebalance away from it, which is delegated to a separate mapping service.</p>
+<h2>Four reversals of orthodoxy, each with a reason</h2>
+<p>The design reads as a list of things networking practice says not to do.</p>
+<ul>
+<li><strong>Dynamic routing in the switches is switched off</strong>, in favour of static source routing where the path is written into the destination address. The stated position is that with this transport, dynamic routing caused more problems than it solved. A by-product is observability: unlike hashed load balancing, there is no ambiguity about which path a probe took.</li>
+<li><strong>Lossless flow control is switched off</strong> and the fabric runs best-effort. Dropped packets have their payloads trimmed and the headers priority-forwarded, so the sender learns of the loss quickly and retransmits selectively.</li>
+<li><strong>Flapping links are left in service</strong> while they are being repaired, and the paper says fixing them is a very low priority activity. The earlier practice was to take them out.</li>
+<li><strong>A switch is rebooted without coordinating with running jobs</strong> and without regard for routing convergence.</li>
+</ul>
+<p>The common thread is that each reversal removes a <em>waiting</em> step. The transport sprays every connection across all available paths, reads congestion marks as a load-balancing signal rather than only as a brake, and abandons a failed path within tens of microseconds. Once recovery happens at the transport in microseconds, routing convergence is no longer the recovery mechanism, and the operational rituals built around protecting it stop earning their cost.</p>
+<h2>The numbers that bound the claim</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>situation</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a path failure</td>
+<td>bypassed in tens of microseconds</td>
+</tr>
+<tr>
+<td>a network-card port failure</td>
+<td>remapped in a few seconds, with a throughput glitch</td>
+</tr>
+<tr>
+<td>0.1% packet loss, large messages</td>
+<td>little impact</td>
+</tr>
+<tr>
+<td>1% packet loss</td>
+<td>about a third of intended throughput</td>
+</tr>
+<tr>
+<td>a lost uplink in a wide plane</td>
+<td>3% of a machine's capacity</td>
+</tr>
+<tr>
+<td>the same loss in a narrow plane</td>
+<td>0.4%</td>
+</tr>
+</tbody>
+</table></div>
+<p>That last pair is the clearest design argument in the paper and it is a 7.5× ratio: splitting a machine's bandwidth across more, narrower planes makes any single link failure proportionally cheaper. The same reasoning yields a two-tier topology above 100,000 GPUs, which the paper costs at two-thirds of the optics and three-fifths of the switches of a three-tier design.</p>
+<p>The 1% row is the honest limit. The spraying transport degrades far better than the conventional one under loss, but it does not make loss free, and the paper says the loss tests injected damage on every plane simultaneously, which is worse than reality.</p>
+<h2>A review checklist this suggests</h2>
+<ul>
+<li>For any synchronous workload, compute what fraction of the fleet a reported degradation actually touched, and state the cost as a ratio of those two numbers.</li>
+<li>When a resilience claim is made about a component, ask whether it holds for that component at both ends of the link.</li>
+<li>Ask which waiting step a reliability mechanism removes; where it removes none, it is a detection mechanism.</li>
+<li>Where a failure's cost scales with the width of a failure domain, check whether narrowing the domain is cheaper than making it reliable.</li>
+<li>Treat an injected-fault experiment's blast pattern as part of the result: damage on all paths at once is not the same measurement as damage on one.</li>
+</ul>
+<h2>What is not established here</h2>
+<p>The paper carries no publication date and no venue, so the date recorded is the retrieval date of the published copy, and that substitution is disclosed rather than hidden. It gives no transceiver failure rate, no mean time between failures, and no count of links failing per day; the only numeric failure-rate statement is a 17% figure for software-caused switch failures, cited from a separate study of 180,000 switches. There is no numeric comparison against the reconvergence time of a conventional routing protocol — the baseline is described qualitatively — and no comparison against InfiniBand at all. The authors state directly that they have no large deployment able to compare the two transports head to head, so the side-by-side figures come from a 64-GPU testbed. Total fabric size is not given; only job sizes are.</p>
+<p>One internal inconsistency is recorded rather than resolved: a topology figure labels a count of 131,072 as network cards while the surrounding text calls the same number GPUs. The paper does not reconcile the two, and it is not reconciled here.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t2)"><a class="to" href="/research/kernel-that-beat-the-compiler-cannot-be-fused/">The kernel that beat the compiler cannot be fused by it</a><span class="label">R1258 · Infrastructure for agents at scale</span><span class="why">both take a training-throughput claim down to where the time actually goes, one inside a kernel and one across a fabric</span></li><li style="--c:var(--t2)"><a class="to" href="/research/the-checkpoint-size-is-not-the-budget/">The checkpoint size is not the budget: accounting for GPU memory in training and serving</a><span class="label">R330 · Infrastructure for agents at scale</span><span class="why">both price a scaling cost the headline figure hides, one in memory and one in the straggler tail</span></li><li style="--c:var(--t3)"><a class="to" href="/research/thirteen-failures-two-defects/">Thirteen failures, two defects: a release record that classifies what its own gate caught</a><span class="label">R1024 · AI-built software and its verification</span><span class="why">both examine a failure record for what it classifies rather than for its count</span></li><li style="--c:var(--t2)"><a class="to" href="/research/microsoft-365-outage-latent-defect-failover-headroom/">Microsoft&#x27;s 12 Nov 365 outage: a four-month-old defect, a quiet failover and missing headroom</a><span class="label">R232 · Infrastructure for agents at scale</span><span class="why">both are incidents where the recovery mechanism, not the fault, set the cost</span></li></ul><p><a href="/research/map/#R1261">See R1261 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
