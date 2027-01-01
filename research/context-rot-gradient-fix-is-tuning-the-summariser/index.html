@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Context rot is a gradient, and the fix is tuning the summariser · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1276 · Agent architecture › Memory and context</span>
+  <h1>Context rot is a gradient, and the fix is tuning the summariser</h1>
+  <div class="entry-meta"><span></span><span>Published 2025-09-29</span><span>Summarized 2027-01-01</span></div>
+  <p><a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">context-engineering</span><span class="tag">memory</span><span class="tag">retrieval</span><span class="tag">multi-agent</span><span class="tag">vendor-docs</span></div>
+</header>
+<article class="article"><p>Anthropic's context-engineering article is one of the most cited documents in
+agent engineering and one of the most loosely recited. It is worth reading
+against what gets attributed to it, because the mechanisms it actually recommends
+are more specific — and in one important case point in a different direction —
+than the advice built on top of it.</p>
+<p>Published 29 September 2025 by the company's Applied AI team, with eleven named
+contributors.</p>
+<p><img alt="Figure: the four mechanisms the article recommends, and the three causes it gives for attention scarcity" loading="lazy" src="/research/img/2027-01-01-context-rot-gradient-fix-is-tuning-the-summariser.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the cited article.</em></p>
+<h2>A. Three causes, and a slope rather than a wall</h2>
+<p>Context rot is usually repeated as a bare observation: longer context, worse
+recall. The article gives three distinct architectural reasons, and then declines
+to overstate the conclusion.</p>
+<ol>
+<li><strong>Quadratic attention.</strong> Every token can attend to every other, so n tokens
+   give n² pairwise relationships, and the article's argument is that a model's
+   ability to capture them gets stretched thin as length grows.</li>
+<li><strong>Training distribution.</strong> Attention patterns are learned from data in which
+   shorter sequences dominate, so models have less experience of — and fewer
+   specialised parameters for — dependencies that span a whole context. This is
+   the cause most often left out, and the one that does not improve by changing
+   the serving stack.</li>
+<li><strong>Position-encoding interpolation.</strong> The technique that lets a model handle
+   sequences longer than it was trained on is described as carrying some
+   degradation in how well token positions are understood.</li>
+</ol>
+<p>Then the conclusion the shorthand loses. These factors, the article says, "create
+a performance gradient rather than a hard cliff": models stay highly capable at
+long context and show reduced precision on retrieval and long-range reasoning.
+Not a wall — a slope, with a cost you can trade against.</p>
+<p>The framing that follows is the useful one: context as a finite resource with
+diminishing marginal returns, an attention budget that every added token depletes.</p>
+<h2>B. The compaction advice is about the summariser, not about where you put the rule</h2>
+<p>Compaction here means summarising a conversation near the window limit and
+restarting from the summary. The article is explicit that this is lossy in a
+particular way: aggressive compaction can drop subtle context whose importance
+only becomes apparent later.</p>
+<p>Its recommended fix is a procedure on the compaction prompt itself, and the
+procedure has an order: <strong>tune for recall first</strong>, against complex agent traces,
+until the prompt captures everything relevant — <strong>then iterate for precision</strong>,
+cutting what turns out to be superfluous.</p>
+<p>Recall before precision is the load-bearing part. Tuning for a tidy summary first
+and then trying to add back what was lost gets the ordering wrong, because you
+cannot see what is missing from a summary.</p>
+<p>Two concrete mechanisms sit alongside it:</p>
+<ul>
+<li><strong>Tool-result clearing</strong> is named as the safest and lightest-touch form of
+  compaction, on a one-line argument: once a tool call sits deep in the message
+  history, the agent has no further use for its raw result. It shipped as a
+  platform feature.</li>
+<li>In the company's own coding agent, the compacted context carries forward
+  <strong>plus the five most recently accessed files</strong>. A specific, checkable number,
+  and a reasonable default to copy.</li>
+</ul>
+<h2>C. Four techniques, with the selection rule stated</h2>
+<p>The article does not present its long-horizon techniques as a stack to adopt
+wholesale. It gives a short selection rule:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>technique</th>
+<th>when it is the right lever</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Compaction</strong></td>
+<td>tasks needing extensive back-and-forth, where conversational flow matters</td>
+</tr>
+<tr>
+<td><strong>Structured note-taking</strong></td>
+<td>iterative development with clear milestones</td>
+</tr>
+<tr>
+<td><strong>Sub-agent architectures</strong></td>
+<td>complex research and analysis, where parallel exploration pays</td>
+</tr>
+</tbody>
+</table></div>
+<p>The sub-agent entry carries the only compression figure in the document: a
+sub-agent may spend tens of thousands of tokens or more and return a distilled
+summary of <strong>1,000–2,000 tokens</strong>. Roughly a 10× to 50× reduction, stated plainly
+and almost never quoted.</p>
+<h2>D. Just-in-time retrieval, and the trade-off the article does not hide</h2>
+<p>The retrieval argument is that agents should hold lightweight identifiers — file
+paths, stored queries, links — and load data at runtime rather than
+pre-processing everything into context. The supporting observation is that
+reference metadata is itself signal: a test helper sitting in a tests folder
+means something different from a file of the same name under core logic, and
+hierarchies, naming conventions and timestamps all carry information.</p>
+<p>The trade-off is stated in the same section rather than buried. Runtime
+exploration is slower than retrieving pre-computed data, and without the right
+tools and heuristics an agent can burn context misusing tools, following
+dead-ends, or missing the thing that mattered. The recommendation is therefore a
+hybrid — some data loaded up front, autonomous exploration at the agent's
+discretion — and the article says where the hybrid suits best: domains with less
+dynamic content, naming legal and finance work.</p>
+<p>This is the same claim a controlled study measured fifteen months later, from the
+other side: an instruction to go and look outperformed a pre-built index of what
+exists, and the index degraded with repository size and distance while the
+instruction did not. The article anticipates the result in passing, arguing that
+letting an agent navigate with primitives like glob and grep sidesteps the
+problem of an index going stale.</p>
+<h2>E. The guard against its own advice</h2>
+<p>The document's central principle is to find the smallest set of high-signal
+tokens. It then immediately guards the obvious misreading: minimal does not mean
+short, and you still have to give the agent enough up front for it to behave as
+intended.</p>
+<p>The accompanying prompt advice is an altitude argument rather than a length one.
+Two failure modes are named: brittle hardcoded if-else logic at one end, and
+vague high-level guidance that assumes context the model does not have at the
+other. The recommended method is procedural — start with a minimal prompt on the
+best available model, then add instructions and examples against the failure
+modes you actually observe.</p>
+<p>On examples, the guidance cuts against a common habit: do not stuff a laundry
+list of edge cases into a prompt; curate a small set of diverse, canonical ones
+instead. On tools, the named failure mode is bloated tool sets with ambiguous
+decision points, and the test offered is a good one — if a human engineer cannot
+say which tool applies in a given situation, the agent will not do better.</p>
+<h2>Not established</h2>
+<ul>
+<li><strong>No measurements of any kind.</strong> No benchmark, no ablation, no before-and-after
+  for compaction, note-taking or sub-agent architectures. The one quantitative
+  claim outside the token counts is a reference to a separate multi-agent
+  write-up reporting a substantial improvement, which is not quantified here.</li>
+<li>The article is <strong>fifteen months old</strong> and explicitly frames its advice against a
+  moving baseline, expecting smarter models to need less prescriptive
+  engineering. Which of its recommendations have since become unnecessary is
+  exactly the question it raises and does not answer.</li>
+<li>The formatting advice is hedged by the authors themselves — the exact
+  structuring of prompts is expected to matter less as models improve — so the
+  XML-tag and Markdown-header recommendation ships with a stated expiry.</li>
+<li>No definition is given for how much compaction counts as too aggressive, and no
+  method is offered for detecting that a compaction lost something.</li>
+</ul>
+<h2>Source</h2>
+<ul>
+<li><a href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents">Effective context engineering for AI agents</a>
+  — Anthropic Applied AI team, 29 September 2025.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t8)"><a class="to" href="/research/skip-the-masters-11-link-agent-engineering-path/">Skip the master&#x27;s: an 11-link agent-engineering path, checked</a><span class="label">R552 · AI education</span><span class="why">an eleven-link reading list carried this article and settled it in one clause, that it is about attention budget rather than cost; the other is the full reading that clause stood in for</span></li><li style="--c:var(--t6)"><a class="to" href="/research/duplicate-was-search-failure-map-weaker-fix/">The duplicate was a search failure, and the map was the weaker fix</a><span class="label">R1269 · Agent principles and patterns</span><span class="why">the article argues for navigation over a pre-built index and for avoiding stale indexing; the other measured it, and an instruction to search beat a full signature map on every tier</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-tool-is-a-contract-with-something-that-may-not-honour-it/">A tool is a contract with something that may not honour it</a><span class="label">R1162 · Agent principles and patterns</span><span class="why">the tools section is the short form of the other: a bloated tool set with ambiguous decision points is the named failure, and the test is whether a human could say which tool applies</span></li><li style="--c:var(--t4)"><a class="to" href="/research/published-2024-modified-2026-and-only-one-date-is-on-the-page/">Published 2024, modified 2026, and only one date is on the page</a><span class="label">R1164 · Knowledge for agents</span><span class="why">a sibling article from the same vendor, read on its dating; this one carries a single clean publication date and is fifteen months old, which is the whole question about its advice</span></li></ul><p><a href="/research/map/#R1276">See R1276 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
