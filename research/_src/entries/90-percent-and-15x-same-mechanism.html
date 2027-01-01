@@ -1,0 +1,142 @@
+<p>Anthropic's engineering write-up on its Research feature is usually cited for its
+architecture: a lead agent that plans, spawns parallel subagents with their own
+context windows, and hands the result to a citation agent. The architecture is the
+least interesting thing in it. The interesting part is that the post publishes both
+the benefit and the cost of that architecture, and then publishes an analysis saying
+they are the same thing.</p>
+<p><img alt="Figure: the headline improvement, the token multiple, and the variance analysis that connects them" loading="lazy" src="/research/img/2027-01-01-90-percent-and-15x-same-mechanism.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the article's own published figures.</em></p>
+<h2>A. Three numbers in one section</h2>
+<ul>
+<li>A multi-agent system with an Opus lead and Sonnet subagents beat <strong>single-agent
+  Opus by 90.2%</strong> on an internal research eval.</li>
+<li>Agents use about <strong>4x</strong> the tokens of a chat interaction; multi-agent systems
+  about <strong>15x</strong>.</li>
+<li>On BrowseComp, three factors explain <strong>95%</strong> of the performance variance, and
+  <strong>token usage alone explains 80%</strong> of it. The other two are tool-call count and
+  model choice.</li>
+</ul>
+<p>The post states the connection itself rather than leaving it to a reader: the
+architecture works mainly because it makes it possible to spend enough tokens on
+the problem, and distributing work across agents with separate context windows is
+how the spending is organised. Parallel subagents are a mechanism for buying more
+token budget per query than one context window can hold.</p>
+<p>That candour is the reason the piece is worth reading closely, and it has a
+consequence the architecture advice does not foreground.</p>
+<h2>B. The comparison and the explanation are on different benchmarks</h2>
+<p>The 90.2% is from an internal research eval. The 80%-of-variance result is from
+BrowseComp. <strong>They are not the same measurement</strong>, and the post does not report the
+token multiple alongside the 90.2% figure.</p>
+<p>So the obvious control is absent: a single agent given the multi-agent system's
+token budget. By the post's own variance analysis that arm would recover most of
+the gap, because token usage is what most of the variance tracks. What the 90.2%
+establishes is that the multi-agent configuration beats an unequal-compute
+single-agent baseline — which is a real product result, and a weaker architectural
+one.</p>
+<p>Dividing the two published multiples gives roughly <strong>3.75x</strong> the tokens of a
+single agent (15 over 4), though both multiples are stated against chat
+interactions rather than against each other, so that is arithmetic over the two
+multiples and not the post's figure.</p>
+<h2>C. The cheapest lever in their own analysis is the model</h2>
+<p>One line, easy to miss, undercuts a great deal of architecture advice: upgrading
+from Sonnet 3.7 to Sonnet 4 is a larger performance gain than <strong>doubling the token
+budget</strong> on Sonnet 3.7.</p>
+<p>Model choice is the third of the three variance factors, and it is the one that
+costs nothing to change. Before building an orchestrator, the post's own data says
+to try the next model.</p>
+<h2>D. The numbers that are actually actionable</h2>
+<p>The effort-scaling rules are embedded in the prompts because agents judge effort
+badly on their own:</p>
+<table>
+<thead>
+<tr>
+<th>task shape</th>
+<th>agents</th>
+<th>tool calls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>simple fact-finding</td>
+<td>1</td>
+<td>3–10</td>
+</tr>
+<tr>
+<td>direct comparison</td>
+<td>2–4</td>
+<td>10–15 each</td>
+</tr>
+<tr>
+<td>complex research</td>
+<td>10+</td>
+<td>divided responsibilities</td>
+</tr>
+</tbody>
+</table>
+<p>Parallelism is two-level: the lead spins up 3–5 subagents at once, and each subagent
+issues 3 or more tool calls in parallel. That combination is credited with cutting
+research time by <strong>up to 90%</strong> on complex queries.</p>
+<p>And the single most reusable result in the post: a <strong>tool-testing agent</strong> was given
+a flawed tool, used it repeatedly, and rewrote its description. The rewritten
+description produced a <strong>40% decrease in task completion time</strong> for later agents.
+Tool descriptions are a tunable parameter with a measured effect, not documentation.</p>
+<p>The named early failure modes are as useful as the fixes: spawning 50 subagents for
+a simple query; three subagents duplicating each other because the lead's
+instructions were a short phrase rather than an objective, output format, tool
+guidance and task boundary.</p>
+<h2>E. Two evaluation findings that cut against common practice</h2>
+<p><strong>One judge beat several.</strong> They tried multiple judges grading separate components,
+and found a single call with one prompt emitting a 0.0–1.0 score plus a pass-fail
+grade was both more consistent and better aligned with human judgement. The usual
+advice decomposes the rubric across specialised judges.</p>
+<p><strong>Start at about 20 queries.</strong> Early in development a prompt change can move a
+success rate from 30% to 80%, and an effect that size is visible in a handful of
+cases. The post argues explicitly against delaying evals until hundreds of test
+cases exist.</p>
+<p><strong>And the bias the automation missed entirely</strong>: human testers found the agents
+consistently preferring SEO-optimised content farms over authoritative but
+lower-ranked sources such as academic PDFs and personal blogs. No automated metric
+surfaced it; prompt-level source-quality heuristics fixed it.</p>
+<h2>F. The bottleneck they publish about their own system</h2>
+<p>Subagents run synchronously: the lead waits for a set to finish before proceeding.
+The post names the three costs — the lead cannot steer a running subagent, subagents
+cannot coordinate with each other, and the whole system blocks on the slowest one —
+and says asynchronous execution would add coordination, state-consistency and
+error-propagation problems they have not taken on.</p>
+<p>A production system stating its own architectural bottleneck, with the reason it
+has not been fixed, is rarer than it should be and more useful than another diagram.</p>
+<p>Two smaller operational notes in the same section: deployments use gradual traffic
+shifting with both versions running, because agents may be anywhere in their process
+when an update lands; and observability deliberately covers decision patterns and
+interaction structures <strong>without</strong> monitoring conversation contents.</p>
+<h2>G. The usage distribution has no head</h2>
+<p>The appendix reports the most common uses of the feature: developing software
+systems across specialised domains 10%, professional and technical content 8%,
+business growth strategies 8%, academic research 7%, verifying information about
+people, places or organisations 5%.</p>
+<p>The top five categories total <strong>38%</strong>. There is no dominant use case — the head is
+flat and nearly two thirds of usage sits outside the five named categories. A
+feature whose usage looks like that is being used for things its designers did not
+enumerate, which is an argument for the flexible-heuristics prompting style the post
+describes rather than for task-specific pipelines.</p>
+<h2>Not established</h2>
+<p>Scoped to the article as published, in full, on 2027-01-01.</p>
+<ul>
+<li><strong>No single-agent arm at matched token budget</strong>, which is the comparison the
+  variance analysis implies.</li>
+<li><strong>The internal research eval is not described</strong>: no size, no composition, no
+  rubric beyond the LLM-judge criteria listed for the general method.</li>
+<li><strong>No cost figures</strong>, only token multiples, and no absolute token counts.</li>
+<li><strong>No error bars or repeat counts</strong> on the 90.2%, the 40% or the up-to-90% time
+  reduction.</li>
+<li>The 40% tool-description result is reported for one rewritten tool, with no
+  statement of how many tools were tried or how many improved.</li>
+<li>The model generation discussed is two releases old; the architectural points are
+  not version-dependent but the model-choice result is.</li>
+</ul>
+<h2>Source</h2>
+<ul>
+<li><a href="https://www.anthropic.com/engineering/built-multi-agent-research-system">How we built our multi-agent research system</a>
+  — Jeremy Hadfield, Barry Zhang, Kenneth, Florian Scholz, Jeremy Fox and Daniel
+  Ford, Anthropic engineering team, 13 June 2025.</li>
+</ul>
