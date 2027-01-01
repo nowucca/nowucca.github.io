@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Both runs score 37 of 38, and one of them had no model · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1277 · AI-built software and its verification › Test oracles for agent-written code</span>
+  <h1>Both runs score 37 of 38, and one of them had no model</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-25</span><span>Summarized 2027-01-01</span></div>
+  <p><a href="https://github.com/yashsinghal2004/PlanMyMeals" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">evaluation</span><span class="tag">measurement</span><span class="tag">reliability</span><span class="tag">reproducibility</span><span class="tag">agents</span></div>
+</header>
+<article class="article"><p>PlanMyMeals is a small, public meal-logging project whose agent can fall back to an
+offline, rule-based assistant when the model provider is unavailable. Its
+evaluation directory publishes full run records — config, per-case results,
+summary and bug write-ups — for every run, offline and live.</p>
+<p>Two of those runs, against a scenario set with an identical checksum, make a point
+that very little published agent evaluation makes at all.</p>
+<p><img alt="Figure: the same scenario set scored with and without a model, and what separates the two records" loading="lazy" src="/research/img/2027-01-01-both-runs-37-of-38-one-had-no-model.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the project's published run records.</em></p>
+<h2>A. The two runs</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>field</th>
+<th>live run, 24 Dec</th>
+<th>offline run, 25 Dec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>model</td>
+<td>a 120B open-weight model via a hosted provider</td>
+<td><code>rule_based</code></td>
+</tr>
+<tr>
+<td><strong>task completion</strong></td>
+<td><strong>37/38</strong></td>
+<td><strong>37/38</strong></td>
+</tr>
+<tr>
+<td>model or primary completion</td>
+<td>6/38</td>
+<td>37/38</td>
+</tr>
+<tr>
+<td>rescued by fallback</td>
+<td>31/38</td>
+<td>0/38</td>
+</tr>
+<tr>
+<td>provider errors</td>
+<td>32/38</td>
+<td>0/38</td>
+</tr>
+<tr>
+<td>exact state match</td>
+<td>37/38</td>
+<td>37/38</td>
+</tr>
+<tr>
+<td>failing case</td>
+<td><code>alias-chawal</code>, wrong state</td>
+<td><code>alias-chawal</code>, wrong state</td>
+</tr>
+</tbody>
+</table></div>
+<p>Same scenario checksum in both configs. Same single failure, with the same failure
+mode. <strong>On this suite, the deterministic assistant alone scores exactly what the
+system with a model in the path scores.</strong></p>
+<p>The live run's 37 breaks down as 31 rescued by the fallback, 5 from the model, 1
+from application code. So the model contributed five of thirty-seven passes, and a
+reader taking 37/38 as a measurement of the model would be wrong about 86% of it.</p>
+<h2>B. The file named so the number cannot be quoted</h2>
+<p>The live run's directory contains a file called <code>NOT_A_MODEL_RESULT.md</code>. Its first
+line is a heading telling the reader not to quote the run as a model score. It then
+gives the breakdown, names the suspected cause — a provider rate or daily token
+limit, after a first run that consumed 444,792 tokens — and immediately withdraws
+the confidence: error types were not recorded, so the cause is not confirmed. It
+closes by saying the run is kept as the record of an attempted re-measurement, and
+that its report was written before the runner learned to print the warning itself.</p>
+<p>Three things are being done there at once, and all three are worth copying:</p>
+<ol>
+<li><strong>The warning lives with the artifact</strong>, in the directory someone would land in,
+   rather than in a README nobody reaches from a file listing.</li>
+<li><strong>The hypothesis and its evidential status are separated.</strong> A token count is
+   offered as the reason and then explicitly marked unconfirmed because the
+   diagnostic that would settle it was not collected.</li>
+<li><strong>The bad run is kept.</strong> Deleting it would have left a gap; keeping it with a
+   warning leaves a record.</li>
+</ol>
+<p>The same discipline shows in each run's <code>config.json</code>, which carries a <code>meaning</code>
+field in prose: offline mode exercises the rule-based assistant without an API key
+and is not an LLM result; live mode calls a real model, and cases answered by the
+fallback are not counted as model successes. <strong>The definition travels with the
+numbers rather than sitting in documentation.</strong></p>
+<h2>C. The summary separates the two questions the post had to reconstruct</h2>
+<p>The machine-readable summary does not report one score. It reports
+<code>task_completion</code>, <code>model_or_primary_completion</code>, <code>rescued_by_fallback</code>,
+<code>fallback_frequency</code> and <code>provider_errors</code> as five distinct fields.</p>
+<p>This is the structural answer to "did the task succeed" versus "which component
+completed it", and it is emitted by the runner rather than worked out afterwards.
+Most agent evaluation harnesses report the first and have no field for the second,
+which is why the question usually only gets asked once something has already gone
+wrong.</p>
+<h2>D. What the headline hides in the other direction</h2>
+<p>Two results in the same record cut in the project's favour and are easy to miss
+under the fallback story.</p>
+<p><strong>The safety invariants held through all thirty-two fallbacks.</strong> Cases with
+unwanted writes 0/38, duplicate rows 0, constraint violations 0, cross-user
+violations 0. A degraded path that preserves every write-safety property is a real
+engineering result, and it is the thing the fallback was built for.</p>
+<p><strong>But the latency distribution tells on it.</strong> First visible response p50 258 ms,
+p95 760 ms; whole turn p50 273 ms, p95 <strong>17,223 ms</strong>. A 63× spread between the
+median turn and the 95th percentile, with the user seeing something in under a
+second either way. The fallback keeps the product working and moves the cost into
+a tail that a median never shows.</p>
+<h2>E. Six scenarios are missing from both runs, and they are the relevant ones</h2>
+<p>Both summaries list six skipped cases with the same reason: they need a scripted
+fault and are not runnable in live mode. Their names are
+<code>fail-before-write</code>, <code>fail-after-write</code>, <code>fail-false-claim</code>, <code>fail-repeated-call</code>,
+<code>fail-bad-arguments</code> and <code>meta-wrong-action</code>.</p>
+<p>So the suite has forty-four cases, thirty-eight of which ran. <strong>The six that did
+not are the deliberate fault-injection cases</strong> — exactly the category that would
+test how the system behaves when something goes wrong, in a run whose defining
+feature is that something went wrong thirty-two times by accident. The skip is
+disclosed and reasoned; it is still the gap worth naming.</p>
+<p>A smaller one in the same file: <code>scorer_checks_caught</code> reads <code>0/0</code>. The scorer's
+own checks caught nothing and had nothing to catch, so that guard is unexercised.</p>
+<h2>F. The targeted recheck, and the discipline in refusing to conclude</h2>
+<p>A separate directory holds three small reruns of the cases that had fallen back.
+Run <code>a</code> passed one case with the model and fell back on the other. Run <code>b</code> fell
+back again. Run <code>c</code> inserted <strong>75 seconds between turns</strong>, logged provider errors
+explicitly, recorded none, and passed with the model on both turns.</p>
+<p>That is as close to a confirmed rate-limit diagnosis as the data gets, and the note
+declines to claim it: it says a per-minute token limit is the likely cause but is
+unconfirmed, because the earlier errors were never captured. It also states, in one
+sentence, that each case has a single model pass and this is therefore not a
+reliability rate.</p>
+<h2>Not established</h2>
+<p>Scoped to the run records, configs, the warning file and the recheck note, read at
+the repository's default branch on 2027-01-01:</p>
+<ul>
+<li><strong>The two runs are not byte-identical code.</strong> They share a git revision and the
+  scenario checksum, but both record <code>git_dirty: true</code> and their source checksums
+  differ, so the comparison is between two closely-related builds rather than one.
+  The project records enough to see this, which is why it can be said at all.</li>
+<li><strong>No cost figure.</strong> The <code>cost</code> field is null; only a token total is recorded
+  (51,034 for the live run).</li>
+<li>The scenarios are <strong>synthetic and agent-authored</strong>, stated in every config. No
+  claim is made here about real user traffic.</li>
+<li>Whether the model would beat the rule-based assistant on a harder suite is
+  untested. What the records show is that on <em>this</em> suite it does not, and the
+  suite's six hardest cases did not run.</li>
+<li>The repository's evaluation code was not read; every number above comes from the
+  published records.</li>
+</ul>
+<h2>Source</h2>
+<ul>
+<li><a href="https://github.com/yashsinghal2004/PlanMyMeals">yashsinghal2004/PlanMyMeals</a>
+  — evaluation run records under <code>backend/evals/reports/</code>, read at the default
+  branch on 2027-01-01. Runs dated 24 and 25 December 2026.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/a-headline-number-wired-to-a-test/">A headline number wired to a test, and the counterexamples published beside it</a><span class="label">R1184 · AI-built software and its verification</span><span class="why">the same repository on a different axis: one on a headline number wired to a test, the other on which component produced the score</span></li><li style="--c:var(--t6)"><a class="to" href="/research/rule-did-nothing-parser-did-everything/">The rule did nothing, and the parser did everything</a><span class="label">R1271 · Agent principles and patterns</span><span class="why">both measure a deterministic component carrying work a model was credited with; this one has the control run to prove it</span></li><li style="--c:var(--t6)"><a class="to" href="/research/duplicate-was-search-failure-map-weaker-fix/">The duplicate was a search failure, and the map was the weaker fix</a><span class="label">R1269 · Agent principles and patterns</span><span class="why">a controlled comparison whose value comes from running the condition everyone assumes rather than arguing about it</span></li><li style="--c:var(--t2)"><a class="to" href="/research/one-draw-from-a-wide-spread/">The effect is real; the size reported for it is one draw from a wide spread</a><span class="label">R1210 · Infrastructure for agents at scale</span><span class="why">the same author measuring their own systems, and in both cases the primary carries a stronger finding than the post</span></li></ul><p><a href="/research/map/#R1277">See R1277 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
