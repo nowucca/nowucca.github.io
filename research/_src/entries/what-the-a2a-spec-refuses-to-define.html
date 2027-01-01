@@ -1,0 +1,139 @@
+<p><img alt="Diagram: nine A2A task states grouped into in-flight, interrupted and terminal; beside them four
+things the specification explicitly declines to define, each annotated with who has to build it." loading="lazy" src="/research/img/2027-01-01-what-the-a2a-spec-refuses-to-define.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built from the A2A specification and its topic pages at <code>a2aproject/A2A</code>.</em></p>
+<p>The Agent2Agent (A2A) protocol is usually introduced by contrast: MCP connects an agent to its
+tools, A2A connects it to another agent, one is stateless and the other is built around a task.
+That framing is a reasonable first sentence and a poor second one. Read against the specification
+itself, the interesting part of A2A is not the task lifecycle — it is the list of things the
+document deliberately leaves to you, and the fact that the most load-bearing of those is the state
+whose name implies it has been handled.</p>
+<h2>Source and scope</h2>
+<p>Read at <code>main</code> in <code>a2aproject/A2A</code>: <code>docs/specification.md</code> (157 KB; sections 3.4, 3.7 and 7.6 in
+full, the rest by heading), <code>docs/topics/life-of-a-task.md</code>, <code>docs/topics/a2a-and-mcp.md</code>, and the
+normative <code>specification/a2a.proto</code>. The repository is 159 files and 679 commits at HEAD, tagged
+through v1.1.0-rc. No agent, client or server was built or run; nothing was installed.</p>
+<p>The specification carries no publication date of its own, so the date used here is <strong>2026-11-11</strong>, the
+last commit on the default branch touching <code>docs/specification.md</code>. The proto's own last change is
+<strong>2026-07-21</strong> — four months earlier, which is the first small signal worth keeping.</p>
+<h2>A. The authority is the proto, and the document says so in a sentence that points at nothing</h2>
+<p>Section 1.4 is explicit: the prose document is not the normative definition of the data model. A
+single protocol-buffer file is, and every SDK binding, schema and derived form must be regenerated
+from it rather than hand-edited. The JSON schema that most tooling actually consumes is named as a
+build artifact, generated on the fly, <strong>not committed to source control, and explicitly
+non-normative</strong>.</p>
+<p>That is a good design decision — one file, protocol-neutral, with a stated deprecation lifecycle
+(renamed fields keep the old name until the next major release, legacy anchors preserved, deprecated
+names not removed before the next major version).</p>
+<p>It is also, at HEAD, wrong in its particulars. The clause designating the authoritative file names a
+path in a directory that does not exist in the repository; the real file sits one directory name
+away. The same section names the generated JSON under the non-existent path in one paragraph and
+under the real one two paragraphs later. Nothing is ambiguous to a human, and everything is ambiguous
+to a script. When a specification nominates a single source of truth, the pointer to it is the one
+line that has to be checkable.</p>
+<h2>B. Nine states, four terminal, and the familiar story uses two of them</h2>
+<p>The proto enumerates nine task states: an unspecified zero value, two in-flight (<code>SUBMITTED</code>,
+<code>WORKING</code>), two interrupted (<code>INPUT_REQUIRED</code>, <code>AUTH_REQUIRED</code>), and four terminal (<code>COMPLETED</code>,
+<code>FAILED</code>, <code>CANCELED</code>, <code>REJECTED</code>). <code>REJECTED</code> is the one that tends to be forgotten: the agent has
+decided not to perform the task, either at creation or after deciding it cannot or will not proceed,
+and it is terminal.</p>
+<p>The consequences of terminality are stated once and apply everywhere. A message sent to a task in any
+of the four terminal states is an <code>UnsupportedOperationError</code>. A stream must close when the task
+reaches one. A cancel attempt against one is <code>TaskNotCancelableError</code>. And a terminal task cannot
+restart — a refinement is a <strong>new task in the same context</strong>, which the specification defends on
+three grounds: clean input-to-output mapping for tracing, a clear unit of work per request, and
+removal of the create-or-restart ambiguity for implementers.</p>
+<p>The second-order effect is the one to design for. Because every follow-up is a new task, a
+conversation that feels like one thread is a fan of task objects sharing a <code>contextId</code>, and those
+follow-ups may legitimately run in parallel: book the flight, then hotel and activity from the flight
+task, then a spa booking from the hotel task. The dependency graph is real and the protocol does not
+draw it for you.</p>
+<h2>C. A2A is not uniformly stateful, which the contrast framing hides</h2>
+<p>The lifecycle page is direct about this: an agent receiving a message may respond with a <strong>stateless
+<code>Message</code></strong> for an immediate, self-contained exchange, or initiate a <strong>stateful <code>Task</code></strong>. It names
+three classes of agent — message-only, task-generating, and hybrid — and is candid about the cost of
+each. A task-generating agent never has to make the decision, at the price of minting completed task
+objects for trivial exchanges. A hybrid agent uses messages to negotiate scope and creates a task
+once there is committed work, which is the shape most real systems want and the one that requires the
+decision to be made correctly every time.</p>
+<p>So statefulness in A2A is a per-response choice, not a property of the protocol. The tidy opposition
+— tools are stateless, agents are stateful — is a statement about typical workloads, and the
+specification's own comparison page is careful to say tools perform <em>often</em> stateless functions
+rather than claiming anything stronger.</p>
+<p>For what it is worth, the other half of that contrast does hold at the revision usually cited: the
+MCP specification revision dated 2026-07-28 removes protocol-level sessions and the session header
+from its HTTP transport, and removes the initialisation handshake, with protocol version and client
+capabilities carried on every request instead. Servers needing cross-call state are directed to mint
+explicit handles and pass them as ordinary tool arguments.</p>
+<h2>D. The interrupted state that authorises nothing</h2>
+<p>Section 7.6 is the part of this specification most worth reading slowly, because it does something
+unusual: it defines a signal in detail and then refuses to define what the signal means.</p>
+<p>The mechanism is clean. An agent needing authorisation mid-task — an access token for a downstream
+API, or human approval before a destructive action — must track the operation as a task, transition
+it to <code>AUTH_REQUIRED</code>, and attach a status message explaining what is needed. Credentials must arrive
+out of band unless an in-band channel was negotiated separately. The agent should keep streams open
+and should accept messages while in that state, so a client can negotiate, correct or <strong>reject</strong> the
+request rather than only satisfy it. If the client is itself an agent mid-task, it may transition its
+own task to <code>AUTH_REQUIRED</code> and pass the request up, forming a chain.</p>
+<p>Then section 7.6.4 withdraws every inference a reader would have drawn. The protocol does not define
+the scope, representation, validity or revocation semantics of whatever authorisation results. Agents
+must not treat the state transition as authorisation for any operation. A credential obtained while a
+task sat in <code>AUTH_REQUIRED</code> must not be assumed to authorise <strong>subsequent messages on the same task</strong>
+unless an implementation or extension says so. If you need authorisation for specific operations, you
+are responsible for defining how the operation is identified and how the check happens.</p>
+<p>This is the right call for an interoperability protocol and it should be read as a warning rather
+than a disclaimer, because both shortcuts it forbids are the ones an implementer reaches for first:
+treat the state change as the approval, and treat one approval as covering the rest of the exchange.
+The security subsection names the matching failure for chains — in-band credentials passed through a
+chain of agents are exposed to every agent in it, so credentials should be bound to the originating
+agent and encrypted so only that agent can read them.</p>
+<h2>E. Messages are explicitly not a reliable channel</h2>
+<p>Section 3.7 separates communication from output: messages initiate tasks, ask for clarification,
+carry status and provide input; <strong>results belong in artifacts</strong>. The reason given is not stylistic.
+Task history need not contain every message — transient informational ones may not be stored,
+pre-task messages may not be stored, and which messages persist is the agent's decision. A streaming
+client that disconnects and reconnects may miss status updates. The specification states flatly that
+messages must not be treated as reliable delivery for critical information, and that clients must not
+rely on persistence unless it was negotiated out of band.</p>
+<p>A related hole is stated without being closed: a client cannot tell when an agent received an
+out-of-band credential and resumed work, so it must subscribe to the task's event stream, register a
+push-notification webhook, or poll. The protocol supplies all three and declines to pick one.</p>
+<h2>F. The non-normative pages carry the architectural guidance</h2>
+<p>One more boundary, and it is the one most likely to catch a careful reader out. The clearest
+architectural instruction in these documents is not in the specification at all. It is on the
+lifecycle topic page, and it is a statement of what the protocol does <strong>not</strong> cover: when a follow-up
+task produces a refined version of an earlier artifact, the chain linking versions is <strong>not part of
+the A2A specification</strong>. The reasoning is sound — the client decides what counts as an acceptable
+result, so the client keeps the version history and shows the user the latest acceptable version, and
+the serving agent should not track mutations at all. The only protocol-level affordance is a
+convention: reuse a consistent artifact name across refinements, so the client can match them.</p>
+<p>Context lifetime lands the same way. Agents may implement context expiration or cleanup policies and
+should document them; nothing constrains what those policies are. Identifier ownership is tighter and
+worth knowing: task IDs are <strong>server-generated only</strong> — a client cannot propose one for a new task —
+while a context ID may be client-proposed, in which case the agent either accepts it or rejects the
+request outright, and must not quietly substitute one of its own.</p>
+<h2>G. What is not established here</h2>
+<p>Nothing here is a measurement. The specification was read, not exercised: no agent, client
+or server was built, no interoperability between implementations was tested, and no SDK was checked
+against the proto. The absence claim in section A is scoped to the file list at HEAD given above — the
+<code>spec/</code> directory is absent from the repository's 159 tracked files, and that is all that was
+verified. <code>docs/topics/key-concepts.md</code> and <code>docs/whats-new-v1.md</code> were <strong>not</strong> read, so nothing here
+says anything about what changed at v1.0. The extension mechanism, agent-card signing,
+push-notification configuration and the three protocol bindings were skimmed by heading only.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>When you adopt A2A, which of the three agent shapes are you — message-only, task-generating, or
+  hybrid? If hybrid, where in your code is the message-or-task decision made, and what happens when
+  it is made wrongly?</li>
+<li>Does anything in your implementation treat an <code>AUTH_REQUIRED</code> transition, or a credential obtained
+  during one, as standing authorisation for later messages on the same task? The specification says it
+  must not.</li>
+<li>Is <code>REJECTED</code> handled distinctly from <code>FAILED</code> in your client? They are different claims about why
+  the work stopped.</li>
+<li>Where does artifact version history live? The protocol does not carry it, and the serving agent is
+  told not to.</li>
+<li>Are results being returned in artifacts, or smuggled in status messages that the agent is free not
+  to persist?</li>
+<li>If you are a client, which of the three update mechanisms have you implemented — stream,
+  webhook, or poll? Choosing none is choosing to miss updates.</li>
+<li>Are your SDK types generated from the proto, or hand-written against the prose?</li>
+</ul>
