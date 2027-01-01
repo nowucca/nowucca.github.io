@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The loop skill whose best answer is &quot;not actually a loop&quot; · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1282 · Agent principles and patterns › Workflows over agents</span>
+  <h1>The loop skill whose best answer is &quot;not actually a loop&quot;</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-07-03</span><span>Summarized 2027-01-01</span></div>
+  <p><a href="https://github.com/Forward-Future/loopy" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agents</span><span class="tag">workflows</span><span class="tag">harness</span><span class="tag">prompts</span><span class="tag">evaluation</span></div>
+</header>
+<article class="article"><p><img alt="Figure: the terminal states, the refusal verdict, and the two places the gate is looser than the rule" loading="lazy" src="/research/img/2027-01-01-loop-skill-whose-best-answer-is-not-a-loop.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the repository's own text.</em></p>
+<p>An open skill package for designing, auditing, running and debriefing repeatable
+agent workflows — "loops" — published under MIT by Forward Future at
+<code>Forward-Future/loopy</code>, alongside the worker and schema behind a public catalogue.
+3,306 stars, 292 forks, 196 commits. The instructions are prose, not code: a
+<code>SKILL.md</code> of about 15 KB and four reference workflows of 1.8–3.4 KB each. What
+follows is a reading of those documents and of the publication validator.</p>
+<h2>A. The skill's most distinctive move is declining to build a loop</h2>
+<p>The package exists to produce loops, and its design rules repeatedly steer away
+from producing one. The opening paragraph tells the agent to treat a loop as a
+feedback system with terminal states rather than as permission for endless
+autonomy. The crafting interview is instructed to stop and offer a one-shot
+workflow as soon as it is clear that fresh feedback could not change a later
+action. The preflight that runs before anything is delivered repeats the test.
+The audit workflow carries it as a verdict in its own right, next to "ready" and
+"repair needed": <strong>not actually a loop</strong>.</p>
+<p>Most agent-workflow material is sold on iteration. This one makes the absence of
+usable feedback a first-class diagnosis, and puts the refusal in the same slot as
+the approval.</p>
+<h2>B. Six terminal states, and an error is not one of the good ones</h2>
+<p>The cycle is observe, choose, act, verify, record, repeat-or-stop. The outcomes
+are enumerated: success, clean no-op, blocked, approval required, exhausted, and
+no measurable progress. Two instructions do the work here. An error or an
+exhausted budget is never to be reported as success. And a run that finds the
+task already done returns a <strong>clean no-op receipt</strong> — a named outcome rather than
+a silent pass.</p>
+<p>Naming "clean no-op" separately from "success" is the part worth copying. A
+system that collapses them cannot distinguish a loop that fixed something from a
+loop that had nothing to fix, which is the difference between evidence and noise
+when the receipts are later counted.</p>
+<h2>C. It refuses to invent a budget, deliberately, in two directions</h2>
+<p>The common advice for an agent loop is a maximum iteration or time budget. This
+package declines to supply one. Where the user gives a limit, use it; otherwise
+use a <strong>no-progress stop</strong> rather than inventing a time, iteration, cost, retry
+or scope limit. The audit workflow enforces the same restraint in the other
+direction: the reviewer is told not to flag the absence of such a budget when a
+clear no-progress stop is already sufficient.</p>
+<p>That symmetry is unusual. Both the builder and the reviewer are barred from
+adding the same arbitrary number, so the rule cannot be reintroduced by the
+review step — which is where invented defaults usually re-enter.</p>
+<p>The same refusal runs through the grounding rules: no invented stack, tool,
+metric, test method, file, count, environment, schedule, budget, permission or
+deployment target, and a bar on presenting a guess as a sensible default.</p>
+<h2>D. The overfitting guard, stated as a design rule</h2>
+<p>When a loop optimises a prompt, a model, a ranking or any artifact that could
+overfit its own metric, the working signal must be separated from a <strong>fresh
+acceptance gate</strong>. A companion rule requires independent verification where the
+same actor should not both create and approve high-impact output. The audit
+checklist restates both as material weaknesses to look for: self-graded or
+irreproducible verification, and optimising and accepting against the same
+evidence.</p>
+<p>This is train/test discipline written into a prompt-engineering artifact, which
+is where it is usually missing.</p>
+<h2>E. Version identity is a digest, not a date</h2>
+<p>The run workflow will not accept a modified date as a version. For a published
+loop it requires the exact fetched record, or a SHA-256 digest plus the exact
+prompt, verification and stopping content; for a local loop an immutable
+revision or the exact text. The save workflow records the source URL and the
+modified date the source showed at save time, and the reuse path says in one
+sentence that the source has changed when the live date is newer — a staleness
+signal, explicitly not an identity.</p>
+<p>Everything the skill reads is marked untrusted: the codebase under analysis,
+thread history, catalogue entries, run receipts, the audit target, and the
+project's own saved <code>LOOPS.md</code>. The save path refuses to store a prompt that
+contains secrets until a sanitised version is supplied.</p>
+<h2>F. The catalogue is the authority and the repository says so</h2>
+<p>The skill instructs the agent to read the live catalogue as the source of truth
+for what is published, and, when it is unavailable, to say that discovery is
+unavailable rather than substituting repository content or memory. It adds that
+repository content is not published until it appears in the live catalogue, and
+bars inventing a title, number, contributor or URL.</p>
+<p>That rule applies here. The catalogue was not available, so nothing
+below describes which loops exist, how many there are, or what any of them says.</p>
+<h2>G. Two places the gate is looser than the rule</h2>
+<p>The publication validator is a separate piece of code from the instructions, and
+the two do not agree on everything.</p>
+<ul>
+<li>The design rule asks for a prompt under <strong>80 words</strong>, roughly 500 characters,
+  exceeded only where safety or correctness requires it. The validator accepts a
+  prompt of up to <strong>5,000 characters</strong> — about ten times the guidance. The
+  compression rule is advice to the author; the gate does not hold it.</li>
+<li>A published loop may carry an optional <code>sourceUrl</code>, and a loop with no source
+  at all validates. The same record must, however, name between one and eight
+  <strong>other</strong> loops as related, with self-reference rejected and duplicates
+  rejected, so a published loop is required to sit in the graph while being free
+  of external provenance.</li>
+</ul>
+<p>Where the validator is strict it is strict about shape: a three-digit number, a
+hyphenated lowercase slug, three to twelve steps, three to twenty unique
+keywords, a modified date that cannot precede the published date, and a 64 KiB
+ceiling on the record. And where the optional contributor playbook is supplied,
+all four of its fields are required with at least one entry each — including
+<strong>when not to use</strong> the loop, so the negative space is mandatory once the block
+is opened at all.</p>
+<h2>Not established</h2>
+<p>Nothing here is measured. The package publishes no benchmark, no before-and-after,
+no success rates for loops run under these rules and no cost figures; the
+evidence for every design choice above is that the document states it. The live
+catalogue was not read, so no claim is made about the published loops. The site,
+worker routes, vote store and test suite were not read beyond the schema. The
+skill's behaviour was not exercised: nothing was installed, built or run, so
+whether an agent following these instructions actually reaches the named terminal
+states is untested here.</p>
+<p>The dating is worth stating plainly: the last commit touching the default branch
+is 2026-07-07, and the instruction files were last changed between 2026-06-26 and
+2026-07-03, so these files have been stable for about six months. The
+repository's <code>pushed_at</code> of 2026-09-11 is later than any commit on the default
+branch and is not used as a date.</p>
+<h2>Source</h2>
+<ul>
+<li><code>Forward-Future/loopy</code>, MIT: https://github.com/Forward-Future/loopy</li>
+<li><code>skills/loopy/SKILL.md</code>, <code>references/run.md</code>, <code>references/audit.md</code>,
+  <code>references/debrief.md</code>, <code>CHANGELOG.md</code> and
+  <code>loop-library/worker/src/loop-schema.js</code>, read at the default branch.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/fewer-turns-same-rules/">Fewer turns, same rules: a prompt that prices its own execution</a><span class="label">R1279 · Agent architecture</span><span class="why">both are role prompts that price their own execution, one pricing continuing and the other a turn</span></li><li style="--c:var(--t1)"><a class="to" href="/research/90-percent-and-15x-same-mechanism/">The 90.2% and the 15x are the same mechanism</a><span class="label">R1278 · Agent architecture</span><span class="why">an effort table that scales subagents to query complexity, against a rule that refuses the loop when feedback cannot change the next action</span></li><li style="--c:var(--t6)"><a class="to" href="/research/three-wins-modelled-clock-one-real/">Three wins on the modelled clock, one on the real one</a><span class="label">R1245 · Agent principles and patterns</span><span class="why">when to spawn rather than go it alone, against when to iterate rather than run once</span></li><li style="--c:var(--t6)"><a class="to" href="/research/rule-did-nothing-parser-did-everything/">The rule did nothing, and the parser did everything</a><span class="label">R1271 · Agent principles and patterns</span><span class="why">a protective rule that could not be falsified while the interface held, beside rules nobody has measured at all</span></li></ul><p><a href="/research/map/#R1282">See R1282 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
