@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The unattended agent is the one the defaults do not cover · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1274 · Agent principles and patterns › Formal constraints on agent actions</span>
+  <h1>The unattended agent is the one the defaults do not cover</h1>
+  <div class="entry-meta"><span></span><span>Published 2027-01-01</span><span>Summarized 2027-01-01</span></div>
+  <p><a href="https://raw.githubusercontent.com/gitlabhq/gitlabhq/master/doc/user/ai-governance/tool-governance.md" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-security</span><span class="tag">governance</span><span class="tag">permissions</span><span class="tag">mcp</span><span class="tag">defensive-tooling</span></div>
+</header>
+<article class="article"><p>GitLab's agent tool governance page is a short, unusually candid specification of
+where an AI agent's tool calls are gated: "at the execution boundary", after the
+agent is admitted to a project and before a tool runs. Tools fall into three
+action categories (Read, Write, Delete) and each can be set to one of three
+modes (Always Allow, Always Ask, Always Deny). It is a clean model, and the page
+is worth reading for the model alone.</p>
+<p>It is also worth reading for what the model does <em>not</em> reach, because the page
+says so itself, in four places that a reader arriving at the defaults table
+would never visit.</p>
+<p><img alt="Figure: how the three modes degrade by client, by access type and by feature flag" loading="lazy" src="/research/img/2027-01-01-unattended-agent-defaults-do-not-cover.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the cited documentation page.</em></p>
+<h2>A. The two destructive categories default to the mode with the weakest enforcement</h2>
+<p>The published default matrix is five rows:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Classification</th>
+<th>Default mode</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read (GitLab resources)</td>
+<td>Always Allow</td>
+</tr>
+<tr>
+<td>Read (local files)</td>
+<td>Always Allow</td>
+</tr>
+<tr>
+<td>Read (agent session)</td>
+<td>Always Allow</td>
+</tr>
+<tr>
+<td><strong>Write</strong></td>
+<td><strong>Always Ask</strong></td>
+</tr>
+<tr>
+<td><strong>Delete</strong></td>
+<td><strong>Always Ask</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Read everywhere, ask before writing or deleting. That reads as the obviously
+correct shape, and for an agent running in the vendor's own chat surface it is:
+execution pauses and an inline card offers Approve and Reject.</p>
+<p>For a client connecting to the vendor's MCP server, the page states plainly that
+Always Ask <strong>is not enforced by the server</strong>. The tool is listed with an
+annotation asking the client to confirm first, and "the client's implementation
+determines if the rule is applied". A three-row table follows. One CLI client
+prompts at version 2.1.199 and later and, in versions before that, <strong>runs
+without prompting</strong>; the third row, covering two named editors and "other MCP
+clients", also reads <strong>runs without prompting</strong>. Always Deny is marked Enforced
+in all three rows, because the server refuses the call.</p>
+<p>The page draws the conclusion itself, and this is the sentence to carry away:
+use Always Deny rather than Always Ask when you need stronger enforcement across
+all clients. So the default for the two irreversible categories is the mode that
+is a request, not a refusal — and the mode that is a refusal is the one no
+category defaults to.</p>
+<p>One more wrinkle in the same paragraph: only tools you explicitly set to Always
+Ask get the annotation. A tool left on Default is not annotated <strong>even when the
+interface shows "Default (uses Always Ask)"</strong>. Accepting the default is
+therefore weaker than choosing the same value by hand.</p>
+<h2>B. The unattended case is the least covered, for three separate reasons</h2>
+<p>There are three access types, by who the agent acts as and where it runs: cloud
+(on the platform, as the user), local (on the user's machine, as the user), and
+<strong>background</strong> (on the platform, as a service account, "without waiting for
+anyone"). The page says each tool has a separate mode for each access type.</p>
+<p>The defaults table has one Mode column.</p>
+<p>What the background column would say is in the Known issues section at the
+bottom:</p>
+<ul>
+<li>Background access supports only Always Allow and Always Deny. Always Ask does
+  not apply, because no user is present to answer.</li>
+<li><strong>A tool with no configured background access rule defaults to Always Allow</strong>
+  — the page states this default outright; it is not inferred from an example.</li>
+</ul>
+<p>So for a background flow, the Write and Delete defaults are not Always Ask at
+all. They are Always Allow. The table that looks protective describes the
+attended case, and the unattended case inverts it.</p>
+<p>And the enforcement itself is staged behind flags:</p>
+<ul>
+<li>Enforcement for background flows arrived in 19.3 behind a flag, <strong>disabled by
+  default</strong>, while a bullet near the top of the page says without qualification
+  that for background flows the vendor enforces governance rules.</li>
+<li>Server-side Always Deny enforcement arrived in 19.6 behind <strong>two</strong> flags, also
+  <strong>disabled by default</strong> — so the one mode the per-client table marks Enforced
+  across the board depends on flags that ship off.</li>
+<li>Governance of the MCP server's own tools arrived in 19.4 behind a third flag,
+  disabled by default, then enabled on all three offerings in the same release.</li>
+</ul>
+<p>Four statements of scope, four different sections. None of them is hidden or
+wrong; the page is careful. They are simply not where the reader who wants a
+default looks.</p>
+<h2>C. What the mechanism cannot reach at all</h2>
+<p>Rules are resolved against the group or project the call names in its arguments.
+A tool that acts on neither <strong>cannot be governed this way and always runs</strong>; the
+page names <code>get_mcp_server_version</code> as the example. That is a small class today
+and a clearly stated hole.</p>
+<p>Two further boundaries, both stated:</p>
+<ul>
+<li>The rules do not govern third-party MCP clients that connect <strong>directly</strong> to
+  the server outside the vendor's own agents. The same tools, reached another
+  way, are a different problem with a different answer.</li>
+<li>Denied tools are not advertised in the tool list — but a list request names no
+  project or group, so those rules resolve against the user's default namespace,
+  <strong>and with no default namespace the list is unfiltered</strong>. Enforcement still
+  holds on the call; the filtering quietly does not.</li>
+</ul>
+<h2>D. The parts that are better than the norm</h2>
+<p>Three properties here are worth copying, and they are the reason this reads as a
+real specification rather than a brochure.</p>
+<p><strong>Monotonic tightening.</strong> Project rules override group rules, but "can only be
+equal to or stricter than" the group rule. A sub-unit can harden a policy and
+cannot relax one.</p>
+<p><strong>Most-restrictive-wins across containers.</strong> A tool acting on several projects
+is checked against each, and a deny on any one blocks the call — the page says
+explicitly that naming several containers cannot be used to route around a deny
+rule. A call naming a group is checked against the group's projects too,
+including projects the caller cannot see.</p>
+<p><strong>Fail closed, stated as such.</strong> Where the governance service hits a persistent
+error resolving rules, the page says the agent is given no tools at all, rather
+than execution being "silently" allowed through.</p>
+<p>And the line that sets the register for the whole page: treat deny rules as one
+layer alongside standard permissions, <strong>not as an absolute block</strong>. A
+governance feature declining to claim it is a boundary is rare enough to note.</p>
+<h2>E. An interface that shows a state that is not in force</h2>
+<p>The clearest defect on the page is in Known issues. The server's <code>search</code> tool
+aggregates what the agent platform exposes as several narrower search tools, and
+replaces them in the toolset. While it is available, <strong>rules configured on the
+narrower tools have no effect — including Always Allow, which the management tab
+still shows as allowed.</strong> Setting <code>search</code> to Always Deny removes the aggregate
+and returns the narrower tools, which are allowed by default, so denying the
+aggregate restores search rather than removing it.</p>
+<p>Two companions in the same known-issues entry: denying <code>gitlab_merge_request_search</code> also
+denies <code>list_merge_requests</code>, because governance treats the two names as one
+tool; and in 19.4 denying <code>search</code> removed it <strong>without</strong> restoring the narrower
+tools, leaving the agent with no issue search and no code search, fixed in 19.5.</p>
+<p>An aggregating tool that silently voids the rules set on the tools it replaced,
+in a console that goes on displaying those rules, is the failure mode every
+policy surface with a composition layer will eventually have.</p>
+<h2>Not established</h2>
+<p>Scoped to the one documentation page, at its current revision:</p>
+<ul>
+<li>No figures of any kind — no adoption, no rate of denial, no measurement that
+  any of this changes agent behaviour. This is a specification, not a study.</li>
+<li>The page gives no rule for what a client should do with the Always Ask
+  annotation, beyond noting that implementations differ. Whether the annotation
+  is part of a published protocol or a vendor convention is not stated here.</li>
+<li>The per-client table lists three rows. How it was produced, when it was
+  checked, and whether the version cutoff still holds are not stated.</li>
+<li>The feature is marked beta and "subject to change without notice", and is
+  Premium and Ultimate only.</li>
+</ul>
+<h2>Source</h2>
+<ul>
+<li><a href="https://raw.githubusercontent.com/gitlabhq/gitlabhq/master/doc/user/ai-governance/tool-governance.md">Agent tool governance, GitLab documentation</a></li>
+</ul>
+<p>Retrieved 2027-01-01.</p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t6)"><a class="to" href="/research/rule-did-nothing-parser-did-everything/">The rule did nothing, and the parser did everything</a><span class="label">R1271 · Agent principles and patterns</span><span class="why">both ask what a written rule actually enforces: in one, removing the rule changed no number because the interface was doing the work; in the other, the mode that reads as a guardrail is an annotation the client may ignore</span></li><li style="--c:var(--t6)"><a class="to" href="/research/a-gateway-holding-the-keys/">A prompt instruction is a request; a gateway holding the keys is a control</a><span class="label">R849 · Agent principles and patterns</span><span class="why">the same four-way approval vocabulary from the client side, where the prompt is shown; the other is the server side, where the page states the prompt is not enforced</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-flow-runs-fine-and-is-not-protected/">The flow runs fine and is not protected</a><span class="label">R713 · Agent principles and patterns</span><span class="why">the same vendor agent platform, checked from the other direction: whether a sandbox rule is actually in force rather than whether a tool rule is</span></li><li style="--c:var(--t2)"><a class="to" href="/research/thirtynine-models-chat-box-two-for-scan/">Thirty-nine models for the chat box, two for the scan</a><span class="label">R1264 · Infrastructure for agents at scale</span><span class="why">a second document from the same vendor documentation tree, on which governance properties vary across the menu and which do not</span></li></ul><p><a href="/research/map/#R1274">See R1274 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
