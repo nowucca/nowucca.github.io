@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Two speedups in the same paper, and the abstract leads with the larger · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1275 · Agent architecture › Multi-agent coordination</span>
+  <h1>Two speedups in the same paper, and the abstract leads with the larger</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-23</span><span>Summarized 2027-01-01</span></div>
+  <p><a href="https://www.alphaxiv.org/abs/2612.dialect-continuous-llm-communication" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">multi-agent</span><span class="tag">benchmarks</span><span class="tag">evaluation</span><span class="tag">measurement</span><span class="tag">latency</span></div>
+</header>
+<article class="article"><p>DIALECT is a method for letting one language model hand a plan to another without
+writing text. Instead of a token sequence, the source emits a short run of
+continuous vectors — by default 80 of them — each built by truncating and
+renormalising its own next-token distribution, sampling mixture weights, and
+combining the corresponding input embeddings. The vector goes back into the
+source for the next step and out to the target. Where the two models differ, a
+trained bridge maps source vectors into the target's input-embedding space; both
+models stay frozen and only the bridge is trained.</p>
+<p>The evaluation is a two-agent plan-then-solve setting across 13 benchmarks in
+maths, knowledge and code, four models from three families at 3B to 8B, three
+seeds each.</p>
+<p><img alt="Figure: the same results section publishes two speedups against two different baselines" loading="lazy" src="/research/img/2027-01-01-two-speedups-abstract-leads-with-larger.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the paper's Sections 4 and 5 and Tables 1 and 2.</em></p>
+<h2>A. The two speedups</h2>
+<p>The abstract and introduction lead with a <strong>median geometric-mean speedup of
+2.02×</strong> against full-text communication, at accuracy the paper calls equivalent.</p>
+<p>The same results section publishes a second figure. When the text baseline is
+given <strong>the same generation budget</strong> — the paper defines budget-matched text as
+limiting the source's plan to the same number of generation steps — the
+same-model speedup is <strong>1.34×</strong>, and DIALECT gains <strong>1.40 percentage points</strong> of
+mean accuracy (both p &lt; .001).</p>
+<p>Those two numbers answer different questions, and both are worth having:</p>
+<ul>
+<li>Against an <strong>unconstrained</strong> text plan, the vectors are about twice as fast at
+  roughly matched accuracy. That is a deployment claim.</li>
+<li>Against text <strong>held to the same budget</strong>, the speed advantage largely goes
+  away and an accuracy advantage appears instead. That is the mechanism claim,
+  and it is the one that supports the paper's actual thesis — that committing to
+  one token discards the distribution the model was still holding.</li>
+</ul>
+<p>The paper does not nominate a headline. The abstract's choice is the larger one,
+measured against the weaker constraint. Anyone quoting "2× faster" is quoting the
+first comparison; anyone arguing that continuous messages carry more information
+is relying on the second.</p>
+<h2>B. The cross-model headline is a measurement of its baseline</h2>
+<p>The cross-model result that travels is a <strong>+21.77 point</strong> benchmark-mean gain for
+one pair over a "Training-free" baseline. What that baseline does is stated
+plainly: it transfers source token weights <strong>through exact matches in the target
+vocabulary</strong>, renormalises the matched weights, rebuilds soft tokens from target
+embeddings — and <strong>discards the unmatched-token contributions</strong>.</p>
+<p>For that pair, the two models share <strong>8.12%</strong> of the source vocabulary. So the
+baseline throws away most of the message before the target sees it, and the paper
+says as much: it attributes the weak cross-family baseline results to exactly that
+discarding.</p>
+<p>The honest effect size for the method sits elsewhere in the same tables. Against
+the <strong>single-agent target</strong> — the target model simply working alone — the four
+cross-model pairs gain <strong>2.69, 5.49, 2.66 and 1.73 points</strong>. Real, consistent,
+and an order of magnitude below the number that gets quoted.</p>
+<p>The same pattern shows in the comparisons against prior latent-communication
+work. Against one such baseline the cross-model gains are <strong>3.84, 11.64, 2.79 and
+23.50 points</strong> across four pairs — a spread of nearly an order of magnitude
+against a single fixed competitor, which the paper again attributes to how
+compatible the two vocabularies are. Within one model family, where vocabularies
+match, the baselines are competitive.</p>
+<p><strong>Read together: the cross-model numbers are largely a function of vocabulary
+overlap between the two models, and the largest gaps are where the baseline
+breaks rather than where the method shines.</strong></p>
+<h2>C. "Equivalent accuracy" is a band somebody chose</h2>
+<p>The equivalence claim is a <strong>paired Wilcoxon-based TOST within ±2 percentage
+points</strong>, applied to the centre of paired accuracy differences. Same-model
+p = .0032; the cross-model pairs are reported as equivalent too.</p>
+<p>That is a proper test, correctly named, and it does not mean the accuracies
+match. It means the centre of the paired differences sits inside a two-point
+band. <strong>No justification for choosing ±2 appears in the portion examined.</strong> Two
+points is large relative to several of the gaps the paper reports as findings
+elsewhere — the single-agent gains above run from 1.73 to 5.49 points, so the
+equivalence margin is wider than the method's own smallest headline effect.</p>
+<h2>D. What the method costs to deploy</h2>
+<p>One bridge is trained <strong>per source-target pair, per domain, and per communication
+budget</strong>. Training data is the maths, science and code splits of a public
+post-training dataset. The architecture is a linear projection of the normalised
+source vector to the target's dimension, a nonlinear adjustment, normalisation,
+and a second network predicting a bounded magnitude scalar; one target family
+needs an extra head for per-layer embeddings.</p>
+<p>So the adapter count is multiplicative in the things a deployment varies, and
+nothing in the portion examined establishes that a bridge transfers across
+domains or budgets.
+For a two-model, three-domain, two-budget setup that is twelve trained artifacts
+before anything runs.</p>
+<h2>E. Where the gains are, on the paper's own numbers</h2>
+<p>Same-model, against budget-matched text: better on accuracy <strong>and</strong> faster.
+Against full text: 98.51% accuracy retention at a <strong>2.24×</strong> geometric-mean
+speedup for that setting.</p>
+<p>Against other latent methods, same-model: <strong>2.89 points</strong> and 1.10× against one;
+<strong>1.71 points</strong> and 2.50× against another. Modest on accuracy, and the large
+speed number belongs to a different competitor than the large accuracy number.</p>
+<p>And the cleanest claim in the paper, stated without qualification: DIALECT
+improves accuracy on <strong>all 13 benchmarks for every pair</strong> against the
+single-agent target. That is the result that needs no baseline argument, and it
+is not the one the abstract leads with.</p>
+<h2>Not established</h2>
+<p>Scoped to the paper's Sections 1 through 5.2 and Tables 1 and 2, from a copy
+retrieved 2026-12-31. Roughly two thirds of the document, including the
+appendices, was not available in full, and <strong>no claim above rests on it</strong>.</p>
+<ul>
+<li><strong>No computational cost.</strong> Timing is reported as mean inference time per
+  sample. No FLOP count, no forward-pass count, no statement of total compute
+  appears in the portion read. The source still runs one forward pass per vector,
+  so "faster" here means elapsed time on the authors' hardware.</li>
+<li><strong>No justification for the ±2 point equivalence margin.</strong></li>
+<li><strong>No bridge parameter count</strong>, and no measurement of whether a bridge transfers
+  across pairs, domains or budgets.</li>
+<li><strong>No limitations section was read.</strong> One is reported to exist in an appendix
+  beyond the verbatim cutoff; its contents are not established here.</li>
+<li><strong>No code repository or dataset URL</strong> appears in the portion read.</li>
+<li>Everything stops at 8B parameters, four models, three families.</li>
+</ul>
+<h2>Source</h2>
+<ul>
+<li><a href="https://www.alphaxiv.org/abs/2612.dialect-continuous-llm-communication">DIALECT: Continuous-Space Communication Within and Across Language Models</a>
+  — Ghazizadeh, Rahmati, Ziabari, Ahrabian, Piray and Dehghani, submitted
+  2026-12-23.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/hybridagent/">HybridAgent: agents that think in latent space and act in text</a><span class="label">R026 · Agent architecture</span><span class="why">the same idea one generation earlier, agents that reason in latent space and act in text; the other is a controlled measurement of what the latent channel buys and against which baseline</span></li><li style="--c:var(--t1)"><a class="to" href="/research/a-longer-prompt-can-be-the-cheaper-one/">A longer prompt can be the cheaper one: inside a 5.7x agent-architecture claim</a><span class="label">R825 · Agent architecture</span><span class="why">both are speedup claims that change size once you ask what the baseline was allowed to do: in one a longer prompt turned out cheaper, in the other a 2.02x becomes 1.34x under a matched budget</span></li><li style="--c:var(--t7)"><a class="to" href="/research/agents-in-the-edge-playbook/">Agents in the edge exploitation playbook, and the baseline that was not measured</a><span class="label">R886 · AI&#x27;s effect on people</span><span class="why">the baseline that was not measured, against a baseline that was measured but broken by vocabulary mismatch: two ways the comparison rather than the method carries the number</span></li><li style="--c:var(--t1)"><a class="to" href="/research/what-the-gaia-table-compares/">What the CAMEL framework&#x27;s GAIA table actually compares</a><span class="label">R858 · Agent architecture</span><span class="why">reading what a published results table actually compares, rather than the row the write-up quotes</span></li></ul><p><a href="/research/map/#R1275">See R1275 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
