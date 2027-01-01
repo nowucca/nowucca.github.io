@@ -1,0 +1,169 @@
+<p>Anthropic's context-editing documentation is a reference page for two server-side
+strategies that clear old content out of a conversation. Buried in its limitations
+section is a worked example that is more useful than the reference material around
+it, and that generalises well past this API.</p>
+<p><img alt="Figure: the accounting defect, the cache asymmetry, and the exemptions that do not count" loading="lazy" src="/research/img/2027-01-01-summing-usage-fields-overstates-context.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from the vendor's published documentation.</em></p>
+<h2>A. The worked example: four fields, one of which counts something else</h2>
+<p>When a server-side tool such as web search runs, a response can look like this:</p>
+<table>
+<thead>
+<tr>
+<th>field</th>
+<th>value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>input_tokens</code></td>
+<td>63,000</td>
+</tr>
+<tr>
+<td><code>cache_creation_input_tokens</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>cache_read_input_tokens</code></td>
+<td><strong>270,000</strong></td>
+</tr>
+<tr>
+<td><code>output_tokens</code></td>
+<td>1,400</td>
+</tr>
+</tbody>
+</table>
+<p>The SDK adds them: 334,400. The documentation then says plainly that this is wrong.
+<code>cache_read_input_tokens</code> includes <strong>accumulated reads from multiple internal API
+calls the server-side tool made on its own</strong>, not the caller's conversation. The real
+context length is closer to the 63,000 in <code>input_tokens</code>.</p>
+<p>So the figure that drives the decision is over by a factor of
+<strong>5.3×</strong>, and compaction fires long before it should. The documented workarounds are
+to use the token-counting endpoint for an accurate length, or to avoid compaction
+when leaning on server-side tools.</p>
+<p>The general lesson is older than this API and keeps being relearned: <strong>before adding
+two published measurements, check what each one counts.</strong> Four fields in one object,
+all in tokens, all returned by the same call — and one of them is measured on a
+different boundary. Summing them is the obvious thing to do and it is wrong by five
+times.</p>
+<h2>B. The two clearing strategies have opposite cache behaviour</h2>
+<p>The page is explicit, and the asymmetry is the part worth carrying:</p>
+<ul>
+<li><strong>Tool result clearing invalidates the cached prefix</strong> whenever it clears. You pay
+  a cache write each time. The documented remedy is the <code>clear_at_least</code> parameter:
+  set a minimum number of tokens that must be cleared, and if the API cannot clear
+  that much, the strategy does not run at all. That is a guard whose whole purpose is
+  to stop a clearing that is not worth the cache break.</li>
+<li><strong>Thinking block clearing preserves the cache while thinking is kept</strong> and
+  invalidates at the clearing point when it is not.</li>
+</ul>
+<p>So one strategy's cost is paid per activation and the other's is paid only when it
+actually clears. A reader who treats "context editing" as one feature with one cost
+model will size the thresholds wrongly for one of them.</p>
+<p>Worth stating beside this: the page's own opening note says <strong>server-side compaction
+is the primary strategy for most cases</strong>, and positions both clearing strategies as
+fine-grained controls for specific scenarios — a different ranking from the one in
+circulation, which treats tool-result clearing as the default lightest touch.</p>
+<h2>C. The defaults, and the one that changes underneath you</h2>
+<p>Tool result clearing, when configured at all:</p>
+<table>
+<thead>
+<tr>
+<th>option</th>
+<th>default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>trigger</code></td>
+<td>100,000 input tokens</td>
+</tr>
+<tr>
+<td><code>keep</code></td>
+<td>3 tool use/result pairs</td>
+</tr>
+<tr>
+<td><code>clear_at_least</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>exclude_tools</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>clear_tool_inputs</code></td>
+<td><code>false</code> — results cleared, the calls left visible</td>
+</tr>
+</tbody>
+</table>
+<p>Thinking block clearing is the interesting one, because <strong>it has a default when you
+do not request the strategy at all, and that default is a property of the model</strong>.
+Newer Opus, Sonnet and Haiku generations keep all prior thinking; the generations
+immediately before them keep thinking only for the turn in progress; two other model
+families keep all of it.</p>
+<p>The documentation states the consequence itself: if your code runs across model
+classes, set <code>keep</code> explicitly rather than relying on the per-model default. <strong>A
+model upgrade silently changes how much of the conversation reaches the model</strong>, in
+either direction, with no change to the caller's code.</p>
+<h2>D. Two exemptions that are also holes</h2>
+<p><strong>Async tools are exempt from clearing, and from the accounting.</strong> A tool call
+answered with a running status is never cleared; neither are its results, even after
+the call has finished. It does not count toward <code>keep</code>, it does not count toward a
+trigger expressed in tool uses, and its tokens stay in the prompt.</p>
+<p>Each clause is reasonable on its own — you cannot clear a result that has not
+arrived. Together they mean a workflow built on long-running async tools accumulates
+context that the clearing strategy can neither remove nor see, and the trigger that
+is supposed to notice growth is counting a smaller number than the prompt contains.</p>
+<p><strong>Server-side editing never invalidates preserved thinking blocks</strong>, whereas a
+client-side edit to an earlier turn invalidates the thinking blocks in <em>every</em> later
+assistant turn. That is the strongest argument on the page for doing this server-side,
+and it is one line in a subsection.</p>
+<h2>E. Client-side compaction is retreating, and the page says so</h2>
+<p>The SDK compaction section carries notes for four surfaces, and three of them say not
+to use it: the CLI has no tool runner, the Python SDK's tool runner <strong>dropped support
+for client-side compaction control in v1.0</strong>, and the cURL tab says there is no HTTP
+equivalent. Only TypeScript gets a working example — thresholds of 50,000 in the
+sample, with an inline comment suggesting 150,000 when a task needs more context.</p>
+<p>A second limitation in the same section is worth knowing: when compaction triggers
+while a tool use is pending, <strong>the tool use block is removed before the summary is
+generated</strong>, and the model reissues the call afterwards if it still needs it. That is
+a silent retry whose cost lands on whatever the tool does.</p>
+<h2>F. Two pages of the same documentation disagree about where this runs</h2>
+<p>The context-editing page has a section headed with the claim that context editing
+occurs server-side, and states that the API edits the prompt before it reaches the
+model while the caller keeps the full history.</p>
+<p>The memory tool's page, contrasting the two mechanisms, says context editing clears
+specific tool results <strong>on the client</strong>.</p>
+<p>The grouping does not rescue it: the only client-side mechanism in this area is SDK
+compaction, which is a third thing and is named separately on both pages. A reader
+choosing between context editing and compaction on the basis of where the work
+happens — which is exactly the axis the memory-tool page is comparing them on —
+would choose wrongly.</p>
+<h2>G. The memory tool hands path safety to the implementer, and says so</h2>
+<p>Every file operation runs in the caller's application, and the page is direct about
+what that means. It gives a malicious path that escapes the memory directory through
+parent-directory segments, and a list of safeguards the implementer must build:
+validate the prefix, resolve to canonical form and check containment, reject
+traversal sequences including URL-encoded ones, and use the language's own path
+utilities.</p>
+<p>The sensitive-data guidance is worded with equal care in the other direction: the
+model <strong>usually</strong> refuses to write secrets into memory files, and for stronger
+guarantees the caller should strip them before writing. A documented "usually" is
+better than an implied "never", and it is the right word.</p>
+<h2>Not established</h2>
+<p>Scoped to two documentation pages, read on 2027-01-01.</p>
+<ul>
+<li><strong>No measurement of anything.</strong> No benchmark, no before-and-after, no cost figures.
+  The 5.3× is arithmetic on the page's own worked example, not a study.</li>
+<li><strong>The 5.3× is from one illustrative response</strong>, not a measured distribution. How
+  often the SDK overcounts, and by how much typically, is not stated.</li>
+<li>The compaction page, the prompt-caching page and the preserved-thinking pages were
+  not read; several claims above point at them and are taken as the page states them.</li>
+<li>The feature is in beta behind a dated header, so any default here can move.</li>
+<li><strong>Documentation describes intended behaviour.</strong> Nothing above was executed.</li>
+</ul>
+<h2>Source</h2>
+<ul>
+<li><a href="https://docs.claude.com/en/docs/build-with-claude/context-editing">Context editing</a>
+  and <a href="https://docs.claude.com/en/docs/agents-and-tools/tool-use/memory-tool">Memory tool</a>,
+  Anthropic platform documentation, read 2027-01-01.</li>
+</ul>

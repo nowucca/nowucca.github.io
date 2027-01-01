@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The factory&#x27;s merge step is a person: Slack&#x27;s Speck and three other software factories · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1281 · AI-built software and its verification › Agent delivery workflows</span>
+  <h1>The factory&#x27;s merge step is a person: Slack&#x27;s Speck and three other software factories</h1>
+  <div class="entry-meta"><span></span><span>Published 2026-12-31</span><span>Summarized 2027-01-01</span></div>
+  <p><a href="https://slack.engineering/speck-we-moved-the-agent-not-the-work/" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">software-factory</span><span class="tag">agent-delivery</span><span class="tag">permissions</span><span class="tag">code-review</span><span class="tag">claim-checking</span><span class="tag">vendor</span></div>
+</header>
+<article class="article"><p><img alt="A two-part Department of Product chart. Top: a diagram of Slack's Speck, where a person's message opens one Slack code channel per task, Speck runs with the asker's own GitHub account, Slack connection and MCP tools and has no access of its own, and the channel moves through Message, Plan, Write, Review, Merge and Monitor to a pull request opened as the person who asked; callouts say 1,948 channels were opened by 475 people in one day and over 5,000 PRs merged in the first week of December. Bottom: weekly pull requests merged with Speck as a multiple of the September average, flat near 1x until a new harness on 19 October, then rising to 24x (+2,330%) in the week of 30 November, with a dip in Thanksgiving week and a note that this is over half of all merged PRs in Slack's main repos." loading="lazy" src="/research/img/2027-01-01-factorys-merge-step-is-a-person.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure: a Department of Product chart drawn from Slack Engineering's 9 December 2026 article.</em></p>
+<p>A product newsletter post (Rich Holmes, Department of Product, LinkedIn, 31 Dec 2026) introduces "software factories" through four examples: Slack, Cal.com, Vercel and Uber. It links to a paid deep dive with 35 examples from 18 companies. Only the free preamble of that article is readable, so each of the four examples is assessed at its own source instead. All four hold up in outline. Three details the post compresses are the useful part.</p>
+<h2>1. In Slack's factory, the merge step is a person</h2>
+<p>The post says Speck "plans, writes, reviews, merges and monitors the change", and its diagram draws Merge as one of the steps Speck does. <a href="https://slack.engineering/speck-we-moved-the-agent-not-the-work/">Slack's own article</a> (Aldo Polanco and Dan Murphy, 9 Dec 2026) says <strong>a person reviews and merges every change</strong>, and Speck drafts fixes and prototypes for that person to review. Plans can be rejected in the channel before any pull request exists. Each user can also switch off Speck's automatic handling of CI failures or review comments.</p>
+<p>So "Speck merged over 5,000 pull requests" really means 5,000 pull requests were merged <em>with</em> Speck, each one by a human. That is the same boundary Vercel states. It is a long way from Cal.com's fast lane, which does merge automatically. The post files all three under one word, "factory", and that is the slip that matters. <strong>When you compare factories, the first column is who presses merge.</strong></p>
+<p>The other Slack numbers check out:</p>
+<ul>
+<li>Over 5,000 PRs were merged in the first week of December.</li>
+<li>That was over half of all PRs in Slack's main repos.</li>
+<li>The weekly peak was 24x (+2,330%) the September average, in the week of 30 November.</li>
+<li>On one day, 475 people opened 1,948 code channels. Since 19 October, 1,159 people have opened 35,259.</li>
+</ul>
+<p>Two caveats come with these numbers. First, the September baseline is the v1 sidecar design, which Slack replaced with a new harness on 19 October. The 24x therefore measures adoption of a rebuilt tool, not the output of a stable one. Second, <strong>Slack publishes no quality figures at all</strong>: no revert rate, no escaped defects, no review time. The most useful comment under the post asks for exactly these. The failures Slack does report are operational ones:</p>
+<ul>
+<li>One session was tied to one environment, which broke cross-repo and stacked changes.</li>
+<li>Speck did not react to PR activity until webhooks were added.</li>
+<li>In late October, Speck ran out of environment capacity and hit Slack's own API rate limits, because environments built for human-paced work are expensive when every agent task starts one.</li>
+</ul>
+<h2>2. Borrowed identity bounds what Speck can do, not what it should do</h2>
+<p>The post's permissions point is accurate. Speck has no access of its own. Each message runs with the sender's GitHub account, Slack connection and personally configured MCP tools. Commits and PRs go out under the sender's name, and Speck escalates to a person when an action needs more permission than it has.</p>
+<p>This gives clear ownership. It does not give approval. <strong>What Speck can reach depends on who asked</strong>: a request from someone with wide repository or production access gets an agent with that reach. And "the PR carries my name" is a claim about accountability, not evidence that anyone reviewed it. Two controls make the model work, and both sit outside the permission scheme: the human merge, and public channels that record each decision where others (and later agent sessions) can search it.</p>
+<h2>3. Cal.com's factory is a Linear product, and the post's sceptic is Linear's CEO</h2>
+<p>The Cal.com example comes from a <a href="https://usefulai.com/stories/matt-litherland-600-bug-triage-backlog">customer story published by Linear</a> (26 Nov 2026, Cal.com's head of product Matt Litherland). Anyone posts a bug in a Slack channel. Linear Agent logs it, writes a fix, and tells support when the fix is ready to check. An automation rates each bug from 1 (a wording change) to 8 (very complex). The demo bug was rated 1 and had a proposed fix about 25 minutes later.</p>
+<p>A second automation checks that tests passed and that an AI reviewer's findings were addressed. <strong>Only then</strong> can a fast lane let low-risk fixes that pass everything merge automatically. An engineer reviews everything else. The story never gives the score cutoff for auto-merge, so the post's "simple fixes can merge automatically" is a fair reading but not a stated rule. The backlog of "close to 600" bugs did reach zero "within a few weeks". That figure is self-reported in a vendor's marketing story.</p>
+<p><strong>The post's sceptic is the chief executive of the vendor whose agent runs this example.</strong> Karri Saarinen's line, that factories are for "low creativity stuff" like bug fixes and docs, describes exactly the work Linear's own customer story sells. Read together, the two are consistent rather than opposed. The quote is taken from the paid article and was not checked at its original source.</p>
+<h2>4. Vercel's numbers are from August, and its best idea is a four-outcome run log</h2>
+<p><a href="https://vercel.com/blog/building-a-software-factory-for-ai-sdk">Vercel's write-up</a> (Lars Grammel and Eric Dodds, <strong>12 Aug 2026</strong>) describes a factory that maintains the AI SDK, not the company's codebase. The post reports it as current. It is about four and a half months old, and its results cover "just over four weeks" in production.</p>
+<p>The post's 25-35% matches the body text. The page's own meta description says 25-40%. Other reported figures:</p>
+<ul>
+<li>Over 75% of July's closed issues were closed by the factory.</li>
+<li>Open issues fell from 1,022 to 844.</li>
+<li>A human merges every change.</li>
+</ul>
+<p>The transferable idea is the run taxonomy. Every run ends as one of four outcomes, and each outcome has a standard fix:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>What it means</th>
+<th>Standard fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>success</td>
+<td>the run worked</td>
+<td>ships (the only outcome that does)</td>
+</tr>
+<tr>
+<td>flawed</td>
+<td>the agent got it wrong</td>
+<td>better prompts, context or a new eval case</td>
+</tr>
+<tr>
+<td>blocked</td>
+<td>a missing credential, service or dependency</td>
+<td>provision it</td>
+</tr>
+<tr>
+<td>manual</td>
+<td>work deliberately kept for people</td>
+<td>revisit the boundary later</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each agent runs in its own sandbox with only the secrets its task needs, behind a network shield. All issues, PRs, comments and links are treated as untrusted input.</p>
+<h2>5. Uber's 70% is "attributed to" agents, and its benchmark found a tie</h2>
+<p><a href="https://www.uber.com/blog/uber-swe-benchmark/">Uber's benchmark article</a> (16 Dec 2026, R899) says "more than 70% of pull requests at Uber are now attributed to local or cloud coding agents". That covers local, interactive assistance, not only autonomous factory output, and it gives no measurement window. The post's "come from coding agents" drops both qualifiers.</p>
+<p>The 19 models and 1,075 tasks are correct. But the post says the benchmark was built to see "which ones are worth paying for", and it omits the answer:</p>
+<ul>
+<li>On Go, 11 models share the top rank within the confidence interval.</li>
+<li>Cost per task varies by more than 5x among models whose scores cannot be told apart.</li>
+<li>One model with twice the list price costs less per task, because it uses fewer tokens.</li>
+<li>The quality judge is a Claude model, a bias the authors name themselves.</li>
+</ul>
+<h2>Review checklist for a software-factory claim</h2>
+<ul>
+<li><strong>Who merges?</strong> The agent, a person on every change, or an automated lane gated by score and checks? Three different systems share the word "factory".</li>
+<li><strong>What is the baseline?</strong> A multiple of a month when the tool was a different design measures adoption, not productivity.</li>
+<li><strong>Is there any quality number?</strong> Revert rate, escaped defects, reviewer time, or changes rolled back. Slack gives none, Vercel gives a run-outcome taxonomy, and Cal.com gives a backlog count.</li>
+<li><strong>What does the agent's identity reach?</strong> Borrowed credentials make the agent as powerful as the person who asked.</li>
+<li><strong>Whose story is it?</strong> Cal.com's numbers are in Linear's marketing, and Uber's 70% is self-attribution.</li>
+</ul>
+<p><em>Not verified: the paid Department of Product article beyond its free preamble (so its 35 examples and the Ramp figure it cites, 74% of merged PRs, were not checked); the Karri Saarinen quote at its original source; every figure above, which is each company's self-report.</em></p>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t3)"><a class="to" href="/research/ubers-software-factory-in-loops/">Uber&#x27;s software factory in loops: what it ships through, what broke at agent speed, and the loops that tune the factory</a><span class="label">R1016 · AI-built software and its verification</span><span class="why">two large in-house software factories reporting their own adoption numbers; Uber&#x27;s land-rate and CI figures are the operational metrics Slack&#x27;s Speck write-up does not give</span></li><li style="--c:var(--t3)"><a class="to" href="/research/snyk-software-factory/">Snyk&#x27;s software factory: agent PRs fail the dependency check 2.7% vs 1.7%, and the check is Snyk&#x27;s own</a><span class="label">R929 · AI-built software and its verification</span><span class="why">in-house factories judged by their builders, Snyk by its own dependency check and Slack by merged-PR multiples against a baseline from a replaced design</span></li><li style="--c:var(--t6)"><a class="to" href="/research/scoring-coding-agents-on-merged-pull-requests/">Scoring coding agents on your own merged pull requests</a><span class="label">R899 · Agent principles and patterns</span><span class="why">the Uber benchmark behind the post&#x27;s 19 models on 1,075 tasks, whose answer to which are worth paying for is an 11-way tie with a 5x cost spread</span></li><li style="--c:var(--t3)"><a class="to" href="/research/software-factory-as-a-repository/">A software factory as a repository: Warp&#x27;s Open Factory Spec, and the gates written in prose</a><span class="label">R786 · AI-built software and its verification</span><span class="why">who may merge is the gate a factory spec has to state; one writes it as prose, two keep a human on every merge, and one gates an automatic lane on score and checks</span></li></ul><p><a href="/research/map/#R1281">See R1281 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
