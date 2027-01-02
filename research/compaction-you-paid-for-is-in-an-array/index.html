@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The compaction you paid for is in an array you are not reading · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1284 · Agent architecture › Context economics and caching</span>
+  <h1>The compaction you paid for is in an array you are not reading</h1>
+  <div class="entry-meta"><span></span><span>Published 2027-01-01</span><span>Summarized 2027-01-01</span></div>
+  <p><a href="https://platform.claude.com/docs/en/build-with-claude/compaction" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">context-management</span><span class="tag">token-accounting</span><span class="tag">api-design</span><span class="tag">failure-modes</span><span class="tag">documentation</span></div>
+</header>
+<article class="article"><p><img alt="Diagram: the same usage object read two ways. Top-level fields understate a compacted request's
+bill by 8.6x in the vendor's own worked example; a companion feature requires the opposite
+aggregation. Beside it, five silent-failure modes that all return HTTP 200 or a successful create." loading="lazy" src="/research/img/2027-01-01-compaction-you-paid-for-is-in-an-array.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure drawn from a model vendor's compaction documentation.</em></p>
+<p>Server-side compaction — the API writes a summary of your older turns and you send the summary back
+in place of them — is now a documented feature with two distinct shapes at one major model vendor.
+The documentation is unusually good: a comparison matrix that tells you which shape to pick, an
+error table with a row per failure, and a limitations section that names its own defects. It is also
+an unusually clear worked example of a billing field that means the opposite of what it
+looks like.</p>
+<h2>Source and scope</h2>
+<p>Three documentation pages, in full, from the vendor's own docs host: a short overview (7.9 KB), a
+page on compaction you request explicitly (56 KB), and a page on compaction the API triggers at a
+token threshold (152 KB). Pages on keeping recent turns, background compaction, preserved thinking
+and message threads are linked from these and were <strong>not</strong> read. Nothing was built or run; no API
+call was made. The pages carry no publication date, so the date used here is <strong>2027-01-01</strong>, the
+retrieval date.</p>
+<h2>A. Two shapes, and the matrix is the useful part</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>you request it</th>
+<th>the API triggers it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>who decides when</td>
+<td>you, in a request</td>
+<td>the API, when input tokens pass a trigger you set</td>
+</tr>
+<tr>
+<td>code you write</td>
+<td>a loop that asks for the summary and swaps it in</td>
+<td>one parameter on ordinary requests</td>
+</tr>
+<tr>
+<td>runs in the background</td>
+<td>yes</td>
+<td>no — inside the request that crosses the threshold</td>
+</tr>
+<tr>
+<td>kept turns keep their thinking</td>
+<td>yes, under stated conditions</td>
+<td>no — strip it, or let the API drop it</td>
+</tr>
+<tr>
+<td>works with message threads</td>
+<td>no</td>
+<td>one form, on some platforms</td>
+</tr>
+</tbody>
+</table></div>
+<p>The honest row is the thinking one. On models that preserve reasoning across turns, the
+you-request-it shape keeps it on the turns you hold back and the threshold shape does not — you
+strip thinking from reinserted turns yourself, or set a parameter that tells the API to drop the
+block. The vendor's own guidance is to use the on-demand shape where it is available, and the matrix
+shows why rather than asserting it.</p>
+<p>Third option, named in the same table: write your own summarizer. Its row is the one that says the
+thinking on your kept turns fails the prefix check. That is a straight statement that rolling your
+own costs you a model feature, which most vendor documentation would leave you to discover.</p>
+<h2>B. The aggregation inverts, and the object looks the same either way</h2>
+<p>Both shapes bill an extra sampling call for the summary, and in both the top-level usage fields are
+the wrong number to read.</p>
+<p><strong>When you request compaction explicitly,</strong> the response's top-level input and output token counts
+are <strong>zero</strong> — no reply was generated, only a summary. The whole cost sits in a per-iteration array.
+Read the top level and compaction appears free.</p>
+<p><strong>When the API compacts at a threshold,</strong> the top-level counts are real but exclude the compaction
+iteration. The vendor's worked example is worth doing the arithmetic on: top-level 23,000 input and
+1,000 output, against a compaction iteration of 180,000 input and 3,500 output. Billed total 207,500
+against a top-level reading of 24,000 — <strong>8.6× understated</strong>. The
+documentation says plainly that to track cost or audit usage you must aggregate across the
+iterations array, and that the array is present on every response once the beta is on, whether or not
+compaction occurred.</p>
+<p>What makes this worth a page rather than a footnote is that the <strong>same vendor's companion
+context-management feature fails in the opposite direction</strong>: there, summing the token fields
+overstates what the model actually saw, because one field counts a server-side tool's own internal
+calls. So one <code>usage</code> object, two adjacent features, and two opposite correct answers — sum it here,
+do not sum it there — with nothing in the shape of the object to tell them apart. Whatever
+dashboard, budget guard or cost allocator you have written against that object is right for at most
+one of them.</p>
+<p>Two smaller cost facts that follow. The summary is written by <strong>the same model as the request</strong>,
+with no option for a cheaper one, which is why the worked example's compaction iteration is four
+times the size of the reply it enabled. And with server-side tools in the loop the trigger is checked
+at the start of <strong>each</strong> sampling iteration, so one request can compact more than once.</p>
+<h2>C. Five ways it fails while telling you it succeeded</h2>
+<p>The strongest section is the failure table, because nearly every row returns success.</p>
+<p>A summary is produced only when the summarization call ends normally, with text and no tool call.
+Otherwise the response is <strong>still HTTP 200 with empty content</strong>, and you are expected to check the
+stop reason before looking for the block. Five causes are enumerated: the summary was cut off; there
+was no room for the summarization prompt; the model called a tool instead of writing a summary; the
+request was declined; the call returned no text. The first three are retryable with a changed
+parameter. The last two carry the same advice — continue without a summary. <strong>And the call is billed
+either way.</strong></p>
+<p>The tool-call failure is the one to design around, and the limitations section is candid about it:
+when your request defines tools, the model <em>occasionally</em> calls one during the internal summarization
+step instead of summarizing, and the documented mitigation is <strong>a sentence of prose</strong> telling it not
+to. That is a structural failure mode patched with a prompt string. Worse, the instructions parameter
+that carries that prose <strong>is not accepted on message threads</strong> — so the mitigation is unavailable on
+one of the surfaces that needs it, which the documentation acknowledges by sending you to a separate
+recovery procedure.</p>
+<p>The nastiest case is in the async-tool section. If you start a new message thread from a compaction
+block while an async tool call is still running, the API <strong>serves the create request and does not
+store it as a thread, and the response does not say so</strong>. Every continue request after it returns
+404. A successful create for a thread that does not exist is a failure mode no client retry policy
+catches, because the only signal arrives one request later and looks like a missing resource.</p>
+<h2>D. What the summary silently drops</h2>
+<p>Two categories, both stated, both easy to miss.</p>
+<p><strong>Content that cannot survive summarization:</strong> images, documents, uploaded containers and fetched
+URLs inside the summarized range are gone once the block replaces them. Anything a later turn needs
+must be restated or re-uploaded.</p>
+<p><strong>Instructions that stop applying.</strong> System-role messages inside the summarized range are summarized
+like everything else, so their instructions stop taking effect. The sharper half: a per-message
+effort level set by such a message <strong>is not carried over either</strong>, and until a later message sets
+one, turns run at the request's top-level effort setting or, if none is set, the model's own default.
+That is a behaviour change with no diff — the same code, the same model identifier, a conversation
+that has crossed a compaction boundary, and a different effort level in force. The documented fix is
+to restate the instruction in a new system-role message and leave it in history from then on.</p>
+<h2>E. The exclusions list is the integration estimate</h2>
+<p>The two compaction parameters cannot be sent on the same request as the context-management parameter.
+Threshold compaction cannot run on a request carrying a signed block. On-demand compaction is
+unavailable with message threads at all. The token-counting endpoint <strong>ignores</strong> the on-demand
+parameter, so you cannot pre-measure what a compaction request will cost; on the threshold side that
+endpoint applies existing blocks but triggers no new ones. A task budget's remaining value must not
+be sent with compaction, on pain of a 400. And an async tool result still marked running anywhere in
+the message list rejects the request — and keeps rejecting it, for as long as that block stays in the
+list, <strong>even after the tool has finished</strong>.</p>
+<p>The error table is itself a good artifact: distinct codes for a misplaced block, a tampered
+signature, a content mismatch, more than one block, nothing to summarize, and a thinking block bound
+to a different conversation. Two rows are the same root cause — a missing beta header — presenting
+as two different errors, and the documentation says outright that the second one's message does not
+mention the header.</p>
+<h2>F. The support matrix is ragged, and one of the ragged edges is backwards</h2>
+<p>Counting the model lists in the availability tables: the feature covers <strong>18 models on the vendor's
+own API</strong> and <strong>7 on one hosted cloud platform</strong> — the same beta, a 2.6× spread. That is ordinary for a beta.</p>
+<p>This is not: the vendor lists two APIs for one cloud provider, a current one and a legacy one, and the
+<strong>legacy</strong> API supports <strong>16</strong> models against the current API's <strong>11</strong> — including the newest model
+in two families, which the current one omits. Whatever your reason for migrating off the older
+endpoint, feature coverage for this beta is not it, and nothing on the page flags the inversion.</p>
+<p>One governance fact, stated in a table and easy to miss: compaction is eligible for zero-data-retention
+arrangements (the results round-trip statelessly through the response) and <strong>not eligible</strong> under the
+vendor's healthcare-compliance offering.</p>
+<h2>G. What is not established here</h2>
+<p>Nothing here is a measurement. The documentation was read; no request was sent, no summary obtained,
+no cost observed. The 8.6× figure is division over the vendor's own published worked example, not an
+independent observation, and a worked example is an illustration rather than a typical case. The
+absence claims are scoped to the three pages named above — the pages on keeping recent turns,
+background compaction, preserved thinking and message threads were not read, and anything they
+qualify is unqualified here. The comparison with the companion context-management feature's opposite
+aggregation comes from that feature's own pages, not from these.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Does anything in your stack read top-level token counts to compute cost, enforce a budget, or
+  populate a dashboard? With compaction on, that number is not the bill.</li>
+<li>If you run both compaction and rule-based context management, your aggregation is wrong for one of
+  them. Which one?</li>
+<li>Do you check the stop reason before looking for a summary block, or do you check for the block and
+  treat its absence as an error? A 200 with empty content is the documented normal path.</li>
+<li>Your summarizer runs on your main model at your main model's prices. Is that priced into your
+  per-conversation cost model?</li>
+<li>Do any of your system-role instructions need to survive a compaction boundary? They will not unless
+  you restate them — and neither will a per-message effort level.</li>
+<li>Are images, documents or uploads inside your conversation load-bearing for later turns?</li>
+<li>If you use message threads with async tools, do you have the check that prevents starting a thread
+  from a block while a call is running? The failure is a 404 one request later.</li>
+<li>Before migrating between a provider's current and legacy endpoints, check the feature matrix in
+  both directions rather than assuming the newer one is a superset.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/summing-usage-fields-overstates-context/">Summing the usage fields overstates your context fivefold</a><span class="label">R1280 · Agent architecture</span><span class="why">the same vendor&#x27;s companion context-management feature, where summing the usage fields overstates context; here not summing understates the bill, so one object needs opposite treatments</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-that-cannot-finish/">The harness that cannot finish: compaction as a liveness bug, predicted from source code</a><span class="label">R958 · Agent principles and patterns</span><span class="why">compaction as a liveness bug predicted from harness source, against the vendor-side version of the same mechanism whose failures are reported as successes</span></li><li style="--c:var(--t1)"><a class="to" href="/research/reserve-tokens-not-percentages/">Reserve tokens, not percentages: how one coding agent decides what to forget</a><span class="label">R483 · Agent architecture</span><span class="why">a coding agent that reserves tokens rather than percentages for what it forgets, a client-side answer to the budgeting problem this documentation makes harder to measure</span></li><li style="--c:var(--t5)"><a class="to" href="/research/loop-that-survives-compaction/">A loop designed to survive compaction, and the documentation gap it is built around</a><span class="label">R381 · Harness tips</span><span class="why">a loop designed to survive compaction and the documentation gap behind it; several of the gaps that loop worked around are now documented, including what a summary cannot carry</span></li></ul><p><a href="/research/map/#R1284">See R1284 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>

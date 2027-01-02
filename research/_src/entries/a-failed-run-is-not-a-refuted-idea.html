@@ -1,0 +1,60 @@
+<p>As of 1 Jan 2027. Sources: <a href="https://github.com/facebookresearch/rml-agent">facebookresearch/rml-agent</a> (CC BY-NC 4.0), read at commit <code>73fc906</code> (31 Dec 2026), and <a href="https://arxiv.org/abs/2612.14007">arXiv:2612.14007</a> v1 (10 Dec 2026; University of Virginia, Meta and Nokia), "A Deconfounded Memory Mechanism for Machine Learning Engineer Agent Systems". v1 is the latest version.</p>
+<p><strong>Bottom line.</strong> When an ML-engineer agent's experiment fails, most agent memories mark the idea as refuted and never propose it again. The failure may have come from something else: a broken harness, too little compute, or the wrong metric. <strong>DEC-MEM</strong> works out why a run failed before it writes to memory. It starts from the execution log, then buys counterfactual probes until they stop paying for themselves. Only a failure attributed to the hypothesis itself counts against it. <strong>REPRISE</strong>, still in progress, applies the same idea to wins: it re-measures promising results on fresh seeds before trusting them. The problem it names is real and widely missed. The measured gain is concentrated in comparison with memories that lock out almost everything, and attribution is the weak link.</p>
+<h2>How DEC-MEM attributes a failure</h2>
+<ul>
+<li><strong>Four causes:</strong> the hypothesis (HYP), the harness (HNS), compute (CPT) or the metric (MSN). It starts from a prior (0.40, 0.30, 0.20, 0.10), which eight log detectors update with fixed likelihoods.</li>
+<li><strong>Four probes:</strong> replay the harness on a known-good control; fit the trend at and below the tested budget; run one budget step higher; re-score the same run under another metric. It picks probes by expected risk reduction per unit cost and stops when the best ratio falls to 0.02 or below.</li>
+<li><strong>Asymmetric loss:</strong> wrongly refuting a valid idea costs 1.0, because that memory gates every later proposal. Wrongly keeping a bad one costs 0.3, because a later episode corrects it.</li>
+<li><strong>Cause-specific writes:</strong> a HYP failure lowers confidence. A harness failure adds a procedural note and leaves confidence unchanged. A compute or metric failure creates a narrower child claim ("fails at this budget") while the parent claim survives. An idea is discarded only after two refutations dominated by HYP.</li>
+</ul>
+<h2>What the paper shows</h2>
+<p>The main evaluation is <strong>replayed</strong>: 8 Kaggle-derived tasks, 12 hypotheses each, 4 compute levels, with outcomes precomputed from real sklearn fits plus noise and harness faults injected at 30%. The agents are live (cached) LLM calls on three open backbones, 30 episodes per stream, 10 seeds. The key metric is the false-negative lock-out rate (FNLR, lower is better): how many valid hypotheses end up locked out.</p>
+<table>
+<thead>
+<tr>
+<th>Memory</th>
+<th>FNLR (DeepSeek / GPT-OSS / Qwen)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DEC-MEM</td>
+<td>0.392 / 0.198 / 0.212</td>
+</tr>
+<tr>
+<td>No memory</td>
+<td>0.436 / 0.375 / 0.402</td>
+</tr>
+<tr>
+<td>Reflexion</td>
+<td>0.452 / 0.518 / 0.549</td>
+</tr>
+<tr>
+<td>ExpeL, Mem0, ReasoningBank, A-MEM</td>
+<td>0.99 to 1.00</td>
+</tr>
+<tr>
+<td>AIDE / MLEvolve / AIRA</td>
+<td>0.87 to 0.98</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Ordinary experience memories lock out nearly every valid idea under confounded failures.</strong> That is the strongest result, and the reason to read the paper.</li>
+<li><strong>Against no memory at all, the margin varies:</strong> small on DeepSeek (0.392 against 0.436), about half the lock-out rate on the other two.</li>
+<li><strong>Attribution is the bottleneck.</strong> Cause macro-F1 is 0.458 over 782 failed episodes (harness 0.829, hypothesis 0.472, metric 0.000 from a single case). With oracle attribution, FNLR falls to 0.232 at zero probe cost.</li>
+<li>Probe cost averages 12.68 episode-equivalents, normalised rather than wall-clock. No final task score against the baselines is reported beyond one case study.</li>
+<li>The paper's text and tables disagree on episode counts (1,200 against 30 × 30) and on the GPT-OSS model size (120B against 20B).</li>
+</ul>
+<h2>What the repository gives you</h2>
+<ul>
+<li>DEC-MEM is marked finished, with unit tests in CI. <strong>The controlled evaluation can't be rerun yet</strong>: it replays <code>data/effect_table.csv</code>, which the README says "is not included in this release yet". You plug it into your own agent by implementing a four-method <code>ProbeEnvironment</code>.</li>
+<li>REPRISE is in progress. It runs as an MLS-Bench agent, reserves 25% of the GPU budget for fresh-seed re-measurement, and holds back four final verification runs per setting for the submission. <strong>Generated code runs without a sandbox</strong>, per the README.</li>
+<li>The CC BY-NC licence rules out commercial use.</li>
+</ul>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>Keep failure cause separate from verdict in any agent memory.</strong> Even without probes, logging "failed because the harness crashed" separately from "failed on the merits" stops the worst lock-out. The cheapest probe, replaying a known-good control, alone gave an FNLR of 0.335 at a third of the default cost.</li>
+<li><strong>Scope a negative result to its conditions.</strong> "Fails at budget B" is a child claim, not a refutation. This applies equally to coding agents recording that an approach didn't work.</li>
+<li><strong>Trust wins on fresh seeds only.</strong> REPRISE's reserved verification budget is the same rule applied to lucky wins.</li>
+</ul>

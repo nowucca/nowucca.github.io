@@ -1,0 +1,44 @@
+<p>As of 1 Jan 2027. Sources: <a href="https://blog.jyotiska.in/i-shut-down-my-agent-swarm-harness">Jyotiska, "I built and shut down an agent swarm harness (and then pivoted)"</a> (31 Dec 2026), and the <a href="https://github.com/jyotiska/chorus">jyotiska/chorus</a> repository (Apache-2.0), read at commit <code>91d1064</code> (31 Dec 2026). Results are the author's own.</p>
+<p><strong>Bottom line.</strong> Chorus started as a multi-agent coding harness. It was archived in December after its logs showed three failures: one team made 2,379 model calls and merged nothing, one run scored 20/20 from a collaboration judge while a deterministic verifier marked the answer wrong, and one run made 3,723 calls without leaving planning. It was rebuilt as a "deliberation engine" for document review. On review, the author's result is that <strong>reviewers who work blind first, then compare notes, catch more planted flaws than an open discussion or a single agent</strong>: 96.6% recall against 94.9% and 91.1% over 240 sessions. The direction matches what is known about anchoring. The gap over open discussion is small, and it is measured by a lenient matcher.</p>
+<h2>The experiment</h2>
+<p>Four synthetic five-document packets (deal room, clinical claims, research manuscript, policy loopholes) hold 38 planted flaws (10, 9, 9 and 10), plus decoys. The runs used four models (three named in the post), temperature 0.2, no web access, and three arms: Solo, Open-Chat Council, and Chorus Blind Structured (independent review first, then structured comparison).</p>
+<table>
+<thead>
+<tr>
+<th>Slice</th>
+<th style="text-align: right;">Solo</th>
+<th style="text-align: right;">Open chat</th>
+<th style="text-align: right;">Blind, then compare</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All four packets (80 runs per arm)</td>
+<td style="text-align: right;">91.1%</td>
+<td style="text-align: right;">94.9%</td>
+<td style="text-align: right;"><strong>96.6%</strong></td>
+</tr>
+<tr>
+<td>Two multi-table reconciliation audits (40 runs per arm)</td>
+<td style="text-align: right;">84.7%</td>
+<td style="text-align: right;">93.0%</td>
+<td style="text-align: right;"><strong>94.6%</strong></td>
+</tr>
+<tr>
+<td>One buried flaw (20 attempts per arm)</td>
+<td style="text-align: right;">9/20</td>
+<td style="text-align: right;">15/20</td>
+<td style="text-align: right;"><strong>19/20</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The blind council was faster than open chat (261 s against 341 s on average). On cost, a cheap Flash-model blind council at $0.072 a run reached 97.3% recall and 89.9% precision, against 96.7% and 85.6% for a flagship model working alone at $0.078. The post calls the gain statistically significant but names no test. It also labels the buried flaw a billing error, while the README calls it ARR inflation.</p>
+<h2>What the matcher counts</h2>
+<p><code>score_run_against_flaws</code> in <code>chorus/studio/campaigns.py</code> is deterministic. A planted flaw counts as found if a surviving finding overlaps its planted text span, <strong>or</strong> cites the flaw's source file and contains at least one of its key phrases, <strong>or</strong> contains two of its key phrases anywhere. Key phrases are literal strings from the documents, such as the figures "1,440,000" and "840,000". So a finding that quotes the right numbers from the right file scores as a catch even if it reaches the wrong conclusion. The repository's tests check only that every flaw has at least three key phrases present in the packet. The 240 session logs aren't published, so the recall figures can't be re-scored. <code>chorus campaign</code> reruns the design on your own models.</p>
+<h2>Reading it as an engineer</h2>
+<ul>
+<li><strong>Blind-first is cheap to adopt.</strong> If you already run more than one reviewer, have each produce findings before seeing the others'. The measured benefit is largest where a flaw needs reconciling across tables: +9.9 points over Solo, against +1.6 over open chat.</li>
+<li><strong>The swarm post-mortem is the more general lesson.</strong> Agents sharing mutable code coupled tightly and drifted. Review parallelises because independent reads reduce correlated blind spots and findings can be checked against the source.</li>
+<li><strong>Check the matcher before the percentage.</strong> Phrase-overlap recall rewards quoting the right passage. For your own evaluation, score whether the finding states the right defect, or grade a sample by hand.</li>
+<li><strong>Synthetic, planted, single author.</strong> 38 flaws in four packets the author wrote, on a system the author built. Treat the numbers as a replicable design, not a general result.</li>
+</ul>
