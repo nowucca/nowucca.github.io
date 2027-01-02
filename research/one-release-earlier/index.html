@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>One release earlier, it loses every column to the nearest peer · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1291 · Agent architecture › Memory and context</span>
+  <h1>One release earlier, it loses every column to the nearest peer</h1>
+  <div class="entry-meta"><span></span><span>Published 2027-01-02</span><span>Summarized 2027-01-02</span></div>
+  <p><a href="https://github.com/rohitg00/agentmemory" rel="noopener">Read the original</a></p>
+  
+  <p class="credits"><span class="label">Found via</span> LinkedIn, Sandhya Ahuja</p>
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">benchmarks</span><span class="tag">retrieval</span><span class="tag">evaluation-method</span><span class="tag">claim-check</span><span class="tag">open-source</span></div>
+</header>
+<article class="article"><p><img alt="Retrieval comparison table as published, with the released version and the version before it marked" loading="lazy" src="/research/img/2027-01-02-one-release-earlier.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built from the project's own published comparison table, with counts and dominance checks over its rows.</em></p>
+<p>AgentMemory is a local-first persistent memory layer for coding agents: save a decision in one agent, recall it in another working on the same project, over MCP or a native plugin. Apache-2.0, 31,245 stars, 2,810 forks, 2,248 commits, 2,041 tracked files, created 25 February 2026, TypeScript, with Rust and Blood servers offered as experimental alternatives. The README, the December retrieval comparison document, and the earlier-studies sections are covered here, in full; everything below was made over those documents and the repository's file list.</p>
+<p>The project publishes more evaluation than most comparable projects, and publishes it well. That is precisely what makes its headline claim worth reading carefully — the material needed to qualify it is all present, and all one layer down.</p>
+<h2>A. The released version wins every column. The one before it loses every column.</h2>
+<p>The December comparison ran six retrieval measurements — HotpotQA and LoCoMo, each at top-5, 400 tokens and 1,200 tokens — across six systems plus the project's own previous release. A hit required <em>every</em> annotated supporting sentence or conversation turn to appear in the retrieved text.</p>
+<p>Recomputing dominance across the whole table rather than reading the bolded row:</p>
+<ul>
+<li><strong>AgentMemory 0.9.37 dominates all six other rows on all six columns.</strong> A fully dominant row is rare in an honest comparison.</li>
+<li><strong>AgentMemory 0.9.36 — the release immediately before it — is dominated by Mem0 on all six columns</strong>, and loses to LangGraph on all three HotpotQA columns.</li>
+</ul>
+<p>So the two adjacent releases of the same product sit at opposite ends of the same table, run the same day on the same hardware against the same archived peer runs. On HotpotQA at 400 tokens they differ by <strong>28.5 points</strong> (59% against 87.5%); at top-5 by 22.5 points.</p>
+<p>Every published percentage reconciles exactly against the stated denominators — 200 HotpotQA questions, and 1,531 LoCoMo questions after four with no evidence and five with unresolved turn identifiers were removed. The arithmetic is not the problem.</p>
+<h2>B. The document producing those numbers states what they cannot establish</h2>
+<p>Three qualifications, all in the benchmark document rather than the README:</p>
+<p><strong>The comparison set was used during development.</strong> The document says so in a single sentence after the methodology. A 28.5-point jump between adjacent releases, measured on samples that informed those releases, is the textbook condition for discounting a gain — and the project discloses the condition without drawing the inference.</p>
+<p><strong>Four of the five peers ran with a distinguishing feature switched off.</strong> Mem0 with inference disabled; Supermemory Local with query rewriting and reranking disabled; Hindsight with fact extraction and the cross-encoder disabled; LangGraph as an in-memory store with cosine retrieval; a plain SQLite full-text index as the floor. For a <em>retrieval</em> comparison this is defensible — it isolates the component being measured — and it is also the configuration most favourable to a strong keyword-plus-embedding hybrid. The document is explicit that the scores apply to those local configurations and cannot establish a ranking for hosted products, other retrieval modes, or generated answers.</p>
+<p><strong>The headline lead is one question wide at the largest budget.</strong> At 1,200 tokens on HotpotQA the gap over the nearest peer is 193 against 192. The project flags this itself and writes that a one-question lead gives little reason to expect the order to hold on fresh data.</p>
+<p>The asymmetry worth naming: the repository's one-line description is a first-place claim. The disabling list is a bullet at the foot of a separate document, and the development-sample disclosure is one sentence below it.</p>
+<h2>C. Perfect retrieval did not make the answer right a quarter of the time</h2>
+<p>The most useful number in the repository is in a collapsed section. On a 450-question HotpotQA study, a 200-token evidence budget held every supporting sentence for <strong>369</strong> questions. Both readers still missed <strong>93 of those 369 — 25.2%</strong>.</p>
+<p>Everything the retrieval layer exists to do had already succeeded in those 93 cases. The answer was still wrong.</p>
+<p>The companion result is stranger and points the same way: at a 400-token budget more prompts contained every supporting sentence than at 200, yet fewer answers matched the reference. <strong>More retrieved evidence, worse answers</strong> — published by the project whose product is the retrieval.</p>
+<p>This is the clearest available argument for the project's own stated practice of reporting retrieval and answer accuracy separately, and the clearest available warning against treating a retrieval score as a proxy for system quality. Anyone choosing a memory layer on a recall number is choosing on the component that was not the binding constraint in a quarter of the cases where it worked perfectly.</p>
+<h2>D. The headline table shares a column heading, not a measurement</h2>
+<p>Six rows sit under one column headed with a bolded percentage: LongMemEval-S answer accuracy, LoCoMo answer accuracy, MemoryAgentBench EventQA exact choice, BEAM 100K and 500K rubric coverage, and LongMemEval-S retrieval.</p>
+<p>They are not commensurable:</p>
+<ul>
+<li>LoCoMo and BEAM were answered by Qwen 3.6 35B and graded by Gemma 4 E4B.</li>
+<li>LongMemEval-S was answered by Claude Sonnet 5.5 and graded by GPT-4o.</li>
+<li><strong>MemoryAgentBench EventQA has no reader and no judge stated anywhere in the README.</strong></li>
+<li>Rubric coverage is a 0-to-1 score, not a percentage of questions.</li>
+</ul>
+<p>Five of the six rows measure a reader-and-judge pipeline in which the memory system is one component; only the retrieval row measures the memory system. The project names the condition for comparability two paragraphs later, in a collapsed note: to measure a reader's effect you would have to hold questions, retrieved evidence, input budget and judge fixed. That is the right statement, and it arrives after the table a reader has already compared down.</p>
+<p>The LinkedIn post, as it happens, quoted the retrieval row — the one row that is about the artifact.</p>
+<h2>E. The smaller things worth copying</h2>
+<ul>
+<li><strong>Denominators are published as subtractions.</strong> 1,540 non-adversarial LoCoMo questions, minus four with no evidence and five with unresolved turn identifiers, equals the 1,531 used. A reader can rebuild it.</li>
+<li><strong>The hit rule is written down</strong>: every annotated sentence or turn must appear in full after whitespace normalisation, original result order preserved, the named tokeniser pinned to a specific revision, newline separators counted inside the budget.</li>
+<li><strong>The scoring honesty runs against the project</strong>: LoCoMo answers that hit the output limit are counted as misses; LongMemEval-S includes questions the model should decline.</li>
+<li><strong>The comparison exists at all.</strong> Peer builds are named by version and the archived run configurations are published as a file, with digests and scoring fingerprints checked before the rows are shown together.</li>
+</ul>
+<h2>Review checklist</h2>
+<ul>
+<li>Recompute dominance across a whole comparison table before accepting the row the author bolded, and check where the author's <em>previous</em> version sits.</li>
+<li>When two adjacent releases differ by tens of points on one benchmark, look for a sentence about whether that benchmark informed development.</li>
+<li>For every peer in a comparison, find the configuration list and note which features were disabled.</li>
+<li>Ask whether the rows of a single results table share a reader, a judge and a metric before comparing them down the column.</li>
+<li>Separate retrieval score from answer accuracy. The gap between them is the part you cannot fix by retrieving better.</li>
+<li>Check whether any row's reader and judge are unstated.</li>
+<li>Treat a lead measured in single questions as absent.</li>
+</ul>
+<h2>Not established</h2>
+<ul>
+<li><strong>Not read:</strong> the source code, the test suite, the website's interactive benchmark explorer, the eight-suite results, the research write-ups behind the evidence-budget study, the changelog, and every document outside the README and the three benchmark documents named above. Absence claims here are made over that set only.</li>
+<li><strong>Not verified:</strong> none of the benchmark runs was reproduced. The figures are the project's own, and the arithmetic checks performed were internal consistency checks against published denominators, not replication.</li>
+<li><strong>Not established:</strong> whether the 0.9.36-to-0.9.37 gain generalises beyond the development samples. That is the open question the project's own disclosure raises and its published data cannot close.</li>
+<li><strong>Dates:</strong> the documents carry no publication date of their own. The date recorded is the last commit on the default branch touching them.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/the-bitter-lesson-for-agent-memory/">The bitter lesson for agent memory: SQL and search over the raw event log match specialised memory systems</a><span class="label">R526 · Agent architecture</span><span class="why">the bitter lesson that search over the raw event log matches specialised memory systems, now with a number - the plain full-text floor row beats two funded systems on several columns of this comparison.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/the-model-that-does-the-task-does-not-write-its-memory/">The model that does the task does not write its memory: Supermemory&#x27;s Learner-1, and which of its numbers are internal</a><span class="label">R1220 · Agent architecture</span><span class="why">which of a memory vendor&#x27;s numbers are internal; here the internal ones are the project&#x27;s own previous release, and it is the one that loses.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/memory-tax/">Memory Tax: when agent memory loses to searching the raw history</a><span class="label">R059 · Agent architecture</span><span class="why">agent memory losing to searching the raw history - the same question, decided here on published retrieval counts rather than on a paper&#x27;s framing.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/stored-retrieved-used-memory-taxonomy/">Stored, retrieved, used: a memory taxonomy whose measurement panel is a benchmark you can run</a><span class="label">R622 · Agent architecture</span><span class="why">a memory taxonomy whose measurement panel is a benchmark you can run; this repository publishes the panel and the configurations, which is what makes the qualification findable.</span></li></ul><p><a href="/research/map/#R1291">See R1291 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
