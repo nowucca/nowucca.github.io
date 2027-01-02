@@ -111,21 +111,112 @@ speed number belongs to a different competitor than the large accuracy number.</
 improves accuracy on <strong>all 13 benchmarks for every pair</strong> against the
 single-agent target. That is the result that needs no baseline argument, and it
 is not the one the abstract leads with.</p>
+<h2>F. What the appendices say</h2>
+<p><strong>The four cross-model speedups are 2.13×, 1.90×, 1.99× and 2.02×, all with
+p &lt; .001.</strong> Their median is 2.005. The abstract and conclusion both say 2.02×, and
+<strong>neither states what set the median was taken over.</strong> Two readings fit: the five
+values including the same-model 2.24× have a median of exactly 2.02, or 2.02 is
+simply one of the four — it is the Gemma-to-Ministral pair. The paper does not
+distinguish them, so the headline figure either includes a same-model setting that
+the cross-model framing does not signal, or is a single pair's value presented as a
+central one. This is arithmetic on the paper's own published numbers, not an
+attribution of error.</p>
+<p><strong>And the comparisons do not stack.</strong> Against full text the speedups are large and
+the accuracy differences small: drops of 0.71, 0.03, 1.17 and 1.49 points, retaining
+99.16%, 99.96%, 98.52% and 98.10%. Against the nearest latent competitor the
+accuracy gains are large and the speedups nearly vanish: 7.99, 9.15, 5.85 and 10.60
+points at 1.03×, 1.07×, 1.08× and 1.27×. Against a recursive multi-agent baseline at
+its strongest setting, gains of 5.45 to 18.71 points at 1.54× to 1.90×. <strong>There is
+no configuration in the paper that is both much faster and much more accurate than
+what it is being compared with</strong> — each headline picks one axis and a baseline that
+is weak on it.</p>
+<p><strong>The limitations appendix states the scope limit plainly</strong>, and it is the one that
+matters for anyone considering the method: a separate bridge is trained for each
+source-target pair, each domain and each communication budget, and the evaluation
+does not establish whether a single bridge generalises across any of those without
+retraining. Shared bridges are named as future work.</p>
+<p><strong>The architecture appendix still gives no parameter count.</strong> It specifies the
+pieces — coordinate-wise input standardisation with statistics frozen as buffers, a
+linear term plus a residual MLP with RMSNorm at hidden width 4096, GELU and dropout
+0.1, a final projection initialised to zero, and a separate magnitude network of a
+256-unit layer producing a bounded scalar — along with the four projection shapes
+(4096 to 2560, 4096 to 3072, 2560 to 3072, 4096 to 2560). Gemma targets carry an
+extra per-layer head of 42 × 256 = 10,752 coordinates, for 13,312 per position. The
+widths are all there; the total is stated nowhere in the paper.</p>
+<p><strong>Two smaller corrections to the picture.</strong> The equivalence test's weakest result is
+the Gemma-to-Ministral pair at p = .0018, against p &lt; .001 for the three pairs with
+a Qwen source — so the pair carrying the headline 2.02× is also the pair with the
+least statistical support for the equivalence claim. And the conclusion gives the
+budget-matched speedup as a <strong>1.28× to 1.41× range</strong>; the 1.34× in section A sits
+inside it rather than standing alone.</p>
+<p>Finally, the budget sweep behaves monotonically: raising the communication budget
+improves or maintains mean accuracy across every pair and category while raising
+latency, with a mixed-effects analysis at p &lt; .001. There is no budget at which
+accuracy turns over.</p>
+<p>Training data, for scale: the math, science and code splits of a public
+post-training dataset, 16,000 examples retained per domain, split 14,400 / 320 /
+1,280 for end-to-end training, validation and held-out evaluation.</p>
 <h2>Not established</h2>
-<p>Scoped to the paper's Sections 1 through 5.2 and Tables 1 and 2, from a copy
-retrieved 2026-12-31. Roughly two thirds of the document, including the
-appendices, was not available in full, and <strong>no claim above rests on it</strong>.</p>
+<p>Scoped to the paper's Sections 1 through 5.3, its conclusion, appendices A through
+F, and the window covering appendices L through R, in a copy dated 2026-12-31. One
+stretch of the appendices remains unread, and no claim above rests on it.</p>
 <ul>
-<li><strong>No computational cost.</strong> Timing is reported as mean inference time per
-  sample. No FLOP count, no forward-pass count, no statement of total compute
-  appears in the portion read. The source still runs one forward pass per vector,
-  so "faster" here means elapsed time on the authors' hardware.</li>
-<li><strong>No justification for the ±2 point equivalence margin.</strong></li>
-<li><strong>No bridge parameter count</strong>, and no measurement of whether a bridge transfers
-  across pairs, domains or budgets.</li>
-<li><strong>No limitations section was read.</strong> One is reported to exist in an appendix
-  beyond the verbatim cutoff; its contents are not established here.</li>
+<li><strong>The timing definition, and it is wider than it sounds.</strong> Average
+  inference time per sample is total timed batch duration divided by evaluated
+  examples, at batch size eight, with CUDA synchronisation before and after each
+  batch. The interval includes prompt processing, source generation, message
+  transfer, target generation <strong>and CPU–GPU model transfers, offloading included</strong>;
+  it excludes checkpoint loading, dataset loading, output saving and answer scoring.
+  The offloading term is the one to notice: it makes a method's latency partly a
+  function of how many models stay resident in GPU memory, not of its message
+  format alone, and the methods compared do not all hold the same number of models.</li>
+<li><strong>The evaluation and training hardware differ, and so do the attention
+  kernels.</strong> The bridge is trained on one GPU model and evaluated on another, in
+  BF16, with one attention implementation for one model family and a different one
+  for the other two. A cross-model latency comparison is therefore also, in part, a
+  comparison of attention implementations.</li>
+<li><strong>An absence the paper states itself: single-agent latency is
+  not measured</strong>, because those measurements are not available. Every latency figure
+  is two-agent against two-agent; there is no one-model reference point anywhere.</li>
+<li><strong>Still no computational cost.</strong> No FLOPs figure and no forward-pass count appears
+  in anything now read. The only per-task quantity of that kind is a latent-step
+  count for one baseline. "Faster" still means elapsed time on the authors'
+  hardware.</li>
+<li><strong>Latency varies about fiftyfold across benchmarks within a single method and a
+  single model pair</strong> — from about 5.7 to about 286 seconds per sample. Any single
+  headline speedup is an average over that spread, and the spread tracks how much
+  text the task requires rather than anything about the communication channel.</li>
+<li><strong>No justification for the ±2 point equivalence margin</strong>, which remains wider
+  than the smallest gain the paper reports as a finding.</li>
+<li><strong>No bridge parameter count anywhere</strong>, including the architecture appendix, and
+  no measurement of whether a bridge transfers across pairs, domains or budgets —
+  an absence the paper itself names.</li>
+<li><strong>The set behind the 2.02× median is not stated.</strong></li>
 <li><strong>No code repository or dataset URL</strong> appears in the portion read.</li>
+<li><strong>The cross-model results table.</strong> Its caption reports accuracy
+  as mean and sample standard deviation over three seeds alongside latency in
+  seconds per sample, across thirteen benchmarks and four source–target pairs. On
+  the cells inspected the proposed method leads, but narrowly where it is narrowest:
+  95.4±0.9 against 94.2±1.0 on one maths benchmark, and 70.1±0.9 against 68.8±0.9 on
+  one code benchmark. That is not a contradiction of the paper's claim — it tests
+  across thirty-nine paired observations per pair rather than comparing two cells —
+  but a reader quoting a single cell is quoting a margin inside one standard
+  deviation.</li>
+<li><strong>The statistical discipline is better than the headline.</strong> Three seeds
+  (42, 123 and 21), mean and sample standard deviation reported, <strong>seeds not averaged
+  before testing</strong>, and one-sided Wilcoxon signed-rank tests with a Holm-style
+  correction over thirty-nine paired observations per pair. Thirty-nine reconciles
+  exactly as thirteen benchmarks times three seeds. Averaging seeds before a paired
+  test is the common shortcut and this paper declines it.</li>
+<li><strong>The strongest caveat in the paper, volunteered in an
+  appendix:</strong> because each question already contains the information needed to solve
+  it, a correct response does not establish that the target model used the
+  communicated thought at all. That is construct validity conceded in an appendix
+  while the abstract leads with a speedup.</li>
+<li><strong>Two of the baselines are adaptations rather than the published systems</strong> — one
+  adapted in its model pairs, prompts and training data while keeping its fusion and
+  gating mechanisms, one trained on corpora that differ from the proposed method's —
+  and two further latent methods are excluded outright, each for a stated reason.</li>
 <li>Everything stops at 8B parameters, four models, three families.</li>
 </ul>
 <h2>Source</h2>
