@@ -1,0 +1,145 @@
+<p><img alt="Counts from the published model-to-model compatibility table for preserved thinking" loading="lazy" src="/research/img/2027-01-02-reasoning-flows-one-way.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built from counts over the published compatibility table.</em></p>
+<p>A vendor's documentation for <em>preserved thinking</em> — the mechanism that decides whether a model can use a reasoning block your code sends back from an earlier turn — publishes a model-to-model compatibility table. Four pages of that documentation set are covered here, in full: the overview, the prefix-check page, the page on changing tools or instructions without breaking the check, and the recovery page for the resulting error. Every absence claim below was made over those four pages and nothing else.</p>
+<p>The table is the finding. Read as published, row by row, it says the obvious thing: some switches keep the reasoning and some do not. Read as a relation — every ordered pair against its reverse — it says something the prose never states.</p>
+<h2>A. Twenty-one pairs, sixteen one-way, and not one mutual</h2>
+<p>Seven current models appear as both a source and a destination in the table. That gives 21 unordered pairs. Counting each pair in both directions:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pairs where reasoning travels in exactly one direction</td>
+<td><strong>16</strong></td>
+</tr>
+<tr>
+<td>pairs where it travels in neither</td>
+<td>5</td>
+</tr>
+<tr>
+<td>pairs where it travels in <strong>both</strong></td>
+<td><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Of the 42 non-identity switches, <strong>16 keep the reasoning</strong>. And no two distinct models in the current lineup can read each other's reasoning blocks. Continuity across models is not a compatibility property — it is a directed edge, and the graph has no two-way edges at all.</p>
+<h2>B. The direction is up the lineup, which inverts the intuition</h2>
+<p>Counting per model, as a producer of blocks others can use and as a consumer of blocks others produced (six possible counterparts each, excluding itself):</p>
+<table>
+<thead>
+<tr>
+<th>model</th>
+<th>its blocks are readable by</th>
+<th>it can read blocks from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Haiku 5.5</td>
+<td><strong>5 / 6</strong></td>
+<td><strong>0 / 6</strong></td>
+</tr>
+<tr>
+<td>Sonnet 5.5</td>
+<td>4 / 6</td>
+<td>1 / 6</td>
+</tr>
+<tr>
+<td>Opus 5.5</td>
+<td>4 / 6</td>
+<td>2 / 6</td>
+</tr>
+<tr>
+<td>Sonnet 5.6</td>
+<td>1 / 6</td>
+<td>3 / 6</td>
+</tr>
+<tr>
+<td>Fable 5.1</td>
+<td>1 / 6</td>
+<td>1 / 6</td>
+</tr>
+<tr>
+<td>Fable 5.2</td>
+<td>1 / 6</td>
+<td>4 / 6</td>
+</tr>
+<tr>
+<td>Opus 5.6</td>
+<td><strong>0 / 6</strong></td>
+<td><strong>5 / 6</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The two columns run in opposite directions. The cheapest and smallest model in the set produces reasoning that five of the six others can pick up and can pick up none of theirs; the flagship reads five of six and produces reasoning <strong>nothing else in the lineup can use</strong>.</p>
+<p>The practical consequences do not follow from "newer is better":</p>
+<ul>
+<li>An <strong>escalating</strong> chain — small model first, larger on difficulty — keeps reasoning at every hop.</li>
+<li>A <strong>de-escalating</strong> chain, the usual shape of a cost optimisation, loses it at every hop.</li>
+<li>An <strong>oscillating</strong> router loses reasoning on roughly half its hops and then pays output tokens to re-derive it.</li>
+<li>A <strong>fallback away from the flagship</strong> always starts cold. The documentation states this directly for the refusal case: none of the permitted fallback models can read the refusing model's thinking.</li>
+<li><strong>Upgrading your default model reduces how much reasoning survives a switch</strong>, because the newest models are the worst producers in the table.</li>
+</ul>
+<p>The prose does warn that a switch to a more capable model can drop the reasoning. It does not say that the lineup's own top model is the one whose reasoning is least portable.</p>
+<h2>C. Binding has three axes, and only one of them is the model</h2>
+<p>A block is tied to three things, and the documentation separates them cleanly:</p>
+<ol>
+<li><strong>Its prefix</strong> — the system prompt, the tool definitions, and every earlier message. Change any of them and the block fails the check.</li>
+<li><strong>The model</strong> — section A and B above.</li>
+<li><strong>The account.</strong> Blocks from Fable 5.2, Mythos 5.2, Opus 5.6, Sonnet 5.6, Sonnet 5.5 and Haiku 5.5 work only in the account that produced them, or a linked one. <strong>Opus 5.5 is not on that list while Sonnet 5.5 and Haiku 5.5 are</strong>, so account binding is not a generation cut either. What counts as "your account" differs by platform — an organization on some, an AWS account on one, a Google Cloud project on another — so the same conversation is portable or not depending on where it runs.</li>
+</ol>
+<p>Two failures on three axes look identical from the outside: Claude simply answers without the earlier reasoning. The response's transformation array distinguishes them, and only with a beta header that has to be asked for.</p>
+<h2>D. The same failure has different defaults, including one set by account vintage</h2>
+<p>With no explicit setting, what happens when the check fails depends on which model the request goes to:</p>
+<ul>
+<li><strong>400 error:</strong> Fable 5.2, Mythos 5.2, Mythos 5.1, Opus 5.6, Sonnet 5.6.</li>
+<li><strong>Possibly a 400 error, possibly nothing:</strong> Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5. In the silent case the stale blocks reach the model, <strong>you are billed for them</strong>, and Claude reasons from a prefix that has since changed.</li>
+<li><strong>Batch items</strong> that leave the setting unset get no error at all — a third behaviour on the same code path.</li>
+</ul>
+<p>On two cloud platforms the 400 error on the middle group applies only to accounts or projects whose first use of <em>any</em> model there was on or after 31 August 2026. Earlier accounts can get either case.</p>
+<p>So identical code, on an identical model, behaves differently depending on <strong>when the account was opened</strong>. That is not a version skew a reader can see in a diff, a dashboard or a model string — it is invisible in every artifact a team normally inspects.</p>
+<h2>E. Two coordinate systems for the same position, in the same feature</h2>
+<p>The error names the offending block by path. The transformation array names it by path too. <strong>They do not count messages the same way.</strong></p>
+<p>A <code>role: "system"</code> message, or a second message of the same role in a row, is counted by the error as <em>part of the message before it</em>. The transformation array counts every message separately. So the index the error gives can be lower than the index in your own array.</p>
+<p>The documented consequence is not a correction but a surrender: if your history contains either shape, do not try to remove the named block and those after it — remove <strong>every</strong> thinking and redacted-thinking block in the conversation. A positional API whose two reporting channels disagree about positions ends by telling you not to use the positions.</p>
+<p>This is the same defect class as a sum over fields measured on different boundaries, one level down: both numbers are correct, both are in the same unit, and the unit is not the same thing.</p>
+<h2>F. The mechanism and the security rule point opposite ways, and the document says which wins</h2>
+<p>Everything above pushes one way: never change anything earlier in a conversation, because the thinking after it dies. The privacy section pushes the other way, and is unambiguous about precedence — safety and privacy come before keeping reasoning valid.</p>
+<p>If a secret, personal data, or injected text has to be removed, you remove it from every message and summary that repeats it, <strong>and then delete every thinking block after the first place it appeared</strong>. If it was in the system prompt or the tool definitions, that is all of them. The escape hatch that rescues every other case — asking the API to drop invalid blocks — is explicitly <strong>not sufficient here</strong>, because it leaves the blocks in your stored history, and a block's text can repeat the secret in a form you can neither read nor edit.</p>
+<p>Two further details in that section are worth carrying:</p>
+<ul>
+<li>A tool result holding injected instructions keeps its block and has its content replaced with a short note, because the matching tool call requires a result to exist.</li>
+<li><strong>After an injected result, later turns may already have acted on it</strong> — the instruction is to audit the tool calls made since and undo what needs undoing. The prompt-injection remediation is not finished when the text is gone.</li>
+</ul>
+<p>The honest reading: this feature makes redaction expensive in exactly the way a cache does, and the one operation a breach demands is the one the architecture most penalises. The document does not pretend otherwise.</p>
+<h2>G. Trust is a property of the block type, so the fix is to forge the block</h2>
+<p>A separate rule governs text other people can edit — a shared agent-instruction file, stored memory. The test is not where the file lives but whether the user would expect the model to trust it. If not, its text may be sent <strong>only inside a tool result</strong>, never in the system prompt, never in a system message, never in the text of a user message.</p>
+<p>Since such a file usually arrives through the application rather than through a tool call, the documented remedy is to write the exchange yourself: append an assistant message containing a tool-use block for a file-reading tool, then a user message whose tool result carries the file's text, with a fresh identifier for each new version. The application fabricates both halves of a conversation that never happened.</p>
+<p>That is a coherent design — the trust level of content is carried by the block type it arrives in, so you choose the block type that matches the trust — but it is worth stating plainly, because it means <strong>an application's honesty about provenance and its safety posture are in tension</strong>, and the safe option is the one that writes a tool call nobody made.</p>
+<h2>H. The test discipline, and the assertion that breaks on correct behaviour</h2>
+<p>The documentation's advice on testing is better than most: "You can trust a test once you've seen it fail." It then says what a clean run does <strong>not</strong> establish — that the session had no thinking blocks, that the code strips all thinking, that the model has no preserved thinking at all, or that the beta header was never sent and a silent pass went unrecorded. Four ways to get a green run that means nothing, enumerated by the vendor rather than reconstructed by a reader.</p>
+<p>The trap sits one line further on. The transformation array carries at least three reasons: a prefix mismatch, a model mismatch, and an organization mismatch. <strong>A test that asserts the array is empty fails after a legitimate model switch</strong>, because two of the three are expected then. The correct assertion is on the reason, not the count — which is exactly the assertion a developer writes second.</p>
+<p>And on error handling, the documentation breaks its own general rule and says so: match this error on the text of its message, because it carries no error code of its own, and match only the stable clause because the rest can change. A 400 error with no machine-readable discriminator, documented as such, with the brittle workaround named rather than left to be discovered.</p>
+<h2>Review checklist</h2>
+<ul>
+<li>Draw your model graph as <strong>directed</strong> edges, not a compatibility matrix. Ask which hops lose reasoning, not which pairs are compatible.</li>
+<li>Check the direction of your cost optimisation. Falling back to a cheaper model is the lossy direction.</li>
+<li>Before adopting a newer default, count what its blocks can still be read by.</li>
+<li>Separate the three binding axes in your logging — prefix, model, account — because all three present as the same silent quality drop.</li>
+<li>Ask your platform when the account or project first used the service, and what that changes.</li>
+<li>Test the paths that reach the state machinery: compaction, late tool additions, instruction changes, model switches, resumed sessions. Plain turns never reach it.</li>
+<li>Assert on the reason, never on an empty array.</li>
+<li>Decide your redaction procedure <strong>before</strong> an incident, and cost it: it ends with deleting reasoning, and the cheap mitigation does not apply.</li>
+<li>Audit the tool calls made after an injected result, not only the text.</li>
+</ul>
+<h2>Not established</h2>
+<ul>
+<li><strong>Established from the four pages:</strong> the full switch table, the account-binding list, the per-model failure defaults, the 31 August 2026 platform condition, the two position-counting rules, the redaction procedure, the untrusted-text rule, and the test guidance.</li>
+<li><strong>Not read:</strong> the thinking-configuration reference, the mid-conversation system-message page, the refusal-and-fallback pages, the MCP tool-list pinning page, and the compaction pages other than those already read elsewhere. Every claim above about those is only what these four pages say about them.</li>
+<li><strong>Not measured anywhere in the four pages:</strong> how much more output a dropped block actually costs. The documentation states that the model can spend more output working out reasoning it can no longer read, that the prompt cache is invalidated from the first dropped block onward, and that the increase repeats on every turn when something changes every turn — but gives <strong>no figure, no range and no benchmark</strong>, and says to run your own evaluations before relying on it.</li>
+<li><strong>Dates:</strong> these pages carry no publication date. The date used here is the retrieval date.</li>
+</ul>
