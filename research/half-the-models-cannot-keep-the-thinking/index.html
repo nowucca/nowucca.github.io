@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Half the models that can compact cannot keep the thinking · Research</title>
+<meta name="description" content="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<link rel="stylesheet" href="/library/style.css">
+<link rel="stylesheet" href="/research/style.css">
+</head>
+<body>
+<main class="wrap">
+<nav class="crumbs" aria-label="Section"><a href="/">&larr; nowucca.com</a><a href="/research/">Research</a> <a href="/research/map/">Knowledge map</a> <a href="/research/guides/">Field guides</a> <a href="/research/authors/">Authors</a> <a href="/research/search/">Search</a> <a href="/library/">Library</a></nav>
+<header class="masthead">
+  <span class="label">R1289 · Agent architecture › Governance of agent state</span>
+  <h1>Half the models that can compact cannot keep the thinking</h1>
+  <div class="entry-meta"><span></span><span>Published 2027-01-02</span><span>Summarized 2027-01-02</span></div>
+  <p><a href="https://platform.claude.com/docs/en/build-with-claude/compaction-thinking-blocks" rel="noopener">Read the original</a></p>
+  
+  
+  <div class="tags"><span class="tag">agent-memory</span><span class="tag">context-management</span><span class="tag">api-design</span><span class="tag">failure-modes</span><span class="tag">observability</span></div>
+</header>
+<article class="article"><p><img alt="Diagram: the three conditions for kept reasoning to survive a summary, the silent failures around them, and the model-support gap" loading="lazy" src="/research/img/2027-01-02-half-the-models-cannot-keep-the-thinking.png" style="max-width:100%;height:auto"/></p>
+<p><em>Figure built by counting the support tables of the three documentation pages cited below.</em></p>
+<p><strong>Source.</strong> Three pages of one vendor's API documentation, in full, as of 2027-01-02 (the
+date used here; the pages carry no publication date): compaction that keeps recent turns,
+compaction in the background, and compaction with preserved thinking. Not read: the
+preserved-thinking pages they link to, including the prefix-check reference and the page on a
+block bound to a different conversation.</p>
+<p>Compaction replaces a stretch of conversation with a model-written summary. A previous entry
+read what that costs and how it fails. This one reads a narrower question these three pages
+answer together: <strong>when the history under a model's earlier reasoning is replaced, does that
+reasoning still count — and how would you know.</strong></p>
+<h2>A. Who writes the summary decides whether the reasoning survives</h2>
+<p>Models with preserved thinking check earlier reasoning against the conversation that produced
+it. A summary replaces part of that conversation, and the check is documented to accept the
+swap <strong>only when the API wrote the summary</strong>.</p>
+<p>So if your own code writes the summary — or cuts the history, or pauses at a token threshold,
+or summarises in the background itself — the reasoning in every turn you kept after it fails
+the check. The documented remedies are to strip the thinking blocks out of those turns, or to
+send a per-request flag that drops them; either way the model reads those turns without that
+reasoning, and the documentation states that <strong>output tokens can increase</strong> as a result.</p>
+<p>This is worth naming precisely because the build-versus-buy choice here looks free. Writing
+your own summariser appears to cost only the code. It also costs the continuity of the model's
+own reasoning across the boundary, and then charges more output tokens for the workaround.</p>
+<h2>B. Three conditions, and the one you will get wrong is adjacency</h2>
+<p>Kept reasoning stays valid while all three hold:</p>
+<ol>
+<li><strong>Every compaction request since that reasoning was produced ran on a model with preserved
+   thinking</strong> — the page is explicit that this covers every such request, not only the latest.</li>
+<li><strong>The kept turns directly follow the summarized messages and are sent unchanged</strong> — nothing
+   skipped, nothing inserted, and the first kept message must have a <em>different role</em> from the
+   last summarized message and must not be a mid-conversation system message.</li>
+<li><strong>The system prompt and tool definitions do not change</strong>, on the compaction request or on
+   any request after it. The sole exception is a deferred-loading tool nothing has referenced.</li>
+</ol>
+<p>Condition 2 is the trap, because of what happens when it fails: the API <strong>merges</strong> the first
+kept message into the last summarized one. Not an error, not a warning — a merge. The
+documented way to get the cut right is to compact exactly the messages of a request you
+already sent, so the kept turns begin with the model's reply to it.</p>
+<h2>C. The failure surfaces on a different request from the one that caused it</h2>
+<p>When a condition fails, the API still accepts the compaction block on later requests. What
+fails is the kept reasoning, <strong>on the first later request that sends it</strong>.</p>
+<p>And the compaction request itself runs the same check on the reasoning it carries, so a
+changed system prompt or tool set can fail <em>that</em> request too.</p>
+<p>Two different requests can fail from one cause, and the request where the mistake was actually
+made — the one where you chose the cut point or edited the prompt — is neither of them. Any
+runbook for this needs to say which request to look at, because the stack trace will not.</p>
+<h2>D. The only positive signal is an empty array</h2>
+<p>The compaction response does not say whether the kept reasoning held. The documented way to
+find out is a four-step test: have a short conversation with thinking on, compact the older
+turns while keeping at least one turn that holds a thinking block, send the next request with
+a mismatch-behaviour flag set to error, and read the result. An empty transformations array
+means nothing failed the check and nothing was dropped.</p>
+<p>Two things make that weaker than it sounds. The flag requires a <strong>second beta header</strong> beyond
+the compaction one, so the check is opt-in on top of an opt-in. And the test insists on using
+the same model at every step, for a stated reason: <strong>a model that cannot read a thinking block
+drops it with no error.</strong> So the default behaviour of the thing you are testing is silent
+success-shaped failure, and the confirmation you get for doing it right is an absence.</p>
+<p><strong>Review checklist item:</strong> when a feature's correct outcome is an empty list and its failure
+mode is silence, the test for it belongs in CI on day one, not in a runbook. Nothing about
+normal operation will ever surface it.</p>
+<h2>E. To change the prompt safely, first destroy the turns that hold the reasoning</h2>
+<p>The documented safe order for changing the system prompt or tool set without invalidating kept
+reasoning is: <strong>compact the whole conversation first, so that no turns are kept, then change
+them.</strong> The way to protect the reasoning is to summarise away the turns carrying it.</p>
+<p>The alternative the pages offer is to stop touching the system prompt at all and append the
+change to the message list instead. For tool changes that were inside summarized
+mid-conversation system messages, a <strong>third beta header</strong> makes the returned block carry a
+recorded-changes field, which must be sent back unmodified with that header on every
+subsequent request. If the field is missing, the documentation is explicit: the API accepts the
+block and applies nothing.</p>
+<p>That is the third silent no-op on these three pages — the merge in B, the dropped block in D,
+and this. A reader could run all three in production and see only slightly worse answers.</p>
+<p>There is also an ordering rule worth lifting verbatim into any implementation: block, then kept
+turns, then the user message, then the system message. Putting the system message before or
+between the kept turns invalidates every kept thinking block after it.</p>
+<h2>F. The support gap, counted</h2>
+<p>The two compaction variants and the validity rules that make them safe are documented with
+their own support tables, and they do not match:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>models</th>
+<th>platforms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>compaction keeping recent turns</td>
+<td><strong>18</strong></td>
+<td>6</td>
+</tr>
+<tr>
+<td>compaction in the background</td>
+<td><strong>18</strong></td>
+<td>6</td>
+</tr>
+<tr>
+<td>the rules that keep reasoning valid across either</td>
+<td><strong>9</strong></td>
+<td>5</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Exactly half.</strong> And the nine are not a clean generation cut: within each model family the
+point releases qualify and the initial release does not, so two models a caller would describe
+as "the same model, newer" differ on whether reasoning survives a compaction. The older
+generation is absent entirely.</p>
+<p>The missing platform is the one a previous entry found carries <em>more</em> models than its
+successor — so a deployment sitting on the legacy endpoint can use both compaction variants and
+has no documented support for keeping reasoning valid across either.</p>
+<p><strong>The general shape:</strong> a feature and the mechanism that makes the feature safe are shipped on
+different schedules and documented in different tables. Before adopting the feature, count the
+support table of its safety mechanism separately. Where the two differ, the gap is the set of
+configurations in which the feature works and quietly loses something.</p>
+<h2>What is not established</h2>
+<p>Scoped to the three pages named above, in full, and to nothing else:</p>
+<ul>
+<li>No failure rate, no frequency, no measurement of any kind appears on these pages. Every
+  statement here is a documented rule, not an observed outcome.</li>
+<li>The prefix check itself is defined on a page that was not read; its behaviour here is
+  taken only from what these three pages state about it.</li>
+<li>Whether the support tables are current was not verified against any other source.</li>
+<li>Nothing here says how often the merge in B, the silent drop in D, or the silent no-op in E
+  actually occurs in practice.</li>
+</ul>
+</article>
+<section class="article"><h2>Connections</h2><ul class="links"><li style="--c:var(--t1)"><a class="to" href="/research/compaction-you-paid-for-is-in-an-array/">The compaction you paid for is in an array you are not reading</a><span class="label">R1284 · Agent architecture</span><span class="why">the same three-page documentation set assessed on the opposite axis: one takes what compaction costs and how it fails, the other what survives it, and the two availability counts come from the same tables.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/summing-usage-fields-overstates-context/">Summing the usage fields overstates your context fivefold</a><span class="label">R1280 · Agent architecture</span><span class="why">both find a vendor&#x27;s own documentation stating a constraint that no feature comparison would surface; in one the boundary of a token counter, in the other the cost of writing your own summariser.</span></li><li style="--c:var(--t6)"><a class="to" href="/research/the-harness-that-cannot-finish/">The harness that cannot finish: compaction as a liveness bug, predicted from source code</a><span class="label">R958 · Agent principles and patterns</span><span class="why">compaction as a context strategy, now with the part that decides whether earlier reasoning still licenses the answers built on it.</span></li><li style="--c:var(--t1)"><a class="to" href="/research/reserve-tokens-not-percentages/">Reserve tokens, not percentages: how one coding agent decides what to forget</a><span class="label">R483 · Agent architecture<span class="weak-tag">weak</span></span><span class="why">summarising to save context is cheap until you ask what the summary invalidates; three such invalidations are named here, and all of them report success.</span></li></ul><p><a href="/research/map/#R1289">See R1289 on the knowledge map</a></p></section><p class="foot">Part of the <a href="/research/">Research</a> notes on nowucca.com. Figures and claims are the source's own unless the summary says otherwise.</p>
+</main>
+<!-- nwc-beacon --><script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "7590a3c77fd64bf39b24297269d054e6"}'></script><!-- nwc-beacon -->
+</body>
+</html>
